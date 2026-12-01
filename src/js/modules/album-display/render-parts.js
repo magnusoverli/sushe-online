@@ -1,7 +1,6 @@
 import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
 import { renderAvailabilityBadges } from './availability-badges.js';
 import { getPositionBadgeColor } from './position-badge.js';
-import { desktopPlaycountSpan, mobilePlaycountSpan } from './playcount-view.js';
 import { renderTaxonomyTrigger } from './taxonomy-details.js';
 export {
   getDisplayCoverSources,
@@ -15,14 +14,14 @@ export function renderSummaryBadge(data, { mobile = false } = {}) {
   if (!data.summary) return '';
 
   const mobileClass = mobile ? ' summary-badge-mobile' : '';
-  return `<div class="summary-badge${mobileClass} claude-badge"
+  return `<div class="summary-badge${mobileClass}"
     data-summary="${escapeHtml(data.summary)}"
     data-album-id="${escapeHtml(data.albumId || '')}"
     data-source-url="${escapeHtml('')}"
     data-source="${escapeHtml(data.summarySource || '')}"
     data-album-name="${escapeHtml(data.albumName)}"
     data-artist="${escapeHtml(data.artist)}">
-    <i class="fas fa-robot"></i>
+    <i class="fas fa-book-open"></i>
   </div>`;
 }
 
@@ -68,14 +67,6 @@ export function renderMobileTaxonomyBadge(data) {
 
 export function renderDesktopAlbumCell(data, options = {}) {
   const badgesHtml = options.badgesHtml || '';
-  const playcountHtml =
-    options.includePlaycount === false
-      ? ''
-      : desktopPlaycountSpan(
-          data.itemId,
-          data.playcountDisplay,
-          data.playcount
-        );
   const availabilityHtml =
     options.includeAvailability === false
       ? ''
@@ -106,7 +97,6 @@ export function renderDesktopAlbumCell(data, options = {}) {
   return `<div class="${options.cellClass || 'album-cell flex flex-col justify-start'}">
     <div class="flex items-center gap-2 min-w-0">
       <span class="album-name font-semibold text-gray-200 truncate"${titleAttr}>${escapeHtml(data.albumName)}</span>
-      ${playcountHtml}
       <div data-desktop-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="album-badge-strip">${badgesHtml}</div>
     </div>
     ${metadataHtml}
@@ -240,18 +230,5 @@ export function renderMobileGenreRow(data, options = {}) {
       <i class="${options.iconClass || 'fas fa-music fa-xs inline-block w-4 text-center mr-1'}"></i><span data-field="genre-mobile-text"${valueSpanClass}>${value ? escapeHtml(value) : options.emptyHtml || escapeHtml(emptyText)}</span>
     </span>
     ${options.includeTaxonomy ? `<span class="album-taxonomy-slot" data-taxonomy-slot>${taxonomyHtml}</span>` : ''}
-  </div>`;
-}
-
-export function renderMobilePlaycountRow(data, options = {}) {
-  const paddingStyle = options.paddingRight
-    ? ` style="padding-right: ${options.paddingRight}"`
-    : '';
-  const badgePaddingAttr = options.paddingRight
-    ? ' data-mobile-badge-padding'
-    : '';
-
-  return `<div${badgePaddingAttr} class="flex items-center"${paddingStyle}>
-    ${mobilePlaycountSpan(data.itemId, data.playcountDisplay)}
   </div>`;
 }

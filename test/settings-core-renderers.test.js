@@ -82,7 +82,6 @@ describe('settings core renderers', () => {
     const withStats = renderStatsCategory({
       listCount: 2,
       totalAlbums: 10,
-      totalScrobbles: 1234,
       systemStats: {
         totalUsers: 5,
         totalLists: 12,
@@ -92,18 +91,14 @@ describe('settings core renderers', () => {
       },
     });
 
-    const withoutScrobbles = renderStatsCategory({
+    const withoutSystemStats = renderStatsCategory({
       listCount: 2,
       totalAlbums: 10,
-      totalScrobbles: 0,
       systemStats: null,
     });
 
-    assert.match(withStats, /Total Scrobbles/);
-    assert.match(withStats, /1(?:,|\s|\u00A0)234/);
     assert.match(withStats, /System Statistics/);
 
-    assert.doesNotMatch(withoutScrobbles, /Total Scrobbles/);
-    assert.doesNotMatch(withoutScrobbles, /System Statistics/);
+    assert.doesNotMatch(withoutSystemStats, /System Statistics/);
   });
 });

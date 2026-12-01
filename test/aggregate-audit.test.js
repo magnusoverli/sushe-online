@@ -776,7 +776,6 @@ describe('aggregate-audit', () => {
             albumMappingsUpdated: 0,
             albumMappingsConflictsRemoved: 0,
             artistAliasSourcesUpdated: 0,
-            userAlbumStatsUpdated: 0,
             distinctPairsRemapped: 0,
             distinctPairsRemoved: 0,
           },

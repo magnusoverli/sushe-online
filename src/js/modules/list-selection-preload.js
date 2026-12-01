@@ -2,16 +2,12 @@ import { isMobileViewport } from '../utils/viewport.js';
 const INITIAL_DESKTOP_COVER_PRELOAD_COUNT = 16;
 const INITIAL_MOBILE_COVER_PRELOAD_COUNT = 8;
 const INITIAL_COVER_PRELOAD_TIMEOUT_MS = 650;
-const INITIAL_PLAYCOUNT_PRELOAD_TIMEOUT_MS = 650;
 
 export function createListSelectionPreloader(deps = {}) {
   const {
     win = typeof window !== 'undefined' ? window : null,
     setTimeoutFn = setTimeout,
     clearTimeoutFn = clearTimeout,
-    logger = console,
-    primePlaycountCache,
-    prefetchPlaycountsForRender,
   } = deps;
   const createImage =
     deps.createImage ||
@@ -101,55 +97,7 @@ export function createListSelectionPreloader(deps = {}) {
     });
   }
 
-  function hasRenderablePlaycounts(playcounts) {
-    if (!playcounts || typeof playcounts !== 'object') return false;
-    return Object.values(playcounts).some(
-      (entry) =>
-        entry && (entry.status === 'not_found' || entry.playcount != null)
-    );
-  }
-
-  async function preloadInitialPlaycounts(listId, initialPlaycounts) {
-    if (hasRenderablePlaycounts(initialPlaycounts)) {
-      primePlaycountCache?.(initialPlaycounts);
-      return { source: 'bootstrap', timedOut: false };
-    }
-
-    if (initialPlaycounts && typeof initialPlaycounts === 'object') {
-      primePlaycountCache?.(initialPlaycounts);
-    }
-
-    if (!prefetchPlaycountsForRender) {
-      return { source: 'none', timedOut: false };
-    }
-
-    let settled = false;
-    let timeoutId = null;
-    const prefetchPromise = prefetchPlaycountsForRender(listId)
-      .then((response) => {
-        settled = true;
-        if (timeoutId !== null) clearTimeoutFn(timeoutId);
-        return { source: 'prefetch', response, timedOut: false };
-      })
-      .catch((error) => {
-        settled = true;
-        if (timeoutId !== null) clearTimeoutFn(timeoutId);
-        logger.warn('Early playcount fetch failed:', error);
-        return { source: 'prefetch', response: null, timedOut: false };
-      });
-
-    const timeoutPromise = new Promise((resolve) => {
-      timeoutId = setTimeoutFn(() => {
-        if (settled) return;
-        resolve({ source: 'prefetch', response: null, timedOut: true });
-      }, INITIAL_PLAYCOUNT_PRELOAD_TIMEOUT_MS);
-    });
-
-    return Promise.race([prefetchPromise, timeoutPromise]);
-  }
-
   return {
     preloadInitialCoverImages,
-    preloadInitialPlaycounts,
   };
 }

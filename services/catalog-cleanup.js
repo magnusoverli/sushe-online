@@ -87,7 +87,6 @@ function createCatalogCleanupService(deps = {}) {
 
     const existingTables = await getExistingTableSet(dbAsQueryable, [
       ...Object.keys(REFERENCE_CHECKS),
-      'user_album_stats',
       'album_distinct_pairs',
     ]);
     const orphanReferenceClause = buildOrphanReferenceClause(existingTables);
@@ -106,23 +105,6 @@ function createCatalogCleanupService(deps = {}) {
        FROM albums a`,
       [minAgeDays]
     );
-
-    let userAlbumStatsReferences = 0;
-    if (existingTables.has('user_album_stats')) {
-      const statsRefResult = await db.raw(
-        `SELECT COUNT(*)::int AS count
-         FROM user_album_stats uas
-         WHERE uas.album_id IS NOT NULL
-           AND EXISTS (
-             SELECT 1
-             FROM albums a
-             WHERE a.album_id = uas.album_id
-               AND ${orphanWhereClause}
-           )`,
-        [minAgeDays]
-      );
-      userAlbumStatsReferences = toRowCount(statsRefResult.rows[0]?.count);
-    }
 
     let distinctPairReferences = 0;
     if (existingTables.has('album_distinct_pairs')) {
@@ -160,7 +142,6 @@ function createCatalogCleanupService(deps = {}) {
       orphanAlbumsTooYoung: toRowCount(
         coverageResult.rows[0]?.orphan_albums_too_young
       ),
-      userAlbumStatsReferences,
       distinctPairReferences,
       sampleAlbums: sampleResult.rows,
       generatedAt: new Date().toISOString(),
@@ -179,7 +160,6 @@ function createCatalogCleanupService(deps = {}) {
     const executionResult = await db.withTransaction(async (client) => {
       const existingTables = await getExistingTableSet(client, [
         ...Object.keys(REFERENCE_CHECKS),
-        'user_album_stats',
         'album_distinct_pairs',
       ]);
       const orphanReferenceClause = buildOrphanReferenceClause(existingTables);
@@ -227,7 +207,6 @@ function createCatalogCleanupService(deps = {}) {
         return {
           minAgeDays,
           deletedAlbums: 0,
-          nullifiedUserAlbumStats: 0,
           deletedDistinctPairs: 0,
           sampleDeletedAlbums: [],
         };
@@ -261,20 +240,8 @@ function createCatalogCleanupService(deps = {}) {
          WHERE a.id = t.id`
       );
 
-      let nullifiedUserAlbumStats = 0;
-      if (existingTables.has('user_album_stats')) {
-        const nullifyStatsResult = await client.query(
-          `UPDATE user_album_stats uas
-           SET album_id = NULL
-            FROM cleanup_album_targets t
-            WHERE uas.album_id = t.album_id`
-        );
-        nullifiedUserAlbumStats = nullifyStatsResult.rowCount;
-      }
-
       log.info('Catalog cleanup removed orphan albums', {
         deletedAlbums: deleteResult.rowCount,
-        nullifiedUserAlbumStats,
         deletedDistinctPairs,
         minAgeDays,
       });
@@ -282,7 +249,6 @@ function createCatalogCleanupService(deps = {}) {
       return {
         minAgeDays,
         deletedAlbums: deleteResult.rowCount,
-        nullifiedUserAlbumStats,
         deletedDistinctPairs,
         sampleDeletedAlbums: sampleDeletedResult.rows,
       };

@@ -6,7 +6,6 @@ import {
   renderDesktopArtistCell,
   renderDesktopGenreCell,
 } from './render-parts.js';
-import { escapePlaycountData } from './layout-data.js';
 
 function renderTrack(data, secondary, editable) {
   const prefix = secondary ? 'secondary' : 'primary';
@@ -55,7 +54,6 @@ export function renderDesktopAlbumRow(
     editable = false,
     badgeHTML = '',
     badgeState = '',
-    includePlaycount = false,
     includeAvailability = true,
     includeAvailabilityLinks = false,
     includeTaxonomy = false,
@@ -76,19 +74,15 @@ export function renderDesktopAlbumRow(
         ? `<div class="position-cell flex items-center justify-center text-gray-400 font-medium text-sm position-display" data-position-element="true">${escapeHtml(data.position)}</div>`
         : '<div class="position-cell"></div>',
     cover: renderDesktopCoverCell(data, index, coverOptions),
-    album: renderDesktopAlbumCell(
-      includePlaycount ? escapePlaycountData(data) : data,
-      {
-        alwaysShowReleaseDate: true,
-        badgesHtml: badgeHTML,
-        badgeState,
-        includePlaycount,
-        includeAvailability,
-        includeAvailabilityLinks,
-        includeTaxonomy,
-        includeTitle: !editable,
-      }
-    ),
+    album: renderDesktopAlbumCell(data, {
+      alwaysShowReleaseDate: true,
+      badgesHtml: badgeHTML,
+      badgeState,
+      includeAvailability,
+      includeAvailabilityLinks,
+      includeTaxonomy,
+      includeTitle: !editable,
+    }),
     artist: renderDesktopArtistCell(data, {
       interactive: editable,
       includeTitle: !editable,

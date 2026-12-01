@@ -10,12 +10,6 @@ import { showToast } from './utils.js';
 import { csrfHeaders } from './csrf-headers.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
 import { formatTime } from './time-utils.js';
-import {
-  getTrackId,
-  buildLastfmBody,
-  hasLastfmConnection,
-  isTerminalLastfmErrorCode,
-} from './spotify-lastfm-utils.js';
 
 // ============ MODULE STATE ============
 let currentPlayback = null;
@@ -34,16 +28,6 @@ let isHeadlessMode = false; // True when running without UI (mobile)
 let isPremiumRequired = false; // True if user needs Spotify Premium for playback control
 let isSpotifyAuthUnavailable = false; // True when Spotify auth is missing/expired
 const pendingActions = new Set();
-
-// Last.fm scrobbling state
-let lastfmNowPlayingSent = null; // Track ID for which we sent "now playing"
-let lastfmScrobbledTrack = null; // Track ID we already scrobbled
-let lastfmScrobbleAttemptedTrack = null; // Track ID we already attempted to scrobble
-let lastfmScrobblingDisabled = false; // Permanent failure for this page session
-let trackPlayStartTime = 0; // When current track started playing
-let accumulatedPlayTime = 0; // Total play time for current track (handles pause/resume)
-let scrobbleConsecutiveFailures = 0; // Track consecutive failures for user notification
-const SCROBBLE_FAILURE_THRESHOLD = 5; // Show warning after this many consecutive failures
 
 // Polling configuration
 const POLL_INTERVAL_PLAYING = 1500; // 1.5s when playing (interpolation fills gaps)
@@ -101,209 +85,6 @@ function emitPlaybackChange(state) {
       })
     );
   }
-}
-
-// ============ LAST.FM SCROBBLING ============
-
-// Scrobble threshold: 4 minutes OR 50% of track, whichever is less
-const LASTFM_MIN_SCROBBLE_TIME = 4 * 60 * 1000; // 4 minutes in ms
-const LASTFM_SCROBBLE_PERCENT = 0.5; // 50%
-
-/**
- * Handle a Last.fm scrobble/now-playing failure by incrementing the
- * consecutive-failure counter and warning the user after the threshold.
- * @param {string} context - Human-readable context for the console.warn
- * @param {Error} [err] - Optional error object to log
- */
-function handleScrobbleFailure(context, err) {
-  scrobbleConsecutiveFailures++;
-  if (err) {
-    console.warn(`Last.fm ${context} failed:`, err);
-  }
-  if (scrobbleConsecutiveFailures >= SCROBBLE_FAILURE_THRESHOLD) {
-    showToast('Last.fm connection may have issues', 'warning');
-    scrobbleConsecutiveFailures = 0; // Reset to avoid spam
-  }
-}
-
-/**
- * Generic Last.fm API call with dedup, failure tracking, and success logging.
- * @param {string} endpoint - API path (e.g., '/api/lastfm/now-playing')
- * @param {Object} body - JSON body to POST
- * @param {string} trackId - Track identifier for dedup/logging
- * @param {Function} onSuccess - Called on 2xx response with the trackId
- * @param {string} logLabel - Label for console.log on success (e.g., 'now playing')
- */
-async function lastfmApiCall(endpoint, body, trackId, onSuccess, logLabel) {
-  if (lastfmScrobblingDisabled) return false;
-
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-      body: JSON.stringify(body),
-    });
-
-    if (response.ok) {
-      const data = await response.json().catch(() => ({}));
-      onSuccess(trackId, data);
-      scrobbleConsecutiveFailures = 0;
-      console.log(`Last.fm ${logLabel}:`, body.track);
-      return true;
-    } else {
-      let errorData = null;
-      try {
-        errorData = await response.json();
-      } catch {
-        // Response may not be JSON; fall through to generic failure handling.
-      }
-
-      if (isTerminalLastfmErrorCode(errorData?.code)) {
-        lastfmScrobblingDisabled = true;
-        scrobbleConsecutiveFailures = 0;
-        console.info('Last.fm scrobbling disabled:', {
-          code: errorData.code,
-          message: errorData.error,
-        });
-        return false;
-      }
-
-      handleScrobbleFailure(logLabel);
-    }
-  } catch (err) {
-    handleScrobbleFailure(logLabel, err);
-  }
-
-  return false;
-}
-
-function emitLastfmPlaycountUpdates(playcounts) {
-  if (!playcounts || Object.keys(playcounts).length === 0) return;
-
-  window.dispatchEvent(
-    new CustomEvent('lastfm-playcounts-updated', {
-      detail: { playcounts },
-    })
-  );
-}
-
-/**
- * Send "now playing" update to Last.fm
- */
-async function sendLastfmNowPlaying(track) {
-  if (!hasLastfmConnection()) return;
-
-  const trackId = getTrackId(track);
-  if (!trackId || lastfmNowPlayingSent === trackId) return;
-
-  await lastfmApiCall(
-    '/api/lastfm/now-playing',
-    buildLastfmBody(track),
-    trackId,
-    (id) => {
-      lastfmNowPlayingSent = id;
-    },
-    'now playing'
-  );
-}
-
-/**
- * Submit a scrobble to Last.fm
- */
-async function submitLastfmScrobble(track, timestamp) {
-  if (!hasLastfmConnection()) return;
-
-  const trackId = getTrackId(track);
-  if (
-    !trackId ||
-    lastfmScrobbledTrack === trackId ||
-    lastfmScrobbleAttemptedTrack === trackId
-  ) {
-    return;
-  }
-
-  lastfmScrobbleAttemptedTrack = trackId;
-
-  await lastfmApiCall(
-    '/api/lastfm/scrobble',
-    {
-      ...buildLastfmBody(track),
-      timestamp: Math.floor(timestamp / 1000), // Unix timestamp in seconds
-    },
-    trackId,
-    (id, data) => {
-      lastfmScrobbledTrack = id;
-      emitLastfmPlaycountUpdates(data?.playcounts);
-    },
-    'scrobbled'
-  );
-}
-
-/**
- * Check if track should be scrobbled and do so if needed
- * Called during playback polling
- */
-function checkAndScrobble(state, previousState) {
-  if (!state?.item || !state.is_playing) return;
-
-  const track = state.item;
-  const trackId = getTrackId(track);
-  const previousTrack = previousState?.item;
-  const previousTrackIdVal = getTrackId(previousTrack);
-
-  const duration = track.duration_ms || 0;
-  const position = state.progress_ms || 0;
-
-  // Track changed - reset scrobble state and send now-playing
-  if (trackId !== previousTrackIdVal) {
-    lastfmNowPlayingSent = null;
-    lastfmScrobbledTrack = null;
-    lastfmScrobbleAttemptedTrack = null;
-    trackPlayStartTime = Date.now() - position; // Estimate when track started
-    accumulatedPlayTime = position;
-
-    // Send now-playing for new track
-    sendLastfmNowPlaying(track);
-    return;
-  }
-
-  // Calculate scrobble threshold
-  const scrobbleThreshold = Math.min(
-    LASTFM_MIN_SCROBBLE_TIME,
-    duration * LASTFM_SCROBBLE_PERCENT
-  );
-
-  // Track play time (handles pause/resume)
-  if (state.is_playing && !previousState?.is_playing) {
-    // Resumed - update start time
-    trackPlayStartTime = Date.now();
-  } else if (state.is_playing && previousState?.is_playing) {
-    // Still playing - accumulate time since last poll
-    const elapsed = Date.now() - lastPollTime;
-    accumulatedPlayTime += elapsed;
-  }
-
-  // Check if we've played enough to scrobble
-  if (
-    accumulatedPlayTime >= scrobbleThreshold &&
-    lastfmScrobbledTrack !== trackId
-  ) {
-    // Scrobble with the timestamp when we started listening
-    submitLastfmScrobble(track, trackPlayStartTime);
-  }
-}
-
-/**
- * Reset Last.fm scrobbling state (when playback stops)
- */
-function resetScrobbleState() {
-  lastfmNowPlayingSent = null;
-  lastfmScrobbledTrack = null;
-  lastfmScrobbleAttemptedTrack = null;
-  trackPlayStartTime = 0;
-  accumulatedPlayTime = 0;
-  scrobbleConsecutiveFailures = 0;
 }
 
 // ============ API FUNCTIONS ============
@@ -989,9 +770,6 @@ async function pollPlaybackState() {
     currentPlayback = null;
     previousTrackId = null;
 
-    // Reset Last.fm scrobble state
-    resetScrobbleState();
-
     // Emit playback stopped event
     emitPlaybackChange(null);
 
@@ -1013,16 +791,10 @@ async function pollPlaybackState() {
   const newTrackId = state.item?.id;
   const isTrackChange = oldTrackId && newTrackId && oldTrackId !== newTrackId;
 
-  // Store previous state for scrobble comparison
-  const previousState = currentPlayback;
-
   // Update state
   currentPlayback = state;
   lastPollTime = Date.now();
   lastPosition = state.progress_ms || 0;
-
-  // Check for Last.fm scrobbling (non-blocking)
-  checkAndScrobble(state, previousState);
 
   // Emit playback change event (for now-playing feature)
   emitPlaybackChange(state);
@@ -1433,7 +1205,6 @@ export function stopPlaybackTracking() {
   stopProgressAnimation();
   currentPlayback = null;
   previousTrackId = null;
-  resetScrobbleState();
   emitPlaybackChange(null);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
 }
@@ -1476,7 +1247,7 @@ export function initMiniplayer() {
 
 /**
  * Initialize headless playback tracking (for mobile)
- * Polls Spotify API without updating desktop UI (drives Last.fm scrobbling)
+ * Polls Spotify API without updating desktop UI (keeps the current-track highlight in sync)
  */
 export function initPlaybackTracking() {
   // Check if user has Spotify connected

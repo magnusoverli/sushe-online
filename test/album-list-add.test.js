@@ -62,7 +62,6 @@ describe('album list adder', () => {
       displayAlbums: mock.fn(),
       closeAddAlbumModal: mock.fn(),
       showToast,
-      fetchAndDisplayPlaycounts: mock.fn(async () => {}),
     };
     const adder = createAlbumListAdder(deps);
     const context = {
@@ -411,7 +410,6 @@ describe('album list adder', () => {
       assert.equal(state.getListData('list-1'), expected);
       assert.equal(state.getLastSavedSnapshots().get('list-1'), snapshot);
       assert.equal(f.displayAlbums.mock.callCount(), paints);
-      assert.equal(f.fetchAndDisplayPlaycounts.mock.callCount(), 0);
       if (!completed) {
         response.reject(new Error('newer save failed'));
         await rejected;
@@ -456,10 +454,6 @@ describe('album list adder', () => {
       assert.equal(
         f.displayAlbums.mock.callCount(),
         paints + (change === 'none' ? 1 : 0)
-      );
-      assert.equal(
-        f.fetchAndDisplayPlaycounts.mock.callCount(),
-        change === 'none' ? 1 : 0
       );
       if (change === 'navigation')
         assert.deepEqual(state.getListData('list-2'), [{ album_id: 'other' }]);

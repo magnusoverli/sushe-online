@@ -12,7 +12,6 @@ describe('availability/platforms', () => {
     for (const s of [
       'spotify',
       'tidal',
-      'lastfm',
       'rateyourmusic',
       'itunes',
       'qobuz',

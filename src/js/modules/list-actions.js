@@ -22,10 +22,6 @@ export function displayAlbums(...args) {
   return impl.displayAlbums(...args);
 }
 
-export function fetchAndDisplayPlaycounts(...args) {
-  return impl.fetchAndDisplayPlaycounts(...args);
-}
-
 export function selectRecommendations(...args) {
   return impl.selectRecommendations(...args);
 }

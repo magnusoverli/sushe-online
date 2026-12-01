@@ -15,15 +15,6 @@ const { resetPasswordHash } = require('./password-mutations');
  * @property {number} [expires_at]  Epoch ms, computed by the OAuth callback.
  */
 
-/**
- * Session payload stored in the `lastfm_auth` JSONB column. Last.fm sessions
- * do not expire, so there is no refresh token or expiry.
- * @typedef {Object} LastfmAuthBlob
- * @property {string} session_key
- * @property {string} username
- * @property {number} [connected_at]  Epoch ms the session was established.
- */
-
 /** @param {{ db?: * }} [deps] - `db` is validated by ensureDb, which types the result. */
 function createUsersRepository(deps = {}) {
   const db = /** @type {import('../types').DbFacade} */ (
@@ -198,38 +189,6 @@ function createUsersRepository(deps = {}) {
     return result.rowCount;
   }
 
-  /**
-   * @param {string} userId
-   * @param {LastfmAuthBlob} auth
-   * @param {string} username - Denormalized copy of `auth.username` for lookups.
-   */
-  async function setLastfmAuth(userId, auth, username) {
-    const result = await db.raw(
-      `UPDATE users
-       SET lastfm_auth = $1,
-           lastfm_username = $2,
-           updated_at = NOW()
-       WHERE _id = $3`,
-      [auth, username, userId],
-      { name: 'users-repo-set-lastfm-auth' }
-    );
-    return result.rowCount;
-  }
-
-  /** @param {string} userId */
-  async function clearLastfmAuth(userId) {
-    const result = await db.raw(
-      `UPDATE users
-       SET lastfm_auth = NULL,
-           lastfm_username = NULL,
-           updated_at = NOW()
-       WHERE _id = $1`,
-      [userId],
-      { name: 'users-repo-clear-lastfm-auth' }
-    );
-    return result.rowCount;
-  }
-
   return {
     findById,
     findByEmail,
@@ -242,8 +201,6 @@ function createUsersRepository(deps = {}) {
     setTidalAuth,
     clearTidalAuth,
     setTidalCountry,
-    setLastfmAuth,
-    clearLastfmAuth,
   };
 }
 

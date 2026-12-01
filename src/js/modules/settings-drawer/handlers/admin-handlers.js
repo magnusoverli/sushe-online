@@ -70,7 +70,6 @@ export function createSettingsAdminHandlers(deps = {}) {
     const totalAlbumsEl = doc.getElementById('catalogCleanupTotalAlbums');
     const orphanTotalEl = doc.getElementById('catalogCleanupOrphanTotal');
     const orphanYoungEl = doc.getElementById('catalogCleanupOrphanYoungCount');
-    const statsRefCountEl = doc.getElementById('catalogCleanupStatsRefCount');
     const pairCountEl = doc.getElementById('catalogCleanupDistinctPairCount');
     const minAgeInput = doc.getElementById('catalogCleanupMinAgeDays');
 
@@ -84,12 +83,6 @@ export function createSettingsAdminHandlers(deps = {}) {
 
     if (orphanYoungEl) {
       orphanYoungEl.textContent = String(preview?.orphanAlbumsTooYoung || 0);
-    }
-
-    if (statsRefCountEl) {
-      statsRefCountEl.textContent = String(
-        preview?.userAlbumStatsReferences || 0
-      );
     }
 
     if (pairCountEl) {
@@ -526,7 +519,7 @@ export function createSettingsAdminHandlers(deps = {}) {
           const confirmed = await showConfirmation(
             'Delete Safe Orphan Albums',
             `Delete ${orphanAlbums} orphan album${orphanAlbums === 1 ? '' : 's'}?`,
-            'This removes albums not referenced by lists, recommendations, service mappings, or alias source links. Historical user album stats references will be preserved by setting album_id to null.',
+            'This removes albums not referenced by lists, recommendations, service mappings, or alias source links.',
             'Delete Orphans'
           );
 
@@ -561,7 +554,7 @@ export function createSettingsAdminHandlers(deps = {}) {
           await Promise.all([loadAlbumSummaryStats(), loadAlbumImageStats()]);
 
           showToast(
-            `Deleted ${result.deletedAlbums || 0} orphan album${result.deletedAlbums === 1 ? '' : 's'}${result.nullifiedUserAlbumStats ? `, nulled ${result.nullifiedUserAlbumStats} stats refs` : ''}`,
+            `Deleted ${result.deletedAlbums || 0} orphan album${result.deletedAlbums === 1 ? '' : 's'}`,
             'success'
           );
 

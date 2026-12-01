@@ -2,12 +2,12 @@
  * Entity Matching
  *
  * A small, reusable layer for matching artist/album/track names against
- * external music services (Last.fm, Spotify, MusicBrainz, iTunes, Deezer,
+ * external music services (Spotify, MusicBrainz, iTunes, Deezer,
  * Qobuz, Tidal). It exists because every integration previously rolled its own
  * query building and result matching, and the string we *sent* to an API and
  * the string we *compared* results with followed different normalization rules
  * — which silently hid real matches (e.g. "Endarkenment Being And Death" vs
- * Last.fm's "Endarkenment, Being & Death", or "Caminhos de Água" stripped to
+ * "Endarkenment, Being & Death", or "Caminhos de Água" stripped to
  * "Agua").
  *
  * Four primitives, all composed from the existing tested utilities in

@@ -29,8 +29,6 @@ export function createListSelection(deps = {}) {
     setCurrentRecommendationsYear,
     getCurrentListId,
     getRealtimeSyncModuleInstance,
-    clearPlaycountCache,
-    primePlaycountCache,
     getLists,
     updateListNavActiveState,
     updateHeaderTitle,
@@ -42,23 +40,18 @@ export function createListSelection(deps = {}) {
     apiCall,
     setListData,
     displayAlbums,
-    prefetchPlaycountsForRender,
-    fetchAndDisplayPlaycounts,
     getListSaveState = () => ({ pending: 0, version: 0 }),
     waitForListSaves = async () => {},
     clearCommunitySelection,
     showToast,
   } = deps;
-  const { preloadInitialCoverImages, preloadInitialPlaycounts } =
-    createListSelectionPreloader({
-      win,
-      setTimeoutFn,
-      clearTimeoutFn,
-      createImage: deps.createImage,
-      logger,
-      primePlaycountCache,
-      prefetchPlaycountsForRender,
-    });
+  const { preloadInitialCoverImages } = createListSelectionPreloader({
+    win,
+    setTimeoutFn,
+    clearTimeoutFn,
+    createImage: deps.createImage,
+    logger,
+  });
   let selectionGeneration = 0;
   let selectionAbortController = null;
 
@@ -146,8 +139,6 @@ export function createListSelection(deps = {}) {
         }
       }
 
-      clearPlaycountCache();
-
       const listName = getLists()[listId]?.name || '';
       updateListNavActiveState(listId);
       updateHeaderTitle(listName);
@@ -206,10 +197,7 @@ export function createListSelection(deps = {}) {
           }
 
           if (ownsSelection(selection)) {
-            const [playcountPreloadResult] = await Promise.all([
-              preloadInitialPlaycounts(listId, options.initialPlaycounts),
-              preloadInitialCoverImages(data),
-            ]);
+            await preloadInitialCoverImages(data);
             if (!ownsSelection(selection)) return;
 
             displayAlbums(getListData(listId) || data, {
@@ -224,22 +212,6 @@ export function createListSelection(deps = {}) {
                   hydrateListDetails(selection);
                 },
                 { timeoutMs: 2500 }
-              );
-            }
-
-            if (
-              playcountPreloadResult?.source !== 'prefetch' ||
-              (!playcountPreloadResult?.response &&
-                !playcountPreloadResult?.timedOut)
-            ) {
-              scheduleCurrentListTask(
-                selection,
-                () => {
-                  fetchAndDisplayPlaycounts(listId).catch((error) => {
-                    logger.warn('Background playcount fetch failed:', error);
-                  });
-                },
-                { delayMs: 250, timeoutMs: 3000 }
               );
             }
           }

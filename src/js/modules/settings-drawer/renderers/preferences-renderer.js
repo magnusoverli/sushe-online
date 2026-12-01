@@ -17,7 +17,7 @@ export function createSettingsPreferencesRenderer() {
                   <i class="fas fa-music text-2xl text-gray-600"></i>
                 </div>
                 <p class="text-gray-300 font-medium mb-2">No preference data yet</p>
-                <p class="text-sm text-gray-500 mb-6 max-w-md mx-auto">Add albums to your lists or connect Spotify/Last.fm to see your music taste analysis.</p>
+                <p class="text-sm text-gray-500 mb-6 max-w-md mx-auto">Add albums to your lists or connect Spotify to see your music taste analysis.</p>
                 <button id="syncPreferencesBtn" class="settings-button">
                   <i class="fas fa-sync-alt mr-2"></i>
                   Sync Now
@@ -61,10 +61,7 @@ export function createSettingsPreferencesRenderer() {
 
     const hasListData = data.totalAlbums > 0;
     const hasSpotifyData = data.spotify?.syncedAt;
-    const hasLastfmData = data.lastfm?.syncedAt;
-    const sourceCount = [hasListData, hasSpotifyData, hasLastfmData].filter(
-      Boolean
-    ).length;
+    const sourceCount = [hasListData, hasSpotifyData].filter(Boolean).length;
 
     const getSourceIcons = (sources) => {
       if (!sources || !Array.isArray(sources)) return '';
@@ -72,8 +69,6 @@ export function createSettingsPreferencesRenderer() {
         .map((s) => {
           if (s === 'spotify')
             return '<i class="fab fa-spotify text-green-500" title="Spotify"></i>';
-          if (s === 'lastfm')
-            return '<i class="fab fa-lastfm text-red-500" title="Last.fm"></i>';
           if (s === 'internal')
             return '<i class="fas fa-list text-gray-400" title="Your lists"></i>';
           return '';
@@ -263,26 +258,6 @@ export function createSettingsPreferencesRenderer() {
             : ''
         }
 
-        ${
-          data.lastfm?.totalScrobbles > 0
-            ? `
-        <div class="settings-group">
-          <h3 class="settings-group-title">Last.fm Statistics</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Total Scrobbles</label>
-                <p class="settings-description">From Last.fm</p>
-              </div>
-              <div class="settings-row-control">
-                <span class="settings-stat-value">${data.lastfm.totalScrobbles.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        `
-            : ''
-        }
 
         ${(() => {
           const spotifyArtistsByRange = data.spotify?.topArtistsByRange || {};
@@ -406,104 +381,6 @@ export function createSettingsPreferencesRenderer() {
         `;
         })()}
 
-        ${(() => {
-          const lastfmArtistsByRange = data.lastfm?.topArtistsByRange || {};
-          const lastfmRanges = [
-            '7day',
-            '1month',
-            '3month',
-            '6month',
-            '12month',
-            'overall',
-          ].filter((r) => lastfmArtistsByRange[r]?.length > 0);
-
-          if (lastfmRanges.length === 0) return '';
-
-          const defaultLastfmRange = lastfmRanges.includes('overall')
-            ? 'overall'
-            : lastfmRanges[0];
-          const TIME_RANGE_LABELS = {
-            '7day': '7 Days',
-            '1month': '1 Month',
-            '3month': '3 Months',
-            '6month': '6 Months',
-            '12month': '1 Year',
-            overall: 'All Time',
-          };
-
-          const renderLastfmArtist = (artist, rank, maxPlaycount) => {
-            const playcount = artist.playcount || 0;
-            const percentage =
-              maxPlaycount > 0
-                ? Math.round((playcount / maxPlaycount) * 100)
-                : 0;
-            const countryDisplay = artist.country
-              ? `<span class="text-gray-500 text-xs" title="${artist.country}">· ${artist.country}</span>`
-              : '';
-            return `
-              <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                <div class="w-6 text-sm font-medium text-gray-500">${rank}</div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-200 truncate font-medium" title="${artist.name}">${artist.name}</span>
-                    ${countryDisplay}
-                  </div>
-                  <div class="h-2 bg-gray-800 rounded-full overflow-hidden mt-1">
-                    <div class="h-full bg-gradient-to-r from-red-500 to-red-400 rounded-full transition-all duration-500 ease-out" style="width: ${percentage}%"></div>
-                  </div>
-                </div>
-                <div class="w-16 text-right text-xs text-gray-500 tabular-nums">${playcount.toLocaleString()}</div>
-              </div>
-            `;
-          };
-
-          return `
-        <div class="settings-group">
-          <h3 class="settings-group-title">Last.fm</h3>
-          <div class="settings-group-content">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div class="text-sm text-gray-400">
-                ${data.lastfm?.syncedAt ? `Synced ${updatedText}` : ''}
-                ${data.lastfm?.totalScrobbles > 0 ? `· ${data.lastfm.totalScrobbles.toLocaleString()} scrobbles` : ''}
-              </div>
-              <div class="flex gap-1.5 flex-wrap" id="lastfmRangeButtons">
-                ${lastfmRanges
-                  .map((r) => {
-                    const isActive = r === defaultLastfmRange;
-                    const activeClass = isActive
-                      ? 'bg-red-600 text-white'
-                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600';
-                    return `<button class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${activeClass}" data-service="lastfm" data-range="${r}">${TIME_RANGE_LABELS[r]}</button>`;
-                  })
-                  .join('')}
-              </div>
-            </div>
-
-            <div>
-              <h5 class="text-xs text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <i class="fas fa-user-friends"></i>
-                Top Artists
-                <span class="text-gray-500 font-normal normal-case">(by play count)</span>
-              </h5>
-              ${lastfmRanges
-                .map((range) => {
-                  const artists = lastfmArtistsByRange[range] || [];
-                  const maxPlaycount = artists[0]?.playcount || 1;
-                  return `
-                  <div class="space-y-0.5 ${range !== defaultLastfmRange ? 'hidden' : ''}" data-service="lastfm" data-type="artists" data-range="${range}" data-content="true">
-                    ${artists
-                      .slice(0, 8)
-                      .map((a, i) => renderLastfmArtist(a, i + 1, maxPlaycount))
-                      .join('')}
-                  </div>
-                `;
-                })
-                .join('')}
-            </div>
-          </div>
-        </div>
-        `;
-        })()}
       </div>
     `;
   }

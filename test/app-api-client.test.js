@@ -135,8 +135,8 @@ describe('app-api-client module', () => {
       status: 401,
       json: async () => ({
         code: 'NOT_AUTHENTICATED',
-        service: 'lastfm',
-        error: 'Last.fm not connected',
+        service: 'spotify',
+        error: 'Spotify not connected',
       }),
     }));
     const logger = { error: mock.fn() };
@@ -147,12 +147,9 @@ describe('app-api-client module', () => {
       logger,
     });
 
-    await assert.rejects(
-      () => client.apiCall('/api/lastfm/list-playcounts/1'),
-      {
-        message: 'Last.fm not connected',
-      }
-    );
+    await assert.rejects(() => client.apiCall('/api/spotify/playback'), {
+      message: 'Spotify not connected',
+    });
     assert.strictEqual(win.location.href, '/app');
     assert.strictEqual(logger.error.mock.calls.length, 0);
   });

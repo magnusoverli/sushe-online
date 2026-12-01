@@ -33,9 +33,6 @@ export function createSettingsDataLoaders(deps = {}) {
         tidal: {
           connected: !!user.tidalAuth,
         },
-        lastfm: {
-          connected: !!user.lastfmUsername,
-        },
         musicService: user.musicService || '',
         spotifyAuth: !!user.spotifyAuth,
         tidalAuth: !!user.tidalAuth,
@@ -45,7 +42,6 @@ export function createSettingsDataLoaders(deps = {}) {
       return {
         spotify: { connected: false },
         tidal: { connected: false },
-        lastfm: { connected: false },
         musicService: '',
         spotifyAuth: false,
         tidalAuth: false,
@@ -83,7 +79,6 @@ export function createSettingsDataLoaders(deps = {}) {
       const data = prefs.data;
       let spotifyArtistsByRange = {};
       let spotifyTracksByRange = {};
-      let lastfmArtistsByRange = {};
 
       if (data.spotify?.syncedAt) {
         try {
@@ -112,24 +107,6 @@ export function createSettingsDataLoaders(deps = {}) {
         }
       }
 
-      if (data.lastfm?.syncedAt) {
-        try {
-          const lastfmArtistsRes = await apiCall(
-            '/api/preferences/lastfm/artists'
-          );
-
-          if (
-            lastfmArtistsRes?.data &&
-            typeof lastfmArtistsRes.data === 'object' &&
-            !Array.isArray(lastfmArtistsRes.data)
-          ) {
-            lastfmArtistsByRange = lastfmArtistsRes.data;
-          }
-        } catch (error) {
-          console.warn('Error loading Last.fm time range data:', error);
-        }
-      }
-
       return {
         hasData: true,
         totalAlbums: data.totalAlbums || 0,
@@ -142,10 +119,6 @@ export function createSettingsDataLoaders(deps = {}) {
           ...data.spotify,
           topArtistsByRange: spotifyArtistsByRange,
           topTracksByRange: spotifyTracksByRange,
-        },
-        lastfm: {
-          ...data.lastfm,
-          topArtistsByRange: lastfmArtistsByRange,
         },
         updatedAt: data.updatedAt,
       };
@@ -182,9 +155,7 @@ export function createSettingsDataLoaders(deps = {}) {
 
       return {
         totalAlbums: prefs?.data?.totalAlbums || 0,
-        totalScrobbles: prefs?.data?.totalScrobbles || 0,
         hasSpotify: prefs?.data?.hasSpotify || false,
-        hasLastfm: prefs?.data?.hasLastfm || false,
         listCount,
         systemStats,
       };
@@ -192,9 +163,7 @@ export function createSettingsDataLoaders(deps = {}) {
       console.error('Error loading stats data:', error);
       return {
         totalAlbums: 0,
-        totalScrobbles: 0,
         hasSpotify: false,
-        hasLastfm: false,
         listCount: 0,
         systemStats: null,
       };

@@ -19,7 +19,6 @@ export function createMobileAlbumActions(deps = {}) {
     playAlbumOnDeviceMobile,
     isViewingRecommendations,
     recommendAlbum,
-    showDiscoveryModal,
     showMoveConfirmation,
     showCopyConfirmation,
     onEditAlbum,
@@ -71,7 +70,6 @@ export function createMobileAlbumActions(deps = {}) {
 
     const hasSpotify = window.currentUser?.spotifyAuth;
     const hasTidal = window.currentUser?.tidalAuth;
-    const hasLastfm = !!window.currentUser?.lastfmUsername;
     const musicService = window.currentUser?.musicService;
     const hasQobuzPreferred = musicService === 'qobuz';
     const hasAnyService = hasSpotify || hasTidal || hasQobuzPreferred;
@@ -119,7 +117,6 @@ export function createMobileAlbumActions(deps = {}) {
         showSpotifyConnect,
         primaryServiceName,
         showRecommend,
-        hasLastfm,
         isAdmin: window.currentUser?.role === 'admin',
         showDisqualificationAction,
       }),
@@ -297,27 +294,6 @@ export function createMobileAlbumActions(deps = {}) {
           },
           { listId: currentList, album }
         );
-      });
-    }
-
-    // Last.fm discovery option handlers
-    const similarArtistsBtn = actionSheet.querySelector(
-      '[data-action="similar-artists"]'
-    );
-
-    if (similarArtistsBtn) {
-      similarArtistsBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        if (showDiscoveryModal && album.artist) {
-          showDiscoveryModal('similar', {
-            artist: album.artist,
-            albumId: album.album_id || null,
-          });
-        } else if (!album.artist) {
-          showToast('Could not find album artist', 'error');
-        }
       });
     }
 

@@ -93,7 +93,6 @@ export function createSettingsAdminRenderer() {
       orphanAlbumsTotal: 0,
       orphanAlbums: 0,
       orphanAlbumsTooYoung: 0,
-      userAlbumStatsReferences: 0,
       distinctPairReferences: 0,
     };
 
@@ -410,10 +409,6 @@ export function createSettingsAdminRenderer() {
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
               <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-                <div id="catalogCleanupStatsRefCount" class="font-bold text-yellow-400 text-lg">${cleanupPreview.userAlbumStatsReferences || 0}</div>
-                <div class="text-xs text-gray-400 uppercase">Stats refs to null</div>
-              </div>
-              <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                 <div id="catalogCleanupDistinctPairCount" class="font-bold text-blue-400 text-lg">${cleanupPreview.distinctPairReferences || 0}</div>
                 <div class="text-xs text-gray-400 uppercase">Distinct pairs</div>
               </div>
@@ -421,7 +416,7 @@ export function createSettingsAdminRenderer() {
             <div class="space-y-3">
               <div>
                 <label class="settings-label">Remove Orphan Albums</label>
-                <p class="settings-description max-w-none">Deletes albums that are not referenced by lists, recommendations, service mappings, or artist alias source links. User album stats references are preserved by setting <code>album_id</code> to null. Click <strong>Preview</strong> to see how many will be removed.</p>
+                <p class="settings-description max-w-none">Deletes albums that are not referenced by lists, recommendations, service mappings, or artist alias source links. Click <strong>Preview</strong> to see how many will be removed.</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
                 <label for="catalogCleanupMinAgeDays" class="text-xs text-gray-400 whitespace-nowrap">Min age (days):</label>

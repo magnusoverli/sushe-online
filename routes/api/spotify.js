@@ -22,8 +22,6 @@ module.exports = (app, deps) => {
     logger,
     fetch: rawFetch,
     requireSpotifyAuth,
-    db,
-    refreshPlaycountsInBackground,
     externalIdentityService,
   } = deps;
   const fetch = require('../../utils/bounded-fetch').createBoundedFetch({
@@ -229,17 +227,6 @@ module.exports = (app, deps) => {
           'Spotify playback started on device:',
           deviceId || 'active'
         );
-
-        // Fire-and-forget playcount refresh via service
-        if (req.user.lastfmUsername) {
-          spotifyService.schedulePlaycountRefresh({
-            spotifyAlbumId: albumId,
-            userId: req.user._id,
-            lastfmUsername: req.user.lastfmUsername,
-            db,
-            refreshPlaycountsInBackground,
-          });
-        }
 
         return res.json({ success: true });
       }

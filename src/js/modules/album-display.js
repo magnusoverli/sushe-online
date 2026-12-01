@@ -9,6 +9,7 @@
 
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
+import { summarySourceLabel } from './summary-source.js';
 import { patchAlbumCopies } from './app-state.js';
 import {
   formatReleaseDate,
@@ -44,10 +45,8 @@ import {
 import { detectUpdateType } from './album-display/incremental-update-detector.js';
 import {
   createAlbumDataProcessor,
-  formatPlaycount,
   processTrackPick,
 } from './album-display/album-data.js';
-import { createPlaycountSync } from './album-display/playcount-sync.js';
 import { renderAvailabilityBadges } from './album-display/availability-badges.js';
 import { getPositionBadgeColor } from './album-display/position-badge.js';
 import {
@@ -119,7 +118,6 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.getCurrentList - Get current list name
  * @param {Function} deps.saveList - Save list to server
  * @param {Function} deps.showToast - Show toast notification
- * @param {Function} deps.apiCall - Make API call
  * @param {Function} deps.fetchTracksForAlbum - Fetch tracks for an album
  * @param {Function} deps.makeCountryEditable - Make country cell editable
  * @param {Function} deps.makeGenreEditable - Make genre cell editable
@@ -147,7 +145,6 @@ export function createAlbumDisplay(deps = {}) {
     isCommunityView = () => false,
     saveList: _saveList,
     showToast,
-    apiCall,
     fetchTracksForAlbum,
     makeCountryEditable,
     makeGenreEditable,
@@ -176,18 +173,12 @@ export function createAlbumDisplay(deps = {}) {
   let ownedViewActive = false;
   let cleanupColumnControls = () => {};
 
-  const playcountSync = createPlaycountSync({
-    apiCall,
-    formatPlaycount,
-  });
-
   const { processAlbumData } = createAlbumDataProcessor({
     getCurrentList,
     getListMetadata,
     getTrackName,
     getTrackLength,
     formatTrackTime,
-    getPlaycountCacheEntry: playcountSync.getPlaycountCacheEntry,
   });
 
   /**
@@ -495,7 +486,6 @@ export function createAlbumDisplay(deps = {}) {
       editable: true,
       badgeHTML: badgeHtml,
       badgeState,
-      includePlaycount: true,
       includeAvailabilityLinks: true,
       includeTaxonomy: true,
     });
@@ -669,14 +659,6 @@ export function createAlbumDisplay(deps = {}) {
       const contextMenu = document.getElementById('albumContextMenu');
       if (!contextMenu) return;
 
-      // Show/hide Last.fm discovery options based on connection status
-      const hasLastfm = !!window.currentUser?.lastfmUsername;
-      const lastfmDivider = document.getElementById('lastfmMenuDivider');
-      const similarOption = document.getElementById('similarArtistsOption');
-
-      if (lastfmDivider) lastfmDivider.classList.toggle('hidden', !hasLastfm);
-      if (similarOption) similarOption.classList.toggle('hidden', !hasLastfm);
-
       // Show/hide admin-only options based on user role
       const isAdmin = window.currentUser?.role === 'admin';
       const adminDivider = document.getElementById('adminMenuDivider');
@@ -774,7 +756,6 @@ export function createAlbumDisplay(deps = {}) {
    * │        ├─ infoSection (flex-1, min-w-0 for truncation)               │
    * │        │   ├─ albumName                                               │
    * │        │   ├─ artist                                                  │
-   * │        │   ├─ playcount (.data-playcount-mobile)                      │
    * │        │   ├─ country                                                 │
    * │        │   ├─ genres                                                  │
    * │        │   ├─ primaryTrack                                           │
@@ -803,7 +784,6 @@ export function createAlbumDisplay(deps = {}) {
     const mobileBadgeData = getMobileBadgeData(data);
     const layout = renderMobileAlbumCard(data, index, {
       editable: true,
-      includePlaycount: true,
       includeTracks: true,
       badgeHTML: mobileBadgeData.html,
       badgeState: mobileBadgeData.state,
@@ -939,7 +919,8 @@ export function createAlbumDisplay(deps = {}) {
             summaryBadge.dataset.summary,
             summaryBadge.dataset.albumName,
             summaryBadge.dataset.artist,
-            summaryBadge.dataset.albumId
+            summaryBadge.dataset.albumId,
+            summaryBadge.dataset.source
           );
         }
       });
@@ -1610,10 +1591,11 @@ export function createAlbumDisplay(deps = {}) {
     const badge = e.currentTarget;
     const summary = badge.dataset.summary;
     if (!summary) return;
+    const source = summarySourceLabel(badge.dataset.source);
     showAlbumTooltip(badge, {
-      className: 'claude-tooltip',
-      iconClass: 'fas fa-robot',
-      contentHtml: escapeHtml(summary),
+      className: '',
+      iconClass: 'fas fa-book-open',
+      contentHtml: `${escapeHtml(summary)}${source ? `<div class="mt-2 text-xs text-gray-400">Source: ${escapeHtml(source)}</div>` : ''}`,
     });
   }
 
@@ -2217,7 +2199,7 @@ export function createAlbumDisplay(deps = {}) {
         clearYearLockUIFn(container);
       }
 
-      // Initialize Last.fm summary tooltips (desktop only)
+      // Initialize album summary tooltips (desktop only)
       if (!isMobile) {
         initSummaryTooltips(container);
       }
@@ -2454,8 +2436,6 @@ export function createAlbumDisplay(deps = {}) {
     activeTooltip?.remove();
     activeTooltip = null;
     activeBadge = null;
-    const listId = getCurrentList();
-    if (listId) playcountSync.cancelPollingForList(listId);
     const container = document.getElementById('albumContainer');
     if (container) {
       destroySorting?.(container);
@@ -2509,20 +2489,15 @@ export function createAlbumDisplay(deps = {}) {
           if (!badge) {
             // Create badge (reuse existing badge creation logic)
             const data = processAlbumData(album, rowIndex);
-            const source = summaryData.summarySource || '';
-            const badgeClass = 'claude-badge';
-            const iconClass = 'fas fa-robot';
-            const badgeClassMobile = isMobile ? 'summary-badge-mobile' : '';
-
-            const badgeHtml = `<div class="summary-badge ${badgeClassMobile} ${badgeClass}" 
-              data-summary="${escapeHtml(summaryData.summary)}" 
-              data-album-id="${escapeHtml(albumId)}"
-              data-source-url="" 
-              data-source="${escapeHtml(source)}"
-              data-album-name="${escapeHtml(data.albumName)}" 
-              data-artist="${escapeHtml(data.artist)}">
-              <i class="${iconClass}"></i>
-            </div>`;
+            const badgeHtml = renderSummaryBadge(
+              {
+                ...data,
+                albumId,
+                summary: summaryData.summary,
+                summarySource: summaryData.summarySource,
+              },
+              { mobile: isMobile }
+            );
 
             // Mobile badges belong in the title-row overlay, not beside the cover.
             const tempDiv = document.createElement('div');
@@ -2539,7 +2514,8 @@ export function createAlbumDisplay(deps = {}) {
                   newBadge.dataset.summary,
                   newBadge.dataset.albumName,
                   newBadge.dataset.artist,
-                  newBadge.dataset.albumId
+                  newBadge.dataset.albumId,
+                  newBadge.dataset.source
                 );
               });
             } else {
@@ -2594,11 +2570,7 @@ export function createAlbumDisplay(deps = {}) {
     }
   };
   stateEvents.subscribe(
-    [
-      'preference:dateFormat',
-      'preference:timeFormat',
-      'preference:lastfmUsername',
-    ],
+    ['preference:dateFormat', 'preference:timeFormat'],
     reconcileLayout
   );
   onViewportChange(reconcileLayout);
@@ -2617,13 +2589,8 @@ export function createAlbumDisplay(deps = {}) {
     deactivate,
     attachDesktopCoverPreview,
     closeCoverPreview,
-    fetchAndDisplayPlaycounts: playcountSync.fetchAndDisplayPlaycounts,
-    prefetchPlaycountsForRender: playcountSync.prefetchPlaycountsForRender,
-    primePlaycountCache: playcountSync.primePlaycountCache,
     updatePositionNumbers,
     clearLastRenderedCache,
-    clearPlaycountCache: playcountSync.clearPlaycountCache,
-    cancelPollingForList: playcountSync.cancelPollingForList,
     updateAlbumSummaryInPlace,
     invalidateFingerprint,
     // Granular DOM updates

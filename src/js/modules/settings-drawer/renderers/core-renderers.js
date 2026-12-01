@@ -176,24 +176,6 @@ export function createSettingsCoreRenderers(deps = {}) {
                 }
               </div>
             </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Last.fm</label>
-                <p class="settings-description">Connect to sync your scrobbles</p>
-              </div>
-              <div class="settings-row-control">
-                ${
-                  data.lastfm?.connected
-                    ? `<span class="settings-badge connected">Connected</span>
-                     <button id="disconnectLastfmBtn" class="settings-button settings-button-danger ml-3">
-                       Disconnect
-                     </button>`
-                    : `<button id="connectLastfmBtn" class="settings-button">
-                       Connect
-                     </button>`
-                }
-              </div>
-            </div>
           </div>
         </div>
         <div class="settings-group">
@@ -317,19 +299,6 @@ export function createSettingsCoreRenderers(deps = {}) {
                 <span class="settings-stat-value">${data.totalAlbums || 0}</span>
               </div>
             </div>
-            ${
-              data.totalScrobbles > 0
-                ? `<div class="settings-row">
-                  <div class="settings-row-label">
-                    <label class="settings-label">Total Scrobbles</label>
-                    <p class="settings-description">From Last.fm</p>
-                  </div>
-                  <div class="settings-row-control">
-                    <span class="settings-stat-value">${data.totalScrobbles.toLocaleString()}</span>
-                  </div>
-                </div>`
-                : ''
-            }
           </div>
         </div>
         ${

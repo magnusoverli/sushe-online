@@ -5,15 +5,11 @@
  * - Cover fetch queue for async album cover fetching
  * - Track fetch queue for async album track fetching
  * - Preference sync service (production only)
- * - Playcount sync service (production only)
  */
 
 const logger = require('../utils/logger');
 const { mbFetch } = require('../utils/mb-queue-singleton');
 const { createPreferenceSyncService } = require('../services/preference-sync');
-const {
-  createPlaycountSyncService,
-} = require('../services/playcount-sync-service');
 
 /**
  * Initialize background queues (cover fetch, track fetch).
@@ -53,7 +49,7 @@ function initializeQueues(db, options = {}) {
 }
 
 /**
- * Start background sync services (preference sync, playcount sync).
+ * Start background preference sync.
  * Only starts in production or when explicitly enabled via env vars.
  * Returns a cleanup function used during graceful shutdown.
  * @param {import('../db/types').DbFacade} db - Canonical datastore
@@ -79,30 +75,6 @@ function startSyncServices(db) {
       logger.info('Preference sync service initialized');
     } catch (syncErr) {
       logger.error('Failed to start preference sync service', {
-        error: syncErr.message,
-      });
-      // Don't exit - sync service is not critical for app operation
-    }
-  }
-
-  // Start playcount sync service (only in production or if explicitly enabled)
-  // This runs every 24 hours to refresh Last.fm playcounts for all user albums
-  if (
-    process.env.NODE_ENV === 'production' ||
-    process.env.ENABLE_PLAYCOUNT_SYNC === 'true'
-  ) {
-    try {
-      const playcountSyncService = createPlaycountSyncService({ db, logger });
-      playcountSyncService.start();
-
-      cleanupTasks.push(async () => {
-        logger.info('Shutting down playcount sync service...');
-        await playcountSyncService.stop();
-      });
-
-      logger.info('Playcount sync service initialized (24h interval)');
-    } catch (syncErr) {
-      logger.error('Failed to start playcount sync service', {
         error: syncErr.message,
       });
       // Don't exit - sync service is not critical for app operation

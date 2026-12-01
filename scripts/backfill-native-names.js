@@ -10,7 +10,7 @@
  *
  * Dry-run by default (prints what WOULD change); pass --apply to write.
  * Only albums.artist/album are touched; album_id is never changed, so
- * list_items / user_album_stats are unaffected.
+ * list_items are unaffected.
  *
  * Self-iterates on TRANSIENT skips (MusicBrainz timeouts / 5xx) — it retries
  * only the skipped albums with a short backoff, so it converges to "no skips"

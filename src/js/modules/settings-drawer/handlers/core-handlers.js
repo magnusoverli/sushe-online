@@ -153,8 +153,6 @@ export function createSettingsCoreHandlers(deps = {}) {
     const disconnectSpotifyBtn = doc.getElementById('disconnectSpotifyBtn');
     const connectTidalBtn = doc.getElementById('connectTidalBtn');
     const disconnectTidalBtn = doc.getElementById('disconnectTidalBtn');
-    const connectLastfmBtn = doc.getElementById('connectLastfmBtn');
-    const disconnectLastfmBtn = doc.getElementById('disconnectLastfmBtn');
 
     if (connectSpotifyBtn) {
       connectSpotifyBtn.addEventListener('click', () => {
@@ -183,18 +181,6 @@ export function createSettingsCoreHandlers(deps = {}) {
     if (disconnectTidalBtn) {
       disconnectTidalBtn.addEventListener('click', () =>
         handleDisconnect('tidal')
-      );
-    }
-
-    if (connectLastfmBtn) {
-      connectLastfmBtn.addEventListener('click', () => {
-        win.location.href = '/auth/lastfm';
-      });
-    }
-
-    if (disconnectLastfmBtn) {
-      disconnectLastfmBtn.addEventListener('click', () =>
-        handleDisconnect('lastfm')
       );
     }
 
@@ -249,17 +235,6 @@ export function createSettingsCoreHandlers(deps = {}) {
     const spotifyRangeButtons = doc.getElementById('spotifyRangeButtons');
     if (spotifyRangeButtons) {
       spotifyRangeButtons.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const service = btn.getAttribute('data-service');
-          const range = btn.getAttribute('data-range');
-          handleSetTimeRange(service, range);
-        });
-      });
-    }
-
-    const lastfmRangeButtons = doc.getElementById('lastfmRangeButtons');
-    if (lastfmRangeButtons) {
-      lastfmRangeButtons.querySelectorAll('button').forEach((btn) => {
         btn.addEventListener('click', () => {
           const service = btn.getAttribute('data-service');
           const range = btn.getAttribute('data-range');

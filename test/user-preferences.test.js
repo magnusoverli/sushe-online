@@ -10,10 +10,6 @@ const {
   normalizeGenre,
   artistNamesMatch,
 } = require('../utils/normalization.js');
-const {
-  filterGenreTags,
-  GENRE_MAPPINGS,
-} = require('../utils/affinity-calculator.js');
 const { createMockLogger, createMockPool } = require('./helpers');
 
 // =============================================================================
@@ -361,35 +357,6 @@ describe('calculateAffinity', () => {
     assert.ok(artistA.sources.includes('spotify'));
   });
 
-  it('should combine all three data sources', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    const internalData = {
-      topArtists: [{ name: 'Artist A', count: 5, points: 200 }],
-      topGenres: [],
-    };
-
-    const spotifyData = {
-      short_term: [{ name: 'Artist A', genres: [] }],
-      medium_term: [],
-      long_term: [],
-    };
-
-    const lastfmData = {
-      overall: [{ name: 'Artist A', playcount: 1000 }],
-    };
-
-    const result = calculateAffinity(internalData, spotifyData, lastfmData);
-
-    const artistA = result.artistAffinity.find(
-      (a) => a.name.toLowerCase() === 'artist a'
-    );
-    assert.ok(artistA);
-    assert.strictEqual(artistA.sources.length, 3);
-  });
-
   it('should normalize weights when not all sources present', () => {
     const { calculateAffinity } = createUserPreferences({
       db: { raw: () => ({ rows: [] }) },
@@ -400,11 +367,32 @@ describe('calculateAffinity', () => {
       topGenres: [],
     };
 
-    // Only internal data, no Spotify or Last.fm
-    const result = calculateAffinity(internalData, null, null);
+    const result = calculateAffinity(internalData);
 
     // Score should be normalized to 1.0 since internal is only source
     assert.strictEqual(result.artistAffinity[0].score, 1);
+  });
+
+  it('should return country affinity from internal data', () => {
+    const { calculateAffinity } = createUserPreferences({
+      db: { raw: () => ({ rows: [] }) },
+    });
+
+    const internalData = {
+      topArtists: [],
+      topGenres: [],
+      topCountries: [
+        { name: 'Norway', count: 10, points: 200 },
+        { name: 'Sweden', count: 5, points: 100 },
+      ],
+    };
+
+    const result = calculateAffinity(internalData);
+
+    assert.ok(result.countryAffinity);
+    assert.strictEqual(result.countryAffinity.length, 2);
+    assert.strictEqual(result.countryAffinity[0].name, 'Norway');
+    assert.strictEqual(result.countryAffinity[0].score, 1); // Normalized to max
   });
 
   it('should extract genres from Spotify artist data', () => {
@@ -498,41 +486,6 @@ describe('savePreferences', () => {
     assert.ok(params[8]); // spotifySyncedAt should be set
   });
 
-  it('should handle Last.fm data', async () => {
-    const logger = createMockLogger();
-    const pool = createMockPool([{ rows: [{ id: 1 }] }]);
-    const { savePreferences } = createUserPreferences({ logger, db: pool });
-
-    const data = {
-      lastfmTopArtists: [{ name: 'Artist' }],
-      lastfmTotalScrobbles: 5000,
-      lastfmSyncedAt: new Date(),
-    };
-
-    await savePreferences('user123', data);
-
-    const params = pool.query.mock.calls[0].arguments[1];
-    assert.ok(params[9]); // lastfmTopArtists
-    assert.strictEqual(params[11], 5000); // lastfmTotalScrobbles
-  });
-
-  it('should handle Last.fm artist tags', async () => {
-    const logger = createMockLogger();
-    const pool = createMockPool([{ rows: [{ id: 1 }] }]);
-    const { savePreferences } = createUserPreferences({ logger, db: pool });
-
-    const data = {
-      lastfmArtistTags: {
-        Burzum: [{ name: 'black metal', count: 100 }],
-      },
-    };
-
-    await savePreferences('user123', data);
-
-    const params = pool.query.mock.calls[0].arguments[1];
-    assert.ok(params[12]); // lastfmArtistTags should be serialized
-  });
-
   it('should handle country affinity', async () => {
     const logger = createMockLogger();
     const pool = createMockPool([{ rows: [{ id: 1 }] }]);
@@ -548,7 +501,7 @@ describe('savePreferences', () => {
     await savePreferences('user123', data);
 
     const params = pool.query.mock.calls[0].arguments[1];
-    assert.ok(params[16]); // countryAffinity should be serialized
+    assert.ok(params[11]); // countryAffinity should be serialized
   });
 });
 
@@ -606,7 +559,6 @@ describe('checkRefreshNeeded', () => {
     assert.deepStrictEqual(result, {
       needsInternalRefresh: true,
       needsSpotifyRefresh: true,
-      needsLastfmRefresh: true,
     });
   });
 
@@ -616,7 +568,6 @@ describe('checkRefreshNeeded', () => {
     const prefs = {
       updated_at: now,
       spotify_synced_at: now,
-      lastfm_synced_at: now,
     };
     const pool = createMockPool([{ rows: [prefs] }]);
     const { checkRefreshNeeded } = createUserPreferences({ logger, db: pool });
@@ -625,7 +576,6 @@ describe('checkRefreshNeeded', () => {
 
     assert.strictEqual(result.needsInternalRefresh, false);
     assert.strictEqual(result.needsSpotifyRefresh, false);
-    assert.strictEqual(result.needsLastfmRefresh, false);
   });
 
   it('should return true for stale data', async () => {
@@ -634,7 +584,6 @@ describe('checkRefreshNeeded', () => {
     const prefs = {
       updated_at: oldDate,
       spotify_synced_at: oldDate,
-      lastfm_synced_at: oldDate,
     };
     const pool = createMockPool([{ rows: [prefs] }]);
     const { checkRefreshNeeded } = createUserPreferences({ logger, db: pool });
@@ -643,7 +592,6 @@ describe('checkRefreshNeeded', () => {
 
     assert.strictEqual(result.needsInternalRefresh, true);
     assert.strictEqual(result.needsSpotifyRefresh, true);
-    assert.strictEqual(result.needsLastfmRefresh, true);
   });
 
   it('should respect custom maxAgeMs', async () => {
@@ -652,7 +600,6 @@ describe('checkRefreshNeeded', () => {
     const prefs = {
       updated_at: oneHourAgo,
       spotify_synced_at: oneHourAgo,
-      lastfm_synced_at: oneHourAgo,
     };
     const pool = createMockPool([{ rows: [prefs] }]);
     const { checkRefreshNeeded } = createUserPreferences({ logger, db: pool });
@@ -668,7 +615,6 @@ describe('checkRefreshNeeded', () => {
     const prefs = {
       updated_at: new Date(),
       spotify_synced_at: null,
-      lastfm_synced_at: null,
     };
     const pool = createMockPool([{ rows: [prefs] }]);
     const { checkRefreshNeeded } = createUserPreferences({ logger, db: pool });
@@ -677,7 +623,6 @@ describe('checkRefreshNeeded', () => {
 
     assert.strictEqual(result.needsInternalRefresh, false);
     assert.strictEqual(result.needsSpotifyRefresh, true); // null = stale
-    assert.strictEqual(result.needsLastfmRefresh, true); // null = stale
   });
 });
 
@@ -826,271 +771,5 @@ describe('artistNamesMatch', () => {
 
   it('should not match different artists', () => {
     assert.strictEqual(artistNamesMatch('Metallica', 'Megadeth'), false);
-  });
-});
-
-describe('filterGenreTags', () => {
-  it('should filter out decade tags', () => {
-    const tags = [
-      { name: 'rock', count: 100 },
-      { name: '80s', count: 50 },
-      { name: '1990s', count: 40 },
-    ];
-    const result = filterGenreTags(tags);
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(result[0].name, 'rock');
-  });
-
-  it('should filter out "seen live" tag', () => {
-    const tags = [
-      { name: 'metal', count: 100 },
-      { name: 'seen live', count: 80 },
-    ];
-    const result = filterGenreTags(tags);
-    assert.strictEqual(result.length, 1);
-  });
-
-  it('should filter out location/country tags', () => {
-    const tags = [
-      { name: 'black metal', count: 100 },
-      { name: 'norwegian', count: 90 },
-      { name: 'american', count: 80 },
-    ];
-    const result = filterGenreTags(tags);
-    assert.strictEqual(result.length, 1);
-    assert.strictEqual(result[0].name, 'black metal');
-  });
-
-  it('should apply genre mappings', () => {
-    const tags = [{ name: 'hip hop', count: 100 }];
-    const result = filterGenreTags(tags);
-    assert.strictEqual(result[0].name, 'hip-hop');
-  });
-
-  it('should limit to 5 tags', () => {
-    const tags = [];
-    for (let i = 0; i < 10; i++) {
-      tags.push({ name: `genre${i}`, count: 100 - i });
-    }
-    const result = filterGenreTags(tags);
-    assert.strictEqual(result.length, 5);
-  });
-
-  it('should handle empty/null input', () => {
-    assert.deepStrictEqual(filterGenreTags(null), []);
-    assert.deepStrictEqual(filterGenreTags([]), []);
-    assert.deepStrictEqual(filterGenreTags(undefined), []);
-  });
-});
-
-describe('GENRE_MAPPINGS', () => {
-  it('should have hip-hop mappings', () => {
-    assert.strictEqual(GENRE_MAPPINGS['hip hop'], 'hip-hop');
-    assert.strictEqual(GENRE_MAPPINGS['hiphop'], 'hip-hop');
-  });
-
-  it('should have electronic mappings', () => {
-    assert.strictEqual(GENRE_MAPPINGS['electronica'], 'electronic');
-    assert.strictEqual(GENRE_MAPPINGS['edm'], 'electronic');
-  });
-
-  it('should have shoegaze mappings', () => {
-    assert.strictEqual(GENRE_MAPPINGS['shoe gaze'], 'shoegaze');
-    assert.strictEqual(GENRE_MAPPINGS['shoe-gaze'], 'shoegaze');
-  });
-});
-
-// =============================================================================
-// calculateAffinity with Last.fm genre consolidation tests
-// =============================================================================
-
-describe('calculateAffinity - Last.fm genre consolidation', () => {
-  it('should include Last.fm genres from artist tags', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    const internalData = {
-      topArtists: [],
-      topGenres: [],
-      topCountries: [],
-    };
-
-    const lastfmData = {
-      overall: [
-        { name: 'Burzum', playcount: 500 },
-        { name: 'Darkthrone', playcount: 400 },
-      ],
-      artistTags: {
-        Burzum: [
-          { name: 'black metal', count: 100 },
-          { name: 'ambient', count: 50 },
-        ],
-        Darkthrone: [
-          { name: 'black metal', count: 100 },
-          { name: 'crust punk', count: 30 },
-        ],
-      },
-    };
-
-    const result = calculateAffinity(internalData, null, lastfmData);
-
-    // Should have genres from Last.fm artist tags
-    const blackMetal = result.genreAffinity.find(
-      (g) => g.name === 'black metal'
-    );
-    assert.ok(blackMetal, 'black metal genre should be present');
-    assert.ok(blackMetal.sources.includes('lastfm'));
-    assert.ok(blackMetal.score > 0);
-  });
-
-  it('should weight genres by artist playcount', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    const lastfmData = {
-      overall: [
-        { name: 'Artist High Plays', playcount: 1000 },
-        { name: 'Artist Low Plays', playcount: 100 },
-      ],
-      artistTags: {
-        'Artist High Plays': [{ name: 'genre a', count: 100 }],
-        'Artist Low Plays': [{ name: 'genre b', count: 100 }],
-      },
-    };
-
-    const result = calculateAffinity(
-      { topArtists: [], topGenres: [], topCountries: [] },
-      null,
-      lastfmData
-    );
-
-    const genreA = result.genreAffinity.find((g) => g.name === 'genre a');
-    const genreB = result.genreAffinity.find((g) => g.name === 'genre b');
-
-    // Genre A should have higher score due to higher playcount
-    assert.ok(genreA.score > genreB.score);
-  });
-
-  it('should consolidate same genre from multiple sources', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    const internalData = {
-      topArtists: [],
-      topGenres: [{ name: 'rock', count: 10, points: 100 }],
-      topCountries: [],
-    };
-
-    const spotifyData = {
-      short_term: [{ name: 'Artist', genres: ['rock'] }],
-      medium_term: [],
-      long_term: [],
-    };
-
-    const lastfmData = {
-      overall: [{ name: 'Artist', playcount: 500 }],
-      artistTags: {
-        Artist: [{ name: 'rock', count: 100 }],
-      },
-    };
-
-    const result = calculateAffinity(internalData, spotifyData, lastfmData);
-
-    const rock = result.genreAffinity.find((g) => g.name === 'rock');
-    assert.ok(rock);
-    // Should have all three sources
-    assert.ok(rock.sources.includes('internal'));
-    assert.ok(rock.sources.includes('spotify'));
-    assert.ok(rock.sources.includes('lastfm'));
-  });
-
-  it('should return country affinity from internal data', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    const internalData = {
-      topArtists: [],
-      topGenres: [],
-      topCountries: [
-        { name: 'Norway', count: 10, points: 200 },
-        { name: 'Sweden', count: 5, points: 100 },
-      ],
-    };
-
-    const result = calculateAffinity(internalData, null, null);
-
-    assert.ok(result.countryAffinity);
-    assert.strictEqual(result.countryAffinity.length, 2);
-    assert.strictEqual(result.countryAffinity[0].name, 'Norway');
-    assert.strictEqual(result.countryAffinity[0].score, 1); // Normalized to max
-  });
-
-  it('should handle artistTags as Map or object', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    // Test with plain object (what comes from JSON storage)
-    const lastfmDataObj = {
-      overall: [{ name: 'Artist', playcount: 500 }],
-      artistTags: {
-        Artist: [{ name: 'rock', count: 100 }],
-      },
-    };
-
-    const result1 = calculateAffinity(
-      { topArtists: [], topGenres: [], topCountries: [] },
-      null,
-      lastfmDataObj
-    );
-
-    // Test with Map (what might come from sync service directly)
-    const artistTagsMap = new Map();
-    artistTagsMap.set('Artist', [{ name: 'rock', count: 100 }]);
-
-    const lastfmDataMap = {
-      overall: [{ name: 'Artist', playcount: 500 }],
-      artistTags: artistTagsMap,
-    };
-
-    const result2 = calculateAffinity(
-      { topArtists: [], topGenres: [], topCountries: [] },
-      null,
-      lastfmDataMap
-    );
-
-    // Both should produce same genre result
-    assert.strictEqual(
-      result1.genreAffinity[0].name,
-      result2.genreAffinity[0].name
-    );
-  });
-
-  it('should use normalized artist names for tag matching', () => {
-    const { calculateAffinity } = createUserPreferences({
-      db: { raw: () => ({ rows: [] }) },
-    });
-
-    const lastfmData = {
-      overall: [{ name: 'The Beatles', playcount: 1000 }],
-      artistTags: {
-        // Tags stored with different casing/format
-        beatles: [{ name: 'rock', count: 100 }],
-      },
-    };
-
-    const result = calculateAffinity(
-      { topArtists: [], topGenres: [], topCountries: [] },
-      null,
-      lastfmData
-    );
-
-    // Should find the genre even with name mismatch
-    const rock = result.genreAffinity.find((g) => g.name === 'rock');
-    assert.ok(rock);
   });
 });

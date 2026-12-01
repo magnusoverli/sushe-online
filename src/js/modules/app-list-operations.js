@@ -183,9 +183,7 @@ export function createAppListOperations(deps = {}) {
 
           let targetIsVisible = getCurrentListId() === targetListId;
           if (!getCurrentListId()) {
-            await selectList(targetListId, {
-              initialPlaycounts: listPayload.playcounts || null,
-            });
+            await selectList(targetListId);
             targetIsVisible = true;
             if (localLastListId !== targetListId) {
               try {

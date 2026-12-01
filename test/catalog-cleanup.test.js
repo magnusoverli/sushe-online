@@ -22,14 +22,9 @@ describe('catalog cleanup service', () => {
             { tablename: 'recommendations' },
             { tablename: 'album_service_mappings' },
             { tablename: 'artist_service_aliases' },
-            { tablename: 'user_album_stats' },
             { tablename: 'album_distinct_pairs' },
           ],
         };
-      }
-
-      if (sql.includes('FROM user_album_stats uas')) {
-        return { rows: [{ count: 2 }] };
       }
 
       if (sql.includes('FROM album_distinct_pairs adp')) {
@@ -83,7 +78,6 @@ describe('catalog cleanup service', () => {
     assert.strictEqual(preview.orphanAlbumsTotal, 401);
     assert.strictEqual(preview.orphanAlbums, 12);
     assert.strictEqual(preview.orphanAlbumsTooYoung, 4);
-    assert.strictEqual(preview.userAlbumStatsReferences, 2);
     assert.strictEqual(preview.distinctPairReferences, 1);
     assert.strictEqual(preview.sampleAlbums.length, 1);
     assert.strictEqual(query.mock.calls.length > 0, true);
@@ -148,10 +142,7 @@ describe('catalog cleanup service', () => {
 
       if (sql.includes('FROM pg_tables')) {
         return {
-          rows: [
-            { tablename: 'user_album_stats' },
-            { tablename: 'album_distinct_pairs' },
-          ],
+          rows: [{ tablename: 'album_distinct_pairs' }],
         };
       }
 
@@ -181,10 +172,6 @@ describe('catalog cleanup service', () => {
 
       if (sql.includes('DELETE FROM albums a')) {
         return { rows: [], rowCount: 1 };
-      }
-
-      if (sql.includes('UPDATE user_album_stats')) {
-        return { rows: [], rowCount: 0 };
       }
 
       return { rows: [], rowCount: 0 };

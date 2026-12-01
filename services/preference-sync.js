@@ -4,7 +4,6 @@
 const logger = require('../utils/logger');
 const { ensureDb } = require('../db/postgres');
 const { createSpotifyAuth } = require('../utils/spotify-auth');
-const { createLastfmAuth } = require('../utils/lastfm-auth');
 const { createUserPreferences } = require('./user-preferences-service');
 const { createUserService } = require('./user-service');
 const { createMusicBrainz } = require('../utils/musicbrainz');
@@ -19,18 +18,9 @@ function isSpotifyUserRegistrationError(err) {
   return (err?.message || '').includes('not registered for this application');
 }
 
-function isLastfmConfigError(err) {
-  return (err?.message || '').includes('Invalid API key');
-}
-
-function logExternalSyncError(log, service, user, err) {
-  const isExpectedExternalError =
-    (service === 'spotify' && isSpotifyUserRegistrationError(err)) ||
-    (service === 'lastfm' && isLastfmConfigError(err));
-  const message =
-    service === 'spotify'
-      ? 'Failed to sync Spotify data'
-      : 'Failed to sync Last.fm data';
+function logSpotifySyncError(log, user, err) {
+  const isExpectedExternalError = isSpotifyUserRegistrationError(err);
+  const message = 'Failed to sync Spotify data';
   const metadata = {
     userId: user._id,
     username: user.username,
@@ -98,69 +88,6 @@ async function syncSpotifyDataForUser(user, tokenStore, spotifyAuth, log) {
 }
 
 // ============================================
-// LASTFM SYNC HELPER
-// ============================================
-
-/**
- * Sync Last.fm data for a user (including artist tags)
- */
-async function syncLastfmDataForUser(user, lastfmAuth, log) {
-  if (!user.lastfm_auth?.session_key || !user.lastfm_username) {
-    return null;
-  }
-
-  const username = user.lastfm_username;
-  // Probe with a single request first so invalid app configuration fails once
-  // instead of spawning many parallel Last.fm requests that all return the same error.
-  const userInfo = await lastfmAuth.getUserInfo(username);
-  const topArtists = await lastfmAuth.getAllTopArtists(username, 50);
-  const topAlbums = await lastfmAuth.getAllTopAlbums(username, 50);
-
-  let artistTags = new Map();
-  const overallArtists = topArtists?.overall || [];
-
-  if (overallArtists.length > 0) {
-    const topArtistNames = overallArtists.slice(0, 30).map((a) => a.name);
-
-    log.info('Fetching tags for Last.fm top artists', {
-      username,
-      artistCount: topArtistNames.length,
-    });
-
-    try {
-      artistTags = await lastfmAuth.getArtistTagsBatch(
-        topArtistNames,
-        5,
-        null,
-        200
-      );
-      log.info('Fetched artist tags', {
-        username,
-        artistsWithTags: artistTags.size,
-      });
-    } catch (err) {
-      log.warn('Failed to fetch artist tags, continuing without them', {
-        username,
-        error: err.message,
-      });
-    }
-  }
-
-  const artistTagsObj = {};
-  for (const [name, tags] of artistTags) {
-    artistTagsObj[name] = tags;
-  }
-
-  return {
-    topArtists,
-    topAlbums,
-    totalScrobbles: userInfo.playcount,
-    artistTags: artistTagsObj,
-    syncedAt: new Date(),
-  };
-}
-
-// ============================================
 // MUSICBRAINZ COUNTRY HELPER
 // ============================================
 
@@ -177,13 +104,6 @@ async function fetchArtistCountries(updates, musicBrainz, log, userId) {
       const artists = updates.spotifyTopArtists[range] || [];
       artists.slice(0, 20).forEach((a) => uniqueArtists.add(a.name));
     }
-  }
-
-  // From Last.fm overall
-  if (updates.lastfmTopArtists?.overall) {
-    updates.lastfmTopArtists.overall
-      .slice(0, 20)
-      .forEach((a) => uniqueArtists.add(a.name));
   }
 
   // From internal lists
@@ -221,11 +141,11 @@ async function fetchArtistCountries(updates, musicBrainz, log, userId) {
 // ============================================
 
 /**
- * Sync internal, Spotify, and Last.fm data sources for a user
+ * Sync internal and Spotify data sources for a user
  * @returns {Promise<{ updates: Object, errors: Array<{source: string, error: string}> }>}
  */
 async function syncAllDataSources(user, syncHelpers, log) {
-  const { syncInternalFn, syncSpotifyFn, syncLastfmFn } = syncHelpers;
+  const { syncInternalFn, syncSpotifyFn } = syncHelpers;
   const userId = user._id;
   const updates = {};
   const errors = [];
@@ -257,25 +177,8 @@ async function syncAllDataSources(user, syncHelpers, log) {
         updates.spotifySyncedAt = spotifyData.syncedAt;
       }
     } catch (err) {
-      logExternalSyncError(log, 'spotify', user, err);
+      logSpotifySyncError(log, user, err);
       errors.push({ source: 'spotify', error: err.message });
-    }
-  }
-
-  // 3. Last.fm data
-  if (user.lastfm_auth?.session_key && user.lastfm_username) {
-    try {
-      const lastfmData = await syncLastfmFn(user);
-      if (lastfmData) {
-        updates.lastfmTopArtists = lastfmData.topArtists;
-        updates.lastfmTopAlbums = lastfmData.topAlbums;
-        updates.lastfmTotalScrobbles = lastfmData.totalScrobbles;
-        updates.lastfmArtistTags = lastfmData.artistTags;
-        updates.lastfmSyncedAt = lastfmData.syncedAt;
-      }
-    } catch (err) {
-      logExternalSyncError(log, 'lastfm', user, err);
-      errors.push({ source: 'lastfm', error: err.message });
     }
   }
 
@@ -285,24 +188,11 @@ async function syncAllDataSources(user, syncHelpers, log) {
 /**
  * Calculate and save affinity scores for a user
  */
-async function calculateAndSaveAffinity(
-  userId,
-  updates,
-  artistCountries,
-  userPrefs,
-  log
-) {
+async function calculateAndSaveAffinity(userId, updates, userPrefs, log) {
   const errors = [];
 
   try {
     const spotifyArtists = updates.spotifyTopArtists || null;
-    const lastfmArtists = updates.lastfmTopArtists
-      ? {
-          overall: updates.lastfmTopArtists.overall || [],
-          artistTags: updates.lastfmArtistTags || {},
-        }
-      : null;
-
     const { genreAffinity, artistAffinity, countryAffinity } =
       userPrefs.calculateAffinity(
         {
@@ -310,10 +200,7 @@ async function calculateAndSaveAffinity(
           topArtists: updates.topArtists || [],
           topCountries: updates.topCountries || [],
         },
-        spotifyArtists,
-        lastfmArtists,
-        { internal: 0.4, spotify: 0.35, lastfm: 0.25 },
-        artistCountries
+        spotifyArtists
       );
 
     updates.genreAffinity = genreAffinity;
@@ -355,7 +242,6 @@ function logSyncStartup(log, syncIntervalMs, staleThresholdMs) {
  *   (required at runtime; ensureDb throws when absent)
  * @param {Object} [deps.logger] - Logger instance
  * @param {Object} [deps.spotifyAuth] - Spotify auth utilities
- * @param {Object} [deps.lastfmAuth] - Last.fm auth utilities
  * @param {Object} [deps.userService] - User service (token store for Spotify refresh)
  * @param {Object} [deps.userPrefs] - User preferences utilities
  * @param {Object} [deps.musicBrainz] - MusicBrainz utilities
@@ -371,7 +257,6 @@ function createPreferenceSyncService(deps = {}) {
   );
 
   const spotifyAuth = deps.spotifyAuth || createSpotifyAuth({ logger: log });
-  const lastfmAuth = deps.lastfmAuth || createLastfmAuth({ logger: log });
   const userService =
     deps.userService || createUserService({ db, logger: log });
   const userPrefs =
@@ -396,19 +281,16 @@ function createPreferenceSyncService(deps = {}) {
         u.email,
         u.username,
         u.spotify_auth,
-        u.lastfm_auth,
-        u.lastfm_username,
         p.spotify_synced_at,
-        p.lastfm_synced_at,
         p.updated_at
       FROM users u
       LEFT JOIN user_preferences p ON u._id = p.user_id
-      WHERE (jsonb_typeof(u.spotify_auth) = 'object' OR jsonb_typeof(u.lastfm_auth) = 'object')
+      WHERE jsonb_typeof(u.spotify_auth) = 'object'
         AND (
           p.user_id IS NULL
           OR p.updated_at < NOW() - make_interval(secs => $2)
-          OR (jsonb_typeof(u.spotify_auth) = 'object' AND (p.spotify_synced_at IS NULL OR p.spotify_synced_at < NOW() - make_interval(secs => $2)))
-          OR (jsonb_typeof(u.lastfm_auth) = 'object' AND (p.lastfm_synced_at IS NULL OR p.lastfm_synced_at < NOW() - make_interval(secs => $2)))
+          OR p.spotify_synced_at IS NULL
+          OR p.spotify_synced_at < NOW() - make_interval(secs => $2)
         )
       ORDER BY COALESCE(p.updated_at, '1970-01-01') ASC
       LIMIT $1
@@ -436,13 +318,6 @@ function createPreferenceSyncService(deps = {}) {
   }
 
   /**
-   * Sync Last.fm data for a user
-   */
-  async function syncLastfmData(user) {
-    return syncLastfmDataForUser(user, lastfmAuth, log);
-  }
-
-  /**
    * Sync all preferences for a single user
    */
   async function syncUserPreferences(user) {
@@ -458,7 +333,6 @@ function createPreferenceSyncService(deps = {}) {
     const syncHelpers = {
       syncInternalFn: syncInternalData,
       syncSpotifyFn: syncSpotifyData,
-      syncLastfmFn: syncLastfmData,
     };
     const { updates, errors } = await syncAllDataSources(
       user,
@@ -467,9 +341,9 @@ function createPreferenceSyncService(deps = {}) {
     );
 
     // Fetch artist countries from MusicBrainz
-    let artistCountries = {};
+
     try {
-      artistCountries = await fetchArtistCountries(
+      const artistCountries = await fetchArtistCountries(
         updates,
         musicBrainz,
         log,
@@ -489,7 +363,6 @@ function createPreferenceSyncService(deps = {}) {
     const affinityErrors = await calculateAndSaveAffinity(
       userId,
       updates,
-      artistCountries,
       userPrefs,
       log
     );
@@ -627,7 +500,6 @@ function createPreferenceSyncService(deps = {}) {
     getUsersNeedingSync,
     syncInternalData,
     syncSpotifyData,
-    syncLastfmData,
   };
 }
 

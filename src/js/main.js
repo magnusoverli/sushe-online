@@ -105,19 +105,4 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     { immediateOnInteraction: true }
   );
-
-  // Initialize discovery module (Last.fm recommendations)
-  // Only if user has Last.fm connected
-  if (window.currentUser?.lastfmUsername) {
-    scheduleDeferredStartup(
-      () => {
-        import('./modules/discovery.js')
-          .then(({ initDiscovery }) => initDiscovery())
-          .catch((error) => {
-            console.warn('Failed to initialize discovery:', error);
-          });
-      },
-      { timeoutMs: 3500 }
-    );
-  }
 });

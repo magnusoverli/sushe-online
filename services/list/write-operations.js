@@ -296,8 +296,7 @@ function createListWriteOperations(deps = {}) {
   async function incrementalUpdate(
     listId,
     userId,
-    { added, removed, updated, expectedRevision },
-    user
+    { added, removed, updated, expectedRevision }
   ) {
     for (const items of [added, removed, updated]) {
       if (items !== undefined && !Array.isArray(items))
@@ -400,8 +399,6 @@ function createListWriteOperations(deps = {}) {
     if (typeof triggerAlbumBackgroundFetches === 'function') {
       triggerAlbumBackgroundFetches(backgroundItems);
     }
-
-    itemOperations.triggerPlaycountRefresh(user, addedItems);
 
     return {
       list,

@@ -54,10 +54,6 @@ describe('Preferences Routes', () => {
         spotify_top_tracks: { short_term: [], medium_term: [], long_term: [] },
         spotify_saved_albums: [],
         spotify_synced_at: new Date(),
-        lastfm_top_artists: { overall: [] },
-        lastfm_top_albums: { overall: [] },
-        lastfm_total_scrobbles: 5000,
-        lastfm_synced_at: new Date(),
         genre_affinity: [{ name: 'Rock', score: 0.9 }],
         artist_affinity: [{ name: 'Artist A', score: 0.85 }],
         created_at: new Date(),
@@ -80,12 +76,6 @@ describe('Preferences Routes', () => {
             savedAlbums: mockPrefs.spotify_saved_albums,
             syncedAt: mockPrefs.spotify_synced_at,
           },
-          lastfm: {
-            topArtists: mockPrefs.lastfm_top_artists,
-            topAlbums: mockPrefs.lastfm_top_albums,
-            totalScrobbles: mockPrefs.lastfm_total_scrobbles,
-            syncedAt: mockPrefs.lastfm_synced_at,
-          },
           affinity: {
             genres: mockPrefs.genre_affinity,
             artists: mockPrefs.artist_affinity,
@@ -96,7 +86,6 @@ describe('Preferences Routes', () => {
       assert.strictEqual(res.jsonData.success, true);
       assert.ok(res.jsonData.data.topGenres);
       assert.ok(res.jsonData.data.spotify);
-      assert.ok(res.jsonData.data.lastfm);
       assert.ok(res.jsonData.data.affinity);
     });
   });
@@ -114,14 +103,11 @@ describe('Preferences Routes', () => {
           exists: true,
           lastUpdated: new Date(),
           spotifySyncedAt: new Date(),
-          lastfmSyncedAt: null,
           needsRefresh: {
             needsInternalRefresh: false,
             needsSpotifyRefresh: false,
-            needsLastfmRefresh: true,
           },
           hasSpotifyAuth: true,
-          hasLastfmAuth: false,
         },
       });
 
@@ -202,7 +188,6 @@ describe('Preferences Routes', () => {
         data: {
           internal: [{ name: 'Artist A', count: 5, points: 80 }],
           spotify: { short_term: [], medium_term: [], long_term: [] },
-          lastfm: { overall: [], '7day': [] },
           affinity: [{ name: 'Artist A', score: 0.85 }],
         },
       });
@@ -210,7 +195,6 @@ describe('Preferences Routes', () => {
       assert.strictEqual(res.jsonData.success, true);
       assert.ok(res.jsonData.data.internal);
       assert.ok(res.jsonData.data.spotify);
-      assert.ok(res.jsonData.data.lastfm);
       assert.ok(res.jsonData.data.affinity);
     });
   });
@@ -350,94 +334,6 @@ describe('Preferences Routes', () => {
   });
 
   // ==========================================================================
-  // GET /api/preferences/lastfm
-  // ==========================================================================
-  describe('GET /api/preferences/lastfm', () => {
-    it('should return null when Last.fm not connected', async () => {
-      const res = createMockRes();
-
-      res.json({
-        success: true,
-        data: null,
-        message: 'Last.fm not connected',
-      });
-
-      assert.strictEqual(res.jsonData.success, true);
-      assert.strictEqual(res.jsonData.data, null);
-    });
-
-    it('should return Last.fm data when synced', async () => {
-      const res = createMockRes();
-
-      res.json({
-        success: true,
-        data: {
-          topArtists: { overall: [{ name: 'Artist', playcount: 100 }] },
-          topAlbums: { overall: [{ name: 'Album', playcount: 50 }] },
-          totalScrobbles: 5000,
-          syncedAt: new Date(),
-        },
-      });
-
-      assert.strictEqual(res.jsonData.success, true);
-      assert.strictEqual(res.jsonData.data.totalScrobbles, 5000);
-    });
-  });
-
-  // ==========================================================================
-  // GET /api/preferences/lastfm/artists
-  // ==========================================================================
-  describe('GET /api/preferences/lastfm/artists', () => {
-    it('should return all periods when no period specified', async () => {
-      const res = createMockRes();
-
-      res.json({
-        success: true,
-        data: {
-          '7day': [{ name: 'Artist 1' }],
-          '1month': [{ name: 'Artist 2' }],
-          overall: [{ name: 'Artist 3' }],
-        },
-      });
-
-      assert.strictEqual(res.jsonData.success, true);
-      assert.ok(res.jsonData.data['7day']);
-      assert.ok(res.jsonData.data.overall);
-    });
-
-    it('should return specific period when requested', async () => {
-      const res = createMockRes();
-
-      res.json({
-        success: true,
-        data: [{ name: 'Artist 1', playcount: 100 }],
-        period: 'overall',
-      });
-
-      assert.strictEqual(res.jsonData.success, true);
-      assert.strictEqual(res.jsonData.period, 'overall');
-    });
-  });
-
-  // ==========================================================================
-  // GET /api/preferences/lastfm/albums
-  // ==========================================================================
-  describe('GET /api/preferences/lastfm/albums', () => {
-    it('should return albums by period', async () => {
-      const res = createMockRes();
-
-      res.json({
-        success: true,
-        data: [{ name: 'Album 1', artist: 'Artist', playcount: 50 }],
-        period: '3month',
-      });
-
-      assert.strictEqual(res.jsonData.success, true);
-      assert.ok(Array.isArray(res.jsonData.data));
-    });
-  });
-
-  // ==========================================================================
   // GET /api/preferences/affinity
   // ==========================================================================
   describe('GET /api/preferences/affinity', () => {
@@ -451,7 +347,7 @@ describe('Preferences Routes', () => {
             { name: 'Rock', score: 0.9, sources: ['internal', 'spotify'] },
           ],
           artists: [
-            { name: 'Artist', score: 0.85, sources: ['internal', 'lastfm'] },
+            { name: 'Artist', score: 0.85, sources: ['internal', 'spotify'] },
           ],
         },
       });
@@ -496,14 +392,14 @@ describe('Preferences Routes', () => {
           {
             name: 'Artist A',
             score: 0.95,
-            sources: ['internal', 'spotify', 'lastfm'],
+            sources: ['internal', 'spotify'],
           },
         ],
         total: 100,
       });
 
       assert.strictEqual(res.jsonData.success, true);
-      assert.strictEqual(res.jsonData.data[0].sources.length, 3);
+      assert.deepEqual(res.jsonData.data[0].sources, ['internal', 'spotify']);
     });
   });
 
@@ -551,9 +447,7 @@ describe('Preferences Routes', () => {
           topArtists: [{ name: 'Artist', score: 0.85 }],
           topCountries: [{ name: 'USA', count: 20 }],
           totalAlbums: 50,
-          totalScrobbles: 5000,
           hasSpotify: true,
-          hasLastfm: true,
           lastUpdated: new Date(),
         },
       });

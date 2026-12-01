@@ -32,7 +32,6 @@ describe('album render parts', () => {
       }),
       renderDesktopAlbumCell(album, {
         includeAvailability: false,
-        includePlaycount: false,
         includeTitle: true,
       }),
       renderDesktopArtistCell(album, {
@@ -170,7 +169,6 @@ describe('album render parts', () => {
 
     const desktop = renderDesktopAlbumCell(album, {
       includeAvailabilityLinks: true,
-      includePlaycount: false,
       includeTaxonomy: true,
     });
     const mobileGenre = renderMobileGenreRow(album);
@@ -200,7 +198,6 @@ describe('album render parts', () => {
     };
 
     const desktop = renderDesktopAlbumCell(album, {
-      includePlaycount: false,
       includeAvailability: false,
     });
     const mobileTitle = renderMobileTitleRow(album);
@@ -219,5 +216,14 @@ describe('album render parts', () => {
     assert.match(mobile, /Disqualified/);
     assert.match(mobile, /mobile-disqualification-slot/);
     assert.match(mobile, /title="Disqualified from ranking:/);
+  });
+
+  it('labels historical summaries without attributing unknown sources to Claude', async () => {
+    const { summarySourceLabel } =
+      await import('../src/js/modules/summary-source.js');
+    assert.equal(summarySourceLabel('lastfm'), 'Last.fm');
+    assert.equal(summarySourceLabel('claude'), 'Claude');
+    assert.equal(summarySourceLabel('manual'), 'manual');
+    assert.equal(summarySourceLabel(''), '');
   });
 });

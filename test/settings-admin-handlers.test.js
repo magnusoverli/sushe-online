@@ -294,7 +294,6 @@ describe('settings admin handlers', () => {
     const totalAlbums = createElement();
     const orphanTotal = createElement();
     const orphanYoungCount = createElement();
-    const statsRefCount = createElement();
     const distinctPairCount = createElement();
 
     const doc = createDocument({
@@ -306,7 +305,6 @@ describe('settings admin handlers', () => {
         catalogCleanupTotalAlbums: totalAlbums,
         catalogCleanupOrphanTotal: orphanTotal,
         catalogCleanupOrphanYoungCount: orphanYoungCount,
-        catalogCleanupStatsRefCount: statsRefCount,
         catalogCleanupDistinctPairCount: distinctPairCount,
       },
     });
@@ -328,7 +326,6 @@ describe('settings admin handlers', () => {
               orphanAlbumsTotal: 401,
               orphanAlbums: 7,
               orphanAlbumsTooYoung: 4,
-              userAlbumStatsReferences: 2,
               distinctPairReferences: 1,
               generatedAt: new Date().toISOString(),
             },
@@ -348,7 +345,6 @@ describe('settings admin handlers', () => {
     assert.strictEqual(totalAlbums.textContent, '846');
     assert.strictEqual(orphanTotal.textContent, '401');
     assert.strictEqual(orphanYoungCount.textContent, '4');
-    assert.strictEqual(statsRefCount.textContent, '2');
     assert.strictEqual(distinctPairCount.textContent, '1');
     assert.match(cleanupStatus.textContent, /7 will be removed/);
   });

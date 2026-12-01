@@ -2870,7 +2870,7 @@
   margin-right: 0.5rem;
 }
 
-/* Album Summary Badge and Tooltip (shared by Last.fm and Wikipedia) */
+/* Album Summary Badge and Tooltip */
 .album-cover-container {
   position: relative;
 }
@@ -2912,21 +2912,6 @@
 
 .summary-badge i {
   font-size: 10px;
-}
-
-/* Last.fm badge - red icon */
-.summary-badge.lastfm-badge i {
-  color: #d51007;
-}
-
-/* Wikipedia badge - white icon (Wikipedia's color scheme) */
-.summary-badge.wikipedia-badge i {
-  color: #ffffff;
-}
-
-/* Claude badge - purple/indigo icon (AI/Claude branding) */
-.summary-badge.claude-badge i {
-  color: #d97706; /* Orange/amber color for Claude */
 }
 
 /* Platform availability badges (album column, below the release date). */
@@ -3131,10 +3116,6 @@
   transform: scale(0.95);
 }
 
-.summary-badge-mobile.claude-badge i {
-  color: #d97706;
-}
-
 /* Recommendation badge (shown on albums that appear in the year's recommendations) */
 /* Desktop recommendation indicator mirrors the summary indicator. */
 .recommendation-badge {
@@ -3319,20 +3300,6 @@
   font-size: 11px;
 }
 
-/* Claude tooltip - orange/amber accent (Claude branding) */
-.summary-tooltip.claude-tooltip .summary-tooltip-header i {
-  color: #d97706;
-}
-
-.summary-tooltip.claude-tooltip .summary-tooltip-link {
-  background: #d97706;
-  cursor: default;
-}
-
-.summary-tooltip.claude-tooltip .summary-tooltip-link:hover {
-  background: #b45309;
-}
-
 /* Recommendation tooltip - blue theme (reuses summary-tooltip structure) */
 .summary-tooltip.recommendation-tooltip .summary-tooltip-header i {
   color: #60a5fa; /* blue-400 */
@@ -3349,114 +3316,6 @@
 
 .view-reasoning-btn {
   cursor: default;
-}
-
-/* Legacy class aliases for backwards compatibility */
-.lastfm-badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 20px;
-  height: 20px;
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  z-index: 10;
-}
-
-.lastfm-badge i {
-  color: #d51007;
-  font-size: 10px;
-}
-
-.lastfm-badge:hover {
-  background: rgba(0, 0, 0, 0.9);
-  transform: scale(1.1);
-}
-
-.lastfm-tooltip {
-  position: fixed;
-  z-index: var(--z-modal);
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  width: 320px;
-  max-height: 400px;
-  display: flex;
-  flex-direction: column;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.2s ease,
-    visibility 0.2s ease;
-}
-
-.lastfm-tooltip.visible {
-  opacity: 1;
-  visibility: visible;
-}
-
-.lastfm-tooltip-header {
-  padding: 12px 14px;
-  border-bottom: 1px solid #333;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.lastfm-tooltip-header i {
-  color: #d51007;
-  font-size: 14px;
-}
-
-.lastfm-tooltip-header span {
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lastfm-tooltip-content {
-  padding: 14px;
-  overflow-y: auto;
-  flex: 1;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #ccc;
-}
-
-.lastfm-tooltip-footer {
-  padding: 12px 14px;
-  border-top: 1px solid #333;
-}
-
-.lastfm-tooltip-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: #d51007;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 500;
-  border-radius: 6px;
-  text-decoration: none;
-  transition: background 0.2s ease;
-}
-
-.lastfm-tooltip-link:hover {
-  background: #b30d06;
-}
-
-.lastfm-tooltip-link i {
-  font-size: 11px;
 }
 
 /* Album edit-details modal: wrap long secondary text (labels/values) so it

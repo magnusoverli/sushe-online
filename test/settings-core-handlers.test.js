@@ -81,7 +81,7 @@ describe('settings core handlers', () => {
 
   it('wires integration redirects and disconnect/music-service callbacks', async () => {
     const connectSpotifyBtn = createElement();
-    const disconnectLastfmBtn = createElement();
+    const disconnectTidalBtn = createElement();
     const musicServiceSelect = createElement();
     const win = { location: { href: '' } };
     const disconnectCalls = [];
@@ -90,7 +90,7 @@ describe('settings core handlers', () => {
     const handlers = createSettingsCoreHandlers({
       doc: createDocument({
         connectSpotifyBtn,
-        disconnectLastfmBtn,
+        disconnectTidalBtn,
         musicServiceSelect,
       }),
       win,
@@ -102,11 +102,11 @@ describe('settings core handlers', () => {
     handlers.attachIntegrationsHandlers();
 
     connectSpotifyBtn.listeners.click();
-    await disconnectLastfmBtn.listeners.click();
+    await disconnectTidalBtn.listeners.click();
     musicServiceSelect.listeners.change({ target: { value: 'qobuz' } });
 
     assert.strictEqual(win.location.href, '/auth/spotify');
-    assert.deepStrictEqual(disconnectCalls, ['lastfm']);
+    assert.deepStrictEqual(disconnectCalls, ['tidal']);
     assert.deepStrictEqual(serviceSelections, ['qobuz']);
   });
 
@@ -124,17 +124,9 @@ describe('settings core handlers', () => {
     const spotifyBtn = createElement({
       attributes: { 'data-service': 'spotify', 'data-range': 'medium_term' },
     });
-    const lastfmBtn = createElement({
-      attributes: { 'data-service': 'lastfm', 'data-range': 'overall' },
-    });
     const spotifyRangeButtons = createElement({
       querySelectorAll() {
         return [spotifyBtn];
-      },
-    });
-    const lastfmRangeButtons = createElement({
-      querySelectorAll() {
-        return [lastfmBtn];
       },
     });
     const syncPreferencesBtn = createElement();
@@ -155,7 +147,6 @@ describe('settings core handlers', () => {
         dateFormatSelect: dateFormat,
         columnVisibilityToggles,
         spotifyRangeButtons,
-        lastfmRangeButtons,
         syncPreferencesBtn,
       }),
       handleAccentColorChange: (value) => calls.accent.push(value),
@@ -179,16 +170,12 @@ describe('settings core handlers', () => {
     checkbox.listeners.change();
     syncPreferencesBtn.listeners.click();
     spotifyBtn.listeners.click();
-    lastfmBtn.listeners.click();
 
     assert.deepStrictEqual(calls.accent, ['#123456']);
     assert.deepStrictEqual(calls.time, ['12h']);
     assert.deepStrictEqual(calls.date, ['DD/MM/YYYY']);
     assert.deepStrictEqual(calls.columns, ['artist']);
-    assert.deepStrictEqual(calls.ranges, [
-      ['spotify', 'medium_term'],
-      ['lastfm', 'overall'],
-    ]);
+    assert.deepStrictEqual(calls.ranges, [['spotify', 'medium_term']]);
     assert.strictEqual(calls.sync, 1);
   });
 

@@ -532,7 +532,6 @@ describe('duplicate-service', () => {
               { tablename: 'recommendations' },
               { tablename: 'album_service_mappings' },
               { tablename: 'artist_service_aliases' },
-              { tablename: 'user_album_stats' },
               { tablename: 'album_distinct_pairs' },
             ],
             rowCount: 5,
@@ -643,10 +642,6 @@ describe('duplicate-service', () => {
           return { rows: [], rowCount: 4 };
         }
 
-        if (sql.includes('UPDATE user_album_stats')) {
-          return { rows: [], rowCount: 5 };
-        }
-
         if (sql.includes('WITH affected AS')) {
           return { rows: [{ inserted_count: 2 }], rowCount: 1 };
         }
@@ -695,7 +690,6 @@ describe('duplicate-service', () => {
     assert.strictEqual(result.dependentRemaps.albumMappingsUpdated, 3);
     assert.strictEqual(result.dependentRemaps.albumMappingsConflictsRemoved, 1);
     assert.strictEqual(result.dependentRemaps.artistAliasSourcesUpdated, 4);
-    assert.strictEqual(result.dependentRemaps.userAlbumStatsUpdated, 5);
     assert.strictEqual(result.dependentRemaps.distinctPairsRemapped, 2);
     assert.strictEqual(result.dependentRemaps.distinctPairsRemoved, 2);
   });

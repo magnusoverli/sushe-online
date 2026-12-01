@@ -5,7 +5,6 @@
  * - Album search with normalization
  * - Track search with multi-step matching (number → name → fallback)
  * - Device listing and filtering
- * - Play with background playcount refresh scheduling
  *
  * Uses dependency injection via createSpotifyService(deps) factory.
  *
@@ -559,66 +558,6 @@ async function getSpotifyDevices(fetch, logger, accessToken) {
   return { devices: usableDevices };
 }
 
-function scheduleSpotifyPlaycountRefresh(logger, params) {
-  const {
-    spotifyAlbumId,
-    userId,
-    lastfmUsername,
-    db,
-    refreshPlaycountsInBackground,
-    schedule = setTimeout,
-  } = params;
-  const PLAY_REFRESH_DELAY_MS = 60000;
-
-  db.raw(
-    `SELECT a.album_id, a.artist, a.album
-     FROM album_service_mappings asm
-     JOIN albums a ON a.album_id = asm.album_id
-     WHERE asm.service = 'spotify'
-       AND asm.external_album_id = $1
-     ORDER BY asm.updated_at DESC NULLS LAST
-     LIMIT 1`,
-    [spotifyAlbumId]
-  )
-    .then((result) => {
-      if (result.rows.length > 0) {
-        const albumRow = result.rows[0];
-        logger.debug('Scheduling playcount refresh after play', {
-          artist: albumRow.artist,
-          album: albumRow.album,
-          delayMs: PLAY_REFRESH_DELAY_MS,
-        });
-
-        schedule(() => {
-          refreshPlaycountsInBackground(
-            userId,
-            lastfmUsername,
-            [
-              {
-                itemId: albumRow.album_id,
-                artist: albumRow.artist,
-                album: albumRow.album,
-                album_id: albumRow.album_id,
-              },
-            ],
-            db,
-            logger
-          ).catch((err) => {
-            logger.warn('Playcount refresh after play failed', {
-              error: err.message,
-            });
-          });
-        }, PLAY_REFRESH_DELAY_MS);
-      }
-    })
-    .catch((err) => {
-      logger.warn('Failed to look up album for playcount refresh', {
-        spotifyAlbumId,
-        error: err.message,
-      });
-    });
-}
-
 /**
  * @param {Object} [deps]
  * @param {Function} [deps.fetch] - Fetch implementation (defaults to globalThis.fetch)
@@ -664,15 +603,10 @@ function createSpotifyService(deps = {}) {
     return getSpotifyDevices(fetch, logger, accessToken);
   }
 
-  function schedulePlaycountRefresh(params) {
-    scheduleSpotifyPlaycountRefresh(logger, params);
-  }
-
   return {
     searchAlbum,
     searchTrack,
     getDevices,
-    schedulePlaycountRefresh,
   };
 }
 

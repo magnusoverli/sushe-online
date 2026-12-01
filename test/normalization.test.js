@@ -96,7 +96,7 @@ test('Normalization Utilities', async (t) => {
     });
 
     await t.test('should STRIP diacritics for external API matching', () => {
-      // This is the key function for Last.fm, Spotify, iTunes matching
+      // This is the key function for Spotify and iTunes matching
       assert.strictEqual(normalizeForExternalApi('Exxûl'), 'Exxul');
       assert.strictEqual(normalizeForExternalApi('Mötley Crüe'), 'Motley Crue');
       assert.strictEqual(normalizeForExternalApi('Björk'), 'Bjork');

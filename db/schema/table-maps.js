@@ -18,9 +18,7 @@ const USERS_FIELD_MAP = {
   createdAt: 'created_at',
   updatedAt: 'updated_at',
   lastActivity: 'last_activity',
-  lastfmAuth: 'lastfm_auth',
   listSetupDismissedUntil: 'list_setup_dismissed_until',
-  lastfmUsername: 'lastfm_username',
   approvalStatus: 'approval_status',
   columnVisibility: 'column_visibility',
 };

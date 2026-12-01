@@ -46,8 +46,6 @@ function album(overrides = {}) {
     comment: 'A comment',
     comment2: 'Another comment',
     itemId: 'item-1',
-    playcount: 1234,
-    playcountDisplay: { isEmpty: false, isNotFound: false, html: '1.2K' },
     coverThumbUrl: '/api/albums/album-1/cover?size=thumb',
     coverImageUrl: '/api/albums/album-1/cover',
     availability: ['spotify'],
@@ -94,10 +92,7 @@ describe('shared desktop album layout', () => {
       assert.ok(readonly.html.includes(cellClass), cellClass);
       assert.ok(header.html.includes(cellClass), cellClass);
     }
-    assert.doesNotMatch(
-      readonly.html,
-      /cursor-pointer|hover:text-gray-100|data-playcount=/
-    );
+    assert.doesNotMatch(readonly.html, /cursor-pointer|hover:text-gray-100/);
     assert.match(owner.html, /track-cell min-w-0 cursor-pointer/);
     assert.match(owner.html, /line-clamp-2 cursor-pointer comment-text/);
   });
@@ -167,7 +162,6 @@ describe('shared mobile album layout', () => {
     const owner = renderMobileAlbumCard(album(), 2, {
       editable: true,
       includeTracks: true,
-      includePlaycount: true,
       badgeHTML: '<span data-test-badge>Badge &amp; text</span>',
       badgeState: 'badge-state',
       badgePaddingRight: '31px',
@@ -191,15 +185,14 @@ describe('shared mobile album layout', () => {
       owner.html,
       /data-track-play-btn="true" data-track-identifier="First Song"/
     );
-    assert.match(owner.html, /data-playcount-mobile="item-1"/);
     assert.match(owner.html, /data-field="primary-track-mobile-duration"/);
     assert.match(owner.html, /data-field="secondary-track-mobile-duration"/);
     assert.match(owner.html, /<span data-test-badge>Badge &amp; text<\/span>/);
     assert.equal(
       (owner.html.match(/data-mobile-badge-padding/g) || []).length,
-      4
+      3
     );
-    assert.equal((owner.html.match(/padding-right: 31px/g) || []).length, 5);
+    assert.equal((owner.html.match(/padding-right: 31px/g) || []).length, 4);
     for (const field of [
       'album-mobile-title',
       'artist-mobile-text',
@@ -236,21 +229,12 @@ describe('shared mobile album layout', () => {
 
 describe('shared layout slots and safety', () => {
   it('preserves zero indices/counts and full metadata titles for read-only rows', () => {
-    const data = album({
-      playcount: 0,
-      playcountDisplay: {
-        html: '0',
-        isEmpty: false,
-        isNotFound: false,
-      },
-    });
+    const data = album({});
     const row = renderDesktopAlbumRow(data, 0, {
       columns: getAllColumns(),
-      includePlaycount: true,
     });
     assert.match(row.outerHTML, /data-index="0"/);
     assert.match(renderMobileAlbumCard(data, 0).outerHTML, /data-index="0"/);
-    assert.match(row.html, /title="0 plays on Last.fm"/);
     for (const text of [
       data.albumName,
       data.artist,
@@ -267,7 +251,6 @@ describe('shared layout slots and safety', () => {
       columns: getAllColumns(),
       badgeHTML,
       badgeState: 'raw "state"',
-      includePlaycount: true,
       includeAvailabilityLinks: true,
       coverOptions: { loadMode: 'lazy' },
     });
@@ -290,7 +273,6 @@ describe('shared layout slots and safety', () => {
       assert.doesNotMatch(html, /\son\w+=/);
     }
     assert.match(mobile.html, /<span data-test-menu>Menu<\/span>/);
-    assert.match(desktop.html, /data-playcount="item-1"/);
     assert.doesNotMatch(
       renderMobileAlbumCard(data, 0, { includeAvailability: false }).html,
       /album-availability/
@@ -308,7 +290,7 @@ describe('shared layout slots and safety', () => {
     );
   });
 
-  it('escapes raw album fields, tracks, comments, playcounts and attributes without mutating input', () => {
+  it('escapes raw album fields, tracks, comments and attributes without mutating input', () => {
     const attack = '"><script>alert(1)</script>&';
     const fields = [
       'albumName',
@@ -329,24 +311,20 @@ describe('shared layout slots and safety', () => {
       'comment',
       'comment2',
       'itemId',
-      'playcount',
       'coverThumbUrl',
       'coverImageUrl',
     ];
     const data = album(
       Object.fromEntries(fields.map((field) => [field, attack]))
     );
-    data.playcountDisplay.html = attack;
     const before = globalThis.structuredClone(data);
     for (const editable of [false, true]) {
       const desktop = renderDesktopAlbumRow(data, attack, {
         columns: getAllColumns(),
         editable,
-        includePlaycount: true,
       });
       const mobile = renderMobileAlbumCard(data, attack, {
         editable,
-        includePlaycount: true,
         includeTracks: true,
       });
       for (const { outerHTML } of [desktop, mobile]) {

@@ -11,9 +11,6 @@ module.exports = (app, deps) => {
     listService,
     groupService,
     recommendationService,
-    playcountService,
-    db,
-    normalizeAlbumKey,
   } = deps;
 
   const { createAsyncHandler } = require('../../middleware/async-handler');
@@ -52,35 +49,6 @@ module.exports = (app, deps) => {
           selectedListPromise,
         ]);
 
-      let selectedListPlaycounts = null;
-      let selectedListPlaycountRefreshing = 0;
-
-      if (selectedList && req.user.lastfmUsername && playcountService) {
-        try {
-          const result = await playcountService.getItemPlaycounts(
-            {
-              userId: req.user._id,
-              lastfmUsername: req.user.lastfmUsername,
-              db,
-              logger,
-              normalizeAlbumKey,
-            },
-            selectedList.items
-          );
-
-          if (!result.error) {
-            selectedListPlaycounts = result.playcounts || {};
-            selectedListPlaycountRefreshing = result.refreshing || 0;
-          }
-        } catch (error) {
-          logger.warn('Failed to load selected list playcounts for bootstrap', {
-            userId: req.user._id,
-            listId: selectedList.list._id,
-            error: error.message,
-          });
-        }
-      }
-
       res.json({
         lists,
         groups,
@@ -89,8 +57,6 @@ module.exports = (app, deps) => {
         selectedListItems: selectedList ? selectedList.items : null,
         selectedListRevision: selectedList ? selectedList.list.revision : null,
         selectedListProfile: selectedList ? 'core' : null,
-        selectedListPlaycounts,
-        selectedListPlaycountRefreshing,
       });
     }, 'loading app bootstrap')
   );

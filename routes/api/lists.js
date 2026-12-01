@@ -397,17 +397,12 @@ module.exports = (app, deps) => {
           return res.status(400).json({ error: 'No changes specified' });
         }
 
-        const result = await listService.incrementalUpdate(
-          id,
-          req.user._id,
-          {
-            added,
-            removed,
-            updated,
-            expectedRevision: req.get('If-Match')?.replace(/^"|"$/g, ''),
-          },
-          req.user
-        );
+        const result = await listService.incrementalUpdate(id, req.user._id, {
+          added,
+          removed,
+          updated,
+          expectedRevision: req.get('If-Match')?.replace(/^"|"$/g, ''),
+        });
         res.set('X-List-Revision', result.list.revision);
 
         invalidateListCaches(req.user._id, id);

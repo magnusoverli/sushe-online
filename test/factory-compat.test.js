@@ -116,12 +116,6 @@ const factories = [
     }),
   },
   {
-    name: 'playcount-sync-service',
-    load: () =>
-      require('../services/playcount-sync-service').createPlaycountSyncService,
-    extra: () => ({ logger: createMockLogger() }),
-  },
-  {
     name: 'recommendation-service',
     load: () =>
       require('../services/recommendation-service').createRecommendationService,

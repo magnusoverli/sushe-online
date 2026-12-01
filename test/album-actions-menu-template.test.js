@@ -17,7 +17,6 @@ describe('buildAlbumActionMenuHtml — escaping', () => {
     showSpotifyConnect: false,
     primaryServiceName: 'Spotify',
     showRecommend: false,
-    hasLastfm: false,
   };
 
   it('escapes a script-injection album title and artist', () => {
@@ -58,7 +57,6 @@ describe('buildAlbumActionMenuHtml — admin gating', () => {
     showSpotifyConnect: false,
     primaryServiceName: '',
     showRecommend: false,
-    hasLastfm: false,
   };
 
   it('offers regenerate-summary to an admin', () => {
@@ -87,7 +85,6 @@ describe('buildAlbumActionMenuHtml — disqualification action', () => {
       showSpotifyConnect: false,
       primaryServiceName: '',
       showRecommend: false,
-      hasLastfm: false,
     };
 
     const ownerHtml = buildAlbumActionMenuHtml({

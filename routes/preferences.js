@@ -7,10 +7,7 @@ const { createPreferenceSyncService } = require('../services/preference-sync');
 const {
   createUserPreferences,
 } = require('../services/user-preferences-service');
-const {
-  LASTFM_VALID_PERIODS,
-  SPOTIFY_VALID_RANGES,
-} = require('./preferences/constants');
+const { SPOTIFY_VALID_RANGES } = require('./preferences/constants');
 const {
   createAffinityHandler,
   createTimeRangeHandler,
@@ -113,42 +110,6 @@ module.exports = (app, deps) => {
     '/api/preferences/spotify/albums',
     ensureAuthAPI,
     asyncHandler(handlers.getSpotifyAlbums, 'fetching Spotify albums')
-  );
-
-  app.get(
-    '/api/preferences/lastfm',
-    ensureAuthAPI,
-    asyncHandler(handlers.getLastfm, 'fetching Last.fm preferences')
-  );
-
-  app.get(
-    '/api/preferences/lastfm/artists',
-    ensureAuthAPI,
-    asyncHandler(
-      createTimeRangeHandler({
-        getPreferences: handlers.getPreferences,
-        field: 'lastfm_top_artists',
-        queryParam: 'period',
-        validValues: LASTFM_VALID_PERIODS,
-        syncedAtField: 'lastfm_synced_at',
-      }),
-      'fetching Last.fm artists'
-    )
-  );
-
-  app.get(
-    '/api/preferences/lastfm/albums',
-    ensureAuthAPI,
-    asyncHandler(
-      createTimeRangeHandler({
-        getPreferences: handlers.getPreferences,
-        field: 'lastfm_top_albums',
-        queryParam: 'period',
-        validValues: LASTFM_VALID_PERIODS,
-        syncedAtField: 'lastfm_synced_at',
-      }),
-      'fetching Last.fm albums'
-    )
   );
 
   app.get(

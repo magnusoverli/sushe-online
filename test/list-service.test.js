@@ -45,7 +45,6 @@ function createServiceDeps(pool) {
       deleteGroupIfEmptyAutoGroup: mock.fn(),
     },
     getPointsForPosition: mock.fn(() => 100),
-    refreshPlaycountsInBackground: mock.fn(),
   };
 }
 
@@ -931,12 +930,11 @@ describe('list-service write operations', () => {
     const deps = createServiceDeps(pool);
     const service = createListService(deps);
 
-    const result = await service.incrementalUpdate(
-      'list1',
-      'user1',
-      { added: [], removed: [], updated: [] },
-      { _id: 'user1', lastfmUsername: 'listener' }
-    );
+    const result = await service.incrementalUpdate('list1', 'user1', {
+      added: [],
+      removed: [],
+      updated: [],
+    });
 
     assert.strictEqual(result.changeCount, 0);
     assert.deepStrictEqual(result.addedItems, []);

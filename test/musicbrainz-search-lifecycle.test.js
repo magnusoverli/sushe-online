@@ -900,7 +900,6 @@ describe('MusicBrainz manual-add context', () => {
         assert.fail('No reconciliation expected while saves are pending');
       },
       displayAlbums() {},
-      fetchAndDisplayPlaycounts: async () => {},
       createAlbumListAdder: (deps) => {
         const adder = createAlbumListAdder({
           ...deps,

@@ -21,8 +21,6 @@ const USER_SELECT_COLUMNS = `
   created_at,
   updated_at,
   last_activity,
-  lastfm_auth,
-  lastfm_username,
   list_setup_dismissed_until,
   approval_status,
   column_visibility
@@ -34,7 +32,7 @@ const USER_SELECT_COLUMNS = `
  * migration-owned schema: `_id`/`email`/`username`/`hash` are NOT NULL
  * (001_initial_schema), every other selected column is nullable.
  *
- * The JSONB columns (`spotify_auth`, `tidal_auth`, `lastfm_auth`,
+ * The JSONB columns (`spotify_auth`, `tidal_auth`,
  * `column_visibility`) are provider/UI-owned blobs, so they are kept as broad
  * objects here — the same treatment `User` in db/types.js gives them.
  *
@@ -60,8 +58,6 @@ const USER_SELECT_COLUMNS = `
  * @property {Date|null} created_at TIMESTAMPTZ.
  * @property {Date|null} updated_at TIMESTAMPTZ.
  * @property {Date|null} last_activity TIMESTAMPTZ.
- * @property {Object|null} lastfm_auth JSONB session blob.
- * @property {string|null} lastfm_username
  * @property {Date|null} list_setup_dismissed_until TIMESTAMPTZ.
  * @property {string|null} approval_status VARCHAR(20).
  * @property {Object|null} column_visibility JSONB.
@@ -97,8 +93,6 @@ function mapUserRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     lastActivity: row.last_activity,
-    lastfmAuth: row.lastfm_auth,
-    lastfmUsername: row.lastfm_username,
     listSetupDismissedUntil: row.list_setup_dismissed_until,
     approvalStatus: row.approval_status,
     columnVisibility: row.column_visibility,

@@ -3,7 +3,7 @@
  *
  * Runs `items` through `fn` in fixed-size batches, awaiting each batch before
  * starting the next and pausing `delayMs` between batches (not after the last).
- * Used to respect external rate limits (e.g. Last.fm ~5 req/sec) while keeping
+ * Used to respect external rate limits while keeping
  * the batching/throttling logic in one place instead of copied per caller.
  */
 

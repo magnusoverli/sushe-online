@@ -94,9 +94,6 @@ function createSpotifyComponents(deps) {
     ${menuItem({ id: 'copyAlbumOption', icon: 'fa-copy', label: 'Copy to List', hasSubmenu: true })}
     ${menuItem({ id: 'disqualifyAlbumOption', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-red-400', hidden: true, iconColor: 'text-red-400' })}
     ${menuItem({ id: 'recommendAlbumOption', icon: 'fa-thumbs-up', label: 'Recommend', hoverColor: 'hover:text-blue-400', hidden: true, iconColor: 'text-blue-400' })}
-    <!-- Last.fm Discovery Options (shown only when connected) -->
-    <div id="lastfmMenuDivider" class="hidden context-menu-divider"></div>
-    ${menuItem({ id: 'similarArtistsOption', icon: 'fa-users', label: 'Show Similar Artists', hidden: true, iconColor: 'text-purple-400' })}
     <!-- Admin-only option to re-identify album from MusicBrainz -->
     <div id="adminMenuDivider" class="hidden context-menu-divider"></div>
     ${menuItem({ id: 'reidentifyAlbumOption', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}

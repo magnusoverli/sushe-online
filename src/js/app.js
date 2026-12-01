@@ -290,7 +290,6 @@ const getRecommendationsModule = createLazyModule(() =>
     setCurrentRecommendationsYear,
     getRealtimeSyncModuleInstance,
     hideAllContextMenus,
-    clearPlaycountCache,
     updateListNavActiveState,
     updateHeaderTitle,
     showLoadingSpinner,
@@ -465,7 +464,6 @@ const getAlbumDisplayModule = createLazyModule(() =>
     isCommunityView: () => !!getActiveCommunityListId(),
     saveList,
     showToast,
-    apiCall,
     fetchTracksForAlbum,
     makeCountryEditable,
     makeGenreEditable,
@@ -497,25 +495,6 @@ const getAlbumDisplayModule = createLazyModule(() =>
 // Wrapper functions that delegate to the module
 export function displayAlbums(albums, options = {}) {
   return getAlbumDisplayModule().displayAlbums(albums, options);
-}
-
-export function fetchAndDisplayPlaycounts(listId, forceRefresh = false) {
-  return getAlbumDisplayModule().fetchAndDisplayPlaycounts(
-    listId,
-    forceRefresh
-  );
-}
-
-function prefetchPlaycountsForRender(listId) {
-  return getAlbumDisplayModule().prefetchPlaycountsForRender(listId);
-}
-
-function clearPlaycountCache() {
-  return getAlbumDisplayModule().clearPlaycountCache();
-}
-
-function primePlaycountCache(playcounts) {
-  return getAlbumDisplayModule().primePlaycountCache(playcounts);
 }
 
 function updatePositionNumbers(container, isMobile) {
@@ -604,11 +583,6 @@ const getMobileUIModule = createLazyModule(() =>
     setCurrentContextAlbum: (idx) => {
       setContextAlbumState(idx, getContextAlbumState().albumId);
     },
-    showDiscoveryModal: (type, data) => {
-      import('./modules/discovery.js').then(({ showDiscoveryModal }) => {
-        showDiscoveryModal(type, data);
-      });
-    },
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
@@ -648,12 +622,13 @@ function showMobileEditForm(index) {
   return getMobileUIModule().showMobileEditForm(index);
 }
 
-function showMobileSummarySheet(summary, albumName, artist, albumId) {
+function showMobileSummarySheet(summary, albumName, artist, albumId, source) {
   return getMobileUIModule().showMobileSummarySheet(
     summary,
     albumName,
     artist,
-    albumId
+    albumId,
+    source
   );
 }
 
@@ -914,8 +889,6 @@ const getListSelectionModule = createLazyModule(() =>
     setCurrentRecommendationsYear,
     getCurrentListId,
     getRealtimeSyncModuleInstance,
-    clearPlaycountCache,
-    primePlaycountCache,
     getLists,
     updateListNavActiveState,
     updateHeaderTitle,
@@ -927,8 +900,6 @@ const getListSelectionModule = createLazyModule(() =>
     apiCall,
     setListData,
     displayAlbums,
-    prefetchPlaycountsForRender,
-    fetchAndDisplayPlaycounts,
     clearCommunitySelection: communityViewer.clearSelection,
     showToast,
     logger: console,
@@ -982,7 +953,6 @@ registerListActions({
   getListSaveState: appListOperations.getListSaveState,
   selectList,
   displayAlbums,
-  fetchAndDisplayPlaycounts,
   selectRecommendations,
 });
 

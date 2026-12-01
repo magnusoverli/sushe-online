@@ -74,7 +74,6 @@ export function createRecommendations(deps = {}) {
     setCurrentRecommendationsYear,
     getRealtimeSyncModuleInstance,
     hideAllContextMenus,
-    clearPlaycountCache,
     updateListNavActiveState,
     updateHeaderTitle,
     showLoadingSpinner,
@@ -567,8 +566,6 @@ export function createRecommendations(deps = {}) {
       if (rtSync && previousListId) {
         rtSync.unsubscribeFromList(previousListId);
       }
-
-      clearPlaycountCache();
 
       // === IMMEDIATE UI UPDATES ===
       updateListNavActiveState('', year);
@@ -1230,7 +1227,6 @@ export function createRecommendations(deps = {}) {
             ${renderDesktopAlbumCell(albumData, {
               cellClass: 'album-cell flex flex-col justify-center min-w-0',
               includeAvailability: false,
-              includePlaycount: false,
               includeTitle: true,
             })}
             ${renderDesktopArtistCell(albumData, {

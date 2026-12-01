@@ -31,12 +31,6 @@ const endpoints = [
   ['put', '/api/spotify/transfer', { device_id: 'test', play: true }],
   ['put', '/api/spotify/seek', { position_ms: 30000 }],
   ['put', '/api/spotify/volume', { volume_percent: 50 }],
-  [
-    'post',
-    '/api/lastfm/scrobble',
-    { artist: 'Test', track: 'Test', timestamp: 1 },
-  ],
-  ['post', '/api/lastfm/now-playing', { artist: 'Test', track: 'Test' }],
   ['post', '/api/playlists/Test', { action: 'check' }],
 ];
 

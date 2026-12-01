@@ -124,7 +124,7 @@ describe('external-identity-service', () => {
   it('dedupes alias candidates', async () => {
     const pool = createMockPoolWithQuery(async () => ({
       rows: [
-        { service: 'lastfm', service_artist: 'Exxul' },
+        { service: 'tidal', service_artist: 'Exxul' },
         { service: 'spotify', service_artist: 'Exxul' },
         { service: 'spotify', service_artist: 'Eximperitus' },
       ],

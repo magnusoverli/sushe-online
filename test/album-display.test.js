@@ -717,7 +717,6 @@ describe('album-display module', () => {
         ...options,
         editable: true,
         badgeState: '||||Shared Album|Shared Artist',
-        includePlaycount: true,
         includeAvailabilityLinks: true,
         includeTaxonomy: true,
       });
@@ -733,7 +732,6 @@ describe('album-display module', () => {
       const card = wrapper.children[0];
       const mobileLayout = renderMobileAlbumCard(data, 0, {
         editable: true,
-        includePlaycount: true,
         includeTracks: true,
         badgeState: '||||{}|Shared Album|Shared Artist',
         badgePaddingRight: '0px',
@@ -1001,66 +999,6 @@ describe('album-display module', () => {
       assert.strictEqual(queries.mock.calls.length, 0);
       h.module.deactivate();
       assert.strictEqual(h.body.children.length, 0);
-    });
-
-    it('cancels scheduled owner playcount polling on deactivation', async (t) => {
-      const h = ownerLifecycleHarness(t, createAlbumDisplay, {
-        albums,
-        apiCall: mock.fn(async () => ({ playcounts: {}, refreshing: 1 })),
-      });
-      await h.module.fetchAndDisplayPlaycounts('owned-1');
-      assert.strictEqual(h.deps.apiCall.mock.calls.length, 1);
-      assert.strictEqual(h.timers.length, 1);
-      assert.strictEqual(h.timers[0].delay, 3000);
-      h.module.deactivate();
-      await h.timers.shift().callback();
-      assert.strictEqual(h.deps.apiCall.mock.calls.length, 1);
-      assert.strictEqual(h.timers.length, 0);
-    });
-
-    it('aborts an in-flight owner playcount poll without rescheduling it', async (t) => {
-      let pollSignal;
-      let calls = 0;
-      const apiCall = mock.fn(async (_url, options) => {
-        if (++calls === 1) return { playcounts: {}, refreshing: 1 };
-        pollSignal = options.signal;
-        return new Promise((_resolve, reject) => {
-          pollSignal.addEventListener('abort', () => {
-            const error = new Error('Aborted');
-            error.name = 'AbortError';
-            reject(error);
-          });
-        });
-      });
-      const h = ownerLifecycleHarness(t, createAlbumDisplay, { apiCall });
-      await h.module.fetchAndDisplayPlaycounts('owned-1');
-      const pendingPoll = h.timers.shift().callback();
-      assert.strictEqual(pollSignal.aborted, false);
-      h.module.deactivate();
-      assert.strictEqual(pollSignal.aborted, true);
-      await pendingPoll;
-      assert.strictEqual(apiCall.mock.calls.length, 2);
-      assert.strictEqual(h.timers.length, 0);
-    });
-
-    it('does not restart owner polling when its initial playcount request resolves after deactivation', async (t) => {
-      let resolveRequest;
-      const response = new Promise((resolve) => {
-        resolveRequest = resolve;
-      });
-      const h = ownerLifecycleHarness(t, createAlbumDisplay, {
-        apiCall: mock.fn(() => response),
-      });
-      const pendingFetch = h.module.fetchAndDisplayPlaycounts('owned-1');
-      h.module.deactivate();
-      h.container.replaceChildren(lifecycleNode('community-list-view'));
-      resolveRequest({ playcounts: {}, refreshing: 1 });
-      await pendingFetch;
-      assert.strictEqual(
-        h.timers.length,
-        0,
-        'a response from the deactivated owner must not start a new polling session'
-      );
     });
 
     it('attaches desktop cover preview once and uses the explicit image rather than owner album data', (t) => {

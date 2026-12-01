@@ -917,20 +917,6 @@ function createDuplicateService(deps = {}) {
     };
   }
 
-  async function remapUserAlbumStats(client, keepAlbumId, deleteAlbumId) {
-    const updateResult = await client.query(
-      `UPDATE user_album_stats
-       SET album_id = $1,
-           updated_at = NOW()
-       WHERE album_id = $2`,
-      [keepAlbumId, deleteAlbumId]
-    );
-
-    return {
-      userAlbumStatsUpdated: updateResult.rowCount,
-    };
-  }
-
   async function remapDistinctPairs(client, keepAlbumId, deleteAlbumId) {
     const insertResult = await client.query(
       `WITH affected AS (
@@ -1018,13 +1004,6 @@ function createDuplicateService(deps = {}) {
       sumDependentRemapStats(
         stats,
         await remapArtistAliasSources(client, keepAlbumId, deleteAlbumId)
-      );
-    }
-
-    if (existingTables.has('user_album_stats')) {
-      sumDependentRemapStats(
-        stats,
-        await remapUserAlbumStats(client, keepAlbumId, deleteAlbumId)
       );
     }
 
@@ -1321,7 +1300,6 @@ function createDuplicateService(deps = {}) {
       albumMappingConflictsToDrop: 0,
       albumMappingIdentityConflicts: 0,
       artistAliasSourcesToUpdate: 0,
-      userAlbumStatsRowsToUpdate: 0,
       distinctPairsRowsToRewrite: 0,
     };
   }
@@ -1459,18 +1437,6 @@ function createDuplicateService(deps = {}) {
         [retireAlbumIds]
       );
       impacts.artistAliasSourcesToUpdate = toRowCount(
-        countResult.rows[0]?.count
-      );
-    }
-
-    if (existingTables.has('user_album_stats')) {
-      const countResult = await queryable.query(
-        `SELECT COUNT(*)::int AS count
-         FROM user_album_stats
-         WHERE album_id = ANY($1::text[])`,
-        [retireAlbumIds]
-      );
-      impacts.userAlbumStatsRowsToUpdate = toRowCount(
         countResult.rows[0]?.count
       );
     }

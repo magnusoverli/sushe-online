@@ -27,7 +27,6 @@ function sanitizeUser(user) {
     spotifyAuth: !!user.spotifyAuth,
     tidalAuth: !!user.tidalAuth,
     musicService: user.musicService || null,
-    lastfmUsername: user.lastfmUsername || null,
     columnVisibility: user.columnVisibility || null,
   };
 }

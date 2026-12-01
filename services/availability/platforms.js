@@ -8,7 +8,7 @@
  */
 
 // Services that prior code already used for cross-platform identity resolution.
-const IDENTITY_SERVICES = ['spotify', 'tidal', 'lastfm', 'rateyourmusic'];
+const IDENTITY_SERVICES = ['spotify', 'tidal', 'rateyourmusic'];
 
 // Canonical names for the only platforms whose album-level availability we
 // resolve and show. Other services may appear in upstream aggregators, but they

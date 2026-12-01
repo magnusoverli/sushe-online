@@ -26,12 +26,6 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
           savedAlbums: prefs.spotify_saved_albums || [],
           syncedAt: prefs.spotify_synced_at,
         },
-        lastfm: {
-          topArtists: prefs.lastfm_top_artists || [],
-          topAlbums: prefs.lastfm_top_albums || [],
-          totalScrobbles: prefs.lastfm_total_scrobbles || 0,
-          syncedAt: prefs.lastfm_synced_at,
-        },
         affinity: {
           genres: prefs.genre_affinity || [],
           artists: prefs.artist_affinity || [],
@@ -55,12 +49,8 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
         exists: !!prefs,
         lastUpdated: prefs?.updated_at || null,
         spotifySyncedAt: prefs?.spotify_synced_at || null,
-        lastfmSyncedAt: prefs?.lastfm_synced_at || null,
         needsRefresh: refreshNeeded,
         hasSpotifyAuth: !!req.user.spotifyAuth?.access_token,
-        hasLastfmAuth: !!(
-          req.user.lastfmAuth?.session_key && req.user.lastfmUsername
-        ),
       },
     });
   }
@@ -73,8 +63,6 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
       _id: userId,
       email: user.email,
       spotify_auth: user.spotifyAuth || null,
-      lastfm_auth: user.lastfmAuth || null,
-      lastfm_username: user.lastfmUsername || null,
     };
 
     logger.info('Manual preference sync triggered', { userId });
@@ -122,7 +110,7 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
     if (!prefs) {
       return res.json({
         success: true,
-        data: { internal: [], spotify: {}, lastfm: {}, affinity: [] },
+        data: { internal: [], spotify: {}, affinity: [] },
       });
     }
 
@@ -131,7 +119,6 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
       data: {
         internal: prefs.top_artists || [],
         spotify: prefs.spotify_top_artists || {},
-        lastfm: prefs.lastfm_top_artists || {},
         affinity: prefs.artist_affinity || [],
         updatedAt: prefs.updated_at,
       },
@@ -211,31 +198,6 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
     });
   }
 
-  async function getLastfm(req, res) {
-    const userId = req.user._id;
-    const prefs = await getPreferences(userId);
-
-    if (!prefs || !prefs.lastfm_synced_at) {
-      return res.json({
-        success: true,
-        data: null,
-        message: req.user.lastfmAuth?.session_key
-          ? 'Last.fm data not yet synced'
-          : 'Last.fm not connected',
-      });
-    }
-
-    res.json({
-      success: true,
-      data: {
-        topArtists: prefs.lastfm_top_artists || [],
-        topAlbums: prefs.lastfm_top_albums || [],
-        totalScrobbles: prefs.lastfm_total_scrobbles || 0,
-        syncedAt: prefs.lastfm_synced_at,
-      },
-    });
-  }
-
   async function getAffinity(req, res) {
     const userId = req.user._id;
     const prefs = await getPreferences(userId);
@@ -300,9 +262,7 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
         topArtists: (prefs.artist_affinity || []).slice(0, 5),
         topCountries: (prefs.top_countries || []).slice(0, 5),
         totalAlbums: prefs.total_albums || 0,
-        totalScrobbles: prefs.lastfm_total_scrobbles || 0,
         hasSpotify: !!prefs.spotify_synced_at,
-        hasLastfm: !!prefs.lastfm_synced_at,
         lastUpdated: prefs.updated_at,
       },
     });
@@ -314,7 +274,6 @@ function createPreferencesHandlers({ userPrefs, getSyncService, logger }) {
     getArtists,
     getCountries,
     getGenres,
-    getLastfm,
     getPreferences,
     getSpotify,
     getSpotifyAlbums,

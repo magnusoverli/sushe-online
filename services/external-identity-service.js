@@ -281,7 +281,6 @@ function createExternalIdentityService(deps = {}) {
              WHEN service = $2 THEN 0
              WHEN service = 'spotify' THEN 1
              WHEN service = 'tidal' THEN 2
-             WHEN service = 'lastfm' THEN 3
              ELSE 9
            END,
            updated_at DESC`,

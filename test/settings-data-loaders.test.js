@@ -52,9 +52,7 @@ describe('settings data loaders', () => {
         return {
           data: {
             totalAlbums: 12,
-            totalScrobbles: 345,
             hasSpotify: true,
-            hasLastfm: false,
           },
         };
       }
@@ -72,9 +70,7 @@ describe('settings data loaders', () => {
 
     assert.deepStrictEqual(result, {
       totalAlbums: 12,
-      totalScrobbles: 345,
       hasSpotify: true,
-      hasLastfm: false,
       listCount: 3,
       systemStats: { uptimeSeconds: 100 },
     });

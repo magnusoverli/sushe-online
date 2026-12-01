@@ -112,9 +112,6 @@ test('stopping sync services cancels startup timers as well as recurring work', 
   const {
     createPreferenceSyncService,
   } = require('../services/preference-sync');
-  const {
-    createPlaycountSyncService,
-  } = require('../services/playcount-sync-service');
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   let queries = 0;
   const db = {
@@ -123,14 +120,12 @@ test('stopping sync services cancels startup timers as well as recurring work', 
       return { rows: [] };
     },
   };
-  for (const createService of [
-    createPreferenceSyncService,
-    createPlaycountSyncService,
-  ]) {
-    const service = createService({ db, logger: createMockLogger() });
-    service.start();
-    await service.stop();
-  }
+  const service = createPreferenceSyncService({
+    db,
+    logger: createMockLogger(),
+  });
+  service.start();
+  await service.stop();
   t.mock.timers.tick(24 * 60 * 60 * 1000);
   assert.equal(queries, 0);
 });

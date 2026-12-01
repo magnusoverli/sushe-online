@@ -80,26 +80,72 @@ test('replaying 250 albums preserves every tuple; enriching one rewrites only th
   });
 });
 
-test('daily sweep skips empty accounts and advances past a full page of still-eligible users', async () => {
-  const {
-    usersDueThisCycle,
-  } = require('../../services/playcount-sync-service');
-  await inTestTransaction(async (client, db) => {
-    await client.query(`CREATE TEMP TABLE users AS SELECT _id,username,lastfm_username,lastfm_auth FROM public.users WITH NO DATA;
-      CREATE TEMP TABLE lists (_id text,user_id text);
-      CREATE TEMP TABLE list_items(list_id text,album_id text);
-      CREATE TEMP TABLE albums(album_id text, artist text, album text);
-      CREATE TEMP TABLE user_album_stats(id int,user_id text,album_id text,lastfm_updated_at timestamptz);
-      INSERT INTO users SELECT lpad(i::text,3,'0'),'test','test','{}' FROM generate_series(1,101) i;
-      INSERT INTO lists SELECT _id,_id FROM users WHERE _id>'050';
-      INSERT INTO albums VALUES('album','artist','title');
-      INSERT INTO list_items SELECT _id,'album' FROM lists;`);
-    const users = [];
-    for await (const u of usersDueThisCycle(db, 86400000)) users.push(u._id);
+test('retiring Last.fm rebuilds disconnected users and preserves unrelated catalog data', async () => {
+  const migration = require('../../db/migrations/migrations/090_retire_lastfm');
+  await inTestTransaction(async (client) => {
+    await client.query(`
+      CREATE TEMP TABLE users (_id text, lastfm_auth jsonb, lastfm_username text);
+      CREATE TEMP TABLE user_album_stats (lastfm_playcount int);
+      CREATE TEMP TABLE album_service_mappings (service text);
+      CREATE TEMP TABLE artist_service_aliases (service text);
+      CREATE TEMP TABLE albums (summary text, summary_source text);
+      CREATE TEMP TABLE user_preferences (
+        id int, lastfm_top_artists jsonb, lastfm_top_albums jsonb,
+        lastfm_artist_tags jsonb, lastfm_total_scrobbles int, lastfm_synced_at date,
+        top_artists jsonb, top_genres jsonb, top_countries jsonb, spotify_top_artists jsonb,
+        artist_countries jsonb, genre_affinity jsonb, artist_affinity jsonb, country_affinity jsonb
+      );
+      INSERT INTO users VALUES ('disconnected', NULL, NULL);
+      INSERT INTO user_album_stats VALUES (12);
+      INSERT INTO artist_service_aliases VALUES ('lastfm'), ('spotify');
+      INSERT INTO album_service_mappings VALUES ('lastfm'), ('tidal');
+      INSERT INTO albums VALUES ('Historical text', 'lastfm');
+      INSERT INTO user_preferences (id, artist_affinity, artist_countries)
+        SELECT i, '[{"name":"Old","sources":["lastfm"]}]', '{"Old":{"country":"SE"}}'
+        FROM generate_series(1,101) i;
+      UPDATE user_preferences SET top_artists = '[{"name":"List artist","points":10}]',
+        spotify_top_artists = '{"long_term":[{"name":"Spotify artist","genres":["rock"]}]}'
+        WHERE id = 101;
+    `);
+    await migration.up(client);
+    const rows = (
+      await client.query('SELECT * FROM user_preferences ORDER BY id')
+    ).rows;
+    assert.deepEqual(rows[0].artist_affinity, []);
+    assert.deepEqual(rows[0].artist_countries, {});
     assert.deepEqual(
-      users,
-      Array.from({ length: 51 }, (_, i) => String(i + 51).padStart(3, '0'))
+      rows[100].artist_affinity.map((artist) => artist.sources),
+      [['internal'], ['spotify']]
     );
+    assert.equal(rows[100].artist_affinity[0].score, 0.533);
+    assert.equal(
+      rows.some((row) =>
+        Object.keys(row).some((key) => key.startsWith('lastfm'))
+      ),
+      false
+    );
+    assert.deepEqual((await client.query('SELECT * FROM users')).rows, [
+      { _id: 'disconnected' },
+    ]);
+    assert.equal(
+      (
+        await client.query(
+          "SELECT to_regclass('pg_temp.user_album_stats') AS stats"
+        )
+      ).rows[0].stats,
+      null
+    );
+    assert.deepEqual(
+      (await client.query('SELECT * FROM artist_service_aliases')).rows,
+      [{ service: 'spotify' }]
+    );
+    assert.deepEqual(
+      (await client.query('SELECT * FROM album_service_mappings')).rows,
+      [{ service: 'tidal' }]
+    );
+    assert.deepEqual((await client.query('SELECT * FROM albums')).rows, [
+      { summary: 'Historical text', summary_source: 'lastfm' },
+    ]);
   });
 });
 
@@ -208,39 +254,6 @@ test('unrelated collection and bulk edits publish only years whose main lists ch
       recordChangedAlbum(tx, 'shared')
     );
     assert.deepEqual(events, [[], [], [2020], [2019]]);
-  });
-});
-
-test('catalog cleanup clears only the stats references counted by its preview', async () => {
-  const {
-    createCatalogCleanupService,
-  } = require('../../services/catalog-cleanup');
-  await inTestTransaction(async (client, db) => {
-    await client.query(`CREATE TEMP TABLE albums(id serial,album_id text,artist text,album text,created_at timestamptz);
-      CREATE TEMP TABLE list_items(album_id text);
-      CREATE TEMP TABLE recommendations(album_id text);
-      CREATE TEMP TABLE album_service_mappings(album_id text);
-      CREATE TEMP TABLE artist_service_aliases(source_album_id text);
-      CREATE TEMP TABLE user_album_stats (album_id text);
-      CREATE TEMP TABLE album_distinct_pairs(album_id_1 text,album_id_2 text);
-      INSERT INTO albums(album_id) VALUES('retained'),('orphan');
-      INSERT INTO list_items VALUES ('retained');
-      INSERT INTO user_album_stats VALUES('retained'),('orphan'),('already-dangling');`);
-    const cleanup = createCatalogCleanupService({ db });
-    const preview = await cleanup.getPreview();
-    assert.equal(preview.userAlbumStatsReferences, 1);
-    const outcome = await cleanup.executeCleanup({
-      expectedDeleteCount: preview.orphanAlbums,
-    });
-    assert.equal(outcome.nullifiedUserAlbumStats, 1);
-    assert.deepEqual(
-      (
-        await client.query(
-          'SELECT album_id FROM user_album_stats ORDER BY album_id'
-        )
-      ).rows.map((r) => r.album_id),
-      ['already-dangling', 'retained', null]
-    );
   });
 });
 

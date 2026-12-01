@@ -21,7 +21,7 @@ describe('settings preferences renderer', () => {
     assert.doesNotMatch(html, /id="spotifyRangeButtons"/);
   });
 
-  it('renders spotify and lastfm sections when ranged data exists', () => {
+  it('renders Spotify sections when ranged data exists', () => {
     const { renderPreferencesCategory } = createSettingsPreferencesRenderer();
 
     const html = renderPreferencesCategory({
@@ -29,10 +29,10 @@ describe('settings preferences renderer', () => {
       updatedAt: new Date().toISOString(),
       totalAlbums: 12,
       topGenres: [{ name: 'Rock', sources: ['spotify', 'internal'] }],
-      topArtists: [{ name: 'Artist One', sources: ['lastfm'] }],
+      topArtists: [{ name: 'Artist One', sources: ['internal'] }],
       topCountries: [{ name: 'United States', count: 4 }],
       genreAffinity: [{ name: 'Rock', sources: ['spotify'] }],
-      artistAffinity: [{ name: 'Artist One', sources: ['lastfm'] }],
+      artistAffinity: [{ name: 'Artist One', sources: ['internal'] }],
       spotify: {
         syncedAt: new Date().toISOString(),
         topArtistsByRange: {
@@ -42,28 +42,21 @@ describe('settings preferences renderer', () => {
           medium_term: [{ name: 'T', artist: 'A' }],
         },
       },
-      lastfm: {
-        syncedAt: new Date().toISOString(),
-        totalScrobbles: 1234,
-        topArtistsByRange: {
-          overall: [{ name: 'LF A', playcount: 50, country: 'SE' }],
-        },
-      },
     });
 
     assert.match(html, /Top Genres/);
     assert.match(html, /Top Artists/);
     assert.match(html, /Top Countries/);
     assert.match(html, /Spotify/);
-    assert.match(html, /Last\.fm/);
+    assert.doesNotMatch(html, /Last\.fm/);
     assert.match(html, /id="spotifyRangeButtons"/);
-    assert.match(html, /id="lastfmRangeButtons"/);
+    assert.doesNotMatch(html, /id="lastfmRangeButtons"/);
     assert.match(html, /fab fa-spotify/);
-    assert.match(html, /fab fa-lastfm/);
-    assert.match(html, /Total Scrobbles/);
+    assert.doesNotMatch(html, /fab fa-lastfm/);
+    assert.doesNotMatch(html, /Total Scrobbles/);
   });
 
-  it('omits spotify and lastfm range sections when ranged data is absent', () => {
+  it('omits Spotify range sections when ranged data is absent', () => {
     const { renderPreferencesCategory } = createSettingsPreferencesRenderer();
 
     const html = renderPreferencesCategory({
@@ -78,11 +71,6 @@ describe('settings preferences renderer', () => {
         syncedAt: new Date().toISOString(),
         topArtistsByRange: {},
         topTracksByRange: {},
-      },
-      lastfm: {
-        syncedAt: new Date().toISOString(),
-        totalScrobbles: 0,
-        topArtistsByRange: {},
       },
     });
 

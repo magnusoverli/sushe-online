@@ -4,11 +4,9 @@ import {
   renderMobileArtistRow,
   renderMobileDisqualificationSlot,
   renderMobileGenreRow,
-  renderMobilePlaycountRow,
   renderMobilePositionBadge,
   renderMobileTitleRow,
 } from './render-parts.js';
-import { escapePlaycountData } from './layout-data.js';
 
 const OWNER_MENU_HTML = `<button data-album-menu-btn class="no-drag text-gray-400 active:text-gray-200" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
   <i class="fas fa-ellipsis-v fa-fw"></i>
@@ -39,7 +37,6 @@ export function renderMobileAlbumCard(
   index,
   {
     editable = false,
-    includePlaycount = false,
     includeTracks = false,
     badgeHTML = '',
     badgeState = '',
@@ -65,7 +62,6 @@ export function renderMobileAlbumCard(
       <div class="flex-1 min-w-0 pl-0.5 pr-1 flex flex-col justify-evenly h-[130px] leading-[18px]">
         ${renderMobileTitleRow(data, { paddingRight, badgesHtml: badgeHTML, badgeState, stackBadges: true })}
         ${renderMobileArtistRow(data, { paddingRight })}
-        ${includePlaycount ? renderMobilePlaycountRow(escapePlaycountData(data), { paddingRight }) : ''}
         <div data-mobile-badge-padding class="flex items-center" style="padding-right: ${paddingRight}">
           <span class="text-[12px] text-gray-400">
             <i class="fas fa-globe fa-xs inline-block w-4 text-center mr-1"></i><span data-field="country-mobile-text">${escapeHtml(data.country || '')}</span>

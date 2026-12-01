@@ -36,7 +36,7 @@ function createListService(deps = {}) {
 
   const log = deps.logger || logger;
   const { crypto, validateYear, helpers } = deps;
-  const { getPointsForPosition, refreshPlaycountsInBackground } = deps;
+  const { getPointsForPosition } = deps;
 
   const {
     findOrCreateYearGroup,
@@ -169,7 +169,6 @@ function createListService(deps = {}) {
     crypto,
     upsertAlbumRecord: helpers.upsertAlbumRecord,
     batchUpsertAlbumRecords: helpers.batchUpsertAlbumRecords,
-    refreshPlaycountsInBackground,
     logger: log,
     sourceObservationService: deps.sourceObservationService,
   });
@@ -327,15 +326,14 @@ function createListService(deps = {}) {
   async function incrementalUpdate(
     listId,
     userId,
-    { added, removed, updated, expectedRevision },
-    user
+    { added, removed, updated, expectedRevision }
   ) {
-    return writeOperations.incrementalUpdate(
-      listId,
-      userId,
-      { added, removed, updated, expectedRevision },
-      user
-    );
+    return writeOperations.incrementalUpdate(listId, userId, {
+      added,
+      removed,
+      updated,
+      expectedRevision,
+    });
   }
 
   async function toggleMainStatus(listId, userId, isMain) {

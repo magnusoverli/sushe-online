@@ -15,7 +15,6 @@ const { mbFetch } = require('../../utils/mb-queue-singleton');
 // Deduplication helpers removed - list_items no longer stores album metadata
 
 // Import other utilities
-const { normalizeAlbumKey } = require('../../utils/fuzzy-match');
 const { validateYear } = require('../../utils/validators');
 const { URLSearchParams } = require('url');
 const {
@@ -24,16 +23,6 @@ const {
   invalidTokenTemplate,
   resetPasswordTemplate,
 } = require('../../templates');
-
-// Import Last.fm utilities
-const {
-  getTopAlbums: getLastfmTopAlbums,
-  getAlbumInfo: getLastfmAlbumInfo,
-  scrobble: lastfmScrobble,
-  updateNowPlaying: lastfmUpdateNowPlaying,
-  getSimilarArtists: getLastfmSimilarArtists,
-  getRecentTracks: getLastfmRecentTracks,
-} = require('../../utils/lastfm-auth');
 
 // Import services
 const { createPlaylistService } = require('../../services/playlist');
@@ -53,10 +42,6 @@ const { createAlbumCoverCache } = require('../../services/album-cover-cache');
 const {
   createRecommendationService,
 } = require('../../services/recommendation-service');
-const {
-  createPlaycountService,
-  refreshPlaycountsInBackground,
-} = require('../../services/playcount-service');
 const {
   createAlbumSearchService,
 } = require('../../services/search/album-search-service');
@@ -148,12 +133,7 @@ module.exports = (app, deps) => {
   );
 
   // Create service auth middleware
-  const {
-    requireSpotifyAuth,
-    requireTidalAuth,
-    requireLastfmAuth,
-    requireLastfmSessionKey,
-  } = createServiceAuthMiddleware({
+  const { requireSpotifyAuth, requireTidalAuth } = createServiceAuthMiddleware({
     ensureValidSpotifyToken,
     ensureValidTidalToken,
     userService,
@@ -177,7 +157,6 @@ module.exports = (app, deps) => {
     validateYear,
     helpers,
     getPointsForPosition,
-    refreshPlaycountsInBackground,
     sourceObservationService,
   });
 
@@ -215,8 +194,6 @@ module.exports = (app, deps) => {
     upsertAlbumRecord: helpers.upsertAlbumRecord,
   });
 
-  const playcountService = createPlaycountService();
-
   // Create album search service (cross-list substring search)
   const searchService = createAlbumSearchService({ db, logger });
   const communityListService = createCommunityListService({ db });
@@ -241,8 +218,6 @@ module.exports = (app, deps) => {
     searchRateLimit,
     requireSpotifyAuth,
     requireTidalAuth,
-    requireLastfmAuth,
-    requireLastfmSessionKey,
 
     // Token validation
     ensureValidSpotifyToken,
@@ -256,14 +231,12 @@ module.exports = (app, deps) => {
     albumService,
     sourceObservationService,
     recommendationService,
-    playcountService,
     searchService,
     communityListService,
     externalIdentityService,
     coverCache,
     authService,
     userService,
-    refreshPlaycountsInBackground,
 
     // Helpers
     helpers,
@@ -275,7 +248,6 @@ module.exports = (app, deps) => {
     mbFetch,
     imageProxyQueue,
     itunesProxyQueue,
-    normalizeAlbumKey,
     validateYear,
     URLSearchParams,
 
@@ -286,14 +258,6 @@ module.exports = (app, deps) => {
     resetPasswordTemplate,
     composeForgotPasswordEmail,
     isValidPassword,
-
-    // Last.fm functions
-    getLastfmTopAlbums,
-    getLastfmAlbumInfo,
-    lastfmScrobble,
-    lastfmUpdateNowPlaying,
-    getLastfmSimilarArtists,
-    getLastfmRecentTracks,
   };
 
   // Register all route modules
@@ -310,7 +274,6 @@ module.exports = (app, deps) => {
   require('./tidal')(app, sharedDeps);
   require('./qobuz')(app, sharedDeps);
   require('./playlists')(app, sharedDeps);
-  require('./lastfm')(app, sharedDeps);
   require('./telegram')(app, sharedDeps);
   require('./user')(app, sharedDeps);
   require('./recommendations')(app, sharedDeps);

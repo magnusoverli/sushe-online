@@ -1,4 +1,3 @@
-const { triggerPlaycountRefresh } = require('./item-playcount-refresh');
 const { ensureDb } = require('../../db/postgres');
 const { albumBatchKey } = require('../../utils/album-batch-key');
 const { recordChangedAlbum } = require('./transaction');
@@ -106,7 +105,7 @@ async function insertListItems(
     return {
       // Reuse the client-provided id for existing items so a full-list save
       // (replaceListItems) keeps list-item _ids stable. Other features key on
-      // _id (track picks, playcounts); regenerating it orphaned them until a
+      // _id (track picks); regenerating it orphaned them until a
       // page refresh. New items (no _id yet) still get a fresh id.
       _id:
         existingIds.get(albumId) ||
@@ -406,7 +405,6 @@ function createListItemOperations(deps = {}) {
     crypto: deps.crypto,
     upsertAlbumRecord: deps.upsertAlbumRecord,
     batchUpsertAlbumRecords: deps.batchUpsertAlbumRecords,
-    refreshPlaycountsInBackground: deps.refreshPlaycountsInBackground,
     logger: deps.logger,
     sourceObservationService: deps.sourceObservationService,
   };
@@ -439,8 +437,6 @@ function createListItemOperations(deps = {}) {
     processAdditions: (client, list, added, timestamp) =>
       processAdditions(context, client, list, added, timestamp),
     processPositionUpdates,
-    triggerPlaycountRefresh: (user, addedItems) =>
-      triggerPlaycountRefresh(context, user, addedItems),
   };
 }
 

@@ -20,17 +20,12 @@ const SAVE_PREFERENCES_QUERY = `
     spotify_top_tracks,
     spotify_saved_albums,
     spotify_synced_at,
-    lastfm_top_artists,
-    lastfm_top_albums,
-    lastfm_total_scrobbles,
-    lastfm_artist_tags,
-    lastfm_synced_at,
     genre_affinity,
     artist_affinity,
     country_affinity,
     artist_countries,
     updated_at
-  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW())
+  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
   ON CONFLICT (user_id) DO UPDATE SET
     top_genres = COALESCE($2, user_preferences.top_genres),
     top_artists = COALESCE($3, user_preferences.top_artists),
@@ -40,15 +35,10 @@ const SAVE_PREFERENCES_QUERY = `
     spotify_top_tracks = COALESCE($7, user_preferences.spotify_top_tracks),
     spotify_saved_albums = COALESCE($8, user_preferences.spotify_saved_albums),
     spotify_synced_at = COALESCE($9, user_preferences.spotify_synced_at),
-    lastfm_top_artists = COALESCE($10, user_preferences.lastfm_top_artists),
-    lastfm_top_albums = COALESCE($11, user_preferences.lastfm_top_albums),
-    lastfm_total_scrobbles = COALESCE($12, user_preferences.lastfm_total_scrobbles),
-    lastfm_artist_tags = COALESCE($13, user_preferences.lastfm_artist_tags),
-    lastfm_synced_at = COALESCE($14, user_preferences.lastfm_synced_at),
-    genre_affinity = COALESCE($15, user_preferences.genre_affinity),
-    artist_affinity = COALESCE($16, user_preferences.artist_affinity),
-    country_affinity = COALESCE($17, user_preferences.country_affinity),
-    artist_countries = COALESCE($18, user_preferences.artist_countries),
+    genre_affinity = COALESCE($10, user_preferences.genre_affinity),
+    artist_affinity = COALESCE($11, user_preferences.artist_affinity),
+    country_affinity = COALESCE($12, user_preferences.country_affinity),
+    artist_countries = COALESCE($13, user_preferences.artist_countries),
     updated_at = NOW()
   RETURNING *
 `;
@@ -194,8 +184,7 @@ function createUserPreferences(deps = {}) {
     const result = await db.raw(
       `SELECT user_id, top_genres, top_artists, top_countries, total_albums,
               spotify_top_artists, spotify_top_tracks, spotify_saved_albums,
-              spotify_synced_at, lastfm_top_artists, lastfm_top_albums,
-              lastfm_total_scrobbles, lastfm_artist_tags, lastfm_synced_at,
+              spotify_synced_at,
               genre_affinity, artist_affinity, country_affinity,
               artist_countries, updated_at
        FROM user_preferences
@@ -215,7 +204,6 @@ function createUserPreferences(deps = {}) {
       return {
         needsInternalRefresh: true,
         needsSpotifyRefresh: true,
-        needsLastfmRefresh: true,
       };
     }
 
@@ -225,14 +213,10 @@ function createUserPreferences(deps = {}) {
     const spotifySyncedAt = prefs.spotify_synced_at
       ? new Date(prefs.spotify_synced_at).getTime()
       : 0;
-    const lastfmSyncedAt = prefs.lastfm_synced_at
-      ? new Date(prefs.lastfm_synced_at).getTime()
-      : 0;
 
     return {
       needsInternalRefresh: now - updatedAt > maxAgeMs,
       needsSpotifyRefresh: now - spotifySyncedAt > maxAgeMs,
-      needsLastfmRefresh: now - lastfmSyncedAt > maxAgeMs,
     };
   }
 

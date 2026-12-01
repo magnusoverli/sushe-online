@@ -59,9 +59,6 @@ describe('list-selection module', () => {
       },
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => rtSync,
-      clearPlaycountCache() {
-        states.push(['clearPlaycountCache']);
-      },
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState(listId) {
         states.push(['updateListNavActiveState', listId]);
@@ -91,7 +88,6 @@ describe('list-selection module', () => {
       displayAlbums(data, options) {
         states.push(['displayAlbums', data, options]);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast: (...args) => toasts.push(args),
     });
 
@@ -110,12 +106,12 @@ describe('list-selection module', () => {
     assert.strictEqual(apiCalls[1][0], '/api/user/last-list');
     assert.strictEqual(apiCalls[1][1].signal, apiCalls[0][1].signal);
     assert.deepStrictEqual(states[1], ['setCurrentRecommendationsYear', null]);
-    assert.deepStrictEqual(states[5], [
+    assert.deepStrictEqual(states[4], [
       'setListData',
       'list-1',
       [{ album_id: 'fetched' }],
     ]);
-    assert.deepStrictEqual(states[6], [
+    assert.deepStrictEqual(states[5], [
       'displayAlbums',
       [{ album_id: 'fetched' }],
       { forceFullRebuild: true },
@@ -144,7 +140,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-2': { name: 'List Two' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -161,7 +156,6 @@ describe('list-selection module', () => {
       displayAlbums(data, options) {
         rendered.push([data, options]);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -188,7 +182,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -204,7 +197,6 @@ describe('list-selection module', () => {
         setListDataCalls.push(args);
       },
       displayAlbums() {},
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -238,7 +230,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -263,7 +254,6 @@ describe('list-selection module', () => {
       displayAlbums(...args) {
         renderCalls.push(args);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -303,7 +293,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({
         'list-1': { name: 'List One' },
         'list-2': { name: 'List Two' },
@@ -323,7 +312,6 @@ describe('list-selection module', () => {
       },
       setListData() {},
       displayAlbums() {},
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -361,7 +349,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ bad: { name: 'Bad List' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -376,7 +363,6 @@ describe('list-selection module', () => {
       },
       setListData() {},
       displayAlbums() {},
-      fetchAndDisplayPlaycounts: async () => {},
       showToast: (...args) => toasts.push(args),
     });
 
@@ -413,7 +399,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'quota-list': { name: 'Quota List' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -423,7 +408,6 @@ describe('list-selection module', () => {
       apiCall: async () => ({ success: true }),
       setListData() {},
       displayAlbums() {},
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -439,7 +423,6 @@ describe('list-selection module', () => {
     const apiCalls = [];
     const setListDataCalls = [];
     const renderCalls = [];
-    let playcountCalls = 0;
     let currentListId = null;
 
     const { selectList } = createListSelection({
@@ -460,7 +443,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -485,9 +467,6 @@ describe('list-selection module', () => {
       displayAlbums(...args) {
         renderCalls.push(args);
       },
-      fetchAndDisplayPlaycounts: async () => {
-        playcountCalls += 1;
-      },
       showToast() {},
     });
 
@@ -497,14 +476,9 @@ describe('list-selection module', () => {
       [{ _id: 'item-1', album_id: 'album-1' }],
       { forceFullRebuild: true },
     ]);
-    assert.strictEqual(scheduledTasks.length, 2);
+    assert.strictEqual(scheduledTasks.length, 1);
     assert.deepStrictEqual(scheduledTasks[0].options, { timeoutMs: 2500 });
-    assert.deepStrictEqual(scheduledTasks[1].options, {
-      delayMs: 250,
-      timeoutMs: 3000,
-    });
     assert.strictEqual(apiCalls.length, 0);
-    assert.strictEqual(playcountCalls, 0);
 
     scheduledTasks[0].task();
     await new Promise((resolve) => setImmediate(resolve));
@@ -527,10 +501,6 @@ describe('list-selection module', () => {
       [{ _id: 'item-1', album_id: 'album-1', summary: 'Hydrated summary' }],
       { hydrate: true },
     ]);
-
-    scheduledTasks[1].task();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.strictEqual(playcountCalls, 1);
   });
 
   it('rerenders hydrated data when item order changed', async () => {
@@ -556,7 +526,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -576,7 +545,6 @@ describe('list-selection module', () => {
       displayAlbums(...args) {
         renderCalls.push(args);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -640,7 +608,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -656,7 +623,6 @@ describe('list-selection module', () => {
       displayAlbums(...args) {
         renderCalls.push(args);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -679,128 +645,6 @@ describe('list-selection module', () => {
 
     assert.strictEqual(renderCalls.length, 1);
     assert.strictEqual(timers.size, 0);
-  });
-
-  it('primes bootstrapped playcounts after clearing stale cache and before render', async () => {
-    const calls = [];
-    let currentListId = null;
-
-    const { selectList } = createListSelection({
-      doc: {
-        getElementById() {
-          return null;
-        },
-      },
-      win: { lastSelectedList: 'list-1', innerWidth: 1280 },
-      storage: { setItem() {} },
-      logger: { warn() {} },
-      schedulePostRenderTask() {},
-      setCurrentListId(id) {
-        currentListId = id;
-      },
-      setCurrentRecommendationsYear() {},
-      getCurrentListId: () => currentListId,
-      getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {
-        calls.push(['clearPlaycountCache']);
-      },
-      primePlaycountCache(playcounts) {
-        calls.push(['primePlaycountCache', playcounts]);
-      },
-      getLists: () => ({ 'list-1': { name: 'List One' } }),
-      updateListNavActiveState() {},
-      updateHeaderTitle() {},
-      showLoadingSpinner() {},
-      getListData: () => [{ _id: 'item-1', album_id: 'album-1' }],
-      isListDataLoaded: () => true,
-      getListDataProfile: () => 'full',
-      apiCall: async () => ({ success: true }),
-      setListData() {},
-      displayAlbums(...args) {
-        calls.push(['displayAlbums', ...args]);
-      },
-      fetchAndDisplayPlaycounts: async () => {},
-      showToast() {},
-    });
-
-    const initialPlaycounts = {
-      'item-1': { playcount: 42, status: 'success' },
-    };
-
-    await selectList('list-1', { initialPlaycounts });
-
-    assert.deepStrictEqual(calls, [
-      ['clearPlaycountCache'],
-      ['primePlaycountCache', initialPlaycounts],
-      [
-        'displayAlbums',
-        [{ _id: 'item-1', album_id: 'album-1' }],
-        { forceFullRebuild: true },
-      ],
-    ]);
-  });
-
-  it('prefetches playcounts before rendering when bootstrap playcounts are absent', async () => {
-    const calls = [];
-    let currentListId = null;
-
-    const { selectList } = createListSelection({
-      doc: {
-        getElementById() {
-          return null;
-        },
-      },
-      win: { lastSelectedList: 'list-1', innerWidth: 1280 },
-      storage: { setItem() {} },
-      logger: { warn() {} },
-      schedulePostRenderTask(task, options) {
-        calls.push(['schedulePostRenderTask', options]);
-      },
-      setCurrentListId(id) {
-        currentListId = id;
-      },
-      setCurrentRecommendationsYear() {},
-      getCurrentListId: () => currentListId,
-      getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {
-        calls.push(['clearPlaycountCache']);
-      },
-      getLists: () => ({ 'list-1': { name: 'List One' } }),
-      updateListNavActiveState() {},
-      updateHeaderTitle() {},
-      showLoadingSpinner() {},
-      getListData: () => [{ _id: 'item-1', album_id: 'album-1' }],
-      isListDataLoaded: () => true,
-      getListDataProfile: () => 'full',
-      apiCall: async () => ({ success: true }),
-      setListData() {},
-      prefetchPlaycountsForRender: async (listId) => {
-        calls.push(['prefetchPlaycountsForRender', listId]);
-        return {
-          playcounts: { 'item-1': { playcount: 42, status: 'success' } },
-          refreshing: 0,
-        };
-      },
-      displayAlbums(...args) {
-        calls.push(['displayAlbums', ...args]);
-      },
-      fetchAndDisplayPlaycounts: async () => {
-        calls.push(['fetchAndDisplayPlaycounts']);
-      },
-      showToast() {},
-    });
-
-    await selectList('list-1');
-
-    assert.deepStrictEqual(calls, [
-      ['clearPlaycountCache'],
-      ['prefetchPlaycountsForRender', 'list-1'],
-      [
-        'displayAlbums',
-        [{ _id: 'item-1', album_id: 'album-1' }],
-        { forceFullRebuild: true },
-      ],
-    ]);
   });
 
   it('does not render stale list data if selection changes during cover preload', async () => {
@@ -834,7 +678,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -849,7 +692,6 @@ describe('list-selection module', () => {
       displayAlbums(...args) {
         renderCalls.push(args);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -894,7 +736,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -909,7 +750,6 @@ describe('list-selection module', () => {
       displayAlbums(...args) {
         renderCalls.push(args);
       },
-      fetchAndDisplayPlaycounts: async () => {},
       showToast() {},
     });
 
@@ -968,7 +808,6 @@ describe('list-selection module', () => {
         setCurrentRecommendationsYear() {},
         getCurrentListId: () => currentListId,
         getRealtimeSyncModuleInstance: () => null,
-        clearPlaycountCache() {},
         getLists: () => ({ 'list-1': { name: 'List One' } }),
         updateListNavActiveState() {},
         updateHeaderTitle() {},
@@ -979,7 +818,6 @@ describe('list-selection module', () => {
         apiCall: async () => ({ success: true }),
         setListData() {},
         displayAlbums() {},
-        fetchAndDisplayPlaycounts: async () => {},
         showToast() {},
       });
 
@@ -995,7 +833,6 @@ describe('list-selection module', () => {
   it('skips deferred list work after switching lists', async () => {
     const scheduledTasks = [];
     const apiCalls = [];
-    let playcountCalls = 0;
     let currentListId = null;
 
     const { selectList } = createListSelection({
@@ -1016,7 +853,6 @@ describe('list-selection module', () => {
       setCurrentRecommendationsYear() {},
       getCurrentListId: () => currentListId,
       getRealtimeSyncModuleInstance: () => null,
-      clearPlaycountCache() {},
       getLists: () => ({ 'list-1': { name: 'List One' } }),
       updateListNavActiveState() {},
       updateHeaderTitle() {},
@@ -1031,9 +867,6 @@ describe('list-selection module', () => {
       },
       setListData() {},
       displayAlbums() {},
-      fetchAndDisplayPlaycounts: async () => {
-        playcountCalls += 1;
-      },
       showToast() {},
     });
 
@@ -1041,10 +874,8 @@ describe('list-selection module', () => {
     currentListId = 'other-list';
 
     scheduledTasks[0].task();
-    scheduledTasks[1].task();
     await new Promise((resolve) => setImmediate(resolve));
 
     assert.deepStrictEqual(apiCalls, []);
-    assert.strictEqual(playcountCalls, 0);
   });
 });

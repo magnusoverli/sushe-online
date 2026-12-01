@@ -6,7 +6,6 @@ export function buildAlbumActionMenuHtml({
   showSpotifyConnect,
   primaryServiceName,
   showRecommend,
-  hasLastfm,
   isAdmin = false,
   showDisqualificationAction = false,
 }) {
@@ -91,19 +90,6 @@ export function buildAlbumActionMenuHtml({
               : ''
           }
 
-          ${
-            hasLastfm
-              ? `
-          <!-- Last.fm Discovery Options -->
-          <div class="border-t border-gray-700 my-2"></div>
-          <button data-action="similar-artists"
-                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-users mr-3 text-purple-400"></i>Show Similar Artists
-          </button>
-          <div class="border-t border-gray-700 my-2"></div>
-          `
-              : ''
-          }
 
           ${
             isAdmin

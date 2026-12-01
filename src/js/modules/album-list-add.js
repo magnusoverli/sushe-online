@@ -13,7 +13,6 @@ export function createAlbumListAdder(deps) {
     displayAlbums,
     closeAddAlbumModal,
     showToast,
-    fetchAndDisplayPlaycounts,
   } = deps;
   const enqueueAdd = createKeyedTaskQueue();
 
@@ -35,7 +34,6 @@ export function createAlbumListAdder(deps) {
     }
     setListData(listId, data);
     displayAlbums(data);
-    fetchAndDisplayPlaycounts(listId).catch(() => {});
   }
 
   function add(album, { listId, isCurrent, manual = false }) {

@@ -106,7 +106,7 @@ const websocketConnectionsActive = new client.Gauge({
 
 /**
  * External API call duration histogram
- * Tracks the duration of calls to external APIs (Spotify, Last.fm, etc.)
+ * Tracks the duration of calls to external APIs (Spotify, Tidal, etc.)
  */
 const externalApiDuration = new client.Histogram({
   name: 'sushe_external_api_duration_seconds',
@@ -414,29 +414,6 @@ const websocketEventsTotal = new client.Counter({
 });
 
 // ============================================
-// Playcount Sync Metrics
-// ============================================
-
-/**
- * Playcount sync runs counter
- */
-const playcountSyncRunsTotal = new client.Counter({
-  name: 'sushe_playcount_sync_runs_total',
-  help: 'Total playcount sync job runs',
-  labelNames: ['result'], // 'success', 'error'
-  registers: [register],
-});
-
-/**
- * Albums synced per playcount run
- */
-const playcountSyncAlbumsTotal = new client.Counter({
-  name: 'sushe_playcount_sync_albums_total',
-  help: 'Total albums synced by the playcount sync job',
-  registers: [register],
-});
-
-// ============================================
 // Helper Functions
 // ============================================
 
@@ -514,7 +491,7 @@ function metricsMiddleware() {
 
 /**
  * Observe external API call timing
- * @param {string} service - The external service name (e.g., 'spotify', 'lastfm')
+ * @param {string} service - The external service name (e.g., 'spotify', 'tidal')
  * @param {string} endpoint - The API endpoint
  * @param {number} durationMs - Duration in milliseconds
  * @param {number} statusCode - HTTP status code
@@ -701,18 +678,6 @@ function incWebsocketEvent(event) {
 }
 
 /**
- * Record a playcount sync run result
- * @param {'success'|'error'} result
- * @param {number} albumsProcessed
- */
-function recordPlaycountSync(result, albumsProcessed = 0) {
-  playcountSyncRunsTotal.labels(result).inc();
-  if (albumsProcessed > 0) {
-    playcountSyncAlbumsTotal.inc(albumsProcessed);
-  }
-}
-
-/**
  * Increment WebSocket connection count
  */
 function incWebsocketConnections() {
@@ -859,8 +824,6 @@ module.exports = {
   startupPrewarmDuration,
   rateLimitHitsTotal,
   websocketEventsTotal,
-  playcountSyncRunsTotal,
-  playcountSyncAlbumsTotal,
 
   // Middleware
   metricsMiddleware,
@@ -893,7 +856,6 @@ module.exports = {
   observeStartupPrewarm,
   incRateLimitHit,
   incWebsocketEvent,
-  recordPlaycountSync,
   setPoolReference,
   updateDbPoolMetrics,
   updateUptime,

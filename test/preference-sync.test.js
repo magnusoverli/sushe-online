@@ -32,23 +32,6 @@ function createMockSpotifyAuth(overrides = {}) {
   };
 }
 
-function createMockLastfmAuth(overrides = {}) {
-  return {
-    getAllTopArtists: mock.fn(async () => ({
-      overall: [{ name: 'Artist 1', playcount: 100 }],
-      '7day': [{ name: 'Artist 2', playcount: 50 }],
-    })),
-    getAllTopAlbums: mock.fn(async () => ({
-      overall: [{ name: 'Album 1', artist: 'Artist 1', playcount: 50 }],
-    })),
-    getUserInfo: mock.fn(async () => ({
-      playcount: 5000,
-      username: 'testuser',
-    })),
-    ...overrides,
-  };
-}
-
 function createMockUserPrefs(overrides = {}) {
   return {
     aggregateFromLists: mock.fn(async () => ({
@@ -124,11 +107,6 @@ describe('getUsersNeedingSync', () => {
             email: 'user1@test.com',
             spotify_auth: { access_token: 'token' },
           },
-          {
-            _id: 'user2',
-            email: 'user2@test.com',
-            lastfm_auth: { session_key: 'key' },
-          },
         ],
       },
     ]);
@@ -142,18 +120,14 @@ describe('getUsersNeedingSync', () => {
     });
     const users = await service.getUsersNeedingSync();
 
-    assert.strictEqual(users.length, 2);
+    assert.strictEqual(users.length, 1);
     assert.strictEqual(pool.query.mock.calls.length, 1);
 
     // Verify query includes proper filters. jsonb_typeof = 'object' (rather
     // than IS NOT NULL) excludes rows backfilled with 'null'::jsonb, which
     // would otherwise be re-selected every cycle forever.
     const query = pool.query.mock.calls[0].arguments[0];
-    assert.ok(
-      query.includes(
-        "jsonb_typeof(u.spotify_auth) = 'object' OR jsonb_typeof(u.lastfm_auth) = 'object'"
-      )
-    );
+    assert.ok(query.includes("jsonb_typeof(u.spotify_auth) = 'object'"));
     assert.ok(query.includes('LIMIT'));
   });
 
@@ -310,122 +284,18 @@ describe('syncSpotifyData', () => {
 });
 
 // =============================================================================
-// syncLastfmData tests
-// =============================================================================
-
-describe('syncLastfmData', () => {
-  it('should return null if user has no lastfm auth', async () => {
-    const pool = createMockPool();
-    const logger = createMockLogger();
-    const lastfmAuth = createMockLastfmAuth();
-    const userPrefs = createMockUserPrefs();
-
-    const service = createPreferenceSyncService({
-      db: pool,
-      logger,
-      lastfmAuth,
-      userPrefs,
-    });
-    const result = await service.syncLastfmData({ _id: 'user123' });
-
-    assert.strictEqual(result, null);
-  });
-
-  it('should return null if user has no lastfm username', async () => {
-    const pool = createMockPool();
-    const logger = createMockLogger();
-    const lastfmAuth = createMockLastfmAuth();
-    const userPrefs = createMockUserPrefs();
-
-    const service = createPreferenceSyncService({
-      db: pool,
-      logger,
-      lastfmAuth,
-      userPrefs,
-    });
-    const result = await service.syncLastfmData({
-      _id: 'user123',
-      lastfm_auth: { session_key: 'key' },
-    });
-
-    assert.strictEqual(result, null);
-  });
-
-  it('should fetch and return Last.fm data on success', async () => {
-    const pool = createMockPool();
-    const logger = createMockLogger();
-    const lastfmAuth = createMockLastfmAuth();
-    const userPrefs = createMockUserPrefs();
-
-    const service = createPreferenceSyncService({
-      db: pool,
-      logger,
-      lastfmAuth,
-      userPrefs,
-    });
-    const result = await service.syncLastfmData({
-      _id: 'user123',
-      lastfm_auth: { session_key: 'key' },
-      lastfm_username: 'testuser',
-    });
-
-    assert.ok(result);
-    assert.ok(result.topArtists);
-    assert.ok(result.topAlbums);
-    assert.strictEqual(result.totalScrobbles, 5000);
-    assert.ok(result.syncedAt);
-  });
-
-  it('should fail fast on Last.fm API key errors', async () => {
-    const pool = createMockPool();
-    const logger = createMockLogger();
-    const lastfmAuth = createMockLastfmAuth({
-      getUserInfo: mock.fn(async () => {
-        throw new Error(
-          'Invalid API key - You must be granted a valid key by last.fm'
-        );
-      }),
-    });
-    const userPrefs = createMockUserPrefs();
-
-    const service = createPreferenceSyncService({
-      db: pool,
-      logger,
-      lastfmAuth,
-      userPrefs,
-    });
-
-    await assert.rejects(
-      () =>
-        service.syncLastfmData({
-          _id: 'user123',
-          lastfm_auth: { session_key: 'key' },
-          lastfm_username: 'testuser',
-        }),
-      /Invalid API key/
-    );
-    assert.strictEqual(lastfmAuth.getAllTopArtists.mock.calls.length, 0);
-    assert.strictEqual(lastfmAuth.getAllTopAlbums.mock.calls.length, 0);
-  });
-});
-
-// =============================================================================
-// syncUserPreferences tests
-// =============================================================================
 
 describe('syncUserPreferences', () => {
-  it('should sync all data sources for user with both Spotify and Last.fm', async () => {
+  it('should sync all data sources for user with Spotify and list data', async () => {
     const pool = createMockPool();
     const logger = createMockLogger();
     const spotifyAuth = createMockSpotifyAuth();
-    const lastfmAuth = createMockLastfmAuth();
     const userPrefs = createMockUserPrefs();
 
     const service = createPreferenceSyncService({
       db: pool,
       logger,
       spotifyAuth,
-      lastfmAuth,
       userPrefs,
     });
 
@@ -433,8 +303,6 @@ describe('syncUserPreferences', () => {
       _id: 'user123',
       email: 'test@test.com',
       spotify_auth: { access_token: 'token' },
-      lastfm_auth: { session_key: 'key' },
-      lastfm_username: 'testuser',
     });
 
     assert.strictEqual(result.success, true);
@@ -447,7 +315,6 @@ describe('syncUserPreferences', () => {
       spotifyAuth.ensureValidSpotifyToken.mock.calls.length,
       1
     );
-    assert.strictEqual(lastfmAuth.getAllTopArtists.mock.calls.length, 1);
     assert.strictEqual(userPrefs.calculateAffinity.mock.calls.length, 1);
     assert.strictEqual(userPrefs.savePreferences.mock.calls.length, 1);
   });

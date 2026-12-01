@@ -409,40 +409,6 @@ export function createAlbumContextMenu(deps = {}) {
       };
     }
 
-    // Handle Last.fm discovery options
-    const similarOption = document.getElementById('similarArtistsOption');
-
-    if (similarOption) {
-      similarOption.onclick = () => {
-        contextMenu.classList.add('hidden');
-
-        // Get the artist name from the currently selected album
-        const albumsData = getListData(getCurrentListId());
-        const context = getContextAlbumSelection();
-        const verified = verifyAlbumAtIndex(
-          albumsData,
-          context.index,
-          context.albumId,
-          findAlbumByIdentity
-        );
-        const album = verified?.album;
-
-        if (album && album.artist) {
-          // Import and call showDiscoveryModal dynamically
-          import('./discovery.js').then(({ showDiscoveryModal }) => {
-            showDiscoveryModal('similar', {
-              artist: album.artist,
-              albumId: album.album_id || null,
-            });
-          });
-        } else {
-          showToast('Could not find album artist', 'error');
-        }
-
-        clearContextAlbumSelection();
-      };
-    }
-
     // Handle re-identify album option (admin only)
     const reidentifyOption = document.getElementById('reidentifyAlbumOption');
 

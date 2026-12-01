@@ -28,10 +28,7 @@ export function createSettingsPreferenceActions(deps = {}) {
   const apiCall = (url, options) => enqueue(url, () => request(url, options));
 
   async function handleDisconnect(service) {
-    const serviceName =
-      service === 'lastfm'
-        ? 'Last.fm'
-        : service.charAt(0).toUpperCase() + service.slice(1);
+    const serviceName = service.charAt(0).toUpperCase() + service.slice(1);
     const confirmed = await showConfirmation(
       `Disconnect ${serviceName}`,
       `Are you sure you want to disconnect ${serviceName}?`,
@@ -42,17 +39,6 @@ export function createSettingsPreferenceActions(deps = {}) {
     if (!confirmed) return;
 
     try {
-      if (service === 'lastfm') {
-        await apiCall('/auth/lastfm/disconnect', { method: 'POST' });
-        if (categoryData.integrations?.lastfm) {
-          categoryData.integrations.lastfm.connected = false;
-        }
-        updateUserPreferences({ lastfmUsername: null }, win);
-        showToast('Last.fm disconnected successfully', 'success');
-        await loadCategoryData('integrations');
-        return;
-      }
-
       await apiCall(`/auth/${service}/disconnect`, { method: 'POST' });
       updateUserPreferences({ [`${service}Auth`]: false }, win);
       showToast(`${serviceName} disconnected successfully`, 'success');

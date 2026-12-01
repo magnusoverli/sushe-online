@@ -9,6 +9,7 @@
 
 import { normalizeDateForInput, formatDateForStorage } from './date-utils.js';
 import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
+import { summarySourceLabel } from './summary-source.js';
 import { createActionSheet } from './ui-factories.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
 import { createTransferHelpers } from './album-transfer.js';
@@ -53,7 +54,6 @@ import { resolveTrackTitle } from '../utils/track-reference.js';
  * @param {Function} deps.getAvailableCountries - Get available countries list
  * @param {Function} deps.getAvailableGenres - Get available genres list
  * @param {Function} deps.setCurrentContextAlbum - Set current context album index
- * @param {Function} deps.showDiscoveryModal - Show discovery modal for Last.fm features
  * @param {Function} deps.getSortedGroups - Get groups sorted by sort_order
  * @param {Function} deps.refreshGroupsAndLists - Refresh groups and lists after changes
  * @param {Function} deps.isViewingRecommendations - Check if currently viewing recommendations
@@ -94,7 +94,6 @@ export function createMobileUI(deps = {}) {
     getAvailableCountries,
     getAvailableGenres,
     setCurrentContextAlbum,
-    showDiscoveryModal,
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
@@ -179,7 +178,6 @@ export function createMobileUI(deps = {}) {
     playAlbumOnDeviceMobile,
     isViewingRecommendations,
     recommendAlbum,
-    showDiscoveryModal,
     showMoveConfirmation,
     showCopyConfirmation,
     getLockedYears: deps.getLockedYears,
@@ -1139,7 +1137,7 @@ export function createMobileUI(deps = {}) {
    * @param {string} albumName - Album name
    * @param {string} artist - Artist name
    */
-  function showMobileSummarySheet(summary, albumName, artist, albumId) {
+  function showMobileSummarySheet(summary, albumName, artist, albumId, source) {
     if (!summary) {
       showToast('No summary available', 'error');
       return;
@@ -1171,7 +1169,7 @@ export function createMobileUI(deps = {}) {
           </button>
           <div class="flex-1 text-center px-4">
             <div class="flex items-center justify-center gap-2 mb-1">
-              <i class="fas fa-robot text-[#d97706]"></i>
+              <i class="fas fa-book-open"></i>
               <h3 class="text-lg font-semibold text-white truncate">${escapeHtml(albumName)}</h3>
             </div>
             <p class="text-sm text-gray-400 truncate">${escapeHtml(artist)}</p>
@@ -1182,6 +1180,7 @@ export function createMobileUI(deps = {}) {
         <!-- Summary Content -->
         <div class="flex-1 overflow-y-auto overflow-x-hidden -webkit-overflow-scrolling-touch p-4">
           <div data-summary-content class="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">${escapeHtml(summary)}</div>
+          <div data-summary-source class="mt-2 text-xs text-gray-400">${source ? `Source: ${escapeHtml(summarySourceLabel(source))}` : ''}</div>
         </div>
       </div>
     `;
@@ -1195,6 +1194,11 @@ export function createMobileUI(deps = {}) {
         album.summary || 'No summary available';
       summaryModal.querySelector('h3').textContent = album.album || '';
       summaryModal.querySelector('p').textContent = album.artist || '';
+      const updatedSource = summarySourceLabel(
+        album.summary_source || album.summarySource
+      );
+      summaryModal.querySelector('[data-summary-source]').textContent =
+        updatedSource ? `Source: ${updatedSource}` : '';
     });
 
     // Backdrop, close button, Escape and scroll lock via the shared controller;

@@ -36,8 +36,6 @@
  * @property {Date} [createdAt]
  * @property {Date} [updatedAt]
  * @property {Date} [lastActivity]
- * @property {Object} [lastfmAuth]
- * @property {string} [lastfmUsername]
  * @property {Date} [listSetupDismissedUntil]
  * @property {string} [approvalStatus]
  * @property {Object} [columnVisibility]

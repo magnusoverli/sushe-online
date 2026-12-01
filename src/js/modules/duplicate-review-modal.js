@@ -429,10 +429,6 @@ function renderPreview(preview) {
       value: dependentImpacts.artistAliasSourcesToUpdate,
     },
     {
-      label: 'User album stats to update',
-      value: dependentImpacts.userAlbumStatsRowsToUpdate,
-    },
-    {
       label: 'Distinct pairs to rewrite',
       value: dependentImpacts.distinctPairsRowsToRewrite,
     },
@@ -521,7 +517,6 @@ async function handleMergeCluster() {
       remapSummary.albumMappingsUpdated,
       remapSummary.albumMappingsConflictsRemoved,
       remapSummary.artistAliasSourcesUpdated,
-      remapSummary.userAlbumStatsUpdated,
       remapSummary.distinctPairsRemapped,
       remapSummary.distinctPairsRemoved,
     ].reduce((sum, value) => {

@@ -2,7 +2,7 @@
  * Normalization Utilities
  *
  * Shared string normalization functions for matching artists, albums,
- * and genres across different data sources (Spotify, Last.fm, MusicBrainz, etc.)
+ * and genres across different data sources (Spotify, MusicBrainz, etc.)
  *
  * IMPORTANT: This is the single source of truth for normalization logic.
  * The browser-side module (src/js/modules/normalization.js) re-exports from
@@ -297,7 +297,7 @@ function normalizeForLookup(value) {
 }
 
 /**
- * Normalize string for external API calls (Last.fm, Spotify search, iTunes, etc.)
+ * Normalize string for external API calls (Spotify search, iTunes, etc.)
  *
  * This function strips diacritics AND folds non-decomposable special Latin
  * letters (ø, æ, å, ð, þ, ß, ł, …) to improve matching with external services
@@ -357,7 +357,7 @@ function normalizeNameForMatching(name) {
 
 /**
  * Normalize artist name for cross-source matching
- * Handles common variations in artist names across Spotify, Last.fm, and internal data
+ * Handles common variations in artist names across Spotify and internal data
  * @param {string} name - Artist name to normalize
  * @returns {string} - Normalized name (lowercase, stripped of common variations)
  */
@@ -486,7 +486,6 @@ function stringSimilarity(str1, str2) {
 
 /**
  * Common edition/remaster suffix patterns for stripping from album names.
- * Shared between lastfm-auth.js (playcount matching) and fuzzy-match.js (deduplication).
  *
  * NOTE: fuzzy-match.js extends this with additional patterns (disc indicators, EP/LP).
  */

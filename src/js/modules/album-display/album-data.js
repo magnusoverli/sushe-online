@@ -5,31 +5,6 @@ import {
 } from '../date-utils.js';
 import { findTrackIndex } from '../../utils/track-reference.js';
 
-export function formatPlaycount(count) {
-  if (count === null || count === undefined) return '';
-  if (count === 0) return '0';
-  if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
-  if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
-  return count.toString();
-}
-
-export function formatPlaycountDisplay(playcount, status) {
-  if (status === null || status === undefined) {
-    return { html: '', isNotFound: false, isEmpty: true };
-  }
-
-  if (status === 'not_found') {
-    return { html: '', isNotFound: true, isEmpty: false };
-  }
-
-  if (status === 'error') {
-    return { html: '', isNotFound: false, isEmpty: true };
-  }
-
-  const formatted = formatPlaycount(playcount);
-  return { html: formatted, isNotFound: false, isEmpty: !formatted };
-}
-
 function formatTrackPickDuration(duration) {
   if (typeof duration !== 'string') return '';
   const match = duration.match(/^(\d+):(\d{2})$/);
@@ -94,7 +69,6 @@ export function createAlbumDataProcessor(deps = {}) {
     getTrackName,
     getTrackLength,
     formatTrackTime,
-    getPlaycountCacheEntry,
   } = deps;
 
   function processAlbumData(album, index) {
@@ -166,12 +140,6 @@ export function createAlbumDataProcessor(deps = {}) {
       ? album.availability
       : [];
 
-    const itemId = album._id || '';
-    const cachedData = getPlaycountCacheEntry(itemId);
-    const playcount = cachedData?.playcount ?? null;
-    const playcountStatus = cachedData?.status ?? null;
-    const playcountDisplay = formatPlaycountDisplay(playcount, playcountStatus);
-
     return {
       position,
       albumId,
@@ -208,10 +176,6 @@ export function createAlbumDataProcessor(deps = {}) {
         : 'text-gray-800 italic',
       secondaryTrackDuration: secondaryData.duration,
       hasSecondaryTrack: !!secondaryTrack,
-      itemId,
-      playcount,
-      playcountStatus,
-      playcountDisplay,
       summary,
       summarySource,
       availability,

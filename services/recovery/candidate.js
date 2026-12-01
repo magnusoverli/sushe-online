@@ -135,7 +135,7 @@ function createCandidateManager(env = process.env) {
       );
       await pool.query('DELETE FROM session');
       await pool.query(
-        'UPDATE users SET auth_version=auth_version+1, reset_token=NULL, reset_expires=NULL, spotify_auth=NULL, tidal_auth=NULL, lastfm_auth=NULL'
+        'UPDATE users SET auth_version=auth_version+1, reset_token=NULL, reset_expires=NULL, spotify_auth=NULL, tidal_auth=NULL'
       );
       await pool.query('UPDATE extension_tokens SET is_revoked=true');
       await pool.query('UPDATE telegram_config SET enabled=false');

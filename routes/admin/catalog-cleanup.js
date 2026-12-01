@@ -53,7 +53,6 @@ module.exports = (app, deps) => {
           adminId: req.user._id,
           minAgeDays,
           deletedAlbums: result.deletedAlbums,
-          nullifiedUserAlbumStats: result.nullifiedUserAlbumStats,
           deletedDistinctPairs: result.deletedDistinctPairs,
         });
 

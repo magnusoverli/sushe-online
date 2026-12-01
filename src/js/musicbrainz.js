@@ -28,7 +28,6 @@ import {
   saveList,
   getListSaveState,
   displayAlbums,
-  fetchAndDisplayPlaycounts,
   selectRecommendations,
 } from './modules/list-actions.js';
 import { showReasoningModal } from './modules/modals.js';
@@ -537,7 +536,6 @@ function persistAlbumAddition(album, context) {
     displayAlbums,
     closeAddAlbumModal,
     showToast,
-    fetchAndDisplayPlaycounts,
   });
   return albumListAdder.add(album, context);
 }

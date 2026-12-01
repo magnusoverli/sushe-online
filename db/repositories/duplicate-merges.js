@@ -2,7 +2,6 @@ const DEPENDENT_MERGE_TABLES = [
   'recommendations',
   'album_service_mappings',
   'artist_service_aliases',
-  'user_album_stats',
   'album_distinct_pairs',
 ];
 

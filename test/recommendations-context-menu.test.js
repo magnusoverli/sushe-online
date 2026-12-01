@@ -57,7 +57,6 @@ function buildDeps(overrides = {}) {
     setCurrentRecommendationsYear: () => {},
     getRealtimeSyncModuleInstance: () => null,
     hideAllContextMenus: () => {},
-    clearPlaycountCache: () => {},
     updateListNavActiveState: () => {},
     updateHeaderTitle: () => {},
     showLoadingSpinner: () => {},

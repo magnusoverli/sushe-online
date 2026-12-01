@@ -172,18 +172,6 @@ function createUserService(deps = {}) {
     return updated > 0;
   }
 
-  async function setLastfmAuth(userId, auth, username) {
-    const updated = await usersRepository.setLastfmAuth(userId, auth, username);
-    invalidateUserCacheDep(userId);
-    return updated > 0;
-  }
-
-  async function clearLastfmAuth(userId) {
-    const updated = await usersRepository.clearLastfmAuth(userId);
-    invalidateUserCacheDep(userId);
-    return updated > 0;
-  }
-
   async function saveOAuthToken(
     userId,
     authField,
@@ -355,8 +343,6 @@ function createUserService(deps = {}) {
     setTidalAuth,
     clearTidalAuth,
     setTidalCountry,
-    setLastfmAuth,
-    clearLastfmAuth,
     saveOAuthToken,
     validateSetting,
   };
