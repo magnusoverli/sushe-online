@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-01",
+    "category": "fix",
+    "description": "Fixed duplicate album rows appearing during live list updates.",
+    "hash": "2cffb7e8f4baa847f976b6376d29471515f706fa",
+    "commitMessage": "Fix duplicate album rows after live list updates\n\nRecord completed renders synchronously so repeated notifications cannot apply the same insertion or removal twice. Cover desktop, mobile, and interrupted progressive renders."
+  },
+  {
     "date": "2026-11-12",
     "category": "feature",
     "description": "List sharing feature has been renamed to Doom Room.",
