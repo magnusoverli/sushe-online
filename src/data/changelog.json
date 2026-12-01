@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-01",
+    "category": "feature",
+    "description": "Preferences now powered by Spotify instead of Last.fm.",
+    "hash": "a905483194763a71dd79134eda319f318744f92a",
+    "commitMessage": "Retire Last.fm and rebuild preferences from lists and Spotify\n\nRemove provider routes, linking, scrobbling, playcounts, discovery and sync jobs. Purge personal provider data during upgrade and restore, and preserve historical summary attribution."
+  },
+  {
+    "date": "2026-12-01",
     "category": "fix",
     "description": "Fixed duplicate album rows appearing during live list updates.",
     "hash": "2cffb7e8f4baa847f976b6376d29471515f706fa",
