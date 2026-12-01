@@ -716,8 +716,8 @@ export function createRecommendations(deps = {}) {
         
         <!-- MENU SECTION -->
         <div class="shrink-0 w-[25px] border-l border-gray-800/50" style="display: flex; align-items: center; justify-content: center;">
-          <button data-rec-menu-btn class="no-drag text-gray-400 active:text-gray-200" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transform: translateX(7px);">
-            <i class="fas fa-ellipsis-v fa-fw"></i>
+          <button data-rec-menu-btn aria-label="Recommendation actions" class="no-drag text-gray-400 active:text-gray-200" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transform: translateX(7px);">
+            <i class="fas fa-ellipsis-v fa-fw" aria-hidden="true"></i>
           </button>
         </div>
         

@@ -9,6 +9,7 @@
 
 import { normalizeDateForInput, formatDateForStorage } from './date-utils.js';
 import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
+import { showCoverImage } from './cover-preview.js';
 import { summarySourceLabel } from './summary-source.js';
 import { createActionSheet } from './ui-factories.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
@@ -232,7 +233,7 @@ export function createMobileUI(deps = {}) {
     button.className =
       'w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-left focus:outline-hidden focus:border-gray-500 transition duration-200 flex items-center justify-between';
     button.innerHTML = `
-      <span class="genre-select-text ${currentValue ? 'text-white' : 'text-gray-500'}">${currentValue || placeholder}</span>
+      <span class="genre-select-text ${currentValue ? 'text-white' : 'text-gray-500'}">${escapeHtml(currentValue || placeholder)}</span>
       <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
       </svg>
@@ -503,8 +504,8 @@ export function createMobileUI(deps = {}) {
       <div class="relative bg-gray-900 flex flex-col overflow-hidden w-full h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:h-auto lg:max-w-2xl lg:max-h-[85vh] lg:mx-auto lg:mt-20 lg:mb-8 lg:rounded-lg lg:shadow-2xl">
       <!-- Header -->
       <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-        <button data-close-editor class="p-2 -m-2 text-gray-400 hover:text-white">
-          <i class="fas fa-times text-xl"></i>
+        <button data-close-editor aria-label="Close album editor" class="p-2 -m-2 text-gray-400 hover:text-white">
+          <i class="fas fa-times text-xl" aria-hidden="true"></i>
         </button>
         <h3 class="text-lg font-semibold text-white flex-1 text-center px-4">Edit Album</h3>
         <button id="mobileEditSaveBtn" class="text-red-500 font-semibold whitespace-nowrap">Save</button>
@@ -518,17 +519,7 @@ export function createMobileUI(deps = {}) {
             <label class="block text-gray-400 text-sm mb-2">Cover Art</label>
             <div class="flex items-start gap-4">
               <div id="editCoverPreview" class="w-24 h-24 bg-gray-800 rounded-lg flex items-center justify-center border border-gray-700 shrink-0 overflow-hidden">
-                ${
-                  album.cover_image
-                    ? `<img src="data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}" 
-                           alt="${album.album}" 
-                           class="w-full h-full object-cover">`
-                    : album.cover_image_url
-                      ? `<img src="${album.cover_image_url}" 
-                             alt="${album.album}" 
-                             class="w-full h-full object-cover">`
-                      : `<i class="fas fa-image text-2xl text-gray-600"></i>`
-                }
+                <i class="fas fa-image text-2xl text-gray-600"></i>
               </div>
               <div class="flex-1">
                 <input 
@@ -555,7 +546,7 @@ export function createMobileUI(deps = {}) {
             <input 
               type="text" 
               id="editArtist" 
-              value="${album.artist || ''}"
+               value="${escapeHtml(album.artist)}"
               class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
               placeholder="Artist name"
             >
@@ -567,7 +558,7 @@ export function createMobileUI(deps = {}) {
             <input 
               type="text" 
               id="editAlbum" 
-              value="${album.album || ''}"
+               value="${escapeHtml(album.album)}"
               class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
               placeholder="Album title"
             >
@@ -579,7 +570,7 @@ export function createMobileUI(deps = {}) {
             <input
               type="date"
               id="editReleaseDate"
-              value="${inputReleaseDate}"
+              value="${escapeHtml(inputReleaseDate)}"
               class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
               style="display: block; width: 100%; min-height: 48px; -webkit-appearance: none;"
             >
@@ -598,7 +589,7 @@ export function createMobileUI(deps = {}) {
                 ${availableCountries
                   .map(
                     (country) =>
-                      `<option value="${country}" ${country === album.country ? 'selected' : ''}>${country}</option>`
+                      `<option value="${escapeHtml(country)}" ${country === album.country ? 'selected' : ''}>${escapeHtml(country)}</option>`
                   )
                   .join('')}
               </select>
@@ -613,13 +604,13 @@ export function createMobileUI(deps = {}) {
           <!-- Genre 1 - Searchable Select -->
           <div class="w-full">
             <label class="block text-gray-400 text-sm mb-2">Primary Genre</label>
-            <div id="editGenre1Container" class="searchable-genre-select" data-value="${album.genre_1 || ''}" data-placeholder="Select a genre..."></div>
+            <div id="editGenre1Container" class="searchable-genre-select" data-value="${escapeHtml(album.genre_1)}" data-placeholder="Select a genre..."></div>
           </div>
           
           <!-- Genre 2 - Searchable Select -->
           <div class="w-full">
             <label class="block text-gray-400 text-sm mb-2">Secondary Genre</label>
-            <div id="editGenre2Container" class="searchable-genre-select" data-value="${album.genre_2 && album.genre_2 !== 'Genre 2' && album.genre_2 !== '-' ? album.genre_2 : ''}" data-placeholder="None (optional)"></div>
+            <div id="editGenre2Container" class="searchable-genre-select" data-value="${album.genre_2 !== 'Genre 2' && album.genre_2 !== '-' ? escapeHtml(album.genre_2) : ''}" data-placeholder="None (optional)"></div>
           </div>
           
           <!-- Comments -->
@@ -630,7 +621,7 @@ export function createMobileUI(deps = {}) {
               rows="3"
               class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200 resize-none"
               placeholder="Add your notes..."
-            >${album.comments || ''}</textarea>
+            >${escapeHtml(album.comments)}</textarea>
           </div>
 
           <!-- Comments 2 -->
@@ -641,7 +632,7 @@ export function createMobileUI(deps = {}) {
               rows="3"
               class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200 resize-none"
               placeholder="Add your notes..."
-            >${album.comments_2 || ''}</textarea>
+            >${escapeHtml(album.comments_2)}</textarea>
           </div>
 
           <!-- Track Selection (Dual: Primary + Secondary) -->
@@ -651,7 +642,7 @@ export function createMobileUI(deps = {}) {
               <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-red-500 hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-red-500 hover:underline">Get</button></div>
             </div>
             <div class="text-xs text-gray-500 mb-2">Click once = secondary (<span class="font-[Georgia,serif] font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-[Georgia,serif] font-semibold text-green-400">I</span>)</div>
-            <div id="trackPickContainer" data-list-item-id="${album._id || ''}">
+            <div id="trackPickContainer" data-list-item-id="${escapeHtml(album._id)}">
             ${
               Array.isArray(album.tracks) && album.tracks.length > 0
                 ? `
@@ -695,6 +686,15 @@ export function createMobileUI(deps = {}) {
       </div>
     `;
 
+    const coverSrc = album.cover_image
+      ? `data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}`
+      : album.cover_image_url;
+    showCoverImage(
+      editModal.querySelector('#editCoverPreview'),
+      coverSrc,
+      album.album || '',
+      'w-full h-full object-cover'
+    );
     document.body.appendChild(editModal);
     let manualTrackChanged = false;
     let manualTrackValue = '';
@@ -784,7 +784,12 @@ export function createMobileUI(deps = {}) {
         reader.onload = function (event) {
           // Show preview immediately
           if (editCoverPreview) {
-            editCoverPreview.innerHTML = `<img src="${event.target.result}" alt="Cover preview" class="w-full h-full object-cover">`;
+            showCoverImage(
+              editCoverPreview,
+              event.target.result,
+              'Cover preview',
+              'w-full h-full object-cover'
+            );
           }
 
           // Process and resize to 512x512
@@ -1164,8 +1169,8 @@ export function createMobileUI(deps = {}) {
       <div class="relative bg-gray-900 rounded-lg shadow-2xl flex flex-col w-full max-w-lg max-h-[85vh] overflow-hidden">
         <!-- Header -->
         <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-          <button data-close-summary class="p-2 -m-2 text-gray-400 hover:text-white active:text-white">
-            <i class="fas fa-times text-xl"></i>
+          <button data-close-summary aria-label="Close summary" class="p-2 -m-2 text-gray-400 hover:text-white active:text-white">
+            <i class="fas fa-times text-xl" aria-hidden="true"></i>
           </button>
           <div class="flex-1 text-center px-4">
             <div class="flex items-center justify-center gap-2 mb-1">

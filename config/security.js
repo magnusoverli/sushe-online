@@ -20,11 +20,26 @@ const {
 /**
  * Create Helmet security middleware with static-asset bypass optimization.
  */
-function createHelmetMiddleware() {
+function createHelmetMiddleware({
+  cspReportUri = process.env.CSP_REPORT_ONLY_URI,
+} = {}) {
   /** @type {import('helmet').HelmetOptions} */
   const helmetConfig = {
-    // Disable CSP for hobby project - makes debugging easier
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: cspReportUri
+      ? {
+          reportOnly: true,
+          useDefaults: false,
+          directives: {
+            // Observe scripts first; don't report unrelated image/font requests.
+            defaultSrc:
+              helmet.contentSecurityPolicy.dangerouslyDisableDefaultSrc,
+            scriptSrc: ["'self'"],
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            reportUri: [cspReportUri],
+          },
+        }
+      : false,
 
     // HTTP Strict Transport Security (HSTS)
     // Only enabled in production when behind HTTPS

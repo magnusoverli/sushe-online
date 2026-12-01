@@ -35,8 +35,12 @@
           required
           autocomplete="current-password"
         />
-        <button type="button" id="togglePassword" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors">
-          <i class="fas fa-eye"></i>
+        <button type="button" id="togglePassword" aria-label="Show password" class="absolute right-1 top-1/2 flex h-10 w-10 items-center justify-center transform -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path data-eye-slash class="hidden" d="M3 3l18 18"/>
+          </svg>
         </button>
       </div>
       <p class="text-xs text-gray-500 mt-1 hidden" id="passwordError">Password is required</p>
@@ -118,50 +122,39 @@
     togglePassword.addEventListener('click', function() {
       const type = passwordInput.type === 'password' ? 'text' : 'password';
       passwordInput.type = type;
-      this.innerHTML = type === 'password' ? '<i class="fas fa-eye"></i>' : '<i class="fas fa-eye-slash"></i>';
+      this.querySelector('[data-eye-slash]').classList.toggle('hidden', type === 'password');
+      this.setAttribute('aria-label', type === 'password' ? 'Show password' : 'Hide password');
     });
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    function showFieldError(input, error, invalid) {
+      error.classList.toggle('hidden', !invalid);
+      input.classList.toggle('border-red-600', invalid);
+      if (invalid) {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', error.id);
+      } else {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+      }
+    }
 
     emailInput.addEventListener('blur', function() {
       const email = this.value.trim();
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (email && !emailRegex.test(email)) {
-        emailError.classList.remove('hidden');
-        this.classList.add('border-red-600');
-      } else {
-        emailError.classList.add('hidden');
-        this.classList.remove('border-red-600');
-      }
+      showFieldError(this, emailError, !!email && !emailRegex.test(email));
     });
 
     passwordInput.addEventListener('blur', function() {
-      if (!this.value) {
-        passwordError.classList.remove('hidden');
-        this.classList.add('border-red-600');
-      } else {
-        passwordError.classList.add('hidden');
-        this.classList.remove('border-red-600');
-      }
+      showFieldError(this, passwordError, !this.value);
     });
 
     form.addEventListener('submit', function(e) {
       const email = emailInput.value.trim();
       const password = passwordInput.value;
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      let hasError = false;
-
-      if (!email || !emailRegex.test(email)) {
-        emailError.classList.remove('hidden');
-        emailInput.classList.add('border-red-600');
-        hasError = true;
-      }
-
-      if (!password) {
-        passwordError.classList.remove('hidden');
-        passwordInput.classList.add('border-red-600');
-        hasError = true;
-      }
-
-      if (hasError) {
+      const invalidEmail = !emailRegex.test(email);
+      showFieldError(emailInput, emailError, invalidEmail);
+      showFieldError(passwordInput, passwordError, !password);
+      if (invalidEmail || !password) {
         e.preventDefault();
         return;
       }

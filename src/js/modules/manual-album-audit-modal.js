@@ -94,8 +94,8 @@ function createModalDOM() {
           <h3 class="text-xl font-bold text-white">Manual Album Reconciliation</h3>
           <p class="text-gray-400 text-sm mt-1" id="auditProgress">Loading...</p>
         </div>
-        <button id="auditCloseBtn" class="text-gray-400 hover:text-white transition-colors">
-          <i class="fas fa-times text-xl"></i>
+        <button id="auditCloseBtn" aria-label="Close album audit" class="text-gray-400 hover:text-white transition-colors">
+          <i class="fas fa-times text-xl" aria-hidden="true"></i>
         </button>
       </div>
       

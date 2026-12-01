@@ -138,8 +138,8 @@ function createModalDOM() {
             1 / 1
           </span>
         </div>
-        <button class="settings-modal-close" id="duplicateModalClose" type="button">
-          <i class="fas fa-times"></i>
+        <button class="settings-modal-close" id="duplicateModalClose" type="button" aria-label="Close duplicate review">
+          <i class="fas fa-times" aria-hidden="true"></i>
         </button>
       </div>
       <div class="settings-modal-body duplicate-review-modal-body" id="duplicateReviewContent"></div>

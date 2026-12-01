@@ -196,8 +196,8 @@ function renderContent() {
     <div class="p-5 pb-4 border-b border-gray-800/50 shrink-0">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-semibold text-white">What's New</h3>
-        <button id="aboutModalClose" class="p-2 -m-2 text-gray-500 hover:text-gray-300 transition">
-          <i class="fas fa-times text-lg"></i>
+        <button id="aboutModalClose" aria-label="Close About" class="p-2 -m-2 text-gray-500 hover:text-gray-300 transition">
+          <i class="fas fa-times text-lg" aria-hidden="true"></i>
         </button>
       </div>
     </div>

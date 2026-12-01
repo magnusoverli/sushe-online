@@ -8,8 +8,8 @@ import {
   renderMobileTitleRow,
 } from './render-parts.js';
 
-const OWNER_MENU_HTML = `<button data-album-menu-btn class="no-drag text-gray-400 active:text-gray-200" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
-  <i class="fas fa-ellipsis-v fa-fw"></i>
+const OWNER_MENU_HTML = `<button data-album-menu-btn aria-label="Album actions" class="no-drag text-gray-400 active:text-gray-200" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
+  <i class="fas fa-ellipsis-v fa-fw" aria-hidden="true"></i>
 </button>`;
 
 function renderTrack(data, secondary, editable) {

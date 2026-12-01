@@ -23,6 +23,38 @@ test.describe('Authentication', () => {
     await expect(page.locator('input[name="password"]')).toBeVisible();
   });
 
+  test('password visibility and login errors expose their current state', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    const email = page.getByLabel('Email Address');
+    const password = page.locator('#password');
+    const showPassword = page.getByRole('button', { name: 'Show password' });
+    const slash = page.locator('#togglePassword [data-eye-slash]');
+    await expect(showPassword.locator('svg')).toBeVisible();
+    await expect(slash).toBeHidden();
+    await password.fill('example value');
+    await showPassword.click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(slash).toBeVisible();
+    await page.getByRole('button', { name: 'Hide password' }).press('Space');
+    await expect(password).toHaveAttribute('type', 'password');
+    await expect(slash).toBeHidden();
+    await expect(password).toHaveValue('example value');
+    await expect(showPassword).toBeFocused();
+    await email.fill('invalid');
+    await password.focus();
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription(
+      'Please enter a valid email address'
+    );
+    await email.fill('valid@example.com');
+    await password.focus();
+    await expect(email).not.toHaveAttribute('aria-invalid');
+    await expect(email).toHaveAccessibleDescription('');
+    await expect(page.locator('#toast')).toHaveRole('status');
+  });
+
   test('unauthenticated user redirected to login', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/.*\/login/);

@@ -19,6 +19,8 @@ import { createContextSubmenuController } from '../utils/context-submenu-control
 import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
 import { createAlbumSummaryRegenerate } from './album-summary-regenerate.js';
 import { updateListItemDisqualification } from './list-item-disqualification.js';
+import { escapeHtml } from './html-utils.js';
+import { showCoverImage } from './cover-preview.js';
 
 /**
  * Create the album context menu module
@@ -596,26 +598,22 @@ export function createAlbumContextMenu(deps = {}) {
         .map(
           (candidate) => `
       <label class="release-candidate flex items-center gap-4 p-3 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-700 border-2 ${candidate.isCurrent ? 'border-yellow-500' : 'border-transparent'} transition-colors">
-        <input type="radio" name="releaseCandidate" value="${candidate.id}" class="hidden" ${candidate.isCurrent ? 'checked' : ''}>
-        <div class="flex-shrink-0 w-16 h-16 bg-gray-700 rounded overflow-hidden">
-          ${
-            candidate.coverUrl
-              ? `<img src="${candidate.coverUrl}" alt="" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-gray-500\\'><i class=\\'fas fa-compact-disc text-2xl\\'></i></div>'">`
-              : `<div class="w-full h-full flex items-center justify-center text-gray-500"><i class="fas fa-compact-disc text-2xl"></i></div>`
-          }
+        <input type="radio" name="releaseCandidate" value="${escapeHtml(candidate.id)}" class="hidden" ${candidate.isCurrent ? 'checked' : ''}>
+        <div data-candidate-cover class="flex-shrink-0 w-16 h-16 bg-gray-700 rounded overflow-hidden">
+          <div class="w-full h-full flex items-center justify-center text-gray-500"><i class="fas fa-compact-disc text-2xl"></i></div>
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2">
-            <span class="font-medium text-white truncate">${candidate.title}</span>
+            <span class="font-medium text-white truncate">${escapeHtml(candidate.title)}</span>
             ${candidate.isCurrent ? '<span class="text-xs bg-yellow-500 text-black px-1.5 py-0.5 rounded">Current</span>' : ''}
           </div>
-          <div class="text-sm text-gray-400 truncate">${candidate.artist}</div>
+          <div class="text-sm text-gray-400 truncate">${escapeHtml(candidate.artist)}</div>
           <div class="flex items-center gap-3 mt-1 text-xs text-gray-500">
             <span class="inline-flex items-center gap-1">
-              <i class="fas fa-tag"></i>${candidate.type}${candidate.secondaryTypes?.length ? ' + ' + candidate.secondaryTypes.join(', ') : ''}
+              <i class="fas fa-tag"></i>${escapeHtml(candidate.type)}${candidate.secondaryTypes?.length ? ' + ' + escapeHtml(candidate.secondaryTypes.join(', ')) : ''}
             </span>
-            ${candidate.trackCount ? `<span class="inline-flex items-center gap-1"><i class="fas fa-music"></i>${candidate.trackCount} tracks</span>` : ''}
-            ${candidate.releaseDate ? `<span class="inline-flex items-center gap-1"><i class="fas fa-calendar"></i>${candidate.releaseDate}</span>` : ''}
+            ${candidate.trackCount ? `<span class="inline-flex items-center gap-1"><i class="fas fa-music"></i>${escapeHtml(candidate.trackCount)} tracks</span>` : ''}
+            ${candidate.releaseDate ? `<span class="inline-flex items-center gap-1"><i class="fas fa-calendar"></i>${escapeHtml(candidate.releaseDate)}</span>` : ''}
           </div>
         </div>
         <div class="flex-shrink-0 w-6 h-6 rounded-full border-2 border-gray-600 flex items-center justify-center release-radio">
@@ -626,6 +624,17 @@ export function createAlbumContextMenu(deps = {}) {
         )
         .join('');
 
+      candidatesContainer
+        .querySelectorAll('[data-candidate-cover]')
+        .forEach((cover, index) => {
+          showCoverImage(
+            cover,
+            data.candidates[index].coverUrl,
+            '',
+            'w-full h-full object-cover',
+            true
+          );
+        });
       candidatesContainer.classList.remove('hidden');
 
       // Handle selection
@@ -682,6 +691,27 @@ export function createAlbumContextMenu(deps = {}) {
     });
   }
 
+  function renderTargetLists(yearLists, yearLocked) {
+    return yearLists
+      .map((listId) => {
+        const meta = getLists()[listId];
+        const name = escapeHtml(meta?.name || listId);
+        const id = escapeHtml(listId);
+        if (yearLocked && meta?.isMain === true) {
+          return `
+      <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap opacity-60 cursor-not-allowed" data-target-list="${id}" data-locked="true">
+        <span><span class="mr-2">&bull;</span>${name}</span>
+        <i class="fas fa-lock text-xs text-yellow-500/70 ml-3" aria-label="Locked"></i>
+      </button>`;
+        }
+        return `
+      <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap w-full" data-target-list="${id}">
+        <span class="mr-2">&bull;</span>${name}
+      </button>`;
+      })
+      .join('');
+  }
+
   /**
    * Show the move to list submenu for desktop (shows years)
    */
@@ -716,8 +746,8 @@ export function createAlbumContextMenu(deps = {}) {
       submenu.innerHTML = sortedYears
         .map(
           (year) => `
-        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${year}">
-          <span>${year}</span>
+        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${escapeHtml(year)}">
+          <span>${escapeHtml(year)}</span>
           <i class="fas fa-chevron-right text-xs ml-3 text-gray-500"></i>
         </button>
       `
@@ -796,26 +826,7 @@ export function createAlbumContextMenu(deps = {}) {
     const yearLocked = isYearLockedSync(Number(year));
 
     // Populate the lists submenu
-    listsSubmenu.innerHTML = yearLists
-      .map((listId) => {
-        const meta = getLists()[listId];
-        const name = meta?.name || listId;
-        const listLocked = yearLocked && meta?.isMain === true;
-        if (listLocked) {
-          return `
-      <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap opacity-60 cursor-not-allowed" data-target-list="${listId}" data-locked="true">
-        <span><span class="mr-2">&bull;</span>${name}</span>
-        <i class="fas fa-lock text-xs text-yellow-500/70 ml-3" aria-label="Locked"></i>
-      </button>
-    `;
-        }
-        return `
-      <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap w-full" data-target-list="${listId}">
-        <span class="mr-2">&bull;</span>${name}
-      </button>
-    `;
-      })
-      .join('');
+    listsSubmenu.innerHTML = renderTargetLists(yearLists, yearLocked);
 
     // Add click handlers to each list option
     listsSubmenu.querySelectorAll('[data-target-list]').forEach((btn) => {
@@ -915,8 +926,8 @@ export function createAlbumContextMenu(deps = {}) {
       submenu.innerHTML = sortedYears
         .map(
           (year) => `
-        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${year}">
-          <span>${year}</span>
+        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${escapeHtml(year)}">
+          <span>${escapeHtml(year)}</span>
           <i class="fas fa-chevron-right text-xs ml-3 text-gray-500"></i>
         </button>
       `
@@ -994,26 +1005,7 @@ export function createAlbumContextMenu(deps = {}) {
     const yearLocked = isYearLockedSync(Number(year));
 
     // Populate the lists submenu
-    listsSubmenu.innerHTML = yearLists
-      .map((listId) => {
-        const meta = getLists()[listId];
-        const name = meta?.name || listId;
-        const listLocked = yearLocked && meta?.isMain === true;
-        if (listLocked) {
-          return `
-      <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap opacity-60 cursor-not-allowed" data-target-list="${listId}" data-locked="true">
-        <span><span class="mr-2">&bull;</span>${name}</span>
-        <i class="fas fa-lock text-xs text-yellow-500/70 ml-3" aria-label="Locked"></i>
-      </button>
-    `;
-        }
-        return `
-      <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap w-full" data-target-list="${listId}">
-        <span class="mr-2">&bull;</span>${name}
-      </button>
-    `;
-      })
-      .join('');
+    listsSubmenu.innerHTML = renderTargetLists(yearLists, yearLocked);
 
     // Add click handlers to each list option
     listsSubmenu.querySelectorAll('[data-target-list]').forEach((btn) => {

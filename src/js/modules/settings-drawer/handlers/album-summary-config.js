@@ -10,6 +10,8 @@
  * would only produce a request the API refuses.
  */
 
+import { escapeHtml } from '../../html-utils.js';
+
 const CONFIG_URL = '/api/admin/album-summaries/config';
 const MODELS_URL = '/api/admin/album-summaries/models';
 
@@ -62,7 +64,7 @@ export function createSummaryConfigActions(deps = {}) {
       effortSelect.innerHTML = levels
         .map(
           (level) =>
-            `<option value="${level}"${level === current ? ' selected' : ''}>${level}</option>`
+            `<option value="${escapeHtml(level)}"${level === current ? ' selected' : ''}>${escapeHtml(level)}</option>`
         )
         .join('');
       // The stored level may not exist on this model; fall back to its middle.
@@ -79,14 +81,14 @@ export function createSummaryConfigActions(deps = {}) {
     if (models.length === 0) {
       // Keep the configured model visible even when the list cannot be
       // fetched, so the panel still reports what is in force.
-      select.innerHTML = `<option value="${config?.model || ''}" selected>${config?.model || 'unavailable'}</option>`;
+      select.innerHTML = `<option value="${escapeHtml(config?.model)}" selected>${escapeHtml(config?.model || 'unavailable')}</option>`;
       return;
     }
 
     select.innerHTML = models
       .map(
         (m) =>
-          `<option value="${m.id}"${m.id === config?.model ? ' selected' : ''}>${m.displayName}</option>`
+          `<option value="${escapeHtml(m.id)}"${m.id === config?.model ? ' selected' : ''}>${escapeHtml(m.displayName)}</option>`
       )
       .join('');
   }

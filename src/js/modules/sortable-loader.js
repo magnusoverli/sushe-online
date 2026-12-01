@@ -5,27 +5,17 @@ export function loadSortable() {
     return Promise.resolve(window.Sortable);
   }
 
-  if (sortablePromise) {
-    return sortablePromise;
+  if (!sortablePromise) {
+    sortablePromise = import('sortablejs/Sortable.min.js')
+      .then(({ default: Sortable }) => {
+        window.Sortable = Sortable;
+        return Sortable;
+      })
+      .catch((error) => {
+        sortablePromise = null;
+        throw error;
+      });
   }
-
-  sortablePromise = new Promise((resolve, reject) => {
-    const existingScript = document.getElementById('sortablejs-loader');
-    if (existingScript) {
-      existingScript.addEventListener('load', () => resolve(window.Sortable));
-      existingScript.addEventListener('error', reject);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.id = 'sortablejs-loader';
-    script.src =
-      'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js';
-    script.async = true;
-    script.onload = () => resolve(window.Sortable);
-    script.onerror = () => reject(new Error('Failed to load SortableJS'));
-    document.head.appendChild(script);
-  });
 
   return sortablePromise;
 }

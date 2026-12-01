@@ -1700,8 +1700,8 @@ export function createAlbumDisplay(deps = {}) {
       <div class="absolute inset-0 modal-overlay" data-backdrop></div>
       <div class="relative bg-gray-900 rounded-lg shadow-2xl flex flex-col w-full max-w-lg overflow-hidden">
         <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-          <button data-close-rec class="p-2 -m-2 text-gray-400 hover:text-white active:text-white">
-            <i class="fas fa-times text-xl"></i>
+          <button data-close-rec aria-label="Close recommendation" class="p-2 -m-2 text-gray-400 hover:text-white active:text-white">
+            <i class="fas fa-times text-xl" aria-hidden="true"></i>
           </button>
           <div class="flex-1 text-center px-4">
             <div class="flex items-center justify-center gap-2 mb-1">

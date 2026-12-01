@@ -383,14 +383,14 @@ function createSpotifyComponents(deps) {
     <div class="bg-gray-900 border border-gray-800 lg:rounded-lg shadow-2xl w-full h-full lg:h-auto lg:max-w-4xl lg:max-h-[90vh] flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
       <!-- Unified Header -->
       <div class="flex items-center justify-between p-4 lg:p-6 border-b border-gray-800">
-        <button id="closeModalBtn" class="lg:hidden p-2 -m-2 text-gray-400 hover:text-white">
-          <i class="fas fa-arrow-left text-xl"></i>
+        <button id="closeModalBtn" aria-label="Close Add Album" class="lg:hidden p-2 -m-2 text-gray-400 hover:text-white">
+          <i class="fas fa-arrow-left text-xl" aria-hidden="true"></i>
         </button>
         <h3 class="text-lg lg:text-2xl font-semibold lg:font-bold text-white flex-1 lg:flex-none text-center lg:text-left">
           Add Album
         </h3>
-        <button id="closeModalBtnDesktop" class="hidden lg:block text-gray-400 hover:text-white transition duration-200">
-          <i class="fas fa-times text-xl"></i>
+        <button id="closeModalBtnDesktop" aria-label="Close Add Album" class="hidden lg:block text-gray-400 hover:text-white transition duration-200">
+          <i class="fas fa-times text-xl" aria-hidden="true"></i>
         </button>
         <div class="lg:hidden w-10"></div>
       </div>
@@ -701,8 +701,8 @@ function createSpotifyComponents(deps) {
           <p id="viewReasoningAlbumTitle" class="text-white font-medium truncate text-sm"></p>
           <p id="viewReasoningArtistName" class="text-gray-400 text-xs truncate"></p>
         </div>
-        <button id="viewReasoningCloseBtn" class="text-gray-400 hover:text-white p-1">
-          <i class="fas fa-times"></i>
+        <button id="viewReasoningCloseBtn" aria-label="Close recommendation reason" class="text-gray-400 hover:text-white p-1">
+          <i class="fas fa-times" aria-hidden="true"></i>
         </button>
       </div>
       

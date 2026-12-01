@@ -1,3 +1,5 @@
+import { escapeHtml } from '../html-utils.js';
+
 export function createMobileListSelectionActions(deps = {}) {
   const {
     createActionSheet,
@@ -85,6 +87,7 @@ export function createMobileListSelectionActions(deps = {}) {
     }
 
     const album = albumsForSheet[index];
+    const albumDescription = `${escapeHtml(album.album)} by ${escapeHtml(album.artist)}`;
 
     // Warm locked-years cache so we can dim locked entries (cached for 30s)
     await getLockedYears();
@@ -99,7 +102,7 @@ export function createMobileListSelectionActions(deps = {}) {
       ({ sheet: actionSheet, close } = createActionSheet({
         contentHtml: `
             <h3 class="font-semibold text-white mb-1">${title}</h3>
-            <p class="text-sm text-gray-400 mb-4">${album.album} by ${album.artist}</p>
+            <p class="text-sm text-gray-400 mb-4">${albumDescription}</p>
             
             <div class="py-8 text-center text-gray-500">
               No other lists available
@@ -117,37 +120,38 @@ export function createMobileListSelectionActions(deps = {}) {
       const yearSections = sortedYears
         .map((year, idx) => {
           const yearLocked = isYearLockedSync(Number(year));
+          const yearLabel = escapeHtml(year);
           const listButtons = listsByYear[year]
             .map((list) => {
               const listLocked = yearLocked && list.isMain === true;
               if (listLocked) {
                 return `
-                  <button data-target-list="${list.id}" data-locked="true"
+                  <button data-target-list="${escapeHtml(list.id)}" data-locked="true"
                           class="w-full flex items-center justify-between text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300 opacity-60">
-                    <span>${list.name}</span>
+                    <span>${escapeHtml(list.name)}</span>
                     <i class="fas fa-lock text-xs text-yellow-500/70 ml-3" aria-label="Locked"></i>
                   </button>
                 `;
               }
               return `
-                  <button data-target-list="${list.id}"
+                  <button data-target-list="${escapeHtml(list.id)}"
                           class="w-full text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300">
-                    ${list.name}
+                    ${escapeHtml(list.name)}
                   </button>
                 `;
             })
             .join('');
           return `
-          <div class="year-section" data-year="${year}">
-            <button data-action="toggle-year" data-year="${year}"
+          <div class="year-section" data-year="${yearLabel}">
+            <button data-action="toggle-year" data-year="${yearLabel}"
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
-              <span class="font-medium text-white">${year}</span>
+              <span class="font-medium text-white">${yearLabel}</span>
               <div class="flex items-center gap-2">
                 <span class="text-xs text-gray-500">${listsByYear[year].length} list${listsByYear[year].length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-year-chevron="${year}"></i>
+                <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-year-chevron="${yearLabel}"></i>
               </div>
             </button>
-            <div data-year-lists="${year}" class="${idx === 0 ? '' : 'hidden'} overflow-hidden transition-all duration-200 ease-out" style="${idx === 0 ? '' : 'max-height: 0;'}">
+            <div data-year-lists="${yearLabel}" class="${idx === 0 ? '' : 'hidden'} overflow-hidden transition-all duration-200 ease-out" style="${idx === 0 ? '' : 'max-height: 0;'}">
               <div class="ml-4 border-l-2 border-gray-700 pl-2">
                 ${listButtons}
               </div>
@@ -175,9 +179,9 @@ export function createMobileListSelectionActions(deps = {}) {
                 ${listsWithoutYear
                   .map(
                     (list) => `
-                  <button data-target-list="${list.id}"
+                  <button data-target-list="${escapeHtml(list.id)}"
                           class="w-full text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300">
-                    ${list.name}
+                    ${escapeHtml(list.name)}
                   </button>
                 `
                   )
@@ -191,7 +195,7 @@ export function createMobileListSelectionActions(deps = {}) {
       ({ sheet: actionSheet, close } = createActionSheet({
         contentHtml: `
             <h3 class="font-semibold text-white mb-1">${title}</h3>
-            <p class="text-sm text-gray-400 mb-4 truncate">${album.album} by ${album.artist}</p>
+            <p class="text-sm text-gray-400 mb-4 truncate">${albumDescription}</p>
             
             ${yearSections}
             ${otherSection}

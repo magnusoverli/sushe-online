@@ -8,6 +8,21 @@
  */
 
 import { createModal } from './modal-factory.js';
+import { showCoverImage } from './cover-preview.js';
+
+function renderReasoningCover(container, albumId, alternateUrl, sizeClasses) {
+  container.innerHTML = '<i class="fas fa-compact-disc text-gray-500"></i>';
+  const url = albumId
+    ? `/api/albums/${encodeURIComponent(albumId)}/cover`
+    : alternateUrl;
+  showCoverImage(
+    container,
+    url,
+    'Album cover',
+    `${sizeClasses} rounded-sm object-cover`,
+    !!albumId
+  );
+}
 
 /**
  * @typedef {Object} ConfirmationOptions
@@ -185,16 +200,12 @@ export function showReasoningModal(
   artistNameEl.textContent = album.artist || 'Unknown Artist';
 
   // Set cover art - prefer album_id API, then cover_art_url, then image
-  if (album.album_id) {
-    const imgUrl = `/api/albums/${encodeURIComponent(album.album_id)}/cover`;
-    albumCoverEl.innerHTML = `<img src="${imgUrl}" alt="Album cover" class="w-12 h-12 rounded-sm object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-compact-disc text-gray-500\\'></i>'">`;
-  } else if (album.cover_art_url || album.image) {
-    const imgUrl = album.cover_art_url || album.image;
-    albumCoverEl.innerHTML = `<img src="${imgUrl}" alt="Album cover" class="w-12 h-12 rounded-sm object-cover">`;
-  } else {
-    albumCoverEl.innerHTML =
-      '<i class="fas fa-compact-disc text-gray-500"></i>';
-  }
+  renderReasoningCover(
+    albumCoverEl,
+    album.album_id,
+    album.cover_art_url || album.image,
+    'w-12 h-12'
+  );
 
   // Set button text based on mode
   submitBtn.textContent = isEditMode ? 'Save' : 'Recommend';
@@ -309,13 +320,7 @@ export function showViewReasoningModal(rec) {
   reasoningTextEl.textContent = rec.reasoning || 'No reasoning provided';
 
   // Set cover art
-  if (rec.album_id) {
-    const imgUrl = `/api/albums/${encodeURIComponent(rec.album_id)}/cover`;
-    albumCoverEl.innerHTML = `<img src="${imgUrl}" alt="Album cover" class="w-10 h-10 rounded-sm object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-compact-disc text-gray-500\\'></i>'">`;
-  } else {
-    albumCoverEl.innerHTML =
-      '<i class="fas fa-compact-disc text-gray-500"></i>';
-  }
+  renderReasoningCover(albumCoverEl, rec.album_id, null, 'w-10 h-10');
 
   const modalController = createModal({
     element: modal,

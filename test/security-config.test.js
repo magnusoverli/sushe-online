@@ -2,7 +2,29 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const express = require('express');
 const request = require('supertest');
-const { createCorsMiddleware } = require('../config/security.js');
+const {
+  createCorsMiddleware,
+  createHelmetMiddleware,
+} = require('../config/security.js');
+
+describe('CSP observation', () => {
+  for (const uri of ['', 'https://collector.example.test/csp']) {
+    it(`emits ${uri ? 'only the reporting policy' : 'no policy without a collector'}`, async () => {
+      const app = express();
+      app.use(createHelmetMiddleware({ cspReportUri: uri }));
+      app.get('/', (_req, res) => res.send('ok'));
+      const { headers } = await request(app).get('/').expect(200);
+      assert.equal(headers['content-security-policy'], undefined);
+      const policy = headers['content-security-policy-report-only'];
+      if (uri) {
+        assert.ok(policy.includes(`report-uri ${uri}`));
+        assert.ok(policy.includes("script-src 'self'"));
+      } else {
+        assert.equal(policy, undefined);
+      }
+    });
+  }
+});
 
 function restoreEnv(originalEnv) {
   for (const key of Object.keys(process.env)) {

@@ -52,13 +52,16 @@ test.describe('Live album editing', () => {
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/$/);
     const api = sessionApi(page);
+    const albumTitle = 'Reactive "A&B" <Deluxe>';
+    const comments = 'Liner notes: </textarea> & <bonus>';
     const response = await api.post('/api/lists', {
       data: {
         name: `Reactive ${id}`,
         data: [
           {
             artist: `Test ${id}`,
-            album: 'Reactive album',
+            album: albumTitle,
+            comments,
             tracks: [
               { name: '1979', position: 1, length: 120000 },
               { name: '2 + 2 = 5', position: 2, length: 180000 },
@@ -138,7 +141,7 @@ test.describe('Live album editing', () => {
         'List updated from another device'
       );
       await page.locator('.album-name').first().click();
-      for (const firstAlbum of ['Another album', 'Reactive album']) {
+      for (const firstAlbum of ['Another album', albumTitle]) {
         const previousCount = remoteEvents.length;
         const reorderResponse = page.waitForResponse(
           (response) =>
@@ -170,6 +173,8 @@ test.describe('Live album editing', () => {
       otherPage = null;
       await page.locator('.album-name').first().click();
       await row.locator('.album-name').dblclick();
+      await expect(page.locator('#editAlbum')).toHaveValue(albumTitle);
+      await expect(page.locator('#editComments')).toHaveValue(comments);
       await page.locator('#editComments').fill('My draft');
       const items = await (
         await page.request.get(`/api/lists/${listId}`)

@@ -1,4 +1,5 @@
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
+import { escapeHtml } from '../html-utils.js';
 import { createMobileListSelectionActions } from './album-actions-list-selection.js';
 import { createAlbumSummaryRegenerate } from '../album-summary-regenerate.js';
 import {
@@ -190,10 +191,10 @@ export function createMobileAlbumActions(deps = {}) {
               ? '<span class="ml-auto text-xs text-green-500">(active)</span>'
               : '';
             return `
-                <button data-action="play-device" data-device-id="${device.id}"
+                <button data-action="play-device" data-device-id="${escapeHtml(device.id)}"
                         class="w-full text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm flex items-center">
                   <i class="${icon} mr-3 ${activeClass} text-sm"></i>
-                  <span class="text-sm truncate">${device.name}</span>
+                  <span class="text-sm truncate">${escapeHtml(device.name)}</span>
                   ${activeBadge}
                 </button>
               `;
