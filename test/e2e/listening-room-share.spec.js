@@ -12,9 +12,13 @@ async function openFixture(
   const root = path.resolve(__dirname, '../..');
   const assets = new Map([
     ['/styles.css', 'public/styles/output.css'],
-    ...['listening-room-share', 'modal-factory', 'modal-a11y', 'modals'].map(
-      (name) => [`/${name}.js`, `src/js/modules/${name}.js`]
-    ),
+    ...[
+      'listening-room-share',
+      'modal-factory',
+      'modal-a11y',
+      'modals',
+      'cover-preview',
+    ].map((name) => [`/${name}.js`, `src/js/modules/${name}.js`]),
   ]);
   await page.route('http://listening-room-ui.test/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
