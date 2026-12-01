@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-01",
+    "category": "fix",
+    "description": "Restored the show/hide password toggle on the login screen.",
+    "hash": "34500382253a83e1bd51047a3287ce45f11b3c21",
+    "commitMessage": "Harden frontend rendering and restore the login password toggle\n\n- Escape album and list metadata, preserve cover fallbacks, and support report-only CSP.\n\n- Name icon controls, announce toasts, and keep password visibility and validation accessible.\n\n- Serve pinned SortableJS locally and cover drag persistence and login controls in browser tests."
+  },
+  {
+    "date": "2026-12-01",
     "category": "feature",
     "description": "Preferences now powered by Spotify instead of Last.fm.",
     "hash": "a905483194763a71dd79134eda319f318744f92a",
