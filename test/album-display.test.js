@@ -843,6 +843,28 @@ describe('album-display module', () => {
       });
     }
 
+    it('supersedes a partial render even when the new list matches the last completed render', (t) => {
+      const h = ownerLifecycleHarness(t, createAlbumDisplay, { albums });
+      const many = Array.from({ length: 121 }, (_, index) => ({
+        _id: `item-${index}`,
+        album: `Album ${index}`,
+      }));
+      h.module.displayAlbums(albums);
+      h.module.displayAlbums(many);
+      const partial = h.container.querySelector('.album-rows-container');
+      h.module.displayAlbums([...many]);
+      assert.strictEqual(
+        h.container.querySelector('.album-rows-container'),
+        partial
+      );
+      assert.strictEqual(partial.children.length, 60);
+      h.module.displayAlbums(albums);
+      while (h.batches.length) h.batches.shift()();
+      const rows = h.container.querySelector('.album-rows-container');
+      assert.strictEqual(rows.children.length, 1);
+      assert.match(rows.children[0].innerHTML, /Shared Album/);
+    });
+
     it('ignores late owner display and column events while community is active, then renders identical owner data on return', (t) => {
       let communityActive = false;
       const h = ownerLifecycleHarness(t, createAlbumDisplay, {
@@ -879,7 +901,51 @@ describe('album-display module', () => {
       assert.strictEqual(h.deps.initializeUnifiedSorting.mock.calls.length, 2);
     });
 
-    it('discards a queued incremental fingerprint update so identical data still renders on return', (t) => {
+    for (const mobile of [false, true]) {
+      it(`applies an add and middle removal only once before paint (${mobile ? 'mobile' : 'desktop'})`, async (t) => {
+        const { stateEvents } =
+          await import('../src/js/modules/state-events.js');
+        const [first, middle, last] = ['First', 'Middle', 'Last'].map(
+          (name) => ({
+            _id: name,
+            artist: 'Artist',
+            album: name,
+          })
+        );
+        let current = [first, middle];
+        const h = ownerLifecycleHarness(t, createAlbumDisplay, {
+          mobile,
+          getListData: () => current,
+        });
+        h.module.displayAlbums(current, { forceFullRebuild: true });
+        while (h.frames.length) h.frames.shift()();
+        const rows = h.container.querySelector(
+          mobile ? '.mobile-album-list' : '.album-rows-container'
+        );
+        const firstRow = rows.children[0];
+
+        async function refresh(next) {
+          current = next;
+          stateEvents.publish('list:owned-1');
+          h.module.displayAlbums(current);
+          await Promise.resolve(); // Deliver the list subscriber before the next frame.
+        }
+
+        await refresh([first, middle, last]);
+        assert.strictEqual(rows.children.length, 3);
+        const lastRow = rows.children[2];
+        assert.match(
+          (mobile ? lastRow.children[0] : lastRow).innerHTML,
+          /Last/
+        );
+        await refresh([first, last]);
+        assert.strictEqual(rows.children.length, 2);
+        assert.strictEqual(rows.children[0], firstRow);
+        assert.strictEqual(rows.children[1], lastRow);
+      });
+    }
+
+    it('renders identical incremental data on return after deactivation', (t) => {
       const h = ownerLifecycleHarness(t, createAlbumDisplay, { albums });
       h.module.displayAlbums(albums, { forceFullRebuild: true });
       while (h.frames.length) h.frames.shift()();
@@ -892,7 +958,6 @@ describe('album-display module', () => {
         h.container.querySelector('.album-rows-container').children.length,
         2
       );
-      assert.strictEqual(h.frames.length, 1);
       h.module.deactivate();
       h.container.replaceChildren(lifecycleNode('community-list-view'));
       while (h.frames.length) h.frames.shift()();

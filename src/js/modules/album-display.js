@@ -76,13 +76,11 @@ const PROGRESSIVE_RENDER_THRESHOLD = 120;
 const PROGRESSIVE_RENDER_BATCH_SIZE = 60;
 
 // Module-level state
-// Store lightweight fingerprint instead of deep-cloned array for performance
-let lastRenderedFingerprint = null;
-// Store mutable field fingerprints for detectUpdateType (strings, not objects)
+// Per-row snapshots allow repeated notifications to compare against the DOM.
 let lastRenderedMutableState = null;
 let positionElementCache = new WeakMap();
 let renderGeneration = 0;
-let progressiveRenderInProgress = false;
+let progressiveRenderTarget = null;
 let pendingHydration = null;
 
 // Album cover preview state
@@ -101,10 +99,16 @@ const {
   updateCoverInPlace,
   getCachedElements,
   resetRowElementsCache,
-  generateAlbumFingerprint,
   invalidateFingerprint,
   extractMutableFingerprints,
 } = albumDisplayShared;
+
+function matchesRenderSnapshot(previous, next) {
+  return (
+    previous?.length === next.length &&
+    next.every((fingerprint, index) => fingerprint === previous[index])
+  );
+}
 
 /**
  * Factory function to create the album display module with injected dependencies
@@ -2053,7 +2057,6 @@ export function createAlbumDisplay(deps = {}) {
   function displayAlbums(albums, options = {}) {
     if (isCommunityView()) return;
     ownedViewActive = true;
-    const incrementalGeneration = renderGeneration;
     const { forceFullRebuild = false, hydrate = false } = options;
     const isMobile = isMobileViewport();
     const container = document.getElementById('albumContainer');
@@ -2063,11 +2066,16 @@ export function createAlbumDisplay(deps = {}) {
       return;
     }
 
-    if (hydrate && progressiveRenderInProgress) {
+    if (hydrate && progressiveRenderTarget && !forceFullRebuild) {
       pendingHydration = albums;
       return;
     }
-    if (forceFullRebuild) pendingHydration = null;
+    const snapshot = extractMutableFingerprints(albums) || [];
+    if (
+      !forceFullRebuild &&
+      matchesRenderSnapshot(progressiveRenderTarget, snapshot)
+    )
+      return;
 
     // Clear lock UI eagerly on full rebuild (list switch) to prevent stale
     // indicators from a previous list's async isListLocked check
@@ -2076,11 +2084,8 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     // Try incremental update first using fingerprint comparison
-    if (!forceFullRebuild) {
-      const newFingerprint = generateAlbumFingerprint(albums);
-
-      // Quick fingerprint check - if unchanged, no update needed at all
-      if (newFingerprint === lastRenderedFingerprint) {
+    if (!forceFullRebuild && !progressiveRenderTarget) {
+      if (matchesRenderSnapshot(lastRenderedMutableState, snapshot)) {
         return; // No changes detected
       }
 
@@ -2098,14 +2103,7 @@ export function createAlbumDisplay(deps = {}) {
         const success = insertAlbumAtIndex(albums, updateType.index, isMobile);
 
         if (success) {
-          // Update lightweight state
-          requestAnimationFrame(() => {
-            if (!ownedViewActive || incrementalGeneration !== renderGeneration)
-              return;
-            lastRenderedFingerprint = newFingerprint;
-            lastRenderedMutableState = extractMutableFingerprints(albums);
-          });
-
+          lastRenderedMutableState = snapshot;
           console.log(`Album inserted at index ${updateType.index}`);
           return;
         }
@@ -2116,19 +2114,13 @@ export function createAlbumDisplay(deps = {}) {
       if (
         updateType &&
         typeof updateType === 'object' &&
-        updateType.type === 'SINGLE_REMOVE'
+        updateType.type === 'SINGLE_REMOVE' &&
+        albums.length > 0
       ) {
         const success = removeAlbumAtIndex(updateType.index, isMobile);
 
         if (success) {
-          // Update lightweight state
-          requestAnimationFrame(() => {
-            if (!ownedViewActive || incrementalGeneration !== renderGeneration)
-              return;
-            lastRenderedFingerprint = newFingerprint;
-            lastRenderedMutableState = extractMutableFingerprints(albums);
-          });
-
+          lastRenderedMutableState = snapshot;
           console.log(`Album removed from index ${updateType.index}`);
           return;
         }
@@ -2140,13 +2132,7 @@ export function createAlbumDisplay(deps = {}) {
         const success = updateAlbumFields(albums, isMobile);
 
         if (success && verifyDOMIntegrity(albums, isMobile)) {
-          // Update lightweight state instead of expensive deep clone
-          requestAnimationFrame(() => {
-            if (!ownedViewActive || incrementalGeneration !== renderGeneration)
-              return;
-            lastRenderedFingerprint = newFingerprint;
-            lastRenderedMutableState = extractMutableFingerprints(albums);
-          });
+          lastRenderedMutableState = snapshot;
 
           const albumContainer = isMobile
             ? container.querySelector('.mobile-album-list')
@@ -2175,7 +2161,8 @@ export function createAlbumDisplay(deps = {}) {
     let albumContainer;
     let progressiveParent = null;
     const useProgressiveRender = albums.length > PROGRESSIVE_RENDER_THRESHOLD;
-    progressiveRenderInProgress = useProgressiveRender;
+    progressiveRenderTarget = useProgressiveRender ? snapshot : null;
+    pendingHydration = null;
 
     const appendAlbumBatch = (parent, startIndex, endIndex) => {
       const fragment = document.createDocumentFragment();
@@ -2198,7 +2185,8 @@ export function createAlbumDisplay(deps = {}) {
 
     const finalizeRenderedList = () => {
       if (activeRenderGeneration !== renderGeneration) return;
-      progressiveRenderInProgress = false;
+      progressiveRenderTarget = null;
+      lastRenderedMutableState = snapshot;
 
       prePopulatePositionCache(container, isMobile);
 
@@ -2234,17 +2222,17 @@ export function createAlbumDisplay(deps = {}) {
         initSummaryTooltips(container);
       }
 
-      // Update lightweight state instead of expensive deep clone
-      requestAnimationFrame(() => {
-        if (activeRenderGeneration !== renderGeneration) return;
-        lastRenderedFingerprint = generateAlbumFingerprint(albums);
-        lastRenderedMutableState = extractMutableFingerprints(albums);
-        if (pendingHydration) {
-          const hydrationData = pendingHydration;
-          pendingHydration = null;
-          displayAlbums(hydrationData, { hydrate: true });
-        }
-      });
+      if (pendingHydration) {
+        const hydrationData = pendingHydration;
+        pendingHydration = null;
+        requestAnimationFrame(() => {
+          if (
+            activeRenderGeneration === renderGeneration &&
+            lastRenderedMutableState === snapshot
+          )
+            displayAlbums(hydrationData, { hydrate: true });
+        });
+      }
     };
 
     const renderRemainingBatches = (parent, nextIndex) => {
@@ -2445,7 +2433,6 @@ export function createAlbumDisplay(deps = {}) {
    * Used when switching lists
    */
   function clearLastRenderedCache() {
-    lastRenderedFingerprint = null;
     lastRenderedMutableState = null;
   }
 
@@ -2454,7 +2441,7 @@ export function createAlbumDisplay(deps = {}) {
   function deactivate() {
     ownedViewActive = false;
     renderGeneration++;
-    progressiveRenderInProgress = false;
+    progressiveRenderTarget = null;
     pendingHydration = null;
     clearLastRenderedCache();
     resetRowElementsCache();
