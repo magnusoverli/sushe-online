@@ -18,7 +18,7 @@ services:
       - BASE_URL=${BASE_URL:-http://localhost:3000}
       - PORT=3000
       - DATA_DIR=/app/data
-      - DATABASE_URL=postgres://postgres:example@/sushe?host=/var/run/postgresql
+      - DATABASE_URL=postgres://postgres:example@localhost/sushe?host=/var/run/postgresql
       # Spotify API credentials - get from https://developer.spotify.com/dashboard
       - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
       - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:-}
@@ -76,7 +76,6 @@ services:
     volumes:
       - postgres-data-local:/var/lib/postgresql
       - postgres-socket-local:/var/run/postgresql
-      - ./docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d sushe']
       interval: 10s

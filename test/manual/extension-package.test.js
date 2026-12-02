@@ -4,6 +4,7 @@ const { readFileSync, existsSync, mkdtempSync, rmSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { zipSync } = require('fflate');
+const sharp = require('sharp');
 const {
   createExtensionPackage,
   validateExtensionPackage,
@@ -49,6 +50,18 @@ test('the release package includes every worker, content-script, and extension-p
       existsSync(path.join(extensionDir, file)),
       `Missing package source: ${file}`
     );
+});
+
+test('packaged extension icons match their declared dimensions', async () => {
+  const { entries, manifest } = validateExtensionPackage(
+    createExtensionPackage()
+  );
+  for (const [size, file] of Object.entries(manifest.icons)) {
+    const { width, height } = await sharp(
+      Buffer.from(entries[file])
+    ).metadata();
+    assert.deepEqual([width, height], [Number(size), Number(size)], file);
+  }
 });
 
 test('the written upload ZIP has an exact root manifest and preserves all packaged file bytes', (t) => {

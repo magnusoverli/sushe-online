@@ -64,7 +64,7 @@ You are a debugging specialist for a **Node.js/Express web application** with Po
 
 - **Backend**: Express.js 5, PostgreSQL 18 (Docker), Passport.js authentication
 - **Frontend**: EJS templates, Tailwind CSS, vanilla JavaScript
-- **Testing**: Node.js test runner (~1138 tests), Playwright (E2E), coverage with c8
+- **Testing**: Node.js test runner and Playwright. See [Testing](../../README.md#testing) for the local workflow.
 - **Logging**: Pino structured JSON logging (`utils/logger.js`)
 - **Security**: CSRF protection, helmet headers, rate limiting, bcrypt passwords
 
@@ -150,9 +150,6 @@ docker compose -f docker-compose.local.yml exec app node --test test/failing-tes
 
 # Check if it's a linting issue (run locally!)
 npm run lint:strict
-
-# Run with coverage to see what's not tested
-docker compose -f docker-compose.local.yml exec app npm run test:coverage
 ```
 
 ### 3. Form Hypotheses
@@ -293,9 +290,6 @@ docker compose -f docker-compose.local.yml exec app node --test test/*auth*.test
 
 # Run with debug logging
 docker compose -f docker-compose.local.yml exec app env LOG_LEVEL=debug node --test test/specific.test.js
-
-# Check test coverage for specific file
-docker compose -f docker-compose.local.yml exec app npm run test:coverage
 ```
 
 ## Safety Constraints

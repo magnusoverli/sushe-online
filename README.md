@@ -357,15 +357,13 @@ npm run build
 
 ### Commands
 
-| Command                 | Description                        |
-| ----------------------- | ---------------------------------- |
-| `npm run dev`           | Development server with hot reload |
-| `npm run build`         | Build CSS and JS for production    |
-| `npm test`              | Run test suite (~600 tests)        |
-| `npm run test:e2e`      | End-to-end browser tests           |
-| `npm run test:coverage` | Test coverage report               |
-| `npm run lint`          | Check code quality                 |
-| `npm run format`        | Format code with Prettier          |
+| Command          | Description                        |
+| ---------------- | ---------------------------------- |
+| `npm run dev`    | Development server with hot reload |
+| `npm run build`  | Build vendor assets, CSS and JS    |
+| `npm test`       | Run lint and tests (see below)     |
+| `npm run lint`   | Check code quality                 |
+| `npm run format` | Format code with Prettier          |
 
 ### Project Structure
 
@@ -388,26 +386,34 @@ sushe-online/
 │   └── styles/          # Tailwind CSS
 ├── public/              # Static assets (built)
 ├── browser-extension/   # Chrome extension
-└── test/                # Test suite (600+ tests)
+└── test/                # Unit, integration and browser tests
 ```
 
 ### Testing
 
 ```bash
-# Full test suite (includes linting)
-npm test
+# From the host, start the local app and database
+docker compose -f docker-compose.local.yml up -d
 
-# End-to-end browser tests
-npm run test:e2e
+# Check formatting and ESLint on the host before committing
+npm run lint:strict
 
-# Coverage report
-npm run test:coverage
+# Run the unit and integration tests against the local test setup
+docker compose -f docker-compose.local.yml exec -e SKIP_E2E_TESTS=true app npm test
 
-# Watch mode
-npm run test:watch
+# Run one test file in the container
+docker compose -f docker-compose.local.yml exec app node --test test/templates.test.js
 ```
 
-Tests cover security middleware, authentication, session management, input validation, and critical paths. See [TESTING.md](TESTING.md) for details.
+Run browser tests **on the host** against the running app at `http://localhost:3000`.
+Build the host assets (`npm run build`) and install the browser (`npx playwright install chromium`) first.
+On Linux, use `npx playwright install --with-deps chromium` if system libraries are missing.
+
+```bash
+PLAYWRIGHT_SKIP_SERVER=1 npm run test:e2e
+```
+
+In PowerShell, set `$env:PLAYWRIGHT_SKIP_SERVER = '1'` before running `npm run test:e2e`.
 
 ---
 

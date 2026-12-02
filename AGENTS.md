@@ -26,127 +26,17 @@ This includes:
 ## Commands
 
 - **Build**: `npm run build` (builds CSS + JS)
-- **Dev**: `npm run dev` (watch mode with nodemon)
-- **Test**: `npm test` (runs `lint:strict` internally, then core tests, then playwright if not in CI - ~1138 tests, ~37 seconds)
-- **E2E Tests**: `PLAYWRIGHT_SKIP_SERVER=1 npx playwright test` (runs end-to-end browser tests headless on host)
-- **Test Coverage**: `npm run test:coverage` (runs tests with coverage report)
-- **Test Watch**: `npm run test:watch` (runs tests in watch mode)
-- **Single test**: `node --test test/filename.test.js`
+- **Dev**: `npm run dev` (watches the server, CSS and JS)
+- **Tests**: See [Testing](README.md#testing) for the host and container commands.
 - **Lint**: `npm run lint` (check code quality with eslint, allows warnings) - **Note: CI runs this first, but both this and `lint:strict` can fail CI**
 - **Lint Strict**: `npm run lint:strict` (runs `format:check:source` + `eslint . --max-warnings 0`, treats warnings as errors) - **This is what CI's `npm test` runs internally and is the stricter check that will fail CI if issues are found**
 - **Format**: `npm run format` (format code with prettier - formats all files)
 - **Format Check**: `npm run format:check` (verify formatting without changes - checks all files)
 - **Format Check Source**: `npm run format:check:source` (checks only source code directories: `*.{js,mjs,json}` and `{src,test,utils,middleware,routes,db,scripts,browser-extension}/**/*.{js,mjs,json,html}` - used by `lint:strict`)
 
-### Container vs Local Execution
+### Before committing
 
-**IMPORTANT: The container mounts the local directory as a volume.** When you run commands inside the container, they operate on your local files directly. There is no distinction between "container files" and "local files" - they are the same files.
-
-**Run INSIDE container** (use `docker compose -f docker-compose.local.yml exec app <command>`):
-
-- `npm test` - Full test suite (~1138 tests, ~37 seconds) - **Note: This runs lint:strict internally, but linting should be verified locally before committing**
-- `npm run test:coverage` - Test coverage
-- `npm run test:watch` - Watch mode tests
-- `npm run format` - Format code with prettier (formats your local files)
-- `node --test test/filename.test.js` - Individual tests
-
-**Run OUTSIDE container** (use directly on host):
-
-- `npm run lint` - Check code quality (allows warnings)
-- `npm run lint:strict` - **CRITICAL: Always run this locally before committing** - Strict linting (prettier + eslint with no warnings)
-- `npm run format:check` - Verify formatting without changes
-- `PLAYWRIGHT_SKIP_SERVER=1 npx playwright test` - End-to-end browser tests (headless, requires Docker containers running)
-
-**⚠️ CRITICAL: Lint/eslint commands MUST be run locally, NOT in the container!**
-
-- CI runs linting in the local environment, not in Docker
-- Container's prettier/eslint versions may differ from CI, causing false positives/negatives
-- Always verify formatting with `npm run lint:strict` locally before committing
-- The container's prettier may format code differently than CI's prettier, leading to CI failures
-
-**Prerequisites for E2E tests on host:**
-
-```bash
-# First time only: Install Playwright browsers on your host machine
-npx playwright install --with-deps chromium
-```
-
-**Why use the container?**
-
-- Core tests need the database and full application environment (container provides this)
-- Consistent Node.js version and dependencies across all environments
-- npm may not be available on the host machine
-- E2E tests are the exception: they run on host but connect to the containerized app at http://localhost:3000 (avoids slow Playwright browser installation in Docker, saving ~5 minutes per build)
-
-**Why lint locally instead of in container?**
-
-- **CI runs linting in local environment**, not in Docker container
-- Container's prettier/eslint versions may differ from CI's versions
-- Container's formatting rules may not match CI's expectations
-- Running lint locally ensures you catch the same issues CI will catch
-- Prevents false positives/negatives that lead to CI failures after commit
-
-### Formatting Before Commit
-
-**CRITICAL: Always run prettier before committing changes.**
-
-```bash
-# Format all modified files (run inside container)
-docker compose -f docker-compose.local.yml exec app npm run format
-```
-
-Since the container mounts your local directory, this command formats your local files directly. Always run this before committing to avoid CI failures from prettier violations.
-
-**Recommended workflow:**
-
-1. Make code changes
-2. Run `docker compose -f docker-compose.local.yml exec app npm run format` (format in container)
-3. **Run `npm run lint:strict` locally** (verify linting matches CI expectations)
-4. Commit your changes
-
-**Why format in container but lint locally?**
-
-- Formatting: Container's prettier formats files, which is fine for initial formatting
-- Linting: **Must run locally** because CI uses local environment - container's eslint/prettier versions may differ and give false results
-
-### Handling Test Failures
-
-**IMPORTANT: Always verify linting passes before committing, even if tests fail.**
-
-When `npm test` fails due to infrastructure issues (e.g., coverage directory permissions, Docker issues), **always run linting separately** to catch issues that would fail CI:
-
-```bash
-# If npm test fails due to infrastructure issues, run these separately LOCALLY:
-npm run lint:strict  # Run locally, NOT in container!
-npm run format:check  # Run locally to verify formatting matches CI
-```
-
-**⚠️ IMPORTANT: These commands must run locally, not in the container!**
-
-**Why this matters:**
-
-- `npm test` runs `lint:strict` internally, which runs `format:check:source` + `eslint . --max-warnings 0`
-- CI runs `npm run lint` first (allows warnings), then `npm test` (which includes `lint:strict` - no warnings)
-- **Both `npm run lint` and `npm test` (via `lint:strict`) can fail CI** - `lint:strict` is the stricter check that treats warnings as errors and checks formatting
-- Infrastructure failures (permissions, Docker) can mask linting issues
-- Always verify `lint:strict` passes locally before committing (matches what CI's `npm test` will check)
-
-**Common scenarios:**
-
-- Coverage directory permission errors → Run `lint:strict` separately
-- Docker container issues → Run `lint:strict` separately
-- Test timeouts → Run `lint:strict` separately
-- Any `npm test` failure → Verify linting before committing
-
-**Best practice workflow:**
-
-1. Make code changes
-2. Run `docker compose -f docker-compose.local.yml exec app npm run format` (format in container)
-3. Run `npm run lint:strict` **locally** (verify linting matches CI)
-4. Run `docker compose -f docker-compose.local.yml exec app npm test` (or individual test files)
-5. **If tests fail due to infrastructure**: Run `npm run lint:strict` **locally** again to verify
-6. Fix any linting/formatting issues
-7. Commit only when linting passes locally
+Run `docker compose -f docker-compose.local.yml exec app npm run format` in the bind-mounted development container. Run `npm run lint:strict` on the host, even if tests fail because of infrastructure. Run the unit, integration, and browser tests as described in the README.
 
 ### Pre-commit Hooks (Recommended)
 
@@ -946,22 +836,6 @@ We focus on testing what matters: security, authentication, and critical paths.
 - **Run on host**: Connects to containerized app at http://localhost:3000
 - **Headless execution**: Tests run without UI for speed and CI compatibility
 
-### Running Tests
-
-```bash
-# Core tests (run inside container)
-docker compose -f docker-compose.local.yml exec app npm test
-
-# End-to-end browser tests (run on host, headless)
-PLAYWRIGHT_SKIP_SERVER=1 npx playwright test
-
-# Individual test file (run inside container)
-docker compose -f docker-compose.local.yml exec app node --test test/filename.test.js
-
-# Coverage report (run inside container)
-docker compose -f docker-compose.local.yml exec app npm run test:coverage
-```
-
 ### Test Quality Standards
 
 - **Security first**: All security tests must pass before deployment
@@ -994,7 +868,7 @@ docker compose -f docker-compose.local.yml exec app npm run test:coverage
 3. **Follow existing patterns**: Look at similar tests in `test/` for structure
 4. **Test the behavior**: Focus on inputs/outputs and edge cases, not implementation
 5. **Run tests locally**: `npm test` before committing
-6. **Verify coverage**: Use `npm run test:coverage` to ensure critical paths are covered
+6. **Verify coverage**: Check that tests exercise the affected critical paths
 
 #### Example: Adding a New Utility
 
@@ -1049,25 +923,6 @@ describe('email-sender', () => {
 - **Documents behavior**: Tests show how code is meant to be used
 - **Enables refactoring**: Confident changes when tests pass
 - **Maintains quality**: Keeps codebase reliable and maintainable
-
-### Test File Structure
-
-```
-test/
-├── auth-utils.test.js          # Auth utilities (26 tests)
-├── basic.test.js               # Smoke tests (5 tests)
-├── color-utils.test.js         # Color utilities (16 tests)
-├── error-handler.test.js       # Error handling (32 tests)
-├── logger.test.js              # Logging (24 tests)
-├── retry-wrapper.test.js       # DB health check (11 tests)
-├── security-middleware.test.js # Security features (17 tests)
-├── session-management.test.js  # Session handling (12 tests)
-├── spotify-auth.test.js        # Spotify auth (24 tests)
-├── templates.test.js           # Template utilities (30 tests)
-├── validators.test.js          # Input validation (20 tests)
-└── e2e/
-    └── basic.spec.js           # End-to-end workflows
-```
 
 ### Writing Testable Code (Dependency Injection Pattern)
 
@@ -1144,7 +999,6 @@ describe('example', () => {
 
 ### CI/CD Integration
 
-- **Fast execution**: Core tests run in ~30 seconds
 - **Essential coverage**: Tests security, auth, and critical functionality
 - **Clear reporting**: Quick feedback on what matters
 - **Docker-ready**: Tests designed for containerized deployment

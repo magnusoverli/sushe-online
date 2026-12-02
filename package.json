@@ -43,7 +43,6 @@
     "changelog:quick": "node scripts/update-changelog.js",
     "changelog:git": "node scripts/update-changelog.js --git",
     "changelog:setup": "bash scripts/setup-git-hooks.sh",
-    "optimize:icons": "bash scripts/optimize-icons.sh",
     "report:maintainability": "node scripts/maintainability-report.js",
     "report:maintainability:json": "node scripts/maintainability-report.js --json",
     "lint:structure:baseline": "node scripts/maintainability-report.js --max-js-files-over-350=79 --max-js-files-over-700=21 --max-legacy-markers=102"

@@ -24,7 +24,7 @@ echo "=== Local CI: strict lint ==="
 npm run lint:strict
 
 echo "=== Local CI: unit + integration tests (Docker, CI=true) ==="
-run_in_app_container bash scripts/run-tests.sh
+run_in_app_container node scripts/run-tests.js
 
 if [ "${RUN_E2E:-0}" = "1" ]; then
   echo "=== Local CI: Playwright e2e tests ==="
