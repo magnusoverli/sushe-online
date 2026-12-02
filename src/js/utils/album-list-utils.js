@@ -1,4 +1,4 @@
-/**
+import { createAlbumIdentity } from './album-identity.js'; /**
  * Album list comparison utilities.
  *
  * Standalone file (no heavy imports) so it can be used by modules
@@ -56,5 +56,5 @@ export function isSameListItem(a, b) {
 export function getListItemKey(album) {
   if (album._id) return `item:${album._id}`;
   if (album.album_id) return `album:${album.album_id}`;
-  return `identity:${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
+  return `identity:${createAlbumIdentity(album)}`;
 }

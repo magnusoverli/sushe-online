@@ -115,7 +115,7 @@ let currentVisibility = null;
  * Initialise from the user's persisted preferences.
  * Should be called once at app startup before the first album render.
  *
- * @param {Object|null} prefs - The columnVisibility object from window.currentUser
+ * @param {Object|null} prefs - The columnVisibility object from the current user
  */
 function init(prefs) {
   currentVisibility = prefs || null;
@@ -211,7 +211,7 @@ function toggleColumn(columnId, visible = !isColumnVisible(columnId)) {
     currentVisibility = null;
   }
 
-  // Sync to window.currentUser
+  // Keep the current user (app-state) in sync
   updateUserPreferences({ columnVisibility: currentVisibility });
 
   applyGridTemplate();

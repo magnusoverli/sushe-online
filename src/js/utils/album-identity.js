@@ -14,6 +14,26 @@ export function createAlbumIdentity(album) {
 }
 
 /**
+ * Create a lookup that finds an album in the current list by identity.
+ * @param {{getCurrentList: () => string, getListData: (listId: string) => Array|null}} deps
+ * @returns {(albumId: string) => ({album: Object, index: number}|null)}
+ */
+export function createAlbumIdentityFinder(deps = {}) {
+  const { getCurrentList = () => '', getListData = () => null } = deps;
+
+  return function findAlbumByIdentity(albumId) {
+    const currentList = getCurrentList();
+    const albums = getListData(currentList);
+    if (!currentList || !albums) return null;
+
+    const index = albums.findIndex(
+      (album) => createAlbumIdentity(album) === albumId
+    );
+    return index === -1 ? null : { album: albums[index], index };
+  };
+}
+
+/**
  * Verify that an album at the given index matches the expected identity,
  * with fallback to identity-based search if the index is stale.
  *

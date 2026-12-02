@@ -1,7 +1,11 @@
+// Must stay first: publishes page data (currentUser, csrfToken, ...) before
+// any other module runs.
+import './modules/app-page-data.js';
 import { isMobileViewport, onViewportChange } from './utils/viewport.js';
 import './app.js';
 import { scheduleDeferredStartup } from './modules/post-render-scheduler.js';
 import { stateEvents } from './modules/state-events.js';
+import { getCurrentUser } from './modules/app-state.js';
 
 /**
  * Determine which sidebar widget to show based on user's music service preference
@@ -14,7 +18,7 @@ import { stateEvents } from './modules/state-events.js';
  * - If neither connected, show Spotify widget (with "Connect" prompt)
  */
 function getSidebarWidgetType() {
-  const user = window.currentUser;
+  const user = getCurrentUser();
   if (!user) return 'spotify'; // Fallback
 
   const hasSpotify = !!user.spotifyAuth;

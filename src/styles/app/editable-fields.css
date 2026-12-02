@@ -1,0 +1,84 @@
+/* Genre dropdown styles */
+.genre-cell select {
+  font-family: inherit;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.genre-cell select:focus {
+  box-shadow: 0 0 0 2px var(--accent-subtle, rgba(220, 38, 38, 0.2));
+}
+
+/* Style the disabled instruction option */
+.genre-cell select option:disabled {
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* Better hover state for genre cells */
+.genre-cell {
+  position: relative;
+}
+
+.genre-cell span {
+  display: block;
+  padding: 0.125rem 0;
+}
+
+/* Datalist input styling */
+input[list] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+  border-radius: 4px;
+}
+
+/* Hide the default browser dropdown arrow for datalist */
+input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+/* Firefox */
+input[list]::-moz-list-bullet {
+  list-style-type: none;
+}
+
+/* Datalist option styling (limited browser support) */
+datalist {
+  display: none;
+}
+
+/* Style the dropdown when shown (Webkit browsers) */
+input[list]::-webkit-list-button {
+  display: none;
+}
+
+/* Prevent drag when editing - simplified */
+.album-row:has(select),
+.album-row:has(input[list]),
+.album-row:has(textarea) {
+  cursor: default;
+}
+
+.album-row:has(select) .sortable-handle,
+.album-row:has(input[list]) .sortable-handle,
+.album-row:has(textarea) .sortable-handle {
+  pointer-events: none;
+}
+
+/* Ensure interactive elements remain accessible */
+.album-row input[type='text'],
+.album-row input[list],
+.album-row textarea,
+.album-row select {
+  min-width: 60px; /* Minimum width for inputs */
+  font-size: inherit; /* Use the same font size as the grid */
+}

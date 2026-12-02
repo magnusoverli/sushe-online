@@ -1,4 +1,4 @@
-import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { PLACEHOLDER_GIF } from '../album-display-shared.js';
 import { renderAvailabilityBadges } from './availability-badges.js';
 
@@ -125,7 +125,7 @@ export function renderMobileCoverSection(data, index, options = {}) {
           variant: 'mobile',
           links: options.includeAvailabilityLinks ? data.availabilityLinks : [],
         });
-  const dateHtml = `<span class="${options.dateClass || `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-red-500' : 'text-gray-500'}`}"
+  const dateHtml = `<span class="${options.dateClass || `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-gray-500'}`}"
     ${data.yearMismatch ? `title="${escapeHtml(data.yearMismatchTooltip || '')}"` : ''}>${escapeHtml(dateText || '')}</span>`;
   const wrappedDateHtml = options.dateWrapperClass
     ? `<div class="${options.dateWrapperClass}">${dateHtml}</div>`

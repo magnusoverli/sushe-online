@@ -5,8 +5,9 @@
  * in the database, allowing merge or mark-as-distinct actions.
  */
 
-import { showToast, apiCall } from './utils.js';
-import { escapeHtml, getPlaceholderSvg } from './html-utils.js';
+import { showToast } from './toast.js';
+import { apiCall } from './api-client.js';
+import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import { markAlbumsDistinct } from '../utils/album-api.js';
 
@@ -121,7 +122,7 @@ function createModalDOM() {
       </div>
       
       <!-- Footer -->
-      <div id="auditFooter" class="hidden p-5 border-t border-gray-800 flex flex-col sm:flex-row gap-3">
+      <div id="auditFooter" class="hidden p-5 border-t border-gray-800 flex flex-col lg:flex-row gap-3">
         <button id="auditMergeBtn" class="flex-1 px-4 py-3 bg-green-700 hover:bg-green-600 text-white rounded font-semibold transition-colors flex items-center justify-center gap-2">
           <i class="fas fa-compress-arrows-alt"></i>
           Merge Albums
@@ -241,7 +242,7 @@ function showIntegrityIssues() {
   const getSeverityColor = (severity) => {
     switch (severity) {
       case 'high':
-        return 'text-red-500 border-red-800/50 bg-red-900/20';
+        return 'text-danger border-red-800/50 bg-red-900/20';
       case 'medium':
         return 'text-yellow-500 border-yellow-800/50 bg-yellow-900/20';
       case 'low':
@@ -262,7 +263,8 @@ function showIntegrityIssues() {
       actionButtons = `
         <button 
           class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition-colors"
-          onclick="window.deleteOrphanedReferences('${escapeHtml(issue.manualId)}', ${index})"
+          data-delete-orphaned-references="${escapeHtml(issue.manualId)}"
+          data-issue-index="${index}"
         >
           <i class="fas fa-trash-alt mr-1"></i> Delete References
         </button>
@@ -356,6 +358,16 @@ function showIntegrityIssues() {
       }
     </div>
   `;
+  comparisonEl
+    .querySelectorAll('[data-delete-orphaned-references]')
+    .forEach((button) => {
+      button.addEventListener('click', () =>
+        deleteOrphanedReferences(
+          button.dataset.deleteOrphanedReferences,
+          Number(button.dataset.issueIndex)
+        )
+      );
+    });
 
   footerEl.classList.remove('hidden');
   footerEl.innerHTML = `
@@ -406,8 +418,7 @@ function showIntegrityIssues() {
   }
 }
 
-// Global function for deleting orphaned references
-window.deleteOrphanedReferences = async function (albumId, issueIndex) {
+async function deleteOrphanedReferences(albumId, issueIndex) {
   if (
     !confirm(
       'Delete all references to this orphaned album from user lists? This cannot be undone.'
@@ -445,7 +456,7 @@ window.deleteOrphanedReferences = async function (albumId, issueIndex) {
     console.error('Error deleting orphaned references:', err);
     showToast('Failed to delete orphaned references', 'error');
   }
-};
+}
 
 function showCurrentItem() {
   // Filter to only albums with matches

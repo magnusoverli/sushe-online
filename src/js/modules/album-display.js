@@ -15,8 +15,8 @@ import {
   formatReleaseDate,
   isYearMismatch,
   extractYearFromDate,
-} from './date-utils.js';
-import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
+} from '../utils/date-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { isListLocked, showYearLockUI, clearYearLockUI } from './year-lock.js';
 import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
 import {
@@ -59,6 +59,7 @@ import {
   renderRecommendationBadge,
   renderSummaryBadge,
 } from './album-display/render-parts.js';
+import { createAlbumIdentity } from '../utils/album-identity.js';
 
 // Feature flag for incremental updates (can be disabled if issues arise)
 const ENABLE_INCREMENTAL_UPDATES = true;
@@ -435,8 +436,7 @@ export function createAlbumDisplay(deps = {}) {
     const albumsForTrackPlay = getListData(getCurrentList());
     const albumForTrackPlay = albumsForTrackPlay && albumsForTrackPlay[index];
     if (albumForTrackPlay) {
-      const albumId =
-        `${albumForTrackPlay.artist}::${albumForTrackPlay.album}::${albumForTrackPlay.release_date || ''}`.toLowerCase();
+      const albumId = createAlbumIdentity(albumForTrackPlay);
       playTrackSafe(albumId);
     }
   }
@@ -1059,7 +1059,7 @@ export function createAlbumDisplay(deps = {}) {
 
           if (cache.releaseDate) {
             cache.releaseDate.textContent = data.releaseDate;
-            cache.releaseDate.className = `text-xs mt-0.5 release-date-display ${data.yearMismatch ? 'text-red-500 cursor-help' : 'text-gray-400'}`;
+            cache.releaseDate.className = `text-xs mt-0.5 release-date-display ${data.yearMismatch ? 'text-danger cursor-help' : 'text-gray-400'}`;
             if (data.yearMismatch) {
               cache.releaseDate.title = data.yearMismatchTooltip;
             } else {
@@ -1073,7 +1073,7 @@ export function createAlbumDisplay(deps = {}) {
 
           if (cache.releaseDate) {
             cache.releaseDate.textContent = data.releaseDate;
-            cache.releaseDate.className = `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-red-500' : 'text-gray-500'}`;
+            cache.releaseDate.className = `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-gray-500'}`;
             if (data.yearMismatch) {
               cache.releaseDate.title = data.yearMismatchTooltip;
             } else {
@@ -2192,7 +2192,7 @@ export function createAlbumDisplay(deps = {}) {
             <label class="flex items-center gap-2.5 px-3 py-1.5 cursor-pointer hover:bg-gray-700/50 transition-colors duration-100">
               <input type="checkbox" data-column-id="${col.id}"
                 ${isColumnVisible(col.id) ? 'checked' : ''}
-                class="w-3.5 h-3.5 rounded-sm border-gray-600 bg-gray-900 text-red-600 focus:ring-red-500 focus:ring-offset-gray-800 cursor-pointer accent-[var(--accent-color)]" />
+                class="w-3.5 h-3.5 rounded-sm border-gray-600 bg-gray-900 text-accent focus:ring-red-500 focus:ring-offset-gray-800 cursor-pointer accent-[var(--accent-color)]" />
               <span class="text-sm text-gray-300">${col.label}</span>
             </label>`
             )

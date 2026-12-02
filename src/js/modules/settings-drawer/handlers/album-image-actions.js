@@ -18,7 +18,7 @@ export function createSettingsAlbumImageActions(deps = {}) {
 
   function renderImageStats(stats) {
     return `
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
         <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
           <div class="font-bold text-white text-lg">${stats.totalAlbums || 0}</div>
           <div class="text-xs text-gray-400 uppercase">Total Albums</div>
@@ -89,7 +89,7 @@ export function createSettingsAlbumImageActions(deps = {}) {
     } catch (error) {
       console.error('Error loading album image stats:', error);
       statsEl.innerHTML =
-        '<div class="text-red-400 text-sm">Failed to load stats</div>';
+        '<div class="text-danger text-sm">Failed to load stats</div>';
     }
   }
 
@@ -238,7 +238,7 @@ export function createSettingsAlbumImageActions(deps = {}) {
             <div><span class="text-gray-400">Total:</span> ${s.total}</div>
             <div><span class="text-gray-400">Duration:</span> ${duration}</div>
             <div><span class="text-green-400">Success:</span> ${s.success}</div>
-            <div><span class="text-red-400">Failed:</span> ${s.failed}</div>
+            <div><span class="text-danger">Failed:</span> ${s.failed}</div>
             <div><span class="text-blue-400">Skipped:</span> ${s.skipped || 0}</div>
           </div>
         `;

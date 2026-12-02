@@ -1,15 +1,20 @@
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
-import { escapeHtml } from '../html-utils.js';
+import { escapeHtml } from '../../utils/html-utils.js';
 import { createMobileListSelectionActions } from './album-actions-list-selection.js';
-import { createAlbumSummaryRegenerate } from '../album-summary-regenerate.js';
-import {
-  canManageListItemDisqualification,
-  updateListItemDisqualification,
-} from '../list-item-disqualification.js';
+import { canManageListItemDisqualification } from '../list-item-disqualification.js';
+import { createAlbumIdentity } from '../../utils/album-identity.js';
+import { getCurrentUser as getAppCurrentUser } from '../app-state.js';
+const SHARED_ALBUM_ACTIONS = [
+  'edit',
+  'recommend',
+  'disqualification',
+  'regenerate-summary',
+  'remove',
+];
+
 export function createMobileAlbumActions(deps = {}) {
   const {
     createActionSheet,
-    apiCall,
     fetchSpotifyDevices,
     getCurrentList,
     getListData,
@@ -19,25 +24,15 @@ export function createMobileAlbumActions(deps = {}) {
     getDeviceIcon,
     playAlbumOnDeviceMobile,
     isViewingRecommendations,
-    recommendAlbum,
     showMoveConfirmation,
     showCopyConfirmation,
-    onEditAlbum,
     onPlayAlbum,
-    onRemoveAlbum,
-    setListData,
-    displayAlbums,
-    showDisqualificationReasonModal,
-    getCurrentUser = () => window.currentUser || {},
+    // Edit/recommend/disqualification/regenerate-summary/remove are the same
+    // actions as the desktop context menu's (album-context-menu.js).
+    runAlbumAction,
+    getCurrentUser = () => getAppCurrentUser() || {},
     isYearLockedSync = () => false,
-    refreshLockedYearStatus = () => {},
   } = deps;
-
-  // Shared with the desktop context menu, so the flow and its modal exist once.
-  const { regenerateSummary } = createAlbumSummaryRegenerate({
-    apiCall,
-    showToast,
-  });
 
   function showMobileAlbumMenu(indexOrElement) {
     const currentList = getCurrentList();
@@ -66,12 +61,11 @@ export function createMobileAlbumActions(deps = {}) {
       return;
     }
 
-    const albumId =
-      `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
+    const albumId = createAlbumIdentity(album);
 
-    const hasSpotify = window.currentUser?.spotifyAuth;
-    const hasTidal = window.currentUser?.tidalAuth;
-    const musicService = window.currentUser?.musicService;
+    const hasSpotify = getCurrentUser()?.spotifyAuth;
+    const hasTidal = getCurrentUser()?.tidalAuth;
+    const musicService = getCurrentUser()?.musicService;
     const hasQobuzPreferred = musicService === 'qobuz';
     const hasAnyService = hasSpotify || hasTidal || hasQobuzPreferred;
 
@@ -118,13 +112,12 @@ export function createMobileAlbumActions(deps = {}) {
         showSpotifyConnect,
         primaryServiceName,
         showRecommend,
-        isAdmin: window.currentUser?.role === 'admin',
+        isAdmin: getCurrentUser()?.role === 'admin',
         showDisqualificationAction,
       }),
     });
 
     // Attach event listeners
-    const editBtn = actionSheet.querySelector('[data-action="edit"]');
     const playToggleBtn = actionSheet.querySelector(
       '[data-action="play-toggle"]'
     );
@@ -133,10 +126,6 @@ export function createMobileAlbumActions(deps = {}) {
     const openAppBtn = actionSheet.querySelector('[data-action="open-app"]');
     const deviceList = actionSheet.querySelector('[data-device-list]');
     const moveBtn = actionSheet.querySelector('[data-action="move"]');
-    const removeBtn = actionSheet.querySelector('[data-action="remove"]');
-    const disqualificationBtn = actionSheet.querySelector(
-      '[data-action="disqualification"]'
-    );
 
     let isPlayExpanded = false;
     let devicesLoaded = false;
@@ -226,13 +215,6 @@ export function createMobileAlbumActions(deps = {}) {
       devicesLoaded = true;
     };
 
-    editBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      close();
-      onEditAlbum(albumId);
-    });
-
     playToggleBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -263,61 +245,17 @@ export function createMobileAlbumActions(deps = {}) {
       showMobileCopyToListSheet(index, albumId);
     });
 
-    // Recommend option handler
-    const recommendBtn = actionSheet.querySelector('[data-action="recommend"]');
-
-    if (recommendBtn) {
-      recommendBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        const year = getListMetadata(getCurrentList())?.year;
-        if (year && recommendAlbum) {
-          recommendAlbum(album, year);
-        }
-      });
+    // Actions shared with the desktop context menu
+    for (const name of SHARED_ALBUM_ACTIONS) {
+      actionSheet
+        .querySelector(`[data-action="${name}"]`)
+        ?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+          runAlbumAction(name, { index, albumId });
+        });
     }
-
-    if (disqualificationBtn) {
-      disqualificationBtn.addEventListener('click', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        await updateListItemDisqualification(
-          {
-            apiCall,
-            getListData,
-            setListData,
-            displayAlbums,
-            showDisqualificationReasonModal,
-            showToast,
-            refreshLockedYearStatus,
-          },
-          { listId: currentList, album }
-        );
-      });
-    }
-
-    // Admin-only: regenerate this album's summary
-    const regenerateSummaryBtn = actionSheet.querySelector(
-      '[data-action="regenerate-summary"]'
-    );
-
-    if (regenerateSummaryBtn) {
-      regenerateSummaryBtn.addEventListener('click', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        await regenerateSummary(album);
-      });
-    }
-
-    removeBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      close();
-      onRemoveAlbum(albumId);
-    });
   }
 
   const { showMobileMoveToListSheet, showMobileCopyToListSheet } =

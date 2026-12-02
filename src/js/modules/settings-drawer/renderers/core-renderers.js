@@ -1,3 +1,4 @@
+import { getCurrentUser } from '../../app-state.js';
 /**
  * Core settings drawer renderers.
  *
@@ -26,7 +27,7 @@ export function createSettingsCoreRenderers(deps = {}) {
     if (data.createdAt) {
       try {
         const date = new Date(data.createdAt);
-        const dateFormat = window.currentUser?.dateFormat || 'MM/DD/YYYY';
+        const dateFormat = getCurrentUser()?.dateFormat || 'MM/DD/YYYY';
         if (dateFormat === 'DD/MM/YYYY') {
           memberSince = date.toLocaleDateString('en-GB');
         } else {
@@ -310,7 +311,7 @@ export function createSettingsCoreRenderers(deps = {}) {
         <div class="settings-group">
           <h3 class="settings-group-title">System Statistics</h3>
           <div class="settings-group-content">
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div class="preferences-stat-card">
                 <div class="text-blue-400 mb-2">
                   <i class="fas fa-users text-xl"></i>
@@ -340,7 +341,7 @@ export function createSettingsCoreRenderers(deps = {}) {
                 <div class="text-xs text-gray-400 uppercase tracking-wide">Admins</div>
               </div>
               <div class="preferences-stat-card">
-                <div class="text-red-400 mb-2">
+                <div class="text-accent mb-2">
                   <i class="fas fa-user-check text-xl"></i>
                 </div>
                 <div class="text-2xl font-bold text-white mb-1">${data.systemStats.activeUsers || 0}</div>

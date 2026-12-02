@@ -7,6 +7,54 @@ const { randomUUID } = require('node:crypto');
 const { Pool } = require('pg');
 const { createMigrationPool } = require('../../db/migration-policy');
 const MigrationManager = require('../../db/migrations');
+const initialSchema = require('../../db/migrations/migrations/001_initial_schema');
+const reconcileColumns = require('../../db/migrations/migrations/091_reconcile_initial_column_definitions');
+
+test('091 restores legacy column definitions without rewriting existing rows', async () => {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const client = await pool.connect();
+  const schema = `columns_${randomUUID().replaceAll('-', '')}`;
+  const definitions = () =>
+    client.query(
+      `SELECT table_name, column_name, is_nullable, column_default
+       FROM information_schema.columns WHERE table_schema = $1
+       ORDER BY table_name, ordinal_position`,
+      [schema]
+    );
+  try {
+    await client.query('BEGIN');
+    await client.query(`CREATE SCHEMA ${schema}`);
+    await client.query(`SET LOCAL search_path TO ${schema}`);
+    await initialSchema.up(client);
+    const expected = (await definitions()).rows;
+    await client.query(`
+      ALTER TABLE users ALTER email DROP NOT NULL, ALTER username DROP NOT NULL,
+        ALTER hash DROP NOT NULL, ALTER accent_color DROP DEFAULT,
+        ALTER date_format DROP DEFAULT, ALTER time_format DROP DEFAULT,
+        ALTER created_at DROP DEFAULT, ALTER updated_at DROP DEFAULT;
+      ALTER TABLE lists ALTER created_at DROP DEFAULT, ALTER updated_at DROP DEFAULT;
+      ALTER TABLE list_items ALTER position DROP NOT NULL,
+        ALTER created_at DROP DEFAULT, ALTER updated_at DROP DEFAULT;
+      ALTER TABLE albums ALTER artist DROP NOT NULL, ALTER album DROP NOT NULL,
+        ALTER created_at DROP DEFAULT, ALTER updated_at DROP DEFAULT;
+      INSERT INTO users (_id, username, hash) VALUES ('legacy', 'legacy', 'fixture');
+      SAVEPOINT before_reconciliation;
+    `);
+    await assert.rejects(reconcileColumns.up(client), { code: '23502' });
+    await client.query('ROLLBACK TO before_reconciliation');
+    await client.query("UPDATE users SET email = 'fixture@example.test'");
+    await reconcileColumns.up(client);
+    assert.deepEqual((await definitions()).rows, expected);
+    assert.deepEqual(
+      (await client.query('SELECT email, created_at FROM users')).rows,
+      [{ email: 'fixture@example.test', created_at: null }]
+    );
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+    await pool.end();
+  }
+});
 
 test(
   'dedicated migration policy survives runtime deadlines, serializes and rejects drift',

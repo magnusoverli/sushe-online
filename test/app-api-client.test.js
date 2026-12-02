@@ -1,6 +1,16 @@
 const { describe, it, beforeEach, mock } = require('node:test');
 const assert = require('node:assert');
 
+// The client reads and refreshes the CSRF token through injected accessors;
+// these keep it on the fake window object so assertions can inspect it.
+const withCsrf = (win) => ({
+  win,
+  getCsrfToken: () => win.csrfToken,
+  setCsrfToken: (token) => {
+    win.csrfToken = token;
+  },
+});
+
 describe('app-api-client module', () => {
   let createAppApiClient;
 
@@ -20,7 +30,7 @@ describe('app-api-client module', () => {
         getSocket: () => ({ id: 'sock-1' }),
       }),
       fetchImpl,
-      win: { csrfToken: 'csrf-1', location: { href: '/' } },
+      ...withCsrf({ csrfToken: 'csrf-1', location: { href: '/' } }),
       logger: { error: () => {} },
     });
 
@@ -46,7 +56,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win: { csrfToken: null, location: { href: '/' } },
+      ...withCsrf({ csrfToken: null, location: { href: '/' } }),
       FormDataCtor: FakeFormData,
       logger: { error: () => {} },
     });
@@ -69,7 +79,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win: { csrfToken: 'csrf-1', location: { href: '/' } },
+      ...withCsrf({ csrfToken: 'csrf-1', location: { href: '/' } }),
       logger,
     });
     assert.strictEqual(
@@ -96,7 +106,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win,
+      ...withCsrf(win),
       logger: { error: () => {} },
     });
 
@@ -117,7 +127,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win,
+      ...withCsrf(win),
       logger,
     });
 
@@ -143,7 +153,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win,
+      ...withCsrf(win),
       logger,
     });
 
@@ -169,7 +179,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win,
+      ...withCsrf(win),
       logger,
     });
 
@@ -203,7 +213,7 @@ describe('app-api-client module', () => {
     const client = createAppApiClient({
       getRealtimeSyncModuleInstance: () => null,
       fetchImpl,
-      win,
+      ...withCsrf(win),
       logger,
     });
 

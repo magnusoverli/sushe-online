@@ -1,5 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 describe('settings admin renderer', () => {
   let createSettingsAdminRenderer;
@@ -9,7 +10,8 @@ describe('settings admin renderer', () => {
     const module =
       await import('../src/js/modules/settings-drawer/renderers/admin-renderer.js');
     createSettingsAdminRenderer = module.createSettingsAdminRenderer;
-    global.window = { currentUser: { _id: 'u1', username: 'alice' } };
+    global.window = {};
+    setCurrentUser({ _id: 'u1', username: 'alice' });
   });
 
   afterEach(() => {

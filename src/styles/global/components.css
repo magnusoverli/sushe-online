@@ -1,0 +1,161 @@
+@layer components {
+  /* ============================================
+     Shared Form & UI Component Classes
+     Consolidates frequently repeated class patterns
+     ============================================ */
+
+  /* Text inputs. Use these instead of spelling the utilities out:
+     - .form-input        auth pages (focus border #6b7280)
+     - .form-input-modal  modal fields (focus border gray-500)
+     - .form-input-lg     mobile sheets and the add-album form (rounded-lg) */
+  .form-input {
+    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden transition duration-200;
+  }
+
+  .form-input:focus {
+    border-color: #6b7280;
+  }
+
+  .form-input-modal {
+    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200;
+  }
+
+  .form-input-lg {
+    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200;
+  }
+
+  /* Form label - used across auth pages and modals (~17 occurrences) */
+  .form-label {
+    @apply block text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2;
+  }
+
+  /* Auth submit button (~3 occurrences) */
+  .btn-submit {
+    @apply w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-sm transition duration-200 transform hover:scale-105 uppercase tracking-wider;
+  }
+
+  /* Modal cancel button (~5 occurrences) */
+  .btn-modal-cancel {
+    @apply px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200;
+  }
+
+  /* Canonical primary (confirm) button — accent-themed. One identity for the
+     affirmative action across every modal footer. */
+  .btn-primary {
+    @apply px-4 py-2 text-white rounded-sm transition duration-200 font-semibold;
+    background-color: var(--accent-color, #dc2626);
+  }
+  .btn-primary:hover {
+    background-color: var(--accent-hover, #b91c1c);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Destructive button — fixed semantic red (never the accent). */
+  .btn-danger {
+    @apply px-4 py-2 text-white rounded-sm transition duration-200 font-semibold;
+    background-color: #dc2626;
+  }
+  .btn-danger:hover {
+    background-color: #b91c1c;
+  }
+  .btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Inline grid-cell editors (country/genre inputs, comment textareas) */
+  .inline-edit-input {
+    @apply w-full bg-gray-800 text-gray-300 text-sm p-1 rounded-sm border border-gray-700 focus:outline-hidden focus:border-gray-500;
+  }
+  .inline-edit-textarea {
+    @apply w-full bg-gray-800 text-gray-300 text-sm p-2 rounded-sm border border-gray-700 focus:outline-hidden focus:border-gray-500 resize-none;
+  }
+
+  .emoji-autocomplete-panel {
+    position: fixed;
+    width: min(280px, calc(100vw - 16px));
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    z-index: var(--z-modal-elevated);
+  }
+
+  .emoji-autocomplete-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 5px 8px;
+    border-radius: var(--radius-control);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .emoji-autocomplete-option:hover,
+  .emoji-autocomplete-option.is-active {
+    background: var(--surface-raised);
+  }
+
+  .emoji-autocomplete-glyph {
+    width: 24px;
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+    flex: 0 0 auto;
+  }
+
+  .emoji-autocomplete-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .emoji-autocomplete-empty {
+    padding: 8px 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* Checkbox that honors the user's accent color. */
+  .app-checkbox {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    accent-color: var(--accent-color, #dc2626);
+  }
+  .app-checkbox:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+  }
+
+  /* Context menu item (~27 occurrences) */
+  .ctx-menu-item {
+    @apply w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap;
+  }
+
+  /* Context menu icon - used inside ctx-menu-item */
+  .ctx-menu-icon {
+    @apply mr-2 w-4 text-center;
+  }
+
+  @keyframes pulse-drag {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 var(--accent-shadow);
+    }
+    50% {
+      box-shadow: 0 0 0 8px transparent;
+    }
+  }
+}

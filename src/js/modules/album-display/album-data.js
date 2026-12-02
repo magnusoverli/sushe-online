@@ -2,7 +2,7 @@ import {
   formatReleaseDate,
   isYearMismatch,
   extractYearFromDate,
-} from '../date-utils.js';
+} from '../../utils/date-utils.js';
 import { findTrackIndex } from '../../utils/track-reference.js';
 
 function formatTrackPickDuration(duration) {

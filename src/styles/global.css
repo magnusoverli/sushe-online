@@ -1,0 +1,30 @@
+/* ============================================================
+   Global stylesheet -> public/styles/global.css
+   Loaded on every page (app, auth, aggregate list). Tailwind is
+   compiled here; page bundles (app.css, auth.css, aggregate.css)
+   load after it and may override.
+
+   Partials are imported in cascade order — moving an @import changes
+   which rule wins, so append new partials at the end unless they
+   deliberately need to come earlier.
+   ============================================================ */
+@import 'tailwindcss';
+
+@import './global/tokens.css';
+@import './global/tailwind-compat.css';
+@import './global/drag-utilities.css';
+@import './global/utilities.css';
+@import './global/components.css';
+@import './global/album-list.css';
+@import './global/sidebar.css';
+@import './global/miniplayer.css';
+@import './global/tidal-widget.css';
+@import './global/modal-portal.css';
+@import './global/settings-drawer.css';
+@import './global/settings-content.css';
+@import './global/modals.css';
+@import './global/telegram-setup.css';
+@import './global/album-badges.css';
+@import './global/summary-tooltip.css';
+@import './global/cover-preview.css';
+

@@ -4,7 +4,7 @@
  */
 
 // Import normalizeForMatch from centralized normalization module
-import { normalizeForMatch } from './normalization.js';
+import { normalizeForMatch } from '../utils/normalization.js';
 
 /**
  * Check if a list album matches the currently playing Spotify track

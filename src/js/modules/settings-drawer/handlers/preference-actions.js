@@ -5,17 +5,15 @@
  * and visual formatting updates.
  */
 
-import {
-  adjustColor,
-  colorWithOpacity,
-} from '../../../../../utils/color-utils.js';
+import { adjustColor, colorWithOpacity } from '../../../utils/color-utils.js';
 import { updateUserPreferences } from '../../state-events.js';
+import { updateCurrentUser } from '../../app-state.js';
 import { createKeyedTaskQueue } from '../../../utils/keyed-task-queue.js';
 
 export function createSettingsPreferenceActions(deps = {}) {
   const doc =
     deps.doc || (typeof document !== 'undefined' ? document : undefined);
-  const win = deps.win || (typeof window !== 'undefined' ? window : {});
+  const updateUser = deps.updateCurrentUser || updateCurrentUser;
 
   const {
     categoryData,
@@ -40,7 +38,7 @@ export function createSettingsPreferenceActions(deps = {}) {
 
     try {
       await apiCall(`/auth/${service}/disconnect`, { method: 'POST' });
-      updateUserPreferences({ [`${service}Auth`]: false }, win);
+      updateUserPreferences({ [`${service}Auth`]: false }, { updateUser });
       showToast(`${serviceName} disconnected successfully`, 'success');
       await loadCategoryData('integrations');
     } catch (error) {
@@ -61,7 +59,10 @@ export function createSettingsPreferenceActions(deps = {}) {
         if (categoryData.integrations) {
           categoryData.integrations.musicService = service || '';
         }
-        updateUserPreferences({ musicService: service || null }, win);
+        updateUserPreferences(
+          { musicService: service || null },
+          { updateUser }
+        );
       } else {
         showToast(result.error || 'Error updating music service', 'error');
       }
@@ -182,7 +183,7 @@ export function createSettingsPreferenceActions(deps = {}) {
         categoryData.visual.accentColor = color;
       }
 
-      updateUserPreferences({ accentColor: color }, win);
+      updateUserPreferences({ accentColor: color }, { updateUser });
     } catch (error) {
       console.error('Error updating accent color:', error);
       showToast('Failed to update accent color', 'error');
@@ -207,7 +208,7 @@ export function createSettingsPreferenceActions(deps = {}) {
         categoryData.visual.timeFormat = timeFormat;
       }
 
-      updateUserPreferences({ timeFormat }, win);
+      updateUserPreferences({ timeFormat }, { updateUser });
     } catch (error) {
       console.error('Error updating time format:', error);
       showToast('Failed to update time format', 'error');
@@ -232,7 +233,7 @@ export function createSettingsPreferenceActions(deps = {}) {
         categoryData.visual.dateFormat = dateFormat;
       }
 
-      updateUserPreferences({ dateFormat }, win);
+      updateUserPreferences({ dateFormat }, { updateUser });
     } catch (error) {
       console.error('Error updating date format:', error);
       showToast('Failed to update date format', 'error');

@@ -4,7 +4,7 @@ import {
 } from './album-display/desktop-layout.js';
 import { renderMobileAlbumCard } from './album-display/mobile-layout.js';
 import { getAllColumns, getVisibleColumns } from './column-config.js';
-import { formatReleaseDate } from './date-utils.js';
+import { formatReleaseDate } from '../utils/date-utils.js';
 import { stateEvents } from './state-events.js';
 import { onViewportChange } from '../utils/viewport.js';
 import {
@@ -77,13 +77,13 @@ export function renderCommunityList(detail = {}) {
     coverOptions: { loadMode: 'lazy' },
   };
   return `<div class="community-list-view w-full" data-read-only="true">
-    <div class="hidden md:block">
+    <div class="hidden lg:block">
       ${renderDesktopAlbumHeader(options).outerHTML}
       <div class="album-rows-container relative flex-1">
         ${items.map((item, index) => renderDesktopAlbumRow(item, index, options).outerHTML).join('')}
       </div>
     </div>
-    <div class="mobile-album-list md:hidden">
+    <div class="mobile-album-list lg:hidden">
       ${items.map((item, index) => renderMobileAlbumCard(item, index, options).outerHTML).join('')}
     </div>
   </div>`;

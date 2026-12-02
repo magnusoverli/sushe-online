@@ -1,6 +1,6 @@
 <div class="bg-gray-900/90 backdrop-blur-xs border border-gray-800 rounded-lg p-8 shadow-2xl">
   <div class="text-center mb-8">
-    <h1 class="metal-title text-4xl font-bold text-red-600 glow-red mb-2">LOGIN</h1>
+    <h1 class="metal-title text-4xl font-bold text-accent glow-red mb-2">LOGIN</h1>
   </div>
 
   <form method="post" action="/login" class="space-y-6" id="loginForm">
@@ -10,7 +10,7 @@
         Email Address
       </label>
       <input
-        class="spotify-input w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden transition duration-200"
+        class="spotify-input form-input"
         name="email"
         id="email"
         type="email"
@@ -27,7 +27,7 @@
       </label>
       <div class="relative">
         <input
-          class="spotify-input w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden transition duration-200 pr-12"
+          class="spotify-input form-input pr-12"
           name="password"
           id="password"
           type="password"
@@ -51,7 +51,7 @@
         <input type="checkbox" name="remember" class="app-checkbox mr-2">
         Remember me
       </label>
-      <a href="/forgot" class="text-sm text-gray-400 hover:text-red-500 transition duration-200">Forgot password?</a>
+      <a href="/forgot" class="text-sm text-gray-400 hover:text-accent transition duration-200">Forgot password?</a>
     </div>
 
     <button
@@ -68,7 +68,7 @@
 
   <% if (flash.error && flash.error.length) { %>
     <div class="mt-4 p-3 bg-red-900/20 border border-red-800 rounded-sm flash-message" data-flash="error" data-flash-content="<%= flash.error[0] %>">
-      <p class="text-red-400 text-sm flex items-center">
+      <p class="text-danger text-sm flex items-center">
         <i class="fas fa-exclamation-circle mr-2"></i>
         <%= flash.error[0] %>
       </p>
@@ -96,79 +96,7 @@
   <div class="mt-8 pt-6 border-t border-gray-800">
     <p class="text-center text-gray-500 text-sm">
       No account?
-      <a href="/register" class="text-red-500 hover:text-red-400 font-semibold transition duration-200">REGISTER</a>
+      <a href="/register" class="text-accent font-semibold transition duration-200">REGISTER</a>
     </p>
   </div>
 </div>
-
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('loginForm');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const emailError = document.getElementById('emailError');
-    const passwordError = document.getElementById('passwordError');
-    const loginButton = document.getElementById('loginButton');
-    const buttonText = document.getElementById('buttonText');
-    const buttonLoader = document.getElementById('buttonLoader');
-    const togglePassword = document.getElementById('togglePassword');
-
-    if (emailInput.value) {
-      passwordInput.focus();
-    } else {
-      emailInput.focus();
-    }
-
-    togglePassword.addEventListener('click', function() {
-      const type = passwordInput.type === 'password' ? 'text' : 'password';
-      passwordInput.type = type;
-      this.querySelector('[data-eye-slash]').classList.toggle('hidden', type === 'password');
-      this.setAttribute('aria-label', type === 'password' ? 'Show password' : 'Hide password');
-    });
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    function showFieldError(input, error, invalid) {
-      error.classList.toggle('hidden', !invalid);
-      input.classList.toggle('border-red-600', invalid);
-      if (invalid) {
-        input.setAttribute('aria-invalid', 'true');
-        input.setAttribute('aria-describedby', error.id);
-      } else {
-        input.removeAttribute('aria-invalid');
-        input.removeAttribute('aria-describedby');
-      }
-    }
-
-    emailInput.addEventListener('blur', function() {
-      const email = this.value.trim();
-      showFieldError(this, emailError, !!email && !emailRegex.test(email));
-    });
-
-    passwordInput.addEventListener('blur', function() {
-      showFieldError(this, passwordError, !this.value);
-    });
-
-    form.addEventListener('submit', function(e) {
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
-      const invalidEmail = !emailRegex.test(email);
-      showFieldError(emailInput, emailError, invalidEmail);
-      showFieldError(passwordInput, passwordError, !password);
-      if (invalidEmail || !password) {
-        e.preventDefault();
-        return;
-      }
-
-      loginButton.disabled = true;
-      buttonText.classList.add('hidden');
-      buttonLoader.classList.remove('hidden');
-    });
-
-    emailInput.addEventListener('keypress', function(e) {
-      if (e.key === 'Enter' && this.value) {
-        e.preventDefault();
-        passwordInput.focus();
-      }
-    });
-  });
-</script>

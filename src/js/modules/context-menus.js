@@ -12,7 +12,7 @@ import {
   hideAllContextMenus as hideAllMenusBase,
 } from './context-menu.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { createListMenuActions } from './list-menu-shared.js';
 
 /**

@@ -5,7 +5,7 @@
  * and genres across different data sources (Spotify, MusicBrainz, etc.)
  *
  * IMPORTANT: This is the single source of truth for normalization logic.
- * The browser-side module (src/js/modules/normalization.js) re-exports from
+ * The browser-side module (src/js/utils/normalization.js) re-exports from
  * this file via a Vite alias, so changes here apply to both server and client.
  *
  * NOTE: Do NOT modify normalizeForComparison in utils/fuzzy-match.js -

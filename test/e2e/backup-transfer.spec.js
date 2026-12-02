@@ -46,14 +46,15 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<!doctype html>
-        <html><head><link rel="stylesheet" href="/public/styles/output.css"><link rel="stylesheet" href="/public/vendor/fontawesome/css/all.min.css"></head>
+        <html><head><link rel="stylesheet" href="/public/styles/global.css"><link rel="stylesheet" href="/public/vendor/fontawesome/css/all.min.css"></head>
         <body style="background:#111;color:#ddd">
           <button id="upload">Restore database</button><button id="download">Download backup</button>
           <script type="module">
             import { createSettingsAdminActions } from '/src/js/modules/settings-drawer/handlers/admin-actions.js';
             import { createSettingsModal } from '/src/js/modules/ui-factories.js';
             import { createAppApiClient } from '/src/js/modules/app-api-client.js';
-            window.csrfToken = 'synthetic-token';
+            import { setCsrfToken } from '/src/js/modules/csrf-headers.js';
+            setCsrfToken('synthetic-token');
             const { apiCall } = createAppApiClient({ getRealtimeSyncModuleInstance: () => null });
             const actions = createSettingsAdminActions({ apiCall, createSettingsModalBase: createSettingsModal });
             document.querySelector('#upload').onclick = () => actions.handleRestoreDatabase();
@@ -67,7 +68,7 @@ test.beforeAll(async () => {
     if (!(
       file.startsWith(path.join(root, 'src/js/')) ||
       file.startsWith(path.join(root, 'public/vendor/fontawesome/')) ||
-      file === path.join(root, 'public/styles/output.css')
+      file === path.join(root, 'public/styles/global.css')
     )) {
       res.writeHead(404).end();
       return;

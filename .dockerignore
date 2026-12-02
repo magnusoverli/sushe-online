@@ -15,7 +15,8 @@ plans/
 
 # Built assets (will be generated during Docker build)
 public/js/
-public/styles/output.css
+public/styles/
+public/vendor/
 
 # Test artifacts
 playwright-report/

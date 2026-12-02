@@ -5,9 +5,20 @@
 
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   createSpotifyComponents,
 } = require('../templates/spotify-components.js');
+
+const PAGE_DATA_OPEN = '<script type="application/json" id="page-data">';
+const pageData = (html) => {
+  const start = html.indexOf(PAGE_DATA_OPEN) + PAGE_DATA_OPEN.length;
+  return JSON.parse(html.slice(start, html.indexOf('</script>', start)));
+};
+
+const readStyle = (relPath) =>
+  fs.readFileSync(path.join(__dirname, '../src/styles', relPath), 'utf8');
 
 describe('templates utilities', () => {
   let templates;
@@ -258,6 +269,31 @@ describe('templates utilities', () => {
 
       assert.strictEqual(viteAsset('src/js/main.js'), '/js/main.js');
       assert.deepStrictEqual(viteModulePreloads('src/js/main.js'), []);
+      assert.strictEqual(viteAsset('src/js/auth.js'), '/js/auth.js');
+    });
+
+    it('re-reads the manifest after rebuilds unless caching', () => {
+      let build = 'a';
+      const fsModule = {
+        readFileSync: () =>
+          JSON.stringify({
+            'src/js/main.js': { file: `assets/main-${build}.js` },
+          }),
+      };
+      const dev = templates.createViteManifestHelpers({
+        fsModule,
+        cache: false,
+      });
+      const prod = templates.createViteManifestHelpers({
+        fsModule,
+        cache: true,
+      });
+
+      assert.strictEqual(dev.viteAsset(), '/js/assets/main-a.js');
+      assert.strictEqual(prod.viteAsset(), '/js/assets/main-a.js');
+      build = 'b';
+      assert.strictEqual(dev.viteAsset(), '/js/assets/main-b.js');
+      assert.strictEqual(prod.viteAsset(), '/js/assets/main-a.js');
     });
   });
 
@@ -351,8 +387,8 @@ describe('templates utilities', () => {
 
       // Should have cache-busted assets.
       assert.ok(
-        result.includes('/styles/output-') ||
-          result.includes('/styles/output.css?v=')
+        result.includes('/styles/global-') ||
+          result.includes('/styles/global.css?v=')
       );
     });
 
@@ -402,6 +438,12 @@ describe('templates utilities', () => {
       assert.ok(result.includes('form'));
       assert.ok(result.includes('method="post"'));
       assert.ok(result.includes('action="/register"'));
+    });
+
+    it('returns only the page body for the layout to wrap', () => {
+      const result = templates.registerTemplate(mockReq, mockFlash);
+      assert.ok(!result.includes('<html'));
+      assert.ok(!result.includes('<body'));
     });
 
     it('should include CSRF token', () => {
@@ -454,7 +496,7 @@ describe('templates utilities', () => {
       const result = templates.registerTemplate(mockReq, flashWithError);
 
       assert.ok(result.includes('Registration failed'));
-      assert.ok(result.includes('text-red-500'));
+      assert.ok(result.includes('text-danger'));
     });
 
     it('should not display error when flash is empty', () => {
@@ -590,7 +632,7 @@ describe('templates utilities', () => {
       const result = templates.forgotPasswordTemplate(mockReq, flashWithError);
 
       assert.ok(result.includes('Email not found'));
-      assert.ok(result.includes('text-red-500'));
+      assert.ok(result.includes('text-danger'));
     });
 
     it('should include link back to login', () => {
@@ -648,7 +690,7 @@ describe('templates utilities', () => {
 
       assert.ok(typeof result === 'string');
       assert.ok(result.includes('expired or is invalid'));
-      assert.ok(result.includes('text-red-500'));
+      assert.ok(result.includes('text-danger'));
     });
 
     it('should include link to request new reset link', () => {
@@ -673,15 +715,17 @@ describe('templates utilities', () => {
       assert.ok(result.includes('SuShe Online'));
     });
 
-    it('should include user data in window object', () => {
+    it('should include user data in the page data block', () => {
       const user = {
         username: 'testuser',
         email: 'test@example.com',
       };
-      const result = templates.spotifyTemplate(user);
+      const result = templates.spotifyTemplate(user, 'csrf-abc');
 
-      assert.ok(result.includes('window.currentUser'));
-      assert.ok(result.includes('testuser'));
+      const data = pageData(result);
+      assert.strictEqual(data.currentUser.username, 'testuser');
+      assert.strictEqual(data.csrfToken, 'csrf-abc');
+      assert.ok(!result.includes('window.currentUser'));
     });
 
     it('should use user accent color', () => {
@@ -712,13 +756,21 @@ describe('templates utilities', () => {
 
     it('uses one width token for the desktop sidebar grid', () => {
       const result = templates.spotifyTemplate({ username: 'test' });
+      const layoutCss = readStyle('app/layout.css');
 
-      assert.ok(result.includes('--sidebar-width: 15rem'));
+      assert.ok(layoutCss.includes('--sidebar-width: 15rem'));
       assert.ok(
-        result.includes('grid-template-columns: var(--sidebar-width) 1fr')
+        layoutCss.includes('grid-template-columns: var(--sidebar-width) 1fr')
       );
       assert.ok(result.includes('lg:w-60'));
       assert.ok(!result.includes('14.5rem'));
+    });
+
+    it('announces toasts through a status live region', () => {
+      const result = templates.spotifyTemplate({ username: 'test' });
+      assert.ok(
+        result.includes('<div id="toast" class="toast" role="status">')
+      );
     });
 
     it('should include create list button', () => {
@@ -780,16 +832,17 @@ describe('templates utilities', () => {
       };
       const result = templates.spotifyTemplate(user);
 
-      assert.ok(result.includes('window.lastSelectedList'));
-      assert.ok(result.includes('My Favorite Albums'));
+      assert.strictEqual(
+        pageData(result).lastSelectedList,
+        'My Favorite Albums'
+      );
     });
 
     it('should handle null lastSelectedList', () => {
       const user = { username: 'test', lastSelectedList: null };
       const result = templates.spotifyTemplate(user);
 
-      assert.ok(result.includes('window.lastSelectedList'));
-      assert.ok(result.includes('null'));
+      assert.strictEqual(pageData(result).lastSelectedList, null);
     });
 
     it('should include the app module script without an asset version query', () => {
@@ -806,8 +859,8 @@ describe('templates utilities', () => {
       const result = templates.spotifyTemplate(user);
 
       assert.ok(
-        result.includes('/styles/output-') ||
-          result.includes('/styles/output.css?v=')
+        result.includes('/styles/global-') ||
+          result.includes('/styles/global.css?v=')
       );
       assert.ok(
         result.includes('/styles/app-') || result.includes('/styles/app.css?v=')
@@ -852,16 +905,12 @@ describe('templates utilities', () => {
       );
     });
 
-    it('should render viewport height script with valid template literal syntax', () => {
-      const user = { username: 'test' };
-      const result = templates.spotifyTemplate(user);
-
-      assert.ok(
-        result.includes(
-          "document.documentElement.style.setProperty('--vh', `${vh}px`);"
-        )
-      );
-      assert.ok(!result.includes("setProperty('--vh', \\`\\${vh}px\\`);"));
+    it('keeps behaviour out of inline scripts and handlers', () => {
+      const result = templates.spotifyTemplate({ username: 'test' });
+      // Only the pre-paint sidebar state script stays inline.
+      assert.strictEqual(result.match(/<script>/g).length, 1);
+      assert.ok(result.includes("localStorage.getItem('sidebarCollapsed')"));
+      assert.ok(!result.includes('onclick='));
     });
   });
 
@@ -871,13 +920,17 @@ describe('templates utilities', () => {
         { username: 'test' },
         2024
       );
+      const pageCss = readStyle('aggregate/page.css');
 
+      assert.ok(result.includes('/styles/aggregate'));
       assert.ok(
-        result.includes('bottom: calc(2rem + env(safe-area-inset-bottom, 0px))')
+        pageCss.includes(
+          'bottom: calc(2rem + env(safe-area-inset-bottom, 0px))'
+        )
       );
-      assert.ok(result.includes('@media (prefers-reduced-motion: reduce)'));
-      assert.ok(result.includes('.burn-overlay.burning'));
-      assert.ok(result.includes('.golden-rays'));
+      assert.ok(pageCss.includes('@media (prefers-reduced-motion: reduce)'));
+      assert.ok(pageCss.includes('.burn-overlay.burning'));
+      assert.ok(pageCss.includes('.golden-rays'));
     });
   });
 
@@ -911,7 +964,8 @@ describe('templates utilities', () => {
       const result = templates.headerComponent(user);
 
       // Settings is now a button that opens a drawer, not a direct link
-      assert.ok(result.includes('openSettingsDrawer'));
+      assert.ok(result.includes('data-app-action="open-settings"'));
+      assert.ok(!result.includes('onclick='));
       assert.ok(result.includes('fa-sliders-h'));
     });
 
@@ -927,7 +981,7 @@ describe('templates utilities', () => {
       const user = { username: 'test' };
       const result = templates.headerComponent(user, 'home');
 
-      assert.ok(result.includes('toggleMobileMenu'));
+      assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));
       assert.ok(result.includes('fa-bars'));
       assert.ok(result.includes('id="mobileAlbumSearchBtn"'));
       assert.ok(result.includes('aria-controls="mobileAlbumSearchBar"'));
@@ -939,7 +993,7 @@ describe('templates utilities', () => {
       const result = templates.headerComponent(user);
 
       // Default is 'home', so should have mobile menu toggle
-      assert.ok(result.includes('toggleMobileMenu'));
+      assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));
     });
   });
 });

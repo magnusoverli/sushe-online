@@ -6,8 +6,9 @@
  * variant pairs as distinct.
  */
 
-import { escapeHtml, getPlaceholderSvg } from './html-utils.js';
-import { showToast, apiCall } from './utils.js';
+import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
+import { showToast } from './toast.js';
+import { apiCall } from './api-client.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
 import { markAlbumsDistinct } from '../utils/album-api.js';
 
@@ -134,7 +135,7 @@ function createModalDOM() {
       <div class="settings-modal-header">
         <div class="flex items-center gap-2">
           <h3 class="settings-modal-title">Review Duplicate Clusters</h3>
-          <span id="duplicateProgress" class="px-2 py-0.5 bg-gray-700 text-gray-300 text-xs sm:text-sm rounded">
+          <span id="duplicateProgress" class="px-2 py-0.5 bg-gray-700 text-gray-300 text-xs lg:text-sm rounded">
             1 / 1
           </span>
         </div>

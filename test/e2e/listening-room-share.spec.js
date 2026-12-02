@@ -11,7 +11,7 @@ async function openFixture(
   if (mobile) await page.setViewportSize({ width: 390, height: 844 });
   const root = path.resolve(__dirname, '../..');
   const assets = new Map([
-    ['/styles.css', 'public/styles/output.css'],
+    ['/styles.css', 'public/styles/global.css'],
     ...[
       'listening-room-share',
       'modal-factory',

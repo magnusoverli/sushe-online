@@ -1,0 +1,18 @@
+/* Simplified SortableJS visual feedback styles */
+.sortable-ghost {
+  opacity: 0.5;
+  background: var(--accent-subtle);
+  border-left-color: var(--accent-color);
+}
+
+.sortable-chosen {
+  opacity: 0.9;
+  cursor: grabbing;
+  border-radius: 4px;
+}
+
+.sortable-drag {
+  opacity: 0.8;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+}

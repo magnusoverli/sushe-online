@@ -22,147 +22,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap">
-  <link href="<%= asset('/styles/output.css') %>" rel="stylesheet">
+  <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
   <link href="<%= asset('/styles/app.css') %>" rel="stylesheet">
   <style>
-    /* CSS Custom Properties for theming */
     :root {
       <%- generateAccentCssVars(user) %>
-      --sidebar-transition-duration: 200ms;
-      --sidebar-width: 15rem;
-      --sidebar-collapsed-width: 3rem;
-    }
-    
-    /* Apply accent color to text and borders only, not buttons */
-    <%- generateAccentOverrides() %>
-    
-    /* Responsive layout system */
-    .app-layout {
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr);
-      height: 100vh;
-      height: 100dvh;
-    }
-    
-    .main-content {
-      display: grid;
-      grid-template-columns: 0 1fr; /* Mobile: no sidebar */
-      grid-template-rows: minmax(0, 1fr);
-      min-height: 0;
-      overflow: hidden;
-    }
-    
-    @media (min-width: 1024px) {
-      .main-content {
-        grid-template-columns: var(--sidebar-width) 1fr;
-      }
-    }
-    
-    /* Responsive utilities */
-    @media (max-width: 1023px) {
-      .desktop-only { display: none !important; }
-      .mobile-hidden { display: none !important; }
-    }
-    
-    @media (min-width: 1024px) {
-      .mobile-only { display: none !important; }
-      .desktop-hidden { display: none !important; }
-    }
-    
-    /* Sidebar responsive behavior */
-    .sidebar {
-      width: 0;
-      min-height: 0;
-      overflow: hidden;
-      border-right: none; /* Hide border on mobile */
-    }
-    
-    @media (min-width: 1024px) {
-      .sidebar {
-        width: var(--sidebar-width);
-        overflow: visible;
-        border-right: 1px solid #1f2937; /* Restore border on desktop */
-      }
-    }
-    
-    /* FAB styling */
-    #addAlbumFAB {
-      box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.4),
-                  0 2px 4px 0 rgba(0, 0, 0, 0.2);
-      bottom: 1.5rem;
-    }
-    
-    #addAlbumFAB:active {
-      box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.4);
-    }
-    
-    /* Ensure FAB positioning is consistent across all mobile devices */
-    @media (max-width: 1023px) {
-      #addAlbumFAB {
-        bottom: 1.5rem;
-      }
-    }
-    
-    /* Album container responsive padding */
-    #albumContainer {
-      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-    }
-
-    @media (max-width: 1023px) {
-      #albumContainer {
-        padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); /* Space for FAB + safe area on mobile */
-      }
-    }
-    
-    /* Safe areas for iOS */
-    .safe-area-bottom {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    
-    /* Additional iPhone-specific fixes */
-    @media (max-width: 1023px) {
-      /* Push entire app below status bar/notch on iOS - top only */
-      body {
-        padding-top: 0;
-        /* Bottom safe area handled by individual elements (now-playing bar, FAB) */
-      }
-      
-      /* Full viewport height with safe-area padding */
-      .app-layout {
-        height: 100vh;
-        height: 100dvh;
-        min-height: 100vh;
-        padding-top: env(safe-area-inset-top, 0px);
-      }
-    }
-    
-    /* Sortable enhancements */
-    .sortable-ghost {
-      opacity: 0.4;
-    }
-    
-    .sortable-drag {
-      opacity: 0.9 !important;
-      transform: scale(0.95);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
-      z-index: 9999;
-    }
-    
-    .sortable-chosen {
-      background-color: rgba(55, 65, 81, 0.5);
-    }
-    
-    /* Touch optimization */
-    @media (max-width: 1023px) {
-      .touch-target {
-        min-height: 44px;
-      }
-      
-      body {
-        overscroll-behavior: none;
-        -webkit-user-select: none;
-        user-select: none;
-      }
     }
   </style>
   <script>
@@ -174,17 +38,6 @@
       }
     } catch (e) {}
   </script>
-  <style>
-    /* When collapsed state is known before paint, apply immediately without transitions */
-    .sidebar-is-collapsed .sidebar { width: var(--sidebar-collapsed-width) !important; }
-    .sidebar-is-collapsed .main-content { grid-template-columns: var(--sidebar-collapsed-width) 1fr !important; }
-    .sidebar-is-collapsed .sidebar nav { opacity: 0; visibility: hidden; }
-    .sidebar-is-collapsed .sidebar .sidebar-action-btn { opacity: 0; visibility: hidden; width: 0; padding: 0; }
-    .sidebar-is-collapsed .sidebar .sidebar-actions-container { padding: 0; border-color: transparent; }
-    .sidebar-is-collapsed .sidebar #sidebarToggle i { transform: rotate(180deg); }
-    .sidebar-is-collapsed .sidebar .spotify-miniplayer { opacity: 0; max-height: 0; padding: 0; border-color: transparent; }
-    .sidebar-is-collapsed .sidebar .tidal-widget { opacity: 0; max-height: 0; padding: 0; border-color: transparent; }
-  </style>
 </head>
 <body class="bg-gray-900 text-gray-200">
   <div class="app-layout">
@@ -230,7 +83,7 @@
         <!-- Not Connected State -->
         <div id="miniplayerNotConnected" class="text-center py-3">
           <a href="#" 
-             onclick="window.openSettingsDrawer && window.openSettingsDrawer(); return false;"
+             data-app-action="open-settings"
              class="inline-flex items-center gap-2 px-4 py-2 bg-[#1DB954] hover:bg-[#1ed760] text-white text-sm font-medium rounded-full transition-all hover:scale-105 shadow-lg shadow-[#1DB954]/20">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
@@ -341,7 +194,7 @@
         <!-- Not Connected State -->
         <div id="tidalWidgetNotConnected" class="text-center py-3">
           <a href="#" 
-             onclick="window.openSettingsDrawer && window.openSettingsDrawer(); return false;"
+             data-app-action="open-settings"
              class="inline-flex items-center gap-2 px-4 py-2 bg-[#000000] hover:bg-[#1a1a1a] text-white text-sm font-medium rounded-full transition-all hover:scale-105 shadow-lg border border-gray-700">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12.012 3.992L8.008 7.996 4.004 3.992 0 7.996 4.004 12l-4.004 4.004L4.004 20.008 8.008 16.004 12.012 20.008 16.016 16.004 12.012 12l4.004-4.004L12.012 3.992zM16.042 7.996l3.979-3.979L24 7.996l-3.979 4.004 3.979 4.004-3.979 3.979-3.979-3.979L12.038 16.008 16.042 12l-4.004-4.004L16.042 7.996z"/>
@@ -379,13 +232,13 @@
     <!-- Mobile Menu Drawer -->
     <div id="mobileMenu" class="mobile-only fixed inset-0 z-50 pointer-events-none" style="visibility: hidden;">
       <!-- Backdrop -->
-      <div id="mobileMenuBackdrop" class="absolute inset-0 mobile-sidebar-backdrop opacity-0 transition-opacity" style="transition-duration: var(--sidebar-transition-duration);" onclick="toggleMobileMenu()"></div>
+      <div id="mobileMenuBackdrop" class="absolute inset-0 mobile-sidebar-backdrop opacity-0 transition-opacity" style="transition-duration: var(--sidebar-transition-duration);" data-app-action="toggle-mobile-menu"></div>
       
       <!-- Drawer -->
       <div id="mobileMenuDrawer" class="absolute left-0 top-0 bottom-0 w-72 max-w-[80vw] border-r border-gray-800 overflow-hidden flex flex-col transition-transform" style="background: linear-gradient(to bottom, #2B3147 10%, #090D17 70%); transition-duration: var(--sidebar-transition-duration); transform: translateX(-100%);">
         <!-- Header (close button only, no title — matches desktop which removed "Lists" heading) -->
         <div class="px-3 py-1.5 border-b border-gray-800 flex justify-end" style="padding-top: calc(0.375rem + env(safe-area-inset-top, 0px))">
-          <button onclick="toggleMobileMenu()" aria-label="Close menu" class="p-2 -m-2 text-gray-400 active:text-white touch-target">
+          <button type="button" data-app-action="toggle-mobile-menu" aria-label="Close menu" class="p-2 -m-2 text-gray-400 active:text-white touch-target">
             <i class="fas fa-times text-lg" aria-hidden="true"></i>
           </button>
         </div>
@@ -399,17 +252,17 @@
         
         <!-- Footer Actions -->
         <div class="py-2 px-3 border-t border-gray-800 flex justify-evenly" style="padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(90deg, rgba(255,255,255,0.01) 0%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.01) 100%)">
-          <button onclick="document.getElementById('createListBtn').click(); toggleMobileMenu();" 
+          <button type="button" data-app-action="create-list" data-close-mobile-menu
                   class="mobile-action-btn w-14 h-11 text-gray-300 rounded-sm transition duration-200 flex flex-col items-center justify-center gap-0.5" style="background-color: rgba(32, 227, 104, 0.15)" title="Create List">
             <i class="fas fa-square-plus" style="font-size: 24px"></i>
             <span class="text-3xs text-gray-400 leading-tight">List</span>
           </button>
-          <button onclick="document.getElementById('createCollectionBtn').click(); toggleMobileMenu();" 
+          <button type="button" data-app-action="create-collection" data-close-mobile-menu
                   class="mobile-action-btn w-14 h-11 text-gray-300 rounded-sm transition duration-200 flex flex-col items-center justify-center gap-0.5" style="background-color: rgba(32, 227, 104, 0.15)" title="Create Collection">
             <i class="fas fa-folder-plus" style="font-size: 24px"></i>
             <span class="text-3xs text-gray-400 leading-tight">Collection</span>
           </button>
-          <button onclick="document.getElementById('importBtn').click(); toggleMobileMenu();" 
+          <button type="button" data-app-action="import-list" data-close-mobile-menu
                   class="mobile-action-btn w-14 h-11 text-gray-300 rounded-sm transition duration-200 flex flex-col items-center justify-center gap-0.5" style="background-color: rgba(32, 227, 104, 0.15)" title="Import List">
             <i class="fas fa-file-import" style="font-size: 24px"></i>
             <span class="text-3xs text-gray-400 leading-tight">Import</span>
@@ -447,181 +300,8 @@
 
   <%- modalPortalComponent() %>
   
-  <script>
-    // Global state - must be set before main.js loads
-    window.currentUser = <%- safeJsonStringify(user) %>;
-    window.lastSelectedList = <%- safeJsonStringify(user.lastSelectedList || null) %>;
-    window.csrfToken = <%- safeJsonStringify(csrfToken) %>;
-  </script>
+  <script type="application/json" id="page-data"><%- safeJsonStringify({ currentUser: user, lastSelectedList: user.lastSelectedList || null, csrfToken }) %></script>
   
   <script type="module" src="<%= viteAsset('src/js/main.js') %>"></script>
-
-  <script>
-
-    function updateViewportHeight() {
-      const vh = window.innerHeight * 0.01;
-      document.documentElement.style.setProperty('--vh', `${vh}px`);
-    }
-
-    updateViewportHeight();
-    window.addEventListener('resize', updateViewportHeight);
-    window.addEventListener('orientationchange', updateViewportHeight);
-    
-    // Prevent background scroll when touching the sidebar backdrop on mobile
-    function preventBackdropScroll(e) {
-      e.preventDefault();
-    }
-
-    // Mobile menu toggle
-    function toggleMobileMenu() {
-      const menu = document.getElementById('mobileMenu');
-      const backdrop = document.getElementById('mobileMenuBackdrop');
-      const drawer = document.getElementById('mobileMenuDrawer');
-      const fab = document.getElementById('addAlbumFAB');
-      const albumContainer = document.getElementById('albumContainer');
-      const isOpen = menu.dataset.open === 'true';
-      
-      if (isOpen) {
-        // Closing
-        menu.dataset.open = 'false';
-        backdrop.style.opacity = '0';
-        drawer.style.transform = 'translateX(-100%)';
-        document.body.style.overflow = '';
-        if (albumContainer) {
-          albumContainer.style.overflow = '';
-          albumContainer.style.touchAction = '';
-        }
-        backdrop.removeEventListener('touchmove', preventBackdropScroll);
-        if (fab) {
-          fab.style.opacity = '1';
-          fab.style.pointerEvents = 'auto';
-        }
-        // Hide after transition completes
-        setTimeout(() => {
-          if (menu.dataset.open === 'false') {
-            menu.style.visibility = 'hidden';
-            menu.classList.add('pointer-events-none');
-          }
-        }, 200); // Match --sidebar-transition-duration
-      } else {
-        // Opening
-        menu.dataset.open = 'true';
-        menu.style.visibility = 'visible';
-        menu.classList.remove('pointer-events-none');
-        document.body.style.overflow = 'hidden';
-        if (albumContainer) {
-          albumContainer.style.overflow = 'hidden';
-          albumContainer.style.touchAction = 'none';
-        }
-        // Block touch-scroll on the backdrop so album list behind can't scroll
-        backdrop.addEventListener('touchmove', preventBackdropScroll, { passive: false });
-        // Collapse all groups except the active list's group
-        if (window.collapseGroupsForActiveList) window.collapseGroupsForActiveList();
-        // Trigger reflow to ensure transition runs
-        void drawer.offsetWidth;
-        backdrop.style.opacity = '1';
-        drawer.style.transform = 'translateX(0)';
-        if (fab) {
-          fab.style.opacity = '0';
-          fab.style.pointerEvents = 'none';
-        }
-      }
-    }
-
-    // Backwards compatibility for old toggle handler
-    function toggleMobileLists() {
-      toggleMobileMenu();
-    }
-
-    // Swipe-to-close gesture for mobile drawer
-    (function initMobileDrawerSwipe() {
-      const drawer = document.getElementById('mobileMenuDrawer');
-      const backdrop = document.getElementById('mobileMenuBackdrop');
-      const menu = document.getElementById('mobileMenu');
-      if (!drawer) return;
-
-      let startX = 0;
-      let currentX = 0;
-      let isDragging = false;
-      const CLOSE_THRESHOLD = 80; // px to swipe before closing
-
-      drawer.addEventListener('touchstart', function(e) {
-        if (menu.dataset.open !== 'true') return;
-        if (window._sidebarDragActive) return;
-        startX = e.touches[0].clientX;
-        currentX = startX;
-        isDragging = true;
-        drawer.style.transitionDuration = '0ms';
-        if (backdrop) backdrop.style.transitionDuration = '0ms';
-      }, { passive: true });
-
-      drawer.addEventListener('touchmove', function(e) {
-        if (!isDragging) return;
-        currentX = e.touches[0].clientX;
-        const deltaX = currentX - startX;
-        // Only allow swiping left (closing direction)
-        if (deltaX < 0) {
-          drawer.style.transform = 'translateX(' + deltaX + 'px)';
-          // Fade backdrop proportionally
-          const drawerWidth = drawer.offsetWidth;
-          const progress = Math.min(Math.abs(deltaX) / drawerWidth, 1);
-          if (backdrop) backdrop.style.opacity = String(1 - progress);
-        }
-      }, { passive: true });
-
-      drawer.addEventListener('touchend', function() {
-        if (!isDragging) return;
-        isDragging = false;
-        const deltaX = currentX - startX;
-        // Restore transition duration
-        drawer.style.transitionDuration = '';
-        if (backdrop) backdrop.style.transitionDuration = '';
-
-        if (deltaX < -CLOSE_THRESHOLD) {
-          // Swipe far enough — close the drawer
-          toggleMobileMenu();
-        } else {
-          // Snap back open
-          drawer.style.transform = 'translateX(0)';
-          if (backdrop) backdrop.style.opacity = '1';
-        }
-      }, { passive: true });
-    })();
-    
-    // Initialize the app
-    document.addEventListener('DOMContentLoaded', () => {
-      // Override selectList to handle responsive behavior
-      const originalSelectList = window.selectList;
-      window.selectList = async function(listId) {
-        await originalSelectList(listId);
-        
-        // Show/hide FAB
-        const fab = document.getElementById('addAlbumFAB');
-        if (fab) {
-          fab.style.display = listId ? 'flex' : 'none';
-        }
-      };
-      
-      // Mobile list menu is now handled by showMobileListMenu in app.js
-      // Desktop right-click is handled by contextmenu handlers in app.js (createListButton)
-    });
-
-    // Re-render layout when viewport crosses the mobile breakpoint
-    let lastIsMobile = window.innerWidth < 1024;
-    window.addEventListener('resize', () => {
-      const isMobile = window.innerWidth < 1024;
-      if (isMobile !== lastIsMobile) {
-        lastIsMobile = isMobile;
-        if (typeof updateListNav === 'function') updateListNav();
-        // currentListId is the current list ID (lists are now keyed by ID)
-        if (typeof currentListId !== 'undefined' && currentListId && typeof lists !== 'undefined' && lists[currentListId]) {
-          const listData = lists[currentListId]._data || lists[currentListId];
-          if (listData && Array.isArray(listData)) {
-            displayAlbums(listData);
-          }
-        }
-      }
-    });
-  </script>
 </body>
 </html>

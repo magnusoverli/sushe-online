@@ -8,7 +8,8 @@
  * @module about-modal
  */
 
-import { escapeHtml } from './html-utils.js';
+import { APP_ACTIONS, defineAppAction } from './app-actions.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import changelogData from '../../data/changelog.json';
 
@@ -39,7 +40,7 @@ const CATEGORY_META = {
   },
   security: {
     icon: 'fa-shield-halved',
-    color: 'text-red-400',
+    color: 'text-danger',
     bg: 'bg-red-400/10',
   },
 };
@@ -291,5 +292,5 @@ export function initAboutModal() {
 
   // Escape, backdrop, close button, scroll lock and focus trap are all handled
   // by the shared modal controller. Expose open for the header button.
-  window.openAboutModal = () => controller.open();
+  defineAppAction(APP_ACTIONS.OPEN_ABOUT, () => controller.open());
 }

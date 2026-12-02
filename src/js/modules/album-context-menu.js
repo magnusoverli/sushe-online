@@ -15,6 +15,7 @@
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
+import { createModal } from './modal-factory.js';
 import {
   createAlbumIdentity,
   verifyAlbumAtIndex,
@@ -32,8 +33,9 @@ import {
   canManageListItemDisqualification,
   updateListItemDisqualification,
 } from './list-item-disqualification.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { showCoverImage } from './cover-preview.js';
+import { getCurrentUser as getAppCurrentUser } from './app-state.js';
 
 /** Menu options that only make sense for a single album. */
 const SINGLE_ALBUM_OPTION_IDS = [
@@ -99,7 +101,7 @@ export function createAlbumContextMenu(deps = {}) {
     showDisqualificationReasonModal,
     refreshLockedYearStatus = () => {},
     isViewingRecommendations = () => false,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     selectAlbumsForContextMenu = (album) => [album],
     clearAlbumSelection = () => {},
     createContextSubmenuController:
@@ -140,6 +142,7 @@ export function createAlbumContextMenu(deps = {}) {
     copy: { highlightedYear: null, listsHideTimeout: null },
   };
   let albumSubmenuController = null;
+  let releaseSelectionController = null;
 
   // Albums the open menu acts on when it was opened on a multi-row selection.
   let menuSelection = [];
@@ -487,222 +490,184 @@ export function createAlbumContextMenu(deps = {}) {
   }
 
   // ========================================================
+  // Album actions (shared by the desktop menu and the mobile sheet)
+  // ========================================================
+
+  /**
+   * Resolve an action target to the album in the current list: the album at
+   * `index` if it still matches `albumId`, otherwise found by identity.
+   * @param {{index: number|null, albumId: string|null}} target
+   */
+  function resolveAlbumTarget(target) {
+    return verifyAlbumAtIndex(
+      getListData(getCurrentListId()),
+      target.index,
+      target.albumId,
+      findAlbumByIdentity
+    );
+  }
+
+  async function disqualificationAction(target) {
+    const verified = resolveAlbumTarget(target);
+    clearContextAlbumSelection();
+    if (!verified?.album) {
+      showToast('Album not found - it may have been moved or removed', 'error');
+      return;
+    }
+
+    await updateListItemDisqualification(
+      {
+        apiCall,
+        getListData,
+        setListData,
+        displayAlbums,
+        showDisqualificationReasonModal,
+        showToast,
+        refreshLockedYearStatus,
+      },
+      { listId: getCurrentListId(), album: verified.album }
+    );
+  }
+
+  function editAction(target) {
+    if (target.index === null) return;
+
+    const result = resolveAlbumTarget(target);
+    if (result) {
+      showMobileEditForm(result.index);
+    } else if (target.albumId) {
+      showMobileEditFormSafe(target.albumId);
+    } else {
+      showToast('Album not found - it may have been moved or removed', 'error');
+    }
+  }
+
+  /**
+   * Remove the target album, or - from the desktop menu opened on a
+   * multi-row selection - every selected album.
+   */
+  function removeAction(target, { allowBulk = false } = {}) {
+    const sourceLock = getSourceLock();
+    if (sourceLock.locked) {
+      showToast(sourceLock.message, 'error');
+      return;
+    }
+
+    const bulkAlbums = allowBulk ? getMenuBulkAlbums() : null;
+    if (bulkAlbums) {
+      confirmRemoveAlbums(bulkAlbums);
+      return;
+    }
+
+    if (target.index === null) return;
+
+    const verified = resolveAlbumTarget(target);
+    if (!verified) {
+      showToast(ALBUM_NOT_FOUND_MESSAGE, 'error');
+      return;
+    }
+    confirmRemoveAlbums([verified.album]);
+  }
+
+  async function recommendAction(target) {
+    const album = resolveAlbumTarget(target)?.album;
+
+    if (!album || !album.artist || !album.album) {
+      showToast('Could not find album data', 'error');
+      clearContextAlbumSelection();
+      return;
+    }
+
+    const year = getLists()[getCurrentListId()]?.year;
+    if (!year) {
+      showToast('Cannot recommend from a list without a year', 'error');
+      clearContextAlbumSelection();
+      return;
+    }
+
+    await getRecommendationsModule().recommendAlbum(album, year);
+    clearContextAlbumSelection();
+  }
+
+  function reidentifyAction(target) {
+    const album = resolveAlbumTarget(target)?.album;
+
+    if (!album || !album.artist || !album.album) {
+      showToast('Could not find album data', 'error');
+      clearContextAlbumSelection();
+      return;
+    }
+
+    showReleaseSelectionModal(album);
+    clearContextAlbumSelection();
+  }
+
+  async function regenerateSummaryAction(target) {
+    const album = resolveAlbumTarget(target)?.album;
+
+    // Cleared before awaiting: the menu is already closed, and holding the
+    // selection across a request that can run for tens of seconds would
+    // pin it to an album the admin may have navigated away from.
+    clearContextAlbumSelection();
+
+    if (!album || !album.artist || !album.album) {
+      showToast('Could not find album data', 'error');
+      return;
+    }
+
+    // The summary rendered on the row updates itself: storing one
+    // broadcasts album:summary-updated, which the realtime sync applies
+    // in place. No list reload needed here.
+    await regenerateSummary(album);
+  }
+
+  /** Action name (data-action on menu items) -> implementation. */
+  const ALBUM_ACTIONS = {
+    edit: editAction,
+    remove: removeAction,
+    recommend: recommendAction,
+    reidentify: reidentifyAction,
+    'regenerate-summary': regenerateSummaryAction,
+    disqualification: disqualificationAction,
+  };
+
+  /**
+   * Run a shared album action.
+   * @param {string} name - key of ALBUM_ACTIONS (the menu item's data-action)
+   * @param {{index: number|null, albumId: string|null}} target
+   * @param {{allowBulk?: boolean}} [options]
+   */
+  function runAlbumAction(name, target, options) {
+    const action = ALBUM_ACTIONS[name];
+    if (!action) throw new Error(`Unknown album action: ${name}`);
+    return action(target, options);
+  }
+
+  // ========================================================
   // Initialize Album Context Menu
   // ========================================================
 
   /**
-   * Initialize the album context menu with all its action handlers
+   * Route clicks on the album context menu's [data-action] items to the
+   * shared album actions, for the album (or selection) the menu was opened on.
    */
   function initializeAlbumContextMenu() {
     const contextMenu = document.getElementById('albumContextMenu');
-    const removeOption = document.getElementById('removeAlbumOption');
-    const editOption = document.getElementById('editAlbumOption');
-
-    if (!contextMenu || !removeOption || !editOption) return;
+    if (!contextMenu) return;
 
     initializeAlbumSubmenuController();
 
-    const disqualificationOption = document.getElementById(
-      'disqualifyAlbumOption'
-    );
-    if (disqualificationOption) {
-      disqualificationOption.onclick = async () => {
-        contextMenu.classList.add('hidden');
-        const albums = getListData(getCurrentListId());
-        const context = getContextAlbumSelection();
-        const verified = verifyAlbumAtIndex(
-          albums,
-          context.index,
-          context.albumId,
-          findAlbumByIdentity
-        );
-        clearContextAlbumSelection();
-        if (!verified?.album) {
-          showToast(
-            'Album not found - it may have been moved or removed',
-            'error'
-          );
-          return;
-        }
+    contextMenu.onclick = (event) => {
+      const item = event.target.closest('[data-action]');
+      if (!item || !contextMenu.contains(item)) return;
+      const name = item.dataset.action;
+      if (!ALBUM_ACTIONS[name]) return;
 
-        await updateListItemDisqualification(
-          {
-            apiCall,
-            getListData,
-            setListData,
-            displayAlbums,
-            showDisqualificationReasonModal,
-            showToast,
-            refreshLockedYearStatus,
-          },
-          { listId: getCurrentListId(), album: verified.album }
-        );
-      };
-    }
-
-    // Handle edit option click
-    editOption.onclick = () => {
       contextMenu.classList.add('hidden');
-      const context = getContextAlbumSelection();
-
-      if (context.index === null) return;
-
-      // Verify the album is still at the expected index, fallback to identity search
-      const albumsForEdit = getListData(getCurrentListId());
-      const result = verifyAlbumAtIndex(
-        albumsForEdit,
-        context.index,
-        context.albumId,
-        findAlbumByIdentity
-      );
-      if (result) {
-        showMobileEditForm(result.index);
-      } else if (context.albumId) {
-        showMobileEditFormSafe(context.albumId);
-      } else {
-        showToast(
-          'Album not found - it may have been moved or removed',
-          'error'
-        );
-      }
+      return runAlbumAction(name, getContextAlbumSelection(), {
+        allowBulk: true,
+      });
     };
-
-    // Handle remove option click
-    removeOption.onclick = async () => {
-      contextMenu.classList.add('hidden');
-
-      const sourceLock = getSourceLock();
-      if (sourceLock.locked) {
-        showToast(sourceLock.message, 'error');
-        return;
-      }
-
-      const bulkAlbums = getMenuBulkAlbums();
-      if (bulkAlbums) {
-        confirmRemoveAlbums(bulkAlbums);
-        return;
-      }
-
-      const context = getContextAlbumSelection();
-      if (context.index === null) return;
-
-      // Verify the album is still at the expected index, fallback to identity search
-      const verified = verifyAlbumAtIndex(
-        getListData(getCurrentListId()),
-        context.index,
-        context.albumId,
-        findAlbumByIdentity
-      );
-      if (!verified) {
-        showToast(ALBUM_NOT_FOUND_MESSAGE, 'error');
-        return;
-      }
-      confirmRemoveAlbums([verified.album]);
-    };
-
-    // Handle recommend option click
-    const recommendOption = document.getElementById('recommendAlbumOption');
-    if (recommendOption) {
-      recommendOption.onclick = async () => {
-        contextMenu.classList.add('hidden');
-
-        // Get the album from the currently selected context
-        const albumsData = getListData(getCurrentListId());
-        const context = getContextAlbumSelection();
-        const verified = verifyAlbumAtIndex(
-          albumsData,
-          context.index,
-          context.albumId,
-          findAlbumByIdentity
-        );
-        const album = verified?.album;
-
-        if (!album || !album.artist || !album.album) {
-          showToast('Could not find album data', 'error');
-          clearContextAlbumSelection();
-          return;
-        }
-
-        // Get the year from the current list metadata
-        const listMeta = getLists()[getCurrentListId()];
-        const year = listMeta?.year;
-
-        if (!year) {
-          showToast('Cannot recommend from a list without a year', 'error');
-          clearContextAlbumSelection();
-          return;
-        }
-
-        await getRecommendationsModule().recommendAlbum(album, year);
-
-        clearContextAlbumSelection();
-      };
-    }
-
-    // Handle re-identify album option (admin only)
-    const reidentifyOption = document.getElementById('reidentifyAlbumOption');
-
-    if (reidentifyOption) {
-      reidentifyOption.onclick = async () => {
-        contextMenu.classList.add('hidden');
-
-        // Get the album from the currently selected context
-        const albumsData = getListData(getCurrentListId());
-        const context = getContextAlbumSelection();
-        const verified = verifyAlbumAtIndex(
-          albumsData,
-          context.index,
-          context.albumId,
-          findAlbumByIdentity
-        );
-        const album = verified?.album;
-
-        if (!album || !album.artist || !album.album) {
-          showToast('Could not find album data', 'error');
-          clearContextAlbumSelection();
-          return;
-        }
-
-        // Show release selection modal
-        showReleaseSelectionModal(album);
-
-        clearContextAlbumSelection();
-      };
-    }
-
-    // Handle regenerate summary option (admin only)
-    const regenerateOption = document.getElementById('regenerateSummaryOption');
-
-    if (regenerateOption) {
-      regenerateOption.onclick = async () => {
-        contextMenu.classList.add('hidden');
-
-        const albumsData = getListData(getCurrentListId());
-        const context = getContextAlbumSelection();
-        const verified = verifyAlbumAtIndex(
-          albumsData,
-          context.index,
-          context.albumId,
-          findAlbumByIdentity
-        );
-        const album = verified?.album;
-
-        // Cleared before awaiting: the menu is already closed, and holding the
-        // selection across a request that can run for tens of seconds would
-        // pin it to an album the admin may have navigated away from.
-        clearContextAlbumSelection();
-
-        if (!album || !album.artist || !album.album) {
-          showToast('Could not find album data', 'error');
-          return;
-        }
-
-        // The summary rendered on the row updates itself: storing one
-        // broadcasts album:summary-updated, which the realtime sync applies
-        // in place. No list reload needed here.
-        await regenerateSummary(album);
-      };
-    }
   }
 
   // ========================================================
@@ -734,24 +699,19 @@ export function createAlbumContextMenu(deps = {}) {
     confirmBtn.disabled = true;
 
     let selectedReleaseId = null;
-    let cleanup = null;
 
-    // Show modal
-    modal.classList.remove('hidden');
-
-    // Setup event handlers
-    const handleCancel = () => {
-      modal.classList.add('hidden');
-      if (cleanup) cleanup();
-    };
-
-    const handleBackdropClick = (e) => {
-      if (e.target === modal) handleCancel();
-    };
-
-    const handleEscKey = (e) => {
-      if (e.key === 'Escape') handleCancel();
-    };
+    // Cancel, Escape and backdrop close it; listeners added per showing are
+    // removed when it closes.
+    if (!releaseSelectionController) {
+      releaseSelectionController = createModal({
+        element: modal,
+        backdrop: modal,
+        closeButton: cancelBtn,
+        label: 'Choose Release',
+      });
+    }
+    const controller = releaseSelectionController;
+    controller.open();
 
     const handleConfirm = async () => {
       if (!selectedReleaseId) return;
@@ -771,8 +731,7 @@ export function createAlbumContextMenu(deps = {}) {
           }),
         });
 
-        modal.classList.add('hidden');
-        if (cleanup) cleanup();
+        controller.close();
 
         if (data.changed) {
           showToast(`Updated with ${data.trackCount} tracks`, 'success');
@@ -789,17 +748,7 @@ export function createAlbumContextMenu(deps = {}) {
       }
     };
 
-    cleanup = () => {
-      cancelBtn.removeEventListener('click', handleCancel);
-      confirmBtn.removeEventListener('click', handleConfirm);
-      modal.removeEventListener('click', handleBackdropClick);
-      document.removeEventListener('keydown', handleEscKey);
-    };
-
-    cancelBtn.addEventListener('click', handleCancel);
-    confirmBtn.addEventListener('click', handleConfirm);
-    modal.addEventListener('click', handleBackdropClick);
-    document.addEventListener('keydown', handleEscKey);
+    controller.addListener(confirmBtn, 'click', handleConfirm);
 
     // Fetch candidates
     try {
@@ -1162,6 +1111,7 @@ export function createAlbumContextMenu(deps = {}) {
   return {
     hideAllContextMenus,
     initializeAlbumContextMenu,
+    runAlbumAction,
     showAlbumContextMenu,
     showReleaseSelectionModal,
     groupListsForMove,

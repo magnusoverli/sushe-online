@@ -15,73 +15,22 @@
   <link rel="apple-touch-icon" href="/icons/ios/180.png">
   <link rel="manifest" href="/manifest.json">
   
-  <!-- Fix #8: Preload critical resources for faster page load.
-       No JS preload: pages rendered through this layout (auth pages) never
-       load the app bundle. -->
-  <link rel="preload" href="<%= asset('/styles/output.css') %>" as="style">
+  <!-- Preload critical resources. Auth pages load the small auth bundle,
+       not the app bundle. -->
+  <link rel="preload" href="<%= asset('/styles/global.css') %>" as="style">
+  <% for (const preloadHref of viteModulePreloads('src/js/auth.js')) { %>
+  <link rel="modulepreload" href="<%= preloadHref %>">
+  <% } %>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap">
-  <link href="<%= asset('/styles/output.css') %>" rel="stylesheet">
-  <style>
-    /* Toast notification styles */
-    .toast {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      max-width: 350px;
-      padding: 16px 24px;
-      background: #1DB954;
-      color: white;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      z-index: 10003;
-      opacity: 0;
-      transform: translateX(400px);
-      transition: all 0.3s ease;
-      font-size: 14px;
-      font-weight: 500;
-    }
-    
-    .toast.show {
-      opacity: 1;
-      transform: translateX(0);
-    }
-    
-    .toast.error {
-      background: #dc2626;
-    }
-    
-    .toast.success {
-      background: #1DB954;
-    }
-    
-    .toast.info {
-      background: #3b82f6;
-    }
-  </style>
+  <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
+  <link href="<%= asset('/styles/auth.css') %>" rel="stylesheet">
   <style>
     :root {
       <%- generateAccentCssVars(user) %>
     }
-    <%- generateAccentOverrides({ includeDark: true }) %>
-    /* Input fields use neutral gray colors, not accent color */
-    .spotify-input:focus { border-color: #6b7280 !important; box-shadow: 0 0 0 3px rgba(107, 114, 128, 0.3); }
-    .metal-title { font-family: 'Cinzel', serif; text-shadow: 0 0 20px var(--accent-glow); }
-    .glow-red { animation: glow 2s ease-in-out infinite alternate; }
-    @keyframes glow {
-      from { text-shadow: 0 0 10px var(--accent-color), 0 0 20px var(--accent-color), 0 0 30px var(--accent-color); }
-      to { text-shadow: 0 0 20px var(--accent-color), 0 0 30px var(--accent-color), 0 0 40px var(--accent-color); }
-    }
-    .accent-glow-top { background: radial-gradient(circle, var(--accent-subtle) 0%, transparent 70%); }
-    .toast.error { background-color: #dc2626; }
-    .album-row.drag-placeholder { background-color: var(--accent-subtle); border-color: var(--accent-color); }
-
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: #111827; }
-    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
   </style>
 </head>
 <body class="bg-black text-gray-200 min-h-screen flex items-center justify-center relative overflow-x-hidden overflow-y-auto">
@@ -91,33 +40,7 @@
   <div class="relative z-10 max-w-md w-full px-[10px]">
     <%- content %>
   </div>
-  <!-- Toast notification element -->
-  <div id="toast" class="toast" role="status"></div>
   
-  <!-- Note: Auth pages (login/register/reset) don't need app.js -->
-  <!-- The main app uses spotifyTemplate which has its own script tag -->
-  
-  <script>
-    // Temporarily disable service worker to debug CSRF issues
-    /*
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/service-worker.js')
-          .then(registration => console.log('SW registered'))
-          .catch(error => console.log('SW registration failed'));
-      });
-    }
-    */
-    
-    // Unregister existing service worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(registrations) {
-        for(let registration of registrations) {
-          registration.unregister();
-          console.log('SW unregistered');
-        }
-      });
-    }
-  </script>
+  <script type="module" src="<%= viteAsset('src/js/auth.js') %>"></script>
 </body>
 </html>

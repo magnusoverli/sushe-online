@@ -3,7 +3,7 @@
  * manual-album-audit modals (MODAL-5). Each modal renders two of these side by
  * side (grid-cols-2) with its own label, accent border and optional extra row.
  */
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 
 /**
  * @param {object} opts

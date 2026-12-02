@@ -10,7 +10,7 @@
 import { createTrackPickService } from './track-pick-service.js';
 import { fetchTracksForAlbum } from './track-loading.js';
 import { stateEvents } from './state-events.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { resolveTrackTitle } from '../utils/track-reference.js';
 
 export function createTrackSelection(deps = {}) {
@@ -117,7 +117,7 @@ export function createTrackSelection(deps = {}) {
     // Clear button
     const clearBtn = document.createElement('button');
     clearBtn.className =
-      'w-full text-left px-3 py-1.5 text-xs text-red-400 hover:bg-gray-800 border-b border-gray-700';
+      'w-full text-left px-3 py-1.5 text-xs text-danger hover:bg-gray-800 border-b border-gray-700';
     clearBtn.textContent = 'Clear all picks';
     clearBtn.addEventListener('click', async (e) => {
       e.stopPropagation();

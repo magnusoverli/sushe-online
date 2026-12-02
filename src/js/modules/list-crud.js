@@ -8,7 +8,7 @@
  * All private state lives inside the factory closure.
  */
 
-import { escapeHtmlAttr } from './html-utils.js';
+import { escapeHtmlAttr } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import { deleteCollection } from '../utils/delete-collection.js';
 
@@ -38,6 +38,10 @@ export function createListCrud(deps = {}) {
   // Shared controller for the rename/edit-list modal: initialized in
   // initializeRenameList, opened from openRenameModal (a peer function).
   let renameListController = null;
+  // Openers for the create modals, set once their modal is initialised. The
+  // sidebar buttons and the mobile drawer's app actions both use them.
+  let openCreateListModal = null;
+  let openCreateCollectionModal = null;
 
   // ========================================================
   // Category (Group) Context Menu
@@ -156,11 +160,11 @@ export function createListCrud(deps = {}) {
           type="text" 
           id="newCategoryName" 
           value="${escapedName}"
-          class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+          class="form-input-modal"
           maxlength="50"
           autofocus
         >
-        <p id="renameCategoryError" class="text-xs text-red-500 mt-2 hidden"></p>
+        <p id="renameCategoryError" class="text-xs text-danger mt-2 hidden"></p>
       </div>
       <div class="p-6 border-t border-gray-800 flex gap-3 justify-end">
         <button id="cancelRenameCategoryBtn" class="btn-modal-cancel">
@@ -349,11 +353,12 @@ export function createListCrud(deps = {}) {
     const closeModal = () => controller.close();
 
     // Open modal
-    createBtn.onclick = () => {
+    openCreateListModal = () => {
       populateCategoryDropdown();
       resetForm();
       controller.open();
     };
+    createBtn.onclick = openCreateListModal;
 
     /**
      * Validate a year value
@@ -544,10 +549,11 @@ export function createListCrud(deps = {}) {
     const closeModal = () => controller.close();
 
     // Open modal
-    createBtn.onclick = () => {
+    openCreateCollectionModal = () => {
       resetForm();
       controller.open();
     };
+    createBtn.onclick = openCreateCollectionModal;
 
     // Create collection
     const createCollection = async () => {
@@ -836,6 +842,8 @@ export function createListCrud(deps = {}) {
 
   // Public API
   return {
+    openCreateList: () => openCreateListModal?.(),
+    openCreateCollection: () => openCreateCollectionModal?.(),
     initializeCategoryContextMenu,
     openRenameCategoryModal,
     initializeCreateList,

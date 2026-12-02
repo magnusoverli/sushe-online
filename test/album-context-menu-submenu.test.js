@@ -1,5 +1,11 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
+
+// Click a context menu item the way the browser routes it: a click on the
+// menu, dispatched by the item's data-action.
+const clickMenuAction = (menu, action) =>
+  menu.onclick({ target: { closest: () => ({ dataset: { action } }) } });
 
 function createClassList(initial = []) {
   const classes = new Set(initial);
@@ -12,6 +18,7 @@ function createClassList(initial = []) {
 
 function createElement(id) {
   return {
+    contains: () => true,
     id,
     classList: createClassList(),
     style: {},
@@ -44,7 +51,8 @@ describe('album context menu submenu controller wiring', async () => {
     globalThis.document = {
       getElementById: (id) => elements[id] || null,
     };
-    globalThis.window = { currentUser: {} };
+    globalThis.window = {};
+    setCurrentUser({});
 
     const initialize = mock.fn();
     const createContextSubmenuController = mock.fn(() => ({
@@ -158,7 +166,8 @@ describe('album context menu submenu controller wiring', async () => {
     globalThis.document = {
       getElementById: (id) => elements[id] || null,
     };
-    globalThis.window = { currentUser: {} };
+    globalThis.window = {};
+    setCurrentUser({});
 
     const albums = [
       { album_id: 'album-1', album: 'Album One', artist: 'Artist One' },
@@ -200,7 +209,7 @@ describe('album context menu submenu controller wiring', async () => {
     });
 
     module.initializeAlbumContextMenu();
-    await elements.removeAlbumOption.onclick();
+    await clickMenuAction(elements.albumContextMenu, 'remove');
     const consoleError = mock.method(console, 'error', () => {});
     try {
       await confirmRemoval();

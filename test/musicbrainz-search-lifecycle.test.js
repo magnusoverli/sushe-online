@@ -9,7 +9,10 @@ const { escapeHtml } = require('../utils/escape-html');
 // The DOM stub retains emitted HTML; render assertions exercise the production
 // templates, not a test-only reimplementation of the escaping or lifecycle.
 const source = fs
-  .readFileSync(path.join(__dirname, '../src/js/musicbrainz.js'), 'utf8')
+  .readFileSync(
+    path.join(__dirname, '../src/js/modules/add-album-modal.js'),
+    'utf8'
+  )
   .replace(/^import\s[\s\S]*?from '[^']+';\r?\n/gm, '')
   .replace(/^export \{[^}]+\};/gm, '');
 
@@ -65,7 +68,7 @@ async function harness() {
   const covers = await import('../src/js/modules/album-cover-loader.js');
   const { createArtistDiscography } =
     await import('../src/js/modules/artist-discography.js');
-  const normalization = await import('../src/js/modules/normalization.js');
+  const normalization = await import('../src/js/utils/normalization.js');
   const elements = new Map();
   const getElement = (id) => {
     if (!elements.has(id)) elements.set(id, element());
@@ -133,6 +136,8 @@ async function harness() {
       },
     }),
     isMobileViewport: () => false,
+    APP_ACTIONS: { OPEN_ADD_ALBUM: 'open-add-album' },
+    defineAppAction: () => {},
     getCurrentListId: () => 'list-1',
     getCurrentRecommendationsYear: () => null,
     getAvailableCountries: () => [],
@@ -156,7 +161,7 @@ async function harness() {
      addAlbumToList = (album) => recordAddition(album, currentArtist);`,
     context
   );
-  context.window.openAddAlbumModal();
+  context.openAddAlbumModal();
   return {
     context,
     requests,
@@ -525,7 +530,7 @@ describe('MusicBrainz search ownership', () => {
         const request = h.requests[0];
         if (navigation === 'close/reopen') {
           h.context.closeAddAlbumModal();
-          h.context.window.openAddAlbumModal();
+          h.context.openAddAlbumModal();
         } else if (navigation === 'mode') h.context.updateSearchMode('album');
         else if (navigation === 'manual') h.context.showManualEntryForm();
         else if (navigation === 'back') h.getElement('backToArtists').onclick();
@@ -549,7 +554,7 @@ describe('MusicBrainz search ownership', () => {
     const h = await harness();
     const old = h.search('old');
     h.context.closeAddAlbumModal();
-    h.context.window.openAddAlbumModal();
+    h.context.openAddAlbumModal();
     const fresh = h.search('fresh');
     h.requests[1].resolve(response('artist', 'Fresh'));
     await fresh;
@@ -862,7 +867,7 @@ describe('MusicBrainz discography pagination', () => {
         const requestCount = h.requests.length;
         await button.onclick();
         assert.equal(h.requests.length, requestCount);
-        if (navigation === 'close') h.context.window.openAddAlbumModal();
+        if (navigation === 'close') h.context.openAddAlbumModal();
         await h.context.selectArtist(h.artist);
         assert.equal(h.requests.length, requestCount);
         const retry = h.getElement('albumList').children.at(-1).onclick();
@@ -932,7 +937,7 @@ describe('MusicBrainz manual-add context', () => {
     else if (action === 'close') h.context.closeAddAlbumModal();
     else if (action === 'close/reopen') {
       h.context.closeAddAlbumModal();
-      h.context.window.openAddAlbumModal();
+      h.context.openAddAlbumModal();
       h.getElement('manualEntryBtn').onclick();
     }
   }

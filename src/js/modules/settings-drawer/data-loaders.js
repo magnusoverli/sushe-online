@@ -1,3 +1,4 @@
+import { getCurrentUser } from '../app-state.js';
 /**
  * Settings drawer data loaders.
  *
@@ -10,7 +11,7 @@ export function createSettingsDataLoaders(deps = {}) {
 
   async function loadAccountData() {
     try {
-      const user = window.currentUser || {};
+      const user = getCurrentUser() || {};
       return {
         email: user.email || '',
         username: user.username || '',
@@ -25,7 +26,7 @@ export function createSettingsDataLoaders(deps = {}) {
 
   async function loadIntegrationsData() {
     try {
-      const user = window.currentUser || {};
+      const user = getCurrentUser() || {};
       return {
         spotify: {
           connected: !!user.spotifyAuth,
@@ -51,7 +52,7 @@ export function createSettingsDataLoaders(deps = {}) {
 
   async function loadVisualData() {
     try {
-      const user = window.currentUser || {};
+      const user = getCurrentUser() || {};
       return {
         accentColor: user.accentColor || '#dc2626',
         timeFormat: user.timeFormat || '24h',

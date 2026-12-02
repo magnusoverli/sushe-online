@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const SIDEBAR_FIXTURE = `
-  <link rel="stylesheet" href="/styles/output.css">
+  <link rel="stylesheet" href="/styles/global.css">
   <link rel="stylesheet" href="/styles/app.css">
   <div class="group-section year-group">
     <div class="group-header-wrapper flex items-center">

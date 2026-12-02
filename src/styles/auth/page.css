@@ -1,0 +1,42 @@
+/* Input fields use neutral gray colors, not accent color */
+.spotify-input:focus {
+  border-color: #6b7280 !important;
+  box-shadow: 0 0 0 3px rgba(107, 114, 128, 0.3);
+}
+
+.glow-red {
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    text-shadow:
+      0 0 10px var(--accent-color),
+      0 0 20px var(--accent-color),
+      0 0 30px var(--accent-color);
+  }
+  to {
+    text-shadow:
+      0 0 20px var(--accent-color),
+      0 0 30px var(--accent-color),
+      0 0 40px var(--accent-color);
+  }
+}
+
+.accent-glow-top {
+  background: radial-gradient(circle, var(--accent-subtle) 0%, transparent 70%);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #111827;
+}
+::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}

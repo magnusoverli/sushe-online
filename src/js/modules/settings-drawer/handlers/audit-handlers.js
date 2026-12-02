@@ -98,7 +98,7 @@ export function createSettingsAuditHandlers(deps = {}) {
     } catch (error) {
       console.error('Error scanning for duplicates:', error);
       statusDiv.innerHTML = `
-        <span class="text-red-400">
+        <span class="text-danger">
           <i class="fas fa-exclamation-triangle mr-2"></i>
           Error: ${error.message}
         </span>
@@ -162,7 +162,7 @@ export function createSettingsAuditHandlers(deps = {}) {
     } catch (error) {
       console.error('Error auditing manual albums:', error);
       statusDiv.innerHTML = `
-        <span class="text-red-400">
+        <span class="text-danger">
           <i class="fas fa-exclamation-triangle mr-2"></i>
           Error: ${error.message}
         </span>

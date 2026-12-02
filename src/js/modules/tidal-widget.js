@@ -1,4 +1,5 @@
 import { isMobileViewport } from '../utils/viewport.js';
+import { getCurrentUser } from './app-state.js';
 /**
  * Tidal Widget - Sidebar widget for Tidal users
  * Shows connection status and provides quick access info
@@ -61,7 +62,7 @@ export function initTidalWidget() {
   elements.container.classList.remove('hidden');
 
   // Check if user has Tidal connected
-  if (!window.currentUser?.tidalAuth) {
+  if (!getCurrentUser()?.tidalAuth) {
     showState('not-connected');
     return;
   }

@@ -3,8 +3,9 @@
  * Prompts users to complete list setup (year assignment + main list designation)
  */
 
-import { apiCall, showToast } from './utils.js';
-import { escapeHtml } from './html-utils.js';
+import { apiCall } from './api-client.js';
+import { showToast } from './toast.js';
+import { escapeHtml } from '../utils/html-utils.js';
 
 // State for the wizard
 let setupData = null;
@@ -120,14 +121,14 @@ function renderWizardContent(container) {
             .map(
               (yearData) => `
             <div class="bg-gray-800/50 rounded-sm p-3">
-              <div class="text-sm font-bold text-red-500 mb-2">${yearData.year}</div>
+              <div class="text-sm font-bold text-accent mb-2">${yearData.year}</div>
               <div class="space-y-1">
                 ${yearData.lists
                   .map(
                     (list) => `
                   <label class="flex items-center gap-3 p-2 hover:bg-gray-700/50 rounded-sm cursor-pointer group">
                     <input type="radio" name="main-${yearData.year}" value="${list.id}" 
-                           class="main-radio text-red-600 focus:ring-red-500 focus:ring-offset-gray-800"
+                           class="main-radio text-accent focus:ring-red-500 focus:ring-offset-gray-800"
                            data-year="${yearData.year}" data-list-id="${list.id}"
                            ${list.isMain ? 'checked' : ''}>
                     <span class="text-gray-200 group-hover:text-white">${escapeHtml(list.name)}</span>

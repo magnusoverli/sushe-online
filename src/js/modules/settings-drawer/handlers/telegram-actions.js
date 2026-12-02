@@ -4,7 +4,7 @@
  * Owns Telegram setup wizard and notification toggles.
  */
 
-import { escapeHtmlAttr } from '../../html-utils.js';
+import { escapeHtmlAttr } from '../../../utils/html-utils.js';
 
 export function createSettingsTelegramActions(deps = {}) {
   const doc =

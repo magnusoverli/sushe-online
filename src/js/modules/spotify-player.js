@@ -6,10 +6,11 @@
 
 import { isMobileViewport } from '../utils/viewport.js';
 import { updateUserPreferences } from './state-events.js';
-import { showToast } from './utils.js';
+import { showToast } from './toast.js';
 import { csrfHeaders } from './csrf-headers.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
-import { formatTime } from './time-utils.js';
+import { formatTime } from '../utils/time-utils.js';
+import { getCurrentUser } from './app-state.js';
 
 // ============ MODULE STATE ============
 let currentPlayback = null;
@@ -754,7 +755,7 @@ let playbackGeneration = 0;
 async function pollPlaybackState() {
   const generation = ++playbackGeneration;
   const state = await apiGetPlaybackState();
-  if (generation !== playbackGeneration || !window.currentUser?.spotifyAuth)
+  if (generation !== playbackGeneration || !getCurrentUser()?.spotifyAuth)
     return;
 
   // Handle too many errors
@@ -1226,7 +1227,7 @@ export function initMiniplayer() {
   elements.container.classList.remove('hidden');
 
   // Check if user has Spotify connected
-  if (!window.currentUser?.spotifyAuth) {
+  if (!getCurrentUser()?.spotifyAuth) {
     showState('not-connected');
     return;
   }
@@ -1251,7 +1252,7 @@ export function initMiniplayer() {
  */
 export function initPlaybackTracking() {
   // Check if user has Spotify connected
-  if (!window.currentUser?.spotifyAuth) {
+  if (!getCurrentUser()?.spotifyAuth) {
     return;
   }
 

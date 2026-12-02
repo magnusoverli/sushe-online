@@ -1,281 +1,31 @@
-const { mobileAlbumSearchBarTemplate } = require('./mobile-album-search-bar');
+/**
+ * Auth page bodies (views/*.ejs); routes render them into views/layout.ejs
+ * with htmlTemplate.
+ */
+const { compileView } = require('./compile-view');
 
-const headerComponent = (_user, activeSection = 'home') => `
-  <header class="relative z-50 border-b border-gray-700/50" style="background: linear-gradient(to top, rgba(43,49,71,0.5) 0%, rgba(9,13,23,0.5) 100%), linear-gradient(90deg, #2b3147 20%, #090d17 100%)">
-    <!-- Fill the parent safe-area padding without creating a fixed compositor layer. -->
-    <div class="absolute bottom-full left-0 right-0 z-50" style="height: env(safe-area-inset-top, 0px); background: linear-gradient(90deg, #2b3147 20%, #090d17 100%)"></div>
-    <div class="mobile-header-row relative flex items-center justify-between h-12 lg:h-14 px-3 lg:px-0">
-      <!-- Mobile menu button -->
-      <div class="mobile-header-left flex items-center gap-3 pl-1 lg:w-60 lg:justify-center lg:gap-0 lg:pl-0">
-        ${
-          activeSection === 'home'
-            ? `
-        <button onclick="toggleMobileMenu()" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Open menu">
-          <i class="fas fa-bars text-lg"></i>
-        </button>
-        <button id="mobileAlbumSearchBtn" type="button" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Search albums" aria-controls="mobileAlbumSearchBar" aria-expanded="false">
-          <i class="fas fa-search text-lg"></i>
-        </button>
-        `
-            : `
-        <a href="/" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target">
-          <i class="fas fa-arrow-left text-lg"></i>
-        </a>
-        `
-        }
-        <a href="/" class="hidden lg:inline text-xl lg:text-2xl font-bold text-red-600 hover:text-red-500 transition duration-200">SuShe</a>
-      </div>
+const loginView = compileView('login.ejs');
+const registerView = compileView('register.ejs');
+const forgotPasswordView = compileView('forgot-password.ejs');
+const resetPasswordView = compileView('reset-password.ejs');
+const invalidResetTokenView = compileView('invalid-reset-token.ejs');
 
-      <!-- Current list name (mobile only) -->
-      <span id="mobileCurrentListName" class="lg:hidden absolute left-1/2 -translate-x-1/2 text-base text-gray-300 font-medium truncate max-w-[60%] hidden"></span>
-
-      <!-- Center zone (desktop only): album search + year lock indicator -->
-      <div class="hidden lg:flex flex-1 items-center justify-center gap-4 px-4 min-w-0">
-        ${
-          activeSection === 'home'
-            ? `
-        <div id="albumSearchContainer" class="relative w-full max-w-md min-w-0">
-          <i class="fas fa-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
-          <input
-            id="albumSearchInput"
-            type="search"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            placeholder="Search your albums…"
-            aria-label="Search albums across your lists"
-            role="combobox"
-            aria-expanded="false"
-            aria-controls="albumSearchResults"
-            aria-autocomplete="list"
-            class="w-full rounded-lg border border-gray-700 bg-gray-900/60 py-1.5 pl-9 pr-16 text-sm text-gray-200 placeholder-gray-500 outline-none transition-colors focus:border-red-600 focus:bg-gray-900/90 focus:ring-1 focus:ring-red-600/40"
-          />
-          <button
-            id="albumSearchClear"
-            type="button"
-            title="Clear search"
-            aria-label="Clear search"
-            class="absolute right-9 top-1/2 hidden -translate-y-1/2 p-1 text-gray-500 transition-colors hover:text-gray-200"
-          >
-            <i class="fas fa-times text-xs"></i>
-          </button>
-          <button
-            id="albumSearchOptionsBtn"
-            type="button"
-            title="Choose which fields to search"
-            aria-label="Search options"
-            aria-haspopup="true"
-            aria-expanded="false"
-            class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500 transition-colors hover:text-gray-200"
-          >
-            <i class="fas fa-sliders-h text-xs"></i>
-          </button>
-        </div>
-        `
-            : ''
-        }
-        <div id="headerLockIndicator" class="flex flex-shrink-0 items-center gap-2 text-sm text-yellow-400"></div>
-      </div>
-
-${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
-
-      <!-- User menu -->
-      <div class="mobile-header-actions flex items-center pr-0.5 lg:pr-3">
-        <button onclick="window.openAboutModal && window.openAboutModal()" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target" title="About" id="aboutButton">
-          <i class="fas fa-info-circle text-lg"></i>
-        </button>
-        <button onclick="window.openSettingsDrawer && window.openSettingsDrawer()" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target ml-3 lg:ml-4" title="Settings" id="newSettingsButton">
-          <i class="fas fa-sliders-h text-lg"></i>
-        </button>
-      </div>
-    </div>
-  </header>
-`;
-
-function createAuthTemplates(deps = {}) {
-  const { escapeHtml, htmlTemplate, loginSnippetFn } = deps;
-
+function createAuthTemplates() {
   const registerTemplate = (req, flash) =>
-    htmlTemplate(
-      `
-  <div class="bg-gray-900/90 backdrop-blur-xs border border-gray-800 rounded-lg p-8 shadow-2xl">
-    <div class="text-center mb-8">
-      <h1 class="metal-title text-4xl font-bold text-red-600 glow-red mb-2">Join SuShe Online</h1>
-    </div>
-
-    <form method="post" action="/register" class="space-y-6">
-      <input type="hidden" name="_csrf" value="${req.csrfToken()}" />
-      <div>
-        <label class="form-label" for="email">
-          Email Address
-        </label>
-        <input
-          class="spotify-input form-input"
-          name="email"
-          id="email"
-          type="email"
-          placeholder="your@email.com"
-          required
-          autocomplete="email"
-        />
-      </div>
-
-      <div>
-        <label class="form-label" for="username">
-          Username
-        </label>
-        <input
-          class="spotify-input form-input"
-          name="username"
-          id="username"
-          type="text"
-          placeholder="Choose a username"
-          required
-          autocomplete="username"
-          minlength="3"
-          maxlength="30"
-        />
-      </div>
-
-      <div>
-        <label class="form-label" for="password">
-          Password
-        </label>
-        <input
-          class="spotify-input form-input"
-          name="password"
-          id="password"
-          type="password"
-          placeholder="••••••••"
-          required
-          autocomplete="new-password"
-          minlength="8"
-        />
-      </div>
-
-      <div>
-        <label class="form-label" for="confirmPassword">
-          Confirm Password
-        </label>
-        <input
-          class="spotify-input form-input"
-          name="confirmPassword"
-          id="confirmPassword"
-          type="password"
-          placeholder="••••••••"
-          required
-          autocomplete="new-password"
-          minlength="8"
-        />
-      </div>
-
-      <button
-        class="btn-submit"
-        type="submit"
-      >
-        Create Account
-      </button>
-    </form>
-
-    ${flash.error && flash.error.length ? `<p class="text-red-500 text-sm mt-4 text-center flash-message" data-flash="error">${escapeHtml(flash.error[0])}</p>` : ''}
-
-    <div class="mt-8 pt-6 border-t border-gray-800">
-      <p class="text-center text-gray-500 text-sm">
-        Already have an account?
-        <a href="/login" class="text-red-500 hover:text-red-400 font-semibold transition duration-200">Return to login</a>
-      </p>
-    </div>
-  </div>
- `,
-      'Join SuShe Online',
-      null
-    );
+    registerView({ csrfToken: req.csrfToken(), flash });
 
   const loginTemplate = (req, flash) =>
-    loginSnippetFn({ req, flash, csrfToken: req.csrfToken() });
+    loginView({ req, flash, csrfToken: req.csrfToken() });
 
-  const forgotPasswordTemplate = (req, flash) => `
-  <div class="bg-gray-900/90 backdrop-blur-xs border border-gray-800 rounded-lg p-8 shadow-2xl">
-    <div class="text-center mb-8">
-      <h1 class="metal-title text-3xl font-bold text-red-600 mb-2">Forgot password</h1>
-    </div>
+  const forgotPasswordTemplate = (req, flash) =>
+    forgotPasswordView({ csrfToken: req.csrfToken(), flash });
 
-    <form method="post" action="/forgot" class="space-y-6">
-      <input type="hidden" name="_csrf" value="${req.csrfToken()}" />
-      <div>
-        <label class="form-label" for="email">
-          Email Address
-        </label>
-        <input
-          class="spotify-input form-input"
-          name="email"
-          id="email"
-          type="email"
-          placeholder="your@email.com"
-          required
-        />
-      </div>
-      <button
-        class="btn-submit"
-        type="submit"
-      >
-        Reset password
-      </button>
-    </form>
+  const resetPasswordTemplate = (token, csrfToken = '') =>
+    resetPasswordView({ token, csrfToken });
 
-    ${flash.info && flash.info.length ? `<p class="text-blue-400 text-sm mt-4 text-center flash-message" data-flash="info">${escapeHtml(flash.info[0])}</p>` : ''}
-    ${flash.error && flash.error.length ? `<p class="text-red-500 text-sm mt-4 text-center flash-message" data-flash="error">${escapeHtml(flash.error[0])}</p>` : ''}
-
-    <div class="mt-8 pt-6 border-t border-gray-800">
-      <p class="text-center text-gray-500 text-sm">
-        <a href="/login" class="text-red-500 hover:text-red-400 font-semibold transition duration-200">Return to login</a>
-      </p>
-    </div>
-  </div>
-`;
-
-  const resetPasswordTemplate = (token, csrfToken = '') => `
-  <div class="bg-gray-900/90 backdrop-blur-xs border border-gray-800 rounded-lg p-8 shadow-2xl">
-    <div class="text-center mb-8">
-      <h1 class="metal-title text-3xl font-bold text-red-600 mb-2">Reset Your Password</h1>
-      <p class="text-gray-400 text-sm">Create a new password for your account</p>
-    </div>
-
-    <form method="post" action="/reset/${token}" class="space-y-6">
-      <input type="hidden" name="_csrf" value="${csrfToken}" />
-      <div>
-        <label class="form-label" for="password">
-          New Password
-        </label>
-        <input
-          class="spotify-input form-input"
-          name="password"
-          id="password"
-          type="password"
-          placeholder="••••••••"
-          required
-          minlength="8"
-        />
-      </div>
-      <button
-        class="btn-submit"
-        type="submit"
-      >
-        Reset Password
-      </button>
-    </form>
-  </div>
-`;
-
-  const invalidTokenTemplate = () => `
-  <div class="bg-gray-900/90 backdrop-blur-xs border border-gray-800 rounded-lg p-8 shadow-2xl">
-    <p class="text-red-500 text-center mb-4">This password reset link has expired or is invalid</p>
-    <a href="/forgot" class="block text-center text-red-500 hover:text-red-400 font-semibold">Request a new reset link</a>
-  </div>
-`;
+  const invalidTokenTemplate = () => invalidResetTokenView();
 
   return {
-    headerComponent,
     registerTemplate,
     loginTemplate,
     forgotPasswordTemplate,

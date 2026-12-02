@@ -1,0 +1,307 @@
+/* Album grid column configuration with responsive behavior */
+:root {
+  /* Default grid for desktop screens - 10 columns */
+  /* Position column is fixed at 7px, album image at 75px, rest are flexible */
+  --album-grid-columns: 7px 75px 0.65fr 0.55fr 0.45fr 0.55fr 0.55fr 0.7fr 0.75fr
+    0.75fr;
+  --cover-art-size: 75px;
+}
+
+/* Prevent overscroll on mobile */
+@media (max-width: 1023px) {
+  body {
+    overscroll-behavior: none;
+  }
+
+  /* Constrain the list's own scroll container, including iOS edge bounce. */
+  #albumContainer {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  /* Larger touch targets */
+  button {
+    min-height: 44px;
+  }
+
+  /* Prevent text selection on interactive elements */
+  .album-row,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Define the album grid class */
+.album-grid {
+  display: grid;
+  grid-template-columns: var(--album-grid-columns);
+  align-items: center;
+  padding-left: 1rem; /* 16px - maintain edge spacing */
+  padding-right: 1rem; /* 16px - maintain edge spacing */
+}
+
+/* Recommendations grid: uses the same cell structure as regular list rows */
+.recommendations-grid {
+  display: grid;
+  grid-template-columns:
+    75px minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.78fr)
+    minmax(0, 0.78fr) minmax(0, 0.92fr) minmax(0, 0.72fr);
+  align-items: center;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  gap: 1rem;
+}
+
+/* Recommendation cells should behave like regular row cells */
+.recommendations-grid > div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.recommendations-grid > .cover-cell {
+  justify-content: flex-end;
+  margin-right: 0.5rem;
+}
+
+.recommendations-header > .cover-cell {
+  justify-content: center;
+  margin-right: 0;
+}
+
+/* Album column mirrors regular list stacked title/date layout */
+.recommendations-grid > .album-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.recommendations-grid .album-name,
+.recommendations-grid .album-cell-text {
+  width: 100%;
+}
+
+.recommendations-grid > .genre-1-cell,
+.recommendations-grid > .genre-2-cell {
+  opacity: 0.7;
+}
+
+.recommendations-grid > .date-added-cell {
+  border-left: 1px solid rgba(55, 65, 81, 1);
+  padding-left: 1rem;
+  align-self: stretch;
+}
+
+/* Fix alignment issues with flex items inside grid cells */
+.album-grid > div,
+.album-row > div,
+.album-header > div {
+  min-width: 0; /* Prevent grid blowout */
+  display: flex;
+  align-items: center;
+}
+
+/* Position number column - center horizontally */
+.album-grid > .position-cell,
+.album-row > .position-cell,
+.album-header > .position-cell {
+  justify-content: center;
+  text-align: center;
+  padding: 0; /* Remove any inherited padding */
+}
+
+/* Ensure position display is always centered (desktop and mobile) */
+.position-display {
+  text-align: center;
+  padding: 0;
+}
+
+/* Album image column - align header text to the right */
+.album-grid > .cover-cell,
+.album-row > .cover-cell,
+.album-header > .cover-cell {
+  justify-content: flex-end;
+}
+
+/* Add right margin to album cover in rows only */
+.album-row > .cover-cell {
+  margin-right: 0.5rem;
+}
+
+/* Add right margin to position column in rows only */
+.album-row > .position-cell {
+  margin-right: 1.5rem;
+}
+
+/* Center-align the "Album" text in the header only */
+.album-header > .cover-cell {
+  justify-content: center;
+}
+
+/* Special handling for cells that need different alignment */
+.album-grid > .album-cell, /* Album name column */
+.album-row > .album-cell,
+.album-header > .album-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* Header keeps negative margin for alignment */
+.album-header > .album-cell {
+  margin-left: -0.35rem;
+}
+
+/* Album name column - use relative positioning for date placement */
+@media (min-width: 1024px) {
+  .album-row > .album-cell {
+    position: relative;
+    /* Stretch to the full row height (overriding the grid's align-items:center)
+       and top-anchor, so the title/date keep a fixed position whether or not the
+       availability badge row is present (the date flows in normal order below
+       the title, with badges below that). */
+    align-self: stretch;
+    justify-content: flex-start;
+    padding-top: 0.5rem;
+  }
+
+  /* Album name - centered on cover, slightly larger font */
+  .album-row > .album-cell > div:first-child {
+    width: 100%;
+  }
+
+  .album-row .album-name {
+    font-size: 1rem;
+  }
+
+  .album-row .album-cell-text {
+    font-size: 0.9rem;
+  }
+
+  /* Muted text for Country, Genre 1, and Genre 2 columns */
+  .album-row > .country-cell,
+  .album-row > .genre-1-cell,
+  .album-row > .genre-2-cell {
+    opacity: 0.7;
+  }
+
+  /* Extra space before Track column */
+  .album-row .track-cell,
+  .album-header > .track-cell {
+    margin-left: 0.75rem;
+  }
+
+  /* Track cell can show two stacked tracks */
+  .album-row .track-cell {
+    min-height: 2.5rem; /* Allow space for stacked tracks */
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    align-items: flex-start; /* Override blanket align-items:center to left-align content in column layout */
+  }
+
+  /* Comment cells border spans full height */
+  .album-row .comment-cell,
+  .album-row .comment-2-cell {
+    align-self: stretch;
+    min-height: 2.5rem; /* Match track cell height */
+  }
+
+  /* Release date flows directly below the album title (normal order); badges,
+     when present, follow below the date. */
+  .album-row > .album-cell > div.release-date-display {
+    width: 100%;
+  }
+
+  /* Center the availability badge row vertically in the space between the
+     release date and the bottom of the cell. */
+  .album-row > .album-cell > div.album-availability {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+}
+
+/* Ensure the date text stays with album name (mobile fallback) */
+.album-row > .album-cell > div {
+  width: 100%;
+}
+
+/* Cover art container */
+.album-cover-container {
+  width: var(--cover-art-size);
+  min-width: var(--cover-art-size);
+  height: var(--cover-art-size);
+  flex-shrink: 0;
+}
+
+/* Cover art styling */
+.album-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* Maintains aspect ratio */
+}
+
+/* Placeholder cover styling */
+.album-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #111827;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+/* Hide album list scrollbar while keeping scroll functionality */
+#albumContainer {
+  scrollbar-width: none; /* Firefox */
+}
+
+#albumContainer::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}
+
+/* Enhanced album row styles */
+#albumContainer {
+  position: relative;
+  background-color: var(--surface-1);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Ensure album rows container fills remaining space */
+#albumContainer > .album-rows-container {
+  flex: 1;
+}
+
+/* Header should not grow */
+#albumContainer > .album-header {
+  flex-shrink: 0;
+}

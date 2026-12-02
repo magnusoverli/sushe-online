@@ -1,19 +1,15 @@
-const fs = require('fs');
-const path = require('path');
-const ejs = require('ejs');
+const { compileView } = require('./compile-view');
 
-const viewsDir = path.join(__dirname, '../views');
-const aggregateListPageTemplateFn = ejs.compile(
-  fs.readFileSync(path.join(viewsDir, 'aggregate-list-page.ejs'), 'utf8'),
-  { filename: 'aggregate-list-page.ejs', cache: true }
-);
+const aggregateListPageTemplateFn = compileView('aggregate-list-page.ejs');
 
 function createAggregateListTemplate(deps) {
   const {
     asset,
+    viteAsset,
+    viteModulePreloads = () => [],
     generateAccentCssVars,
-    generateAccentOverrides,
     headerComponent,
+    safeJsonStringify,
   } = deps;
 
   return (user, year, csrfToken = '') =>
@@ -22,9 +18,11 @@ function createAggregateListTemplate(deps) {
       year,
       csrfToken,
       asset,
+      viteAsset,
+      viteModulePreloads,
       generateAccentCssVars,
-      generateAccentOverrides,
       headerComponent,
+      safeJsonStringify,
     });
 }
 

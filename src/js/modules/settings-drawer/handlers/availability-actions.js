@@ -72,7 +72,7 @@ export function createSettingsAvailabilityActions(deps = {}) {
     } catch (error) {
       console.error('Error loading availability stats:', error);
       statsEl.innerHTML =
-        '<div class="text-red-400 text-sm">Failed to load stats</div>';
+        '<div class="text-danger text-sm">Failed to load stats</div>';
     }
   }
 
@@ -177,7 +177,7 @@ export function createSettingsAvailabilityActions(deps = {}) {
           <div><span class="text-gray-400">Duration:</span> ${duration}</div>
           <div><span class="text-green-400">Resolved:</span> ${summary.resolved}</div>
           <div><span class="text-yellow-400">Skipped:</span> ${summary.skipped}</div>
-          <div><span class="text-red-400">Failed:</span> ${summary.failed}</div>
+          <div><span class="text-danger">Failed:</span> ${summary.failed}</div>
         </div>
       `;
     }

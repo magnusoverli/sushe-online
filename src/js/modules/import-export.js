@@ -7,7 +7,11 @@
  * @module import-export
  */
 
-import { showToast, getAlbumKey, apiCall } from './utils.js';
+import { showToast } from './toast.js';
+import { getAlbumKey } from '../utils/album-list-utils.js';
+import { apiCall } from './api-client.js';
+import { createModal } from './modal-factory.js';
+import { APP_ACTIONS, defineAppAction } from './app-actions.js';
 // jsPDF is imported dynamically inside downloadListAsPDF so the ~127KB-gzipped
 // PDF library stays out of the eagerly-loaded bundle and is fetched only when
 // a user actually exports a list as PDF.
@@ -746,26 +750,46 @@ export function createImportConflictHandler(deps = {}) {
       return;
     }
 
-    // Click-outside / ESC to dismiss, routed through the existing cancel
-    // handlers so pending-import state is cleared (conflict) or we step back
-    // to the chooser (rename) — matching the Cancel buttons exactly. This is a
-    // multi-step wizard whose two modals hand off to each other, so it manages
-    // its own visibility rather than a single-modal createModal controller.
-    const attachDismiss = (modal, dismiss) => {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) dismiss();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden'))
-          dismiss();
-      });
+    // A two-step wizard: the conflict chooser and the rename step hand off to
+    // each other. Dismissing a step (Cancel, Escape, backdrop) runs its onClose:
+    // the chooser cancels the import, the rename step goes back to the
+    // chooser. Moving on to the next step is a hand-off and skips that.
+    let handingOff = false;
+    const handOff = (controller) => {
+      handingOff = true;
+      controller.close();
+      handingOff = false;
     };
-    if (conflictModal && importCancelBtn) {
-      attachDismiss(conflictModal, () => importCancelBtn.click());
-    }
-    if (renameModal && cancelImportRenameBtn) {
-      attachDismiss(renameModal, () => cancelImportRenameBtn.click());
-    }
+
+    const conflictController = createModal({
+      element: conflictModal,
+      backdrop: conflictModal,
+      label: 'List already exists',
+      onClose: () => {
+        if (handingOff) return;
+        setPendingImport(null, null);
+        showToast('Import cancelled');
+      },
+    });
+    defineAppAction(APP_ACTIONS.SHOW_IMPORT_CONFLICT, () =>
+      conflictController.open()
+    );
+
+    const renameController = renameModal
+      ? createModal({
+          element: renameModal,
+          backdrop: renameModal,
+          label: 'Choose New Name',
+          onClose: () => {
+            if (handingOff) return;
+            // Back to the conflict chooser
+            const { filename: pendingImportFilename } = getPendingImport();
+            document.getElementById('conflictListName').textContent =
+              pendingImportFilename;
+            conflictController.open();
+          },
+        })
+      : null;
 
     // Overwrite option
     importOverwriteBtn.onclick = async () => {
@@ -773,7 +797,7 @@ export function createImportConflictHandler(deps = {}) {
         getPendingImport();
       if (!pendingImportData || !pendingImportFilename) return;
 
-      conflictModal.classList.add('hidden');
+      handOff(conflictController);
 
       try {
         let overrideFailures = 0;
@@ -848,7 +872,7 @@ export function createImportConflictHandler(deps = {}) {
     importRenameBtn.onclick = () => {
       const { filename: pendingImportFilename } = getPendingImport();
 
-      conflictModal.classList.add('hidden');
+      handOff(conflictController);
       originalImportNameSpan.textContent = pendingImportFilename;
 
       // Suggest a new name - check by name, not by ID
@@ -860,7 +884,7 @@ export function createImportConflictHandler(deps = {}) {
       }
       importNewNameInput.value = suggestedName;
 
-      renameModal.classList.remove('hidden');
+      renameController.open();
 
       setTimeout(() => {
         importNewNameInput.focus();
@@ -874,7 +898,7 @@ export function createImportConflictHandler(deps = {}) {
         getPendingImport();
       if (!pendingImportData || !pendingImportFilename) return;
 
-      conflictModal.classList.add('hidden');
+      handOff(conflictController);
 
       try {
         // Handle both old format (array) and new format (object with albums/metadata)
@@ -980,11 +1004,7 @@ export function createImportConflictHandler(deps = {}) {
     };
 
     // Cancel import
-    importCancelBtn.onclick = () => {
-      conflictModal.classList.add('hidden');
-      setPendingImport(null, null);
-      showToast('Import cancelled');
-    };
+    importCancelBtn.onclick = () => conflictController.close();
 
     // Rename modal handlers
     if (confirmImportRenameBtn) {
@@ -1003,7 +1023,7 @@ export function createImportConflictHandler(deps = {}) {
           return;
         }
 
-        renameModal.classList.add('hidden');
+        handOff(renameController);
 
         try {
           // Handle both old format (array) and new format (object with albums/metadata)
@@ -1031,14 +1051,7 @@ export function createImportConflictHandler(deps = {}) {
     }
 
     if (cancelImportRenameBtn) {
-      cancelImportRenameBtn.onclick = () => {
-        const { filename: pendingImportFilename } = getPendingImport();
-        renameModal.classList.add('hidden');
-        // Go back to conflict modal
-        document.getElementById('conflictListName').textContent =
-          pendingImportFilename;
-        conflictModal.classList.remove('hidden');
-      };
+      cancelImportRenameBtn.onclick = () => renameController.close();
     }
 
     // Enter key in rename input

@@ -101,6 +101,22 @@ describe('createAlbumSummaryRegenerate', () => {
       sleep: async (ms) => {
         clock += ms;
       },
+      // Minimal stand-in for modal-factory's controller (no global document).
+      createModal: ({ element, onClose }) => {
+        let isOpen = false;
+        return {
+          open() {
+            isOpen = true;
+            element.classList.remove('hidden');
+          },
+          close() {
+            if (!isOpen) return;
+            isOpen = false;
+            element.classList.add('hidden');
+            onClose?.();
+          },
+        };
+      },
     });
     return { doc, toasts, timers, api };
   }

@@ -56,11 +56,13 @@ const OUTCOMES = {
   },
   failed: {
     icon: 'fa-circle-exclamation',
-    iconClass: 'text-3xl text-red-500',
+    iconClass: 'text-3xl text-danger',
     heading: 'Regeneration failed',
     autoDismiss: false,
   },
 };
+
+import { createModal as createManagedModal } from './modal-factory.js';
 
 export function createAlbumSummaryRegenerate(deps = {}) {
   const doc =
@@ -70,11 +72,12 @@ export function createAlbumSummaryRegenerate(deps = {}) {
   const nowFn = deps.nowFn || (() => Date.now());
   const sleep = deps.sleep || ((ms) => new Promise((r) => setTimeoutFn(r, ms)));
   const { apiCall, showToast } = deps;
+  const createModal = deps.createModal || createManagedModal;
 
   // Distinguishes runs so a slow response cannot land on a later one's modal.
   let currentRun = 0;
   let dismissTimer = null;
-  let detachListeners = null;
+  let modalController = null;
 
   function elements() {
     if (!doc) return null;
@@ -98,15 +101,28 @@ export function createAlbumSummaryRegenerate(deps = {}) {
     }
   }
 
-  function close() {
+  // Runs however the modal closes (close button, Escape, backdrop, timer).
+  function handleClosed() {
     clearDismissTimer();
-    if (detachListeners) {
-      detachListeners();
-      detachListeners = null;
-    }
     // Any in-flight response now belongs to a run nobody is watching.
     currentRun++;
-    elements()?.modal.classList.add('hidden');
+  }
+
+  function controllerFor(el) {
+    if (!modalController) {
+      modalController = createModal({
+        element: el.modal,
+        backdrop: el.modal,
+        closeButton: el.closeBtn,
+        label: 'Regenerate summary',
+        onClose: handleClosed,
+      });
+    }
+    return modalController;
+  }
+
+  function close() {
+    modalController?.close();
   }
 
   /**
@@ -122,7 +138,6 @@ export function createAlbumSummaryRegenerate(deps = {}) {
     if (!el) return false;
 
     clearDismissTimer();
-    if (detachListeners) detachListeners();
 
     el.icon.className = 'text-3xl text-gray-500';
     el.icon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
@@ -132,25 +147,7 @@ export function createAlbumSummaryRegenerate(deps = {}) {
     el.detail.textContent = '';
     el.detail.classList.add('hidden');
     el.footer.classList.add('hidden');
-    el.modal.classList.remove('hidden');
-
-    const onBackdrop = (e) => {
-      if (e.target === el.modal) close();
-    };
-    const onEsc = (e) => {
-      if (e.key === 'Escape') close();
-    };
-    const onClose = () => close();
-
-    el.modal.addEventListener('click', onBackdrop);
-    doc.addEventListener('keydown', onEsc);
-    el.closeBtn.addEventListener('click', onClose);
-
-    detachListeners = () => {
-      el.modal.removeEventListener('click', onBackdrop);
-      doc.removeEventListener('keydown', onEsc);
-      el.closeBtn.removeEventListener('click', onClose);
-    };
+    controllerFor(el).open();
 
     return true;
   }

@@ -7,8 +7,11 @@
  * @module mobile-ui
  */
 
-import { normalizeDateForInput, formatDateForStorage } from './date-utils.js';
-import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
+import {
+  normalizeDateForInput,
+  formatDateForStorage,
+} from '../utils/date-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { showCoverImage } from './cover-preview.js';
 import { summarySourceLabel } from './summary-source.js';
 import { createActionSheet } from './ui-factories.js';
@@ -17,12 +20,15 @@ import { createTransferHelpers } from './album-transfer.js';
 import { fetchSpotifyDevices } from '../utils/playback-service.js';
 import { createMobileAlbumActions } from './mobile-ui/album-actions.js';
 import { createTrackPickService } from './track-pick-service.js';
-import { createAlbumIdentityFinder } from './mobile-ui/album-identity.js';
+import { createAlbumIdentityFinder } from '../utils/album-identity.js';
 import { createListMenuActions } from './list-menu-shared.js';
 import { createMobileListMenus } from './mobile-ui/list-menus.js';
 import { createAlbumEditSession } from './album-edit-session.js';
 import { stateEvents } from './state-events.js';
-import { patchAlbumCopies } from './app-state.js';
+import {
+  patchAlbumCopies,
+  getCurrentUser as getAppCurrentUser,
+} from './app-state.js';
 import { markListUnsaved } from './unsaved-lists.js';
 import { resolveTrackTitle } from '../utils/track-reference.js';
 
@@ -54,11 +60,10 @@ import { resolveTrackTitle } from '../utils/track-reference.js';
  * @param {Function} deps.getDeviceIcon - Get icon for device type
  * @param {Function} deps.getAvailableCountries - Get available countries list
  * @param {Function} deps.getAvailableGenres - Get available genres list
- * @param {Function} deps.setCurrentContextAlbum - Set current context album index
+ * @param {Function} deps.runAlbumAction - Run an album action shared with the desktop context menu
  * @param {Function} deps.getSortedGroups - Get groups sorted by sort_order
  * @param {Function} deps.refreshGroupsAndLists - Refresh groups and lists after changes
  * @param {Function} deps.isViewingRecommendations - Check if currently viewing recommendations
- * @param {Function} deps.recommendAlbum - Shared recommendation flow (reasoning modal + API)
  * @param {Function} deps.openRenameCategoryModal - Open category rename modal
  * @param {Function} deps.setCurrentList - Set the selected list (cleared on delete)
  * @param {Function} deps.clearSnapshotFromStorage - Clear local list snapshot cache
@@ -94,18 +99,15 @@ export function createMobileUI(deps = {}) {
     getDeviceIcon,
     getAvailableCountries,
     getAvailableGenres,
-    setCurrentContextAlbum,
+    runAlbumAction,
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
-    recommendAlbum,
     openRenameCategoryModal,
     setCurrentList,
     clearSnapshotFromStorage,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     attachEmojiAutocomplete = () => () => {},
-    showDisqualificationReasonModal,
-    refreshLockedYearStatus = () => {},
   } = deps;
   const trackPickService = createTrackPickService({ apiCall });
   const findAlbumByIdentity = createAlbumIdentityFinder({
@@ -168,7 +170,6 @@ export function createMobileUI(deps = {}) {
     showMobileCopyToListSheet,
   } = createMobileAlbumActions({
     createActionSheet,
-    apiCall,
     fetchSpotifyDevices,
     getCurrentList,
     getListData,
@@ -178,18 +179,12 @@ export function createMobileUI(deps = {}) {
     getDeviceIcon,
     playAlbumOnDeviceMobile,
     isViewingRecommendations,
-    recommendAlbum,
     showMoveConfirmation,
     showCopyConfirmation,
     getLockedYears: deps.getLockedYears,
     isYearLockedSync: deps.isYearLockedSync,
-    refreshLockedYearStatus,
-    onEditAlbum: showMobileEditFormSafe,
     onPlayAlbum: playAlbumSafe,
-    onRemoveAlbum: removeAlbumSafe,
-    setListData,
-    displayAlbums,
-    showDisqualificationReasonModal,
+    runAlbumAction,
     getCurrentUser,
   });
 
@@ -508,7 +503,7 @@ export function createMobileUI(deps = {}) {
           <i class="fas fa-times text-xl" aria-hidden="true"></i>
         </button>
         <h3 class="text-lg font-semibold text-white flex-1 text-center px-4">Edit Album</h3>
-        <button id="mobileEditSaveBtn" class="text-red-500 font-semibold whitespace-nowrap">Save</button>
+        <button id="mobileEditSaveBtn" class="text-accent font-semibold whitespace-nowrap">Save</button>
       </div>
       
       <!-- Form Content -->
@@ -547,7 +542,7 @@ export function createMobileUI(deps = {}) {
               type="text" 
               id="editArtist" 
                value="${escapeHtml(album.artist)}"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+              class="form-input-lg"
               placeholder="Artist name"
             >
           </div>
@@ -559,7 +554,7 @@ export function createMobileUI(deps = {}) {
               type="text" 
               id="editAlbum" 
                value="${escapeHtml(album.album)}"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+              class="form-input-lg"
               placeholder="Album title"
             >
           </div>
@@ -571,7 +566,7 @@ export function createMobileUI(deps = {}) {
               type="date"
               id="editReleaseDate"
               value="${escapeHtml(inputReleaseDate)}"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+              class="form-input-lg"
               style="display: block; width: 100%; min-height: 48px; -webkit-appearance: none;"
             >
             ${!album.release_date ? '<p class="text-xs text-gray-500 mt-1">No date set - defaulting to today</p>' : ''}
@@ -583,7 +578,7 @@ export function createMobileUI(deps = {}) {
             <div class="relative">
               <select 
                 id="editCountry" 
-                class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-hidden focus:border-gray-500 transition duration-200 appearance-none pr-10"
+                class="form-input-lg appearance-none pr-10"
               >
                 <option value="">Select a country...</option>
                 ${availableCountries
@@ -619,7 +614,7 @@ export function createMobileUI(deps = {}) {
             <textarea
               id="editComments"
               rows="3"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200 resize-none"
+              class="form-input-lg resize-none"
               placeholder="Add your notes..."
             >${escapeHtml(album.comments)}</textarea>
           </div>
@@ -630,7 +625,7 @@ export function createMobileUI(deps = {}) {
             <textarea
               id="editComments2"
               rows="3"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200 resize-none"
+              class="form-input-lg resize-none"
               placeholder="Add your notes..."
             >${escapeHtml(album.comments_2)}</textarea>
           </div>
@@ -639,7 +634,7 @@ export function createMobileUI(deps = {}) {
           <div class="w-full" id="trackPickWrapper">
             <div class="flex items-center justify-between">
               <label class="block text-gray-400 text-sm mb-2">Track Selection</label>
-              <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-red-500 hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-red-500 hover:underline">Get</button></div>
+              <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-danger hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-accent hover:underline">Get</button></div>
             </div>
             <div class="text-xs text-gray-500 mb-2">Click once = secondary (<span class="font-[Georgia,serif] font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-[Georgia,serif] font-semibold text-green-400">I</span>)</div>
             <div id="trackPickContainer" data-list-item-id="${escapeHtml(album._id)}">
@@ -672,7 +667,7 @@ export function createMobileUI(deps = {}) {
             `
                 : `
               <input type="number" id="editTrackPickNumber" value="${/^#?\d+$/.test(album.primary_track || '') ? album.primary_track.replace(/^#/, '') : ''}"
-                     class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                     class="form-input-lg"
                      placeholder="Enter track number (primary)">
             `
             }
@@ -1028,7 +1023,7 @@ export function createMobileUI(deps = {}) {
                     })
                     .join('')}</ul>`
                 : `<input type="number" id="editTrackPickNumber" value="${/^#?\d+$/.test(currentPrimaryTrack || '') ? currentPrimaryTrack.replace(/^#/, '') : ''}"
-                     class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                     class="form-input-lg"
                      placeholder="Enter track number (primary)">`;
             setupTrackPickItems();
             updateTrackPickUI();
@@ -1118,22 +1113,6 @@ export function createMobileUI(deps = {}) {
       return;
     }
     playAlbum(result.index);
-  }
-
-  /**
-   * Safe wrapper for remove album that uses album identity
-   * @param {string} albumId - Album identity string
-   */
-  function removeAlbumSafe(albumId) {
-    const result = findAlbumByIdentity(albumId);
-    if (!result) {
-      showToast('Album not found - it may have been moved or removed', 'error');
-      return;
-    }
-
-    // Use the existing remove logic with the current index
-    setCurrentContextAlbum(result.index);
-    document.getElementById('removeAlbumOption').click();
   }
 
   /**
@@ -1236,7 +1215,6 @@ export function createMobileUI(deps = {}) {
     showMobileEditForm,
     showMobileEditFormSafe,
     playAlbumSafe,
-    removeAlbumSafe,
     moveAlbumToList,
     copyAlbumToList,
     showMoveConfirmation,

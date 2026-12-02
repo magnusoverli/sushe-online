@@ -12,6 +12,10 @@ import { createKeyedTaskQueue } from '../utils/keyed-task-queue.js';
 const enqueueMetadata = createKeyedTaskQueue();
 import { hasUnsavedLists, protectUnsavedLists } from './unsaved-lists.js';
 import { requestWithUploadProgress } from './upload-request.js';
+import {
+  getCsrfToken as getPageCsrfToken,
+  setCsrfToken as setPageCsrfToken,
+} from './csrf-headers.js';
 
 function sessionExpiredError() {
   return Object.assign(
@@ -28,6 +32,8 @@ export function createAppApiClient(deps = {}) {
     fetchImpl = fetch,
     uploadImpl = requestWithUploadProgress,
     win = typeof window !== 'undefined' ? window : null,
+    getCsrfToken = getPageCsrfToken,
+    setCsrfToken = setPageCsrfToken,
     FormDataCtor = typeof FormData !== 'undefined' ? FormData : null,
     logger = console,
   } = deps;
@@ -127,7 +133,7 @@ export function createAppApiClient(deps = {}) {
       ) {
         headers['If-Match'] = `"${getListRevision(listId)}"`;
       }
-      const csrfToken = win?.csrfToken;
+      const csrfToken = getCsrfToken();
       if (
         csrfToken &&
         (method === 'POST' ||
@@ -183,8 +189,8 @@ export function createAppApiClient(deps = {}) {
             });
             if (refreshed.ok) {
               const { csrfToken } = await refreshed.json();
-              if (win && typeof csrfToken === 'string' && csrfToken) {
-                win.csrfToken = csrfToken;
+              if (typeof csrfToken === 'string' && csrfToken) {
+                setCsrfToken(csrfToken);
                 return request(url, options, true);
               }
             }

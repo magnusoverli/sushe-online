@@ -521,8 +521,7 @@ describe('community list frontend', () => {
       await import('../src/js/modules/album-display/mobile-layout.js');
     const { getAllColumns } =
       await import('../src/js/modules/column-config.js');
-    const { formatReleaseDate } =
-      await import('../src/js/modules/date-utils.js');
+    const { formatReleaseDate } = await import('../src/js/utils/date-utils.js');
     const item = {
       position: 7,
       albumId: 'album-7',
@@ -646,7 +645,7 @@ describe('community list frontend', () => {
     });
     const escaped = '&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&amp;';
     const [desktop, mobile] = html.split(
-      '<div class="mobile-album-list md:hidden">'
+      '<div class="mobile-album-list lg:hidden">'
     );
     for (const markup of [desktop, mobile]) {
       assert.ok(markup.includes(escaped));

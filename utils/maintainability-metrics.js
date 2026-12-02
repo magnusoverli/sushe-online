@@ -18,7 +18,7 @@ const DEFAULT_IGNORED_PREFIXES = [
   'skills-lock.json',
   'public/js/chunks/',
   'public/js/main.js',
-  'public/styles/output.css',
+  'public/styles/',
   'playwright-report/',
   'test-results/',
   'coverage/',

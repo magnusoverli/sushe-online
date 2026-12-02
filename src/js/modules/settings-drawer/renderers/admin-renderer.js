@@ -1,6 +1,7 @@
 import { renderSummaryConfig } from './summary-config-renderer.js';
-import { escapeHtml } from '../../html-utils.js';
+import { escapeHtml } from '../../../utils/html-utils.js';
 import { renderAvailabilityPanel } from './availability-panel.js';
+import { getCurrentUser } from '../../app-state.js';
 
 /**
  * Settings drawer admin renderer.
@@ -44,7 +45,7 @@ export function createSettingsAdminRenderer() {
 
     const summaryStatsHtml = summaryStatsPayload.stats
       ? `
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
           <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
             <div class="font-bold text-white text-lg">${summaryStatsPayload.stats.totalAlbums || 0}</div>
             <div class="text-xs text-gray-400 uppercase">Total Albums</div>
@@ -67,7 +68,7 @@ export function createSettingsAdminRenderer() {
 
     const imageStatsHtml = imageStatsPayload.stats
       ? `
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
           <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
             <div class="font-bold text-white text-lg">${imageStatsPayload.stats.totalAlbums || 0}</div>
             <div class="text-xs text-gray-400 uppercase">Total Albums</div>
@@ -121,7 +122,7 @@ export function createSettingsAdminRenderer() {
 
     const getPriorityBadge = (priority) => {
       const colors = {
-        urgent: 'bg-red-900/50 text-red-400 border-red-600/30',
+        urgent: 'bg-red-900/50 text-danger border-red-600/30',
         high: 'bg-orange-900/50 text-orange-400 border-orange-600/30',
         normal: 'bg-blue-900/50 text-blue-400 border-blue-600/30',
         low: 'bg-gray-800 text-gray-400 border-gray-700',
@@ -151,7 +152,7 @@ export function createSettingsAdminRenderer() {
                   const confirmCount = status.confirmationCount || 0;
                   const required = status.requiredConfirmations || 2;
                   const confirmations = status.confirmations || [];
-                  const currentUser = window.currentUser;
+                  const currentUser = getCurrentUser();
                   const hasConfirmed = confirmations.some(
                     (c) => c.username === currentUser?.username
                   );
@@ -182,7 +183,7 @@ export function createSettingsAdminRenderer() {
                   let statsHtml = '';
                   if (!isRevealed && stats) {
                     statsHtml = `
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3" id="aggregate-year-stats-${year}">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3" id="aggregate-year-stats-${year}">
                       <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                         <div class="font-bold text-white text-lg">${stats.participantCount || 0}</div>
                         <div class="text-xs text-gray-400 uppercase">Contributors</div>
@@ -393,7 +394,7 @@ export function createSettingsAdminRenderer() {
         <div class="settings-group">
           <h3 class="settings-group-title">Catalog Cleanup</h3>
           <div class="settings-group-content">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 mb-3">
               <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                 <div id="catalogCleanupTotalAlbums" class="font-bold text-white text-lg">${cleanupPreview.totalAlbums || 0}</div>
                 <div class="text-xs text-gray-400 uppercase">Albums in DB</div>
@@ -407,7 +408,7 @@ export function createSettingsAdminRenderer() {
                 <div class="text-xs text-gray-400 uppercase">Too new to remove</div>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-3">
               <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                 <div id="catalogCleanupDistinctPairCount" class="font-bold text-blue-400 text-lg">${cleanupPreview.distinctPairReferences || 0}</div>
                 <div class="text-xs text-gray-400 uppercase">Distinct pairs</div>
@@ -500,7 +501,7 @@ export function createSettingsAdminRenderer() {
             <div class="space-y-2">
               ${users
                 .map((user) => {
-                  const isCurrentUser = user._id === window.currentUser?._id;
+                  const isCurrentUser = user._id === getCurrentUser()?._id;
                   return `
                   <div class="flex flex-col bg-gray-800/50 rounded-sm p-3 gap-3">
                     <div class="wrap-break-word">

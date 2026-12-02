@@ -1,21 +1,17 @@
-const {
-  adjustColor,
-  colorWithOpacity,
-  generateAccentCssVars,
-  generateAccentOverrides,
-} = require('./utils/color-utils');
+const { generateAccentCssVars } = require('./utils/color-utils');
 const {
   createAssetHelper,
-  escapeHtml,
   safeJsonStringify,
   modalShell,
   menuItem,
   formatDate,
   formatDateTime,
 } = require('./utils/template-helpers');
+const { compileView } = require('./templates/compile-view');
 const { createAuthTemplates } = require('./templates/auth-templates');
+const { headerComponent } = require('./templates/header-component');
 const {
-  extensionAuthTemplate,
+  createExtensionAuthTemplate,
 } = require('./templates/extension-auth-template');
 
 const {
@@ -27,7 +23,6 @@ const { createSpotifyComponents } = require('./templates/spotify-components');
 const { createStyleAssetResolver } = require('./utils/static-assets');
 const fs = require('fs');
 const path = require('path');
-const ejs = require('ejs');
 // Use a timestamp-based asset version to avoid browser caching issues
 const assetVersion = process.env.ASSET_VERSION || Date.now().toString();
 const asset = createAssetHelper(assetVersion, {
@@ -41,11 +36,14 @@ function createViteManifestHelpers(deps = {}) {
     fsModule = fs,
     manifest = null,
     manifestPath = path.join(__dirname, 'public/js/.vite/manifest.json'),
+    // Like the stylesheet hashes: read once in production, re-read in dev so
+    // pages pick up `vite build --watch` output without a server restart.
+    cache = process.env.NODE_ENV === 'production',
   } = deps;
   let viteManifest = manifest;
 
   function getViteManifest() {
-    if (viteManifest) return viteManifest;
+    if (viteManifest && (cache || manifest)) return viteManifest;
 
     try {
       viteManifest = JSON.parse(fsModule.readFileSync(manifestPath, 'utf8'));
@@ -58,7 +56,7 @@ function createViteManifestHelpers(deps = {}) {
 
   function viteAsset(entry = 'src/js/main.js') {
     const file = getViteManifest()[entry]?.file;
-    return file ? `/js/${file}` : '/js/main.js';
+    return file ? `/js/${file}` : `/js/${path.posix.basename(entry)}`;
   }
 
   function viteModulePreloads(entry = 'src/js/main.js') {
@@ -93,16 +91,7 @@ function createViteManifestHelpers(deps = {}) {
 
 const { viteAsset, viteModulePreloads } = createViteManifestHelpers();
 
-const viewsDir = path.join(__dirname, 'views');
-// Precompile EJS templates for caching
-const layoutTemplateFn = ejs.compile(
-  fs.readFileSync(path.join(viewsDir, 'layout.ejs'), 'utf8'),
-  { filename: 'layout.ejs', cache: true }
-);
-const loginSnippetFn = ejs.compile(
-  fs.readFileSync(path.join(viewsDir, 'login.ejs'), 'utf8'),
-  { filename: 'login.ejs', cache: true }
-);
+const layoutTemplateFn = compileView('layout.ejs');
 
 // Base HTML template rendered with EJS
 const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
@@ -111,24 +100,18 @@ const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
     title,
     user,
     asset,
-    adjustColor,
-    colorWithOpacity,
+    viteAsset,
+    viteModulePreloads,
     generateAccentCssVars,
-    generateAccentOverrides,
   });
 
 const {
-  headerComponent,
   registerTemplate,
   loginTemplate,
   forgotPasswordTemplate,
   resetPasswordTemplate,
   invalidTokenTemplate,
-} = createAuthTemplates({
-  escapeHtml,
-  htmlTemplate,
-  loginSnippetFn,
-});
+} = createAuthTemplates();
 
 const { contextMenusComponent, settingsDrawerComponent, modalPortalComponent } =
   createSpotifyComponents({
@@ -141,7 +124,6 @@ const spotifyTemplate = createSpotifyTemplate({
   viteAsset,
   viteModulePreloads,
   generateAccentCssVars,
-  generateAccentOverrides,
   headerComponent,
   contextMenusComponent,
   settingsDrawerComponent,
@@ -149,11 +131,19 @@ const spotifyTemplate = createSpotifyTemplate({
   safeJsonStringify,
 });
 
+const extensionAuthTemplate = createExtensionAuthTemplate({
+  asset,
+  viteAsset,
+  safeJsonStringify,
+});
+
 const aggregateListTemplate = createAggregateListTemplate({
   asset,
+  viteAsset,
+  viteModulePreloads,
   generateAccentCssVars,
-  generateAccentOverrides,
   headerComponent,
+  safeJsonStringify,
 });
 
 module.exports = {

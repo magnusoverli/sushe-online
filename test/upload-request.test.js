@@ -48,6 +48,10 @@ async function fixture() {
   const client = createAppApiClient({
     uploadImpl,
     win,
+    getCsrfToken: () => win.csrfToken,
+    setCsrfToken: (token) => {
+      win.csrfToken = token;
+    },
     getRealtimeSyncModuleInstance: () => ({
       getSocket: () => ({ id: 'socket' }),
     }),

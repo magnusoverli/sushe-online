@@ -68,39 +68,9 @@ function generateAccentCssVars(user, options = {}) {
   return vars;
 }
 
-/**
- * Generate CSS override rules that remap Tailwind red-* classes to accent color.
- * Returns a string of CSS rules.
- *
- * @param {object} [options]
- * @param {boolean} [options.includeBackground=false] - Include bg-red-* overrides
- * @param {boolean} [options.includeDark=false] - Include bg-red-800/900 overrides
- * @returns {string} CSS rules
- */
-function generateAccentOverrides(options = {}) {
-  const { includeBackground = false, includeDark = false } = options;
-  let css = `.text-red-600, .text-red-500, .text-red-400 { color: var(--accent-color) !important; }
-    .hover\\:text-red-500:hover, .hover\\:text-red-400:hover { color: var(--accent-color) !important; }
-    .border-red-600, .border-red-500 { border-color: var(--accent-color) !important; }`;
-  if (includeBackground) {
-    css += `
-    .bg-red-600 { background-color: var(--accent-color) !important; }
-    .hover\\:bg-red-700:hover { background-color: var(--accent-hover) !important; }`;
-  }
-  if (includeDark) {
-    css += `
-    .ring-red-600 { --tw-ring-color: var(--accent-color) !important; }
-    .focus\\:border-red-600:focus:not(.spotify-input) { border-color: var(--accent-color) !important; }
-    .bg-red-900 { background-color: var(--accent-dark) !important; }
-    .bg-red-800 { background-color: var(--accent-dark) !important; }`;
-  }
-  return css;
-}
-
 module.exports = {
   adjustColor,
   colorWithOpacity,
   DEFAULT_ACCENT,
   generateAccentCssVars,
-  generateAccentOverrides,
 };

@@ -10,6 +10,7 @@
 
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 function createClassList() {
   const classes = new Set(['hidden']);
@@ -133,7 +134,8 @@ describe('desktop list context menu', () => {
   function build({ collections = [], contextList = 'id-a', ...rest } = {}) {
     const { elements, doc } = stubDocument();
     global.document = doc;
-    global.window = { innerWidth: 1200, innerHeight: 800, currentUser: {} };
+    global.window = { innerWidth: 1200, innerHeight: 800 };
+    setCurrentUser({});
 
     const state = { contextList, toasts: [], renamed: [], requests: [] };
 

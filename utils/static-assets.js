@@ -2,8 +2,20 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const HASHED_STYLE_RE = /^\/styles\/(app|output)-([a-f0-9]{12})\.css$/;
-const STYLE_ASSET_PATHS = ['/styles/app.css', '/styles/output.css'];
+// Built stylesheets (src/styles/<name>.css -> public/styles/<name>.css).
+const STYLE_ENTRY_NAMES = [
+  'global',
+  'app',
+  'auth',
+  'aggregate',
+  'extension-auth',
+];
+const STYLE_ASSET_PATHS = STYLE_ENTRY_NAMES.map(
+  (name) => `/styles/${name}.css`
+);
+const HASHED_STYLE_RE = new RegExp(
+  `^/styles/(${STYLE_ENTRY_NAMES.join('|')})-([a-f0-9]{12})\\.css$`
+);
 
 /**
  * Build a map of canonical style asset path -> content-hashed path.

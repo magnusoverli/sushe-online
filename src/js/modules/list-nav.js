@@ -8,7 +8,12 @@
  */
 
 import { buildListMenuConfig } from './list-menu-shared.js';
-import { escapeHtml } from './html-utils.js';
+import {
+  setSidebarDragActive,
+  getCurrentUser as getAppCurrentUser,
+  getLastSelectedList,
+} from './app-state.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
 import { createCommunityListNav } from './community-list-nav.js';
 
@@ -57,7 +62,7 @@ export function createListNav(deps = {}) {
     showToast,
     refreshGroupsAndLists,
     yearHasRecommendations,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     showMobileListMenu,
     showMobileCategoryMenu,
     selectRecommendations,
@@ -155,7 +160,7 @@ export function createListNav(deps = {}) {
       preferredActiveListId ||
       getCurrentList() ||
       localStorage.getItem('lastSelectedList') ||
-      window.lastSelectedList;
+      getLastSelectedList();
 
     if (!activeListId) return false; // No active list known, keep default (all expanded)
 
@@ -971,12 +976,11 @@ export function createListNav(deps = {}) {
           navigator.vibrate(50);
         }
         evt.item.classList.add('sidebar-dragging');
-        // Signal to swipe-to-close gesture that a drag is active
-        window._sidebarDragActive = true;
+        setSidebarDragActive(true);
       },
       onEnd: async (evt) => {
         evt.item.classList.remove('sidebar-dragging');
-        window._sidebarDragActive = false;
+        setSidebarDragActive(false);
 
         if (evt.oldIndex === evt.newIndex) return;
 
@@ -1047,11 +1051,11 @@ export function createListNav(deps = {}) {
           navigator.vibrate(50);
         }
         evt.item.classList.add('sidebar-list-dragging');
-        window._sidebarDragActive = true;
+        setSidebarDragActive(true);
       },
       onEnd: async (evt) => {
         evt.item.classList.remove('sidebar-list-dragging');
-        window._sidebarDragActive = false;
+        setSidebarDragActive(false);
 
         const listId = evt.item
           .querySelector('[data-list-id]')

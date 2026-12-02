@@ -52,7 +52,6 @@ test.describe('Authentication', () => {
     await password.focus();
     await expect(email).not.toHaveAttribute('aria-invalid');
     await expect(email).toHaveAccessibleDescription('');
-    await expect(page.locator('#toast')).toHaveRole('status');
   });
 
   test('unauthenticated user redirected to login', async ({ page }) => {

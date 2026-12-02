@@ -19,7 +19,7 @@ import {
   showDisqualificationReasonModal,
 } from './modules/modals.js';
 import { positionContextMenu } from './modules/context-menu.js';
-import { escapeHtml, escapeHtmlAttr } from './modules/html-utils.js';
+import { escapeHtml, escapeHtmlAttr } from './utils/html-utils.js';
 import { checkListSetupStatus } from './modules/list-setup-wizard.js';
 // settings-drawer.js is loaded on demand (see initializeSettingsDrawer) so its
 // large renderer/handler subtree (incl. admin-only code) stays off the boot path.
@@ -34,7 +34,7 @@ import {
   showYearLockUI,
   clearYearLockUI,
 } from './modules/year-lock.js';
-import { formatTrackTime } from './modules/time-utils.js';
+import { formatTrackTime } from './utils/time-utils.js';
 import { parseStaticList } from './utils/static-data.js';
 import { groupListsByYear } from './utils/list-grouping.js';
 import {
@@ -61,6 +61,12 @@ import { createAppStartupUi } from './modules/app-startup-ui.js';
 import { createAppBootstrap } from './modules/app-bootstrap.js';
 import { registerAppGlobalEvents } from './modules/app-global-events.js';
 import { registerAppWindowGlobals } from './modules/app-window-globals.js';
+import {
+  APP_ACTIONS,
+  defineAppAction,
+  installAppActionDelegation,
+} from './modules/app-actions.js';
+import { createMobileDrawer } from './modules/mobile-drawer.js';
 import { createAppDiscoveryImport } from './modules/app-discovery-import.js';
 import { createAppServiceIntegrations } from './modules/app-service-integrations.js';
 import { createMainStatusToggler } from './modules/app-main-status.js';
@@ -74,7 +80,7 @@ import { createMobileAlbumSearch } from './modules/mobile-album-search.js';
 import { createEmojiAutocomplete } from './modules/emoji-autocomplete.js';
 import { createNowPlayingRowHighlight } from './modules/now-playing-row-highlight.js';
 import { createAlbumSelection } from './modules/album-selection.js';
-import { isMobileViewport } from './utils/viewport.js';
+import { isMobileViewport, onViewportChange } from './utils/viewport.js';
 import { createCommunityViewer } from './modules/community-viewer.js';
 
 // Centralized state store
@@ -124,18 +130,18 @@ import {
   setAvailableGenres,
   getAvailableCountries,
   setAvailableCountries,
-  initWindowGlobals,
+  isSidebarDragActive,
   setRecommendationYears,
   yearHasRecommendations,
+  getCurrentUser,
 } from './modules/app-state.js';
 
 // Re-export UI utilities for backward compatibility
 export { showToast, showConfirmation, showReasoningModal, hideReasoningModal };
 
-// Initialize centralized state: computed values and window globals
+// Initialize centralized state: computed values
 setAvailableGenres(parseStaticList(genresText));
 setAvailableCountries(parseStaticList(countriesText));
-initWindowGlobals();
 
 function setPendingImportData(data) {
   const pending = getPendingImportState();
@@ -190,15 +196,16 @@ const {
   hydrateSidebarFromCachedNames,
 } = createAppStartupUi({ showToast, logger: console });
 
-const { initializeFileImportHandlers } = createAppDiscoveryImport({
-  showToast,
-  getLists,
-  selectList,
-  importList,
-  updateListNav,
-  setPendingImport: setPendingImportData,
-  setPendingImportFilename: setPendingImportFilenameValue,
-});
+const { initializeFileImportHandlers, openImportFilePicker } =
+  createAppDiscoveryImport({
+    showToast,
+    getLists,
+    selectList,
+    importList,
+    updateListNav,
+    setPendingImport: setPendingImportData,
+    setPendingImportFilename: setPendingImportFilenameValue,
+  });
 
 const appServiceIntegrations = createAppServiceIntegrations({
   getMusicServicesModule,
@@ -596,24 +603,19 @@ const getMobileUIModule = createLazyModule(() =>
     getAvailableGenres,
     attachEmojiAutocomplete: (textarea) =>
       getEmojiAutocompleteModule().attach(textarea),
-    setCurrentContextAlbum: (idx) => {
-      setContextAlbumState(idx, getContextAlbumState().albumId);
-    },
+    runAlbumAction: (...args) =>
+      getAlbumContextMenuModule().runAlbumAction(...args),
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
-    recommendAlbum: (...args) =>
-      getRecommendationsModule().recommendAlbum(...args),
     openRenameCategoryModal,
     setCurrentList: (listId) => {
       setCurrentListId(listId);
     },
     clearSnapshotFromStorage,
-    getCurrentUser: () => window.currentUser || {},
+    getCurrentUser: () => getCurrentUser() || {},
     getLockedYears,
     isYearLockedSync,
-    showDisqualificationReasonModal,
-    refreshLockedYearStatus: () => refreshLockedYearStatus(),
   })
 );
 
@@ -678,7 +680,7 @@ const getListNavModule = createLazyModule(() =>
     selectList,
     hideAllContextMenus,
     positionContextMenu,
-    toggleMobileLists,
+    toggleMobileLists: () => mobileDrawer.toggle(),
     setCurrentContextList: (listName) => {
       setContextListState(listName);
     },
@@ -689,7 +691,7 @@ const getListNavModule = createLazyModule(() =>
     showToast,
     refreshGroupsAndLists,
     yearHasRecommendations,
-    getCurrentUser: () => window.currentUser || {},
+    getCurrentUser: () => getCurrentUser() || {},
     showMobileListMenu,
     showMobileCategoryMenu,
     selectRecommendations,
@@ -707,6 +709,11 @@ function updateListNav(initialActiveListId = null) {
 function collapseGroupsForActiveList() {
   return getListNavModule().collapseGroupsForActiveList();
 }
+
+const mobileDrawer = createMobileDrawer({
+  collapseGroupsForActiveList,
+  isSidebarDragActive,
+});
 
 function refreshCommunityLists() {
   return getListNavModule().refreshCommunityLists();
@@ -960,11 +967,26 @@ const debouncedSaveList = createDebouncedSave({ saveList, showToast });
 
 registerAppWindowGlobals({
   selectList,
-  updateListNav,
-  collapseGroupsForActiveList,
-  displayAlbums,
   openAlbum: appAlbumNavigation.openAlbum,
+  getCurrentListId,
+  setCurrentListId,
 });
+
+// Page-level actions triggered from markup (data-app-action) and modules.
+defineAppAction(APP_ACTIONS.TOGGLE_MOBILE_MENU, () => mobileDrawer.toggle());
+defineAppAction(APP_ACTIONS.CREATE_LIST, () =>
+  getListCrudModule().openCreateList()
+);
+defineAppAction(APP_ACTIONS.CREATE_COLLECTION, () =>
+  getListCrudModule().openCreateCollection()
+);
+defineAppAction(APP_ACTIONS.IMPORT_LIST, () => openImportFilePicker());
+installAppActionDelegation();
+mobileDrawer.initializeSwipeToClose();
+
+// Sidebar list markup differs between the mobile drawer and the desktop
+// sidebar, so rebuild it when the viewport crosses the breakpoint.
+onViewportChange(() => updateListNav());
 
 registerListActions({
   saveList,
@@ -998,14 +1020,14 @@ function initializeSettingsDrawer() {
     return drawerPromise;
   };
 
-  window.openSettingsDrawer = () => {
+  defineAppAction(APP_ACTIONS.OPEN_SETTINGS, () => {
     ensureDrawer()
       .then((settingsDrawer) => settingsDrawer.openDrawer())
       .catch((error) => {
         console.error('Failed to open settings drawer', error);
         showToast('Failed to open settings - try refreshing the page', 'error');
       });
-  };
+  });
 }
 
 createAppBootstrap({
@@ -1030,7 +1052,7 @@ createAppBootstrap({
   initializeFileImportHandlers,
   checkListSetupStatus,
   showToast,
-  importMusicbrainz: () => import('./musicbrainz.js'),
+  importAddAlbumModal: () => import('./modules/add-album-modal.js'),
 }).initialize();
 
 // Desktop cross-list album search (header box -> jump to the matched album).

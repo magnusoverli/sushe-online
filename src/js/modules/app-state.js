@@ -376,7 +376,6 @@ export function updateGroupsFromServer(groupsArray) {
       updatedAt: group.updatedAt,
     };
   });
-  window.groups = groups;
 }
 
 // ============ CURRENT LIST / RECOMMENDATIONS STATE ============
@@ -420,7 +419,6 @@ export function getCurrentRecommendationsYear() {
  */
 export function setCurrentRecommendationsYear(year) {
   currentRecommendationsYear = year;
-  window.currentRecommendationsYear = year;
   stateEvents.publish('view');
 }
 
@@ -668,19 +666,46 @@ export function getAvailableCountries() {
 
 export function setAvailableCountries(countries) {
   availableCountries = countries;
-  window.availableCountries = countries;
 }
 
-// ============ WINDOW GLOBALS (compat bridge) ============
-// Consolidated window.* assignments for consumers not yet migrated.
-// These are set up once by initWindowGlobals() called from app.js.
+// ============ SIDEBAR DRAG ============
 
-export function initWindowGlobals() {
-  Object.defineProperty(window, 'currentListId', {
-    get: () => currentListId,
-    set: (val) => {
-      currentListId = val;
-    },
-    configurable: true,
-  });
+// True while a sidebar group/list drag is in progress, so the mobile drawer's
+// swipe-to-close gesture doesn't fight the drag.
+let sidebarDragActive = false;
+
+export function isSidebarDragActive() {
+  return sidebarDragActive;
+}
+
+export function setSidebarDragActive(active) {
+  sidebarDragActive = active;
+}
+
+// ============ CURRENT USER & SESSION ============
+
+// The signed-in user (from the page data), patched in place when
+// preferences change so every reader sees the same object.
+let currentUser = null;
+// The list to restore on load; cleared once used or when it no longer exists.
+let lastSelectedList = null;
+
+export function getCurrentUser() {
+  return currentUser;
+}
+
+export function setCurrentUser(user) {
+  currentUser = user || null;
+}
+
+export function updateCurrentUser(patch) {
+  if (currentUser) Object.assign(currentUser, patch);
+}
+
+export function getLastSelectedList() {
+  return lastSelectedList;
+}
+
+export function setLastSelectedList(listId) {
+  lastSelectedList = listId || null;
 }

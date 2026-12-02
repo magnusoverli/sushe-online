@@ -2,9 +2,6 @@
  * Device type to Font Awesome icon mapping.
  * Shared by spotify-player.js and context-menus.js.
  *
- * Kept in a standalone file (no imports) so it can be loaded in
- * the Node.js test-runner without needing the @utils Vite alias.
- *
  * @module device-icons
  */
 

@@ -1,0 +1,7 @@
+/* ============================================================
+   Auth pages stylesheet -> public/styles/auth.css
+   Loaded by views/layout.ejs (login, register, password reset),
+   after global.css. Partials are imported in cascade order.
+   ============================================================ */
+@import './shared/brand.css';
+@import './auth/page.css';

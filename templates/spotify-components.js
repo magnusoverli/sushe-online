@@ -83,25 +83,25 @@ function createSpotifyComponents(deps) {
     ${menuItem({ id: 'updatePlaylistOption', icon: 'fa-paper-plane', label: '<span id="updatePlaylistText">Send to Music Service</span>' })}
     ${menuItem({ id: 'listeningRoomShareOption', icon: 'fa-link', label: 'Share to Doom Room' })}
     ${menuItem({ id: 'moveListOption', icon: 'fa-folder-open', label: 'Move to Collection', hasSubmenu: true })}
-    ${menuItem({ id: 'deleteListOption', icon: 'fa-trash', label: 'Delete List', hoverColor: 'hover:text-red-400' })}
+    ${menuItem({ id: 'deleteListOption', icon: 'fa-trash', label: 'Delete List', hoverColor: 'hover:text-danger' })}
   </div>
   
   <!-- Context Menu for Albums -->
   <div id="albumContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     <!-- Shown when the menu acts on several selected albums -->
     <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-gray-500 border-b border-gray-700 whitespace-nowrap select-none"></div>
-    ${menuItem({ id: 'editAlbumOption', icon: 'fa-edit', label: 'Edit Details' })}
+    ${menuItem({ id: 'editAlbumOption', action: 'edit', icon: 'fa-edit', label: 'Edit Details' })}
     ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play Album', hasSubmenu: true })}
     ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to List', hasSubmenu: true })}
     ${menuItem({ id: 'copyAlbumOption', icon: 'fa-copy', label: 'Copy to List', hasSubmenu: true })}
-    ${menuItem({ id: 'disqualifyAlbumOption', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-red-400', hidden: true, iconColor: 'text-red-400' })}
-    ${menuItem({ id: 'recommendAlbumOption', icon: 'fa-thumbs-up', label: 'Recommend', hoverColor: 'hover:text-blue-400', hidden: true, iconColor: 'text-blue-400' })}
+    ${menuItem({ id: 'disqualifyAlbumOption', action: 'disqualification', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-danger', hidden: true, iconColor: 'text-danger' })}
+    ${menuItem({ id: 'recommendAlbumOption', action: 'recommend', icon: 'fa-thumbs-up', label: 'Recommend', hoverColor: 'hover:text-blue-400', hidden: true, iconColor: 'text-blue-400' })}
     <!-- Admin-only option to re-identify album from MusicBrainz -->
     <div id="adminMenuDivider" class="hidden context-menu-divider"></div>
-    ${menuItem({ id: 'reidentifyAlbumOption', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
-    ${menuItem({ id: 'regenerateSummaryOption', icon: 'fa-wand-magic-sparkles', label: 'Regenerate Summary', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
+    ${menuItem({ id: 'reidentifyAlbumOption', action: 'reidentify', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
+    ${menuItem({ id: 'regenerateSummaryOption', action: 'regenerate-summary', icon: 'fa-wand-magic-sparkles', label: 'Regenerate Summary', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
     <div class="context-menu-divider"></div>
-    ${menuItem({ id: 'removeAlbumOption', icon: 'fa-times', label: 'Remove from List', hoverColor: 'hover:text-red-400' })}
+    ${menuItem({ id: 'removeAlbumOption', action: 'remove', icon: 'fa-times', label: 'Remove from List', hoverColor: 'hover:text-danger' })}
   </div>
   
   <!-- Submenu for Move to List - Years -->
@@ -154,7 +154,7 @@ function createSpotifyComponents(deps) {
       <i class="fas fa-edit mr-2 w-4 text-center"></i>Edit Reasoning
     </button>
     <div class="recommendation-admin-divider hidden context-menu-divider"></div>
-    <button id="removeRecommendationOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-red-400 transition-colors whitespace-nowrap">
+    <button id="removeRecommendationOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-danger transition-colors whitespace-nowrap">
       <i class="fas fa-times mr-2 w-4 text-center"></i>Remove from Recommendations
     </button>
   </div>
@@ -174,7 +174,7 @@ function createSpotifyComponents(deps) {
     <button id="renameCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap">
       <i class="fas fa-edit mr-2 w-4 text-center"></i>Rename
     </button>
-    <button id="deleteCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-red-400 transition-colors whitespace-nowrap">
+    <button id="deleteCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-danger transition-colors whitespace-nowrap">
       <i class="fas fa-trash mr-2 w-4 text-center"></i>Delete
     </button>
   </div>
@@ -193,7 +193,7 @@ function createSpotifyComponents(deps) {
       <div class="p-6 space-y-4">
         <div>
           <label class="form-label" for="newListName">
-            List Name <span class="text-red-500">*</span>
+            List Name <span class="text-danger">*</span>
           </label>
           <input 
             type="text" 
@@ -207,7 +207,7 @@ function createSpotifyComponents(deps) {
         
         <div>
           <label class="form-label" for="newListCategory">
-            Category <span class="text-red-500">*</span>
+            Category <span class="text-danger">*</span>
           </label>
           <select 
             id="newListCategory" 
@@ -248,7 +248,7 @@ function createSpotifyComponents(deps) {
           >
         </div>
         
-        <p id="createCategoryError" class="text-xs text-red-500 hidden"></p>
+        <p id="createCategoryError" class="text-xs text-danger hidden"></p>
       </div>
       
       <!-- Modal Footer -->
@@ -284,7 +284,7 @@ function createSpotifyComponents(deps) {
       <div class="p-6 space-y-4">
         <div>
           <label class="form-label" for="newCollectionName">
-            Collection Name <span class="text-red-500">*</span>
+            Collection Name <span class="text-danger">*</span>
           </label>
           <input 
             type="text" 
@@ -294,7 +294,7 @@ function createSpotifyComponents(deps) {
             maxlength="50"
           >
           <p class="text-xs text-gray-500 mt-2">Give your collection a unique name (cannot be a year)</p>
-          <p id="createCollectionError" class="text-xs text-red-500 mt-1 hidden"></p>
+          <p id="createCollectionError" class="text-xs text-danger mt-1 hidden"></p>
         </div>
       </div>
       
@@ -356,7 +356,7 @@ function createSpotifyComponents(deps) {
             max="9999"
           >
           <p class="text-xs text-gray-500 mt-2">Year this list represents (leave empty to remove)</p>
-          <p id="editYearError" class="text-xs text-red-500 mt-1 hidden"></p>
+          <p id="editYearError" class="text-xs text-danger mt-1 hidden"></p>
         </div>
       </div>
       
@@ -429,7 +429,7 @@ function createSpotifyComponents(deps) {
               </button>
             </div>
             
-            <button id="manualEntryBtn" class="w-full text-gray-400 hover:text-red-500 text-sm transition-colors py-2">
+            <button id="manualEntryBtn" class="w-full text-gray-400 hover:text-accent text-sm transition-colors py-2">
               Can't find your album? Add it manually →
             </button>
           </div>
@@ -485,13 +485,13 @@ function createSpotifyComponents(deps) {
                   <!-- Artist Name -->
                   <div>
                     <label class="block text-gray-400 text-sm font-medium mb-2" for="manualArtist">
-                      Artist Name <span class="text-red-500">*</span>
+                      Artist Name <span class="text-danger">*</span>
                     </label>
                     <input 
                       type="text" 
                       id="manualArtist" 
                       name="artist"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                       placeholder="Enter artist name"
                       required
                     >
@@ -500,13 +500,13 @@ function createSpotifyComponents(deps) {
                   <!-- Album Title -->
                   <div>
                     <label class="block text-gray-400 text-sm font-medium mb-2" for="manualAlbum">
-                      Album Title <span class="text-red-500">*</span>
+                      Album Title <span class="text-danger">*</span>
                     </label>
                     <input 
                       type="text" 
                       id="manualAlbum" 
                       name="album"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                       placeholder="Enter album title"
                       required
                     >
@@ -521,7 +521,7 @@ function createSpotifyComponents(deps) {
                       type="date" 
                       id="manualReleaseDate" 
                       name="release_date"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                     >
                   </div>
                   
@@ -533,7 +533,7 @@ function createSpotifyComponents(deps) {
                     <select 
                       id="manualCountry" 
                       name="country"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                     >
                       <option value="">Select a country...</option>
                     </select>
@@ -564,7 +564,7 @@ function createSpotifyComponents(deps) {
                       >
                       <button 
                         type="button"
-                        onclick="document.getElementById('manualCoverArt').click()"
+                        id="manualCoverArtBtn"
                         class="w-full lg:w-auto px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition duration-200"
                       >
                         <i class="fas fa-camera lg:fas lg:fa-upload mr-2"></i>Choose Image
@@ -596,7 +596,7 @@ function createSpotifyComponents(deps) {
           
           <!-- Loading State -->
           <div id="searchLoading" class="hidden text-center py-20">
-            <div class="inline-block animate-spin rounded-full h-10 w-10 lg:h-12 lg:w-12 border-b-2 border-red-600"></div>
+            <div class="inline-block animate-spin rounded-full h-10 w-10 lg:h-12 lg:w-12 border-b-2 border-accent"></div>
             <p class="text-gray-400 mt-4">Searching...</p>
           </div>
           
@@ -652,14 +652,14 @@ function createSpotifyComponents(deps) {
         </div>
         <div>
           <label class="block text-gray-400 text-sm font-medium mb-2" for="reasoningText">
-            Your reasoning <span class="text-red-500">*</span>
+            Your reasoning <span class="text-danger">*</span>
           </label>
           <textarea id="reasoningText" rows="4" maxlength="300"
             class="form-input-modal rounded-lg resize-none"
             placeholder="Tell others why they should listen to this album..."
           ></textarea>
           <div class="flex justify-between mt-2">
-            <p id="reasoningError" class="text-red-400 text-sm hidden">Reasoning is required</p>
+            <p id="reasoningError" class="text-danger text-sm hidden">Reasoning is required</p>
             <p class="text-gray-500 text-xs ml-auto"><span id="reasoningCharCount">0</span> / 300</p>
           </div>
         </div>
@@ -794,7 +794,7 @@ function createSpotifyComponents(deps) {
       <div class="p-6 border-b border-gray-700 shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-red-600/20 flex items-center justify-center">
-            <i class="fas fa-list-check text-red-500"></i>
+            <i class="fas fa-list-check text-accent"></i>
           </div>
           <div>
             <h3 class="text-xl font-bold text-white">Complete Your Lists</h3>
@@ -845,7 +845,7 @@ function createSpotifyComponents(deps) {
         <div id="releaseSelectionCandidates" class="hidden space-y-3"></div>
         <!-- Error state -->
         <div id="releaseSelectionError" class="hidden text-center py-8">
-          <i class="fas fa-exclamation-circle text-2xl text-red-500"></i>
+          <i class="fas fa-exclamation-circle text-2xl text-danger"></i>
           <p class="mt-2 text-gray-400"></p>
         </div>
       </div>

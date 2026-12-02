@@ -1,4 +1,4 @@
-import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { computeGridTemplate } from '../column-config.js';
 import { renderDesktopCoverCell } from './cover-parts.js';
 import {

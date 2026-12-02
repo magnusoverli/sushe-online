@@ -4,10 +4,13 @@
  * Owns account editing, password change, and admin-request flows.
  */
 
+import { getCurrentUser, updateCurrentUser } from '../../app-state.js';
+
 export function createSettingsAccountActions(deps = {}) {
   const doc =
     deps.doc || (typeof document !== 'undefined' ? document : undefined);
-  const win = deps.win || (typeof window !== 'undefined' ? window : {});
+  const getUser = deps.getCurrentUser || getCurrentUser;
+  const updateUser = deps.updateCurrentUser || updateCurrentUser;
   const setTimeoutFn = deps.setTimeoutFn || setTimeout;
 
   const {
@@ -27,7 +30,7 @@ export function createSettingsAccountActions(deps = {}) {
     }
     categoryData.account.editingEmail = true;
     categoryData.account.tempEmail =
-      categoryData.account.email || win.currentUser?.email || '';
+      categoryData.account.email || getUser()?.email || '';
     renderCategoryContent('account');
     reattachAccountHandlers();
 
@@ -57,7 +60,7 @@ export function createSettingsAccountActions(deps = {}) {
       return;
     }
 
-    if (newEmail === (categoryData.account?.email || win.currentUser?.email)) {
+    if (newEmail === (categoryData.account?.email || getUser()?.email)) {
       handleCancelEmail();
       return;
     }
@@ -89,9 +92,7 @@ export function createSettingsAccountActions(deps = {}) {
           delete categoryData.account.tempEmail;
         }
 
-        if (win.currentUser) {
-          win.currentUser.email = newEmail;
-        }
+        updateUser({ email: newEmail });
 
         renderCategoryContent('account');
         reattachAccountHandlers();
@@ -131,7 +132,7 @@ export function createSettingsAccountActions(deps = {}) {
     }
     categoryData.account.editingUsername = true;
     categoryData.account.tempUsername =
-      categoryData.account.username || win.currentUser?.username || '';
+      categoryData.account.username || getUser()?.username || '';
     renderCategoryContent('account');
     reattachAccountHandlers();
 
@@ -169,8 +170,7 @@ export function createSettingsAccountActions(deps = {}) {
     }
 
     if (
-      newUsername ===
-      (categoryData.account?.username || win.currentUser?.username)
+      newUsername === (categoryData.account?.username || getUser()?.username)
     ) {
       handleCancelUsername();
       return;
@@ -191,9 +191,7 @@ export function createSettingsAccountActions(deps = {}) {
           delete categoryData.account.tempUsername;
         }
 
-        if (win.currentUser) {
-          win.currentUser.username = newUsername;
-        }
+        updateUser({ username: newUsername });
 
         renderCategoryContent('account');
         reattachAccountHandlers();
@@ -235,7 +233,7 @@ export function createSettingsAccountActions(deps = {}) {
               <label class="settings-label" for="confirmPasswordInput">Confirm New Password</label>
               <input type="password" id="confirmPasswordInput" class="settings-input" required minlength="8" />
             </div>
-            <div id="passwordError" class="text-red-500 text-sm mt-2 hidden"></div>
+            <div id="passwordError" class="text-danger text-sm mt-2 hidden"></div>
           </form>`,
       footerHtml: `
           <button id="cancelPasswordBtn" class="settings-button">Cancel</button>
@@ -342,9 +340,7 @@ export function createSettingsAccountActions(deps = {}) {
       if (response.success) {
         showToast('Admin access granted!', 'success');
 
-        if (win.currentUser) {
-          win.currentUser.role = 'admin';
-        }
+        updateUser({ role: 'admin' });
 
         categoryData.account = null;
         await loadCategoryData('account');

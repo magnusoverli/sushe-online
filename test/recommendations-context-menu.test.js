@@ -1,5 +1,6 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 function createClassList(initial = []) {
   const classes = new Set(initial);
@@ -96,7 +97,8 @@ describe('recommendation context menu coordination', async () => {
     globalThis.document = {
       getElementById: (id) => elements[id] || null,
     };
-    globalThis.window = { currentUser: {} };
+    globalThis.window = {};
+    setCurrentUser({});
 
     const controllerConfigs = [];
     const recommendations = createRecommendations(
@@ -152,7 +154,8 @@ describe('recommendation context menu coordination', async () => {
     globalThis.document = {
       getElementById: (id) => elements[id] || null,
     };
-    globalThis.window = { currentUser: {} };
+    globalThis.window = {};
+    setCurrentUser({});
 
     const createContextSubmenuController = mock.fn(() => ({
       initialize: () => {},
