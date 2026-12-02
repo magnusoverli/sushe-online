@@ -36,11 +36,14 @@ function createViteManifestHelpers(deps = {}) {
     fsModule = fs,
     manifest = null,
     manifestPath = path.join(__dirname, 'public/js/.vite/manifest.json'),
+    // Like the stylesheet hashes: read once in production, re-read in dev so
+    // pages pick up `vite build --watch` output without a server restart.
+    cache = process.env.NODE_ENV === 'production',
   } = deps;
   let viteManifest = manifest;
 
   function getViteManifest() {
-    if (viteManifest) return viteManifest;
+    if (viteManifest && (cache || manifest)) return viteManifest;
 
     try {
       viteManifest = JSON.parse(fsModule.readFileSync(manifestPath, 'utf8'));

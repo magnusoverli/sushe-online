@@ -605,6 +605,7 @@ const getMobileUIModule = createLazyModule(() =>
     setCurrentContextAlbum: (idx) => {
       setContextAlbumState(idx, getContextAlbumState().albumId);
     },
+    removeContextAlbum: () => getAlbumContextMenuModule().removeContextAlbum(),
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,

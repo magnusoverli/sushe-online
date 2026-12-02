@@ -58,6 +58,7 @@ import { resolveTrackTitle } from '../utils/track-reference.js';
  * @param {Function} deps.getAvailableCountries - Get available countries list
  * @param {Function} deps.getAvailableGenres - Get available genres list
  * @param {Function} deps.setCurrentContextAlbum - Set current context album index
+ * @param {Function} deps.removeContextAlbum - Run the context menu remove flow
  * @param {Function} deps.getSortedGroups - Get groups sorted by sort_order
  * @param {Function} deps.refreshGroupsAndLists - Refresh groups and lists after changes
  * @param {Function} deps.isViewingRecommendations - Check if currently viewing recommendations
@@ -98,6 +99,7 @@ export function createMobileUI(deps = {}) {
     getAvailableCountries,
     getAvailableGenres,
     setCurrentContextAlbum,
+    removeContextAlbum = () => {},
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
@@ -1134,9 +1136,9 @@ export function createMobileUI(deps = {}) {
       return;
     }
 
-    // Use the existing remove logic with the current index
+    // Same remove flow as the desktop context menu, for this album
     setCurrentContextAlbum(result.index);
-    document.getElementById('removeAlbumOption').click();
+    removeContextAlbum();
   }
 
   /**

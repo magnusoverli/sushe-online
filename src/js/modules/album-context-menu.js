@@ -140,6 +140,9 @@ export function createAlbumContextMenu(deps = {}) {
     copy: { highlightedYear: null, listsHideTimeout: null },
   };
   let albumSubmenuController = null;
+  // "Remove" for the current context album; set when the menu initialises.
+  // The mobile action sheet reuses it instead of clicking the menu item.
+  let removeContextAlbumHandler = null;
 
   // Albums the open menu acts on when it was opened on a multi-row selection.
   let menuSelection = [];
@@ -568,7 +571,7 @@ export function createAlbumContextMenu(deps = {}) {
     };
 
     // Handle remove option click
-    removeOption.onclick = async () => {
+    removeContextAlbumHandler = async () => {
       contextMenu.classList.add('hidden');
 
       const sourceLock = getSourceLock();
@@ -599,6 +602,7 @@ export function createAlbumContextMenu(deps = {}) {
       }
       confirmRemoveAlbums([verified.album]);
     };
+    removeOption.onclick = removeContextAlbumHandler;
 
     // Handle recommend option click
     const recommendOption = document.getElementById('recommendAlbumOption');
@@ -1162,6 +1166,7 @@ export function createAlbumContextMenu(deps = {}) {
   return {
     hideAllContextMenus,
     initializeAlbumContextMenu,
+    removeContextAlbum: () => removeContextAlbumHandler?.(),
     showAlbumContextMenu,
     showReleaseSelectionModal,
     groupListsForMove,

@@ -269,6 +269,31 @@ describe('templates utilities', () => {
 
       assert.strictEqual(viteAsset('src/js/main.js'), '/js/main.js');
       assert.deepStrictEqual(viteModulePreloads('src/js/main.js'), []);
+      assert.strictEqual(viteAsset('src/js/auth.js'), '/js/auth.js');
+    });
+
+    it('re-reads the manifest after rebuilds unless caching', () => {
+      let build = 'a';
+      const fsModule = {
+        readFileSync: () =>
+          JSON.stringify({
+            'src/js/main.js': { file: `assets/main-${build}.js` },
+          }),
+      };
+      const dev = templates.createViteManifestHelpers({
+        fsModule,
+        cache: false,
+      });
+      const prod = templates.createViteManifestHelpers({
+        fsModule,
+        cache: true,
+      });
+
+      assert.strictEqual(dev.viteAsset(), '/js/assets/main-a.js');
+      assert.strictEqual(prod.viteAsset(), '/js/assets/main-a.js');
+      build = 'b';
+      assert.strictEqual(dev.viteAsset(), '/js/assets/main-b.js');
+      assert.strictEqual(prod.viteAsset(), '/js/assets/main-a.js');
     });
   });
 
