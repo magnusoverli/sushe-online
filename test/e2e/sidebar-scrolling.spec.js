@@ -27,7 +27,7 @@ async function loadLayout(page) {
     if (pathname === '/layout-test') {
       return route.fulfill({ contentType: 'text/html', body: html });
     }
-    if (['/styles/output.css', '/styles/app.css'].includes(pathname)) {
+    if (['/styles/global.css', '/styles/app.css'].includes(pathname)) {
       return route.fulfill({
         contentType: 'text/css',
         path: path.join(__dirname, '../../public', pathname),

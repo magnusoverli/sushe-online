@@ -46,7 +46,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<!doctype html>
-        <html><head><link rel="stylesheet" href="/public/styles/output.css"><link rel="stylesheet" href="/public/vendor/fontawesome/css/all.min.css"></head>
+        <html><head><link rel="stylesheet" href="/public/styles/global.css"><link rel="stylesheet" href="/public/vendor/fontawesome/css/all.min.css"></head>
         <body style="background:#111;color:#ddd">
           <button id="upload">Restore database</button><button id="download">Download backup</button>
           <script type="module">
@@ -67,7 +67,7 @@ test.beforeAll(async () => {
     if (!(
       file.startsWith(path.join(root, 'src/js/')) ||
       file.startsWith(path.join(root, 'public/vendor/fontawesome/')) ||
-      file === path.join(root, 'public/styles/output.css')
+      file === path.join(root, 'public/styles/global.css')
     )) {
       res.writeHead(404).end();
       return;

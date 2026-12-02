@@ -1,0 +1,12 @@
+/* ============================================
+   Modal Portal
+   ============================================ */
+
+/* Modal Portal - global container for all modals
+ * Ensures modals appear above all UI layers including settings drawer
+ * Modals inside use relative z-index for internal stacking if needed
+ */
+#modalPortal {
+  position: relative;
+  z-index: var(--z-modal-elevated);
+}

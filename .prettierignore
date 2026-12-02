@@ -5,7 +5,7 @@ node_modules/
 dist/
 public/js/main.js
 public/js/chunks/
-public/styles/output.css
+public/styles/
 
 # Coverage
 coverage/

@@ -351,8 +351,8 @@ describe('templates utilities', () => {
 
       // Should have cache-busted assets.
       assert.ok(
-        result.includes('/styles/output-') ||
-          result.includes('/styles/output.css?v=')
+        result.includes('/styles/global-') ||
+          result.includes('/styles/global.css?v=')
       );
     });
 
@@ -806,8 +806,8 @@ describe('templates utilities', () => {
       const result = templates.spotifyTemplate(user);
 
       assert.ok(
-        result.includes('/styles/output-') ||
-          result.includes('/styles/output.css?v=')
+        result.includes('/styles/global-') ||
+          result.includes('/styles/global.css?v=')
       );
       assert.ok(
         result.includes('/styles/app-') || result.includes('/styles/app.css?v=')

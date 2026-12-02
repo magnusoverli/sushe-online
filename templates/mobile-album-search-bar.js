@@ -5,7 +5,7 @@
  * Kept in its own module so templates/auth-templates.js stays within the
  * maintainability file-size budget. The behaviour (open/close, search,
  * results, jump-to-album) lives in src/js/modules/mobile-album-search.js; the
- * appearance lives in public/styles/app.css under `.album-search-mobile-*`.
+ * appearance lives in src/styles/app/mobile-album-search.css under `.album-search-mobile-*`.
  */
 const mobileAlbumSearchBarTemplate = () => `
       <!-- Mobile album search bar: shown when the header enters search mode -->

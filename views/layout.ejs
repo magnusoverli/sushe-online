@@ -18,12 +18,12 @@
   <!-- Fix #8: Preload critical resources for faster page load.
        No JS preload: pages rendered through this layout (auth pages) never
        load the app bundle. -->
-  <link rel="preload" href="<%= asset('/styles/output.css') %>" as="style">
+  <link rel="preload" href="<%= asset('/styles/global.css') %>" as="style">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap">
-  <link href="<%= asset('/styles/output.css') %>" rel="stylesheet">
+  <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
   <style>
     /* Toast notification styles */
     .toast {

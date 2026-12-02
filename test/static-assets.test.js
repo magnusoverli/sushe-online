@@ -12,7 +12,7 @@ describe('static-assets', () => {
   it('creates content-hashed stylesheet paths', () => {
     const files = {
       [path.join('/public', 'styles', 'app.css')]: 'app css',
-      [path.join('/public', 'styles', 'output.css')]: 'output css',
+      [path.join('/public', 'styles', 'global.css')]: 'global css',
     };
 
     const manifest = createStyleAssetManifest({
@@ -30,8 +30,8 @@ describe('static-assets', () => {
       /^\/styles\/app-[a-f0-9]{12}\.css$/
     );
     assert.match(
-      manifest['/styles/output.css'],
-      /^\/styles\/output-[a-f0-9]{12}\.css$/
+      manifest['/styles/global.css'],
+      /^\/styles\/global-[a-f0-9]{12}\.css$/
     );
   });
 
@@ -59,7 +59,7 @@ describe('static-assets', () => {
   it('can recompute stylesheet hashes without caching', () => {
     let appCss = 'first app css';
     const files = {
-      [path.join('/public', 'styles', 'output.css')]: 'output css',
+      [path.join('/public', 'styles', 'global.css')]: 'global css',
     };
     const fsModule = {
       readFileSync(filePath) {

@@ -148,7 +148,7 @@ dist
 !src/data/
 
 # Generated CSS files
-public/styles/output.css
+public/styles/
 public/js/
 
 # OS files (if not already present)

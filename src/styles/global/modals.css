@@ -1,0 +1,346 @@
+/* Safe-area aware modal padding (used with p-4 overlays) */
+.safe-area-modal {
+  padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+/*
+ * Canonical modal backdrop.
+ *
+ * Single source of truth for how a dimmed/blurred overlay looks behind every
+ * modal in the app. Matches the settings drawer backdrop (the reference look).
+ * Applied either to the overlay container itself or to a dedicated
+ * [data-backdrop] child. Layout (fixed/absolute inset-0, flex centering,
+ * z-index) stays in the utility classes on the element; this only owns the
+ * dim + blur so the appearance is consistent everywhere.
+ *
+ * Tailwind v4 removed the bg-opacity-* utilities, so the previous
+ * `bg-black bg-opacity-50` markup rendered a solid opaque backdrop with no
+ * blur. This class replaces those tokens.
+ */
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Canonical modal close button — a comfortable 44px hit area. A plain class
+   (not a Tailwind utility) so it is never purged. */
+.modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.modal-close:hover {
+  color: #fff;
+}
+
+/* Modal stacking layers (MODAL-4): keep modals above the settings drawer
+   (--z-drawer). Bound to the WS2 z-index scale. */
+.modal-layer {
+  z-index: var(--z-modal);
+}
+.modal-layer-elevated {
+  z-index: var(--z-modal-elevated);
+}
+.modal-layer-top {
+  z-index: var(--z-modal-top);
+}
+
+/* Lighter blur on mobile for scroll/compositing performance. */
+@media (max-width: 1023px) {
+  .modal-overlay {
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+}
+
+/*
+ * Modal entrance motion.
+ *
+ * Modals appear either by flipping `display` (toggling the `hidden` class) or by
+ * being appended to the DOM — neither of which can be transitioned. CSS
+ * animations, however, replay every time an element becomes displayed, so a
+ * short keyframe entrance gives every modal a consistent, quick fade/rise with
+ * no JS. The backdrop fades its dim+blur in; the modal box rises and settles.
+ * Kept brief (<=200ms, decelerating) so it reads as responsive, not sluggish.
+ */
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalBoxIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-overlay,
+.settings-modal-backdrop {
+  animation: modalBackdropIn 216ms ease-out;
+}
+
+/*
+ * The modal box: the direct child of an overlay container (pattern A), the
+ * sibling following a [data-backdrop] child (pattern B), or a settings-modal
+ * panel. No element matches more than one of these, so the box animates once.
+ * A plain decelerating ease (no overshoot) so it settles without bouncing.
+ */
+.modal-overlay > *,
+[data-backdrop] ~ *,
+.settings-modal-content {
+  animation: modalBoxIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,
+  .settings-modal-backdrop,
+  .modal-overlay > *,
+  [data-backdrop] ~ *,
+  .settings-modal-content {
+    animation: none;
+  }
+}
+
+/* Settings Modal Styles */
+.settings-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.settings-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+@media (max-width: 1023px) {
+  .settings-modal-backdrop {
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+}
+
+.settings-modal-content {
+  position: relative;
+  z-index: 1;
+  background: var(--surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.settings-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settings-modal-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: white;
+  margin: 0;
+}
+
+.settings-modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.5rem;
+  transition: color 0.2s ease;
+}
+
+.settings-modal-close:hover {
+  color: white;
+}
+
+.settings-modal-body {
+  padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.settings-modal-footer {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Duplicate review modal layout */
+.duplicate-review-modal-content {
+  max-width: 56rem;
+  width: 90vw;
+}
+
+.duplicate-review-modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* Duplicate review comparison cards - always side-by-side */
+.duplicate-review-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.duplicate-review-card {
+  min-width: 0; /* Allow shrinking below content size */
+}
+
+.duplicate-review-card .album-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.duplicate-review-card .album-artist {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-form-group {
+  margin-bottom: 1.25rem;
+}
+
+.settings-form-group:last-child {
+  margin-bottom: 0;
+}
+
+.settings-form-group .settings-label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.settings-form-group .settings-input {
+  width: 100%;
+}
+
+/* Mobile responsive for modals */
+@media (max-width: 640px) {
+  .settings-modal {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: 0;
+  }
+
+  .settings-modal-content {
+    border-radius: 0;
+    max-height: calc(
+      100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .duplicate-review-modal-content {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .duplicate-review-modal .settings-modal-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .duplicate-review-modal .settings-modal-title {
+    font-size: 1rem;
+  }
+
+  .duplicate-review-modal-body {
+    padding: 0.75rem;
+    max-height: none;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  /* Keep side-by-side on mobile with tighter spacing */
+  .duplicate-review-compare {
+    gap: 0.5rem;
+  }
+
+  .duplicate-review-card {
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+  }
+
+  .duplicate-review-cover {
+    max-width: none !important;
+    margin-bottom: 0.5rem;
+  }
+
+  .duplicate-review-modal-footer {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  /* Horizontal button layout on mobile */
+  .duplicate-review-modal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  .duplicate-review-modal-footer > div:first-child {
+    display: contents;
+  }
+
+  .duplicate-review-modal-footer > div:last-child {
+    display: contents;
+  }
+
+  .duplicate-review-modal-footer .settings-button {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .settings-modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .settings-modal-footer .settings-button {
+    width: 100%;
+  }
+}

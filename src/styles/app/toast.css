@@ -1,0 +1,36 @@
+/* Toast notifications */
+.toast {
+  position: fixed;
+  top: calc(5rem + env(safe-area-inset-top, 0px));
+  right: 1rem;
+  background-color: #1f2937;
+  color: white;
+  padding: 1rem 1.5rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  transform: translateX(100%);
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: var(--z-toast, 10050);
+}
+
+.toast.show {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.toast.error {
+  background-color: #dc2626;
+}
+
+.toast.success {
+  background-color: #059669;
+}
+
+.toast.warning {
+  background-color: #d97706;
+}
+
+.toast.info {
+  background-color: #2563eb;
+}

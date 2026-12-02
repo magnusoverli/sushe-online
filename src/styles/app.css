@@ -1,0 +1,16 @@
+/* ============================================================
+   Main app page stylesheet -> public/styles/app.css
+   Loaded only by the list app (views/spotify-page.ejs), after
+   global.css. Partials are imported in cascade order.
+   ============================================================ */
+@import './app/header.css';
+@import './app/album-search.css';
+@import './app/mobile-album-search.css';
+@import './app/album-grid.css';
+@import './app/album-rows.css';
+@import './app/editable-fields.css';
+@import './app/toast.css';
+@import './app/cell-content.css';
+@import './app/sidebar.css';
+@import './app/drag-and-drop.css';
+@import './app/context-menu.css';

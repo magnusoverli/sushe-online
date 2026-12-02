@@ -2,7 +2,7 @@
  * Shared album-search result markup, used by BOTH the desktop dropdown
  * (album-search-results.js) and the mobile overlay (mobile-album-search.js) so
  * a result row looks identical on every surface. The row styling lives in
- * public/styles/app.css under `.album-search-result*`.
+ * src/styles/app/album-search.css under `.album-search-result*`.
  */
 
 import { escapeHtml, escapeHtmlAttr } from './html-utils.js';
