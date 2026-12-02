@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-02",
+    "category": "feature",
+    "description": "Added Log Out option to desktop Account settings.",
+    "hash": "89f4809b0517d0601a1464af4876458f8e400e6f",
+    "commitMessage": "Add Log Out to desktop Account settings\n\nReuse the logout link in the mobile footer and test that both users and administrators have access."
+  },
+  {
     "date": "2026-12-01",
     "category": "fix",
     "description": "Restored the show/hide password toggle on the login screen.",
