@@ -1,14 +1,15 @@
 const { generateAccentCssVars } = require('./utils/color-utils');
 const {
   createAssetHelper,
-  escapeHtml,
   safeJsonStringify,
   modalShell,
   menuItem,
   formatDate,
   formatDateTime,
 } = require('./utils/template-helpers');
+const { compileView } = require('./templates/compile-view');
 const { createAuthTemplates } = require('./templates/auth-templates');
+const { headerComponent } = require('./templates/header-component');
 const {
   createExtensionAuthTemplate,
 } = require('./templates/extension-auth-template');
@@ -22,7 +23,6 @@ const { createSpotifyComponents } = require('./templates/spotify-components');
 const { createStyleAssetResolver } = require('./utils/static-assets');
 const fs = require('fs');
 const path = require('path');
-const ejs = require('ejs');
 // Use a timestamp-based asset version to avoid browser caching issues
 const assetVersion = process.env.ASSET_VERSION || Date.now().toString();
 const asset = createAssetHelper(assetVersion, {
@@ -88,16 +88,7 @@ function createViteManifestHelpers(deps = {}) {
 
 const { viteAsset, viteModulePreloads } = createViteManifestHelpers();
 
-const viewsDir = path.join(__dirname, 'views');
-// Precompile EJS templates for caching
-const layoutTemplateFn = ejs.compile(
-  fs.readFileSync(path.join(viewsDir, 'layout.ejs'), 'utf8'),
-  { filename: 'layout.ejs', cache: true }
-);
-const loginSnippetFn = ejs.compile(
-  fs.readFileSync(path.join(viewsDir, 'login.ejs'), 'utf8'),
-  { filename: 'login.ejs', cache: true }
-);
+const layoutTemplateFn = compileView('layout.ejs');
 
 // Base HTML template rendered with EJS
 const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
@@ -112,17 +103,12 @@ const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
   });
 
 const {
-  headerComponent,
   registerTemplate,
   loginTemplate,
   forgotPasswordTemplate,
   resetPasswordTemplate,
   invalidTokenTemplate,
-} = createAuthTemplates({
-  escapeHtml,
-  htmlTemplate,
-  loginSnippetFn,
-});
+} = createAuthTemplates({ htmlTemplate });
 
 const { contextMenusComponent, settingsDrawerComponent, modalPortalComponent } =
   createSpotifyComponents({

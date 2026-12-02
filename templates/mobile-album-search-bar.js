@@ -2,8 +2,7 @@
  * Mobile album-search bar markup — the real header enters search mode when it
  * opens, so this sits in normal header flow instead of overlaying the row.
  *
- * Kept in its own module so templates/auth-templates.js stays within the
- * maintainability file-size budget. The behaviour (open/close, search,
+ * Rendered by the app header (templates/header-component.js). The behaviour (open/close, search,
  * results, jump-to-album) lives in src/js/modules/mobile-album-search.js; the
  * appearance lives in src/styles/app/mobile-album-search.css under `.album-search-mobile-*`.
  */

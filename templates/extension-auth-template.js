@@ -1,11 +1,6 @@
-const fs = require('fs');
-const path = require('path');
-const ejs = require('ejs');
+const { compileView } = require('./compile-view');
 
-const extensionAuthPageTemplateFn = ejs.compile(
-  fs.readFileSync(path.join(__dirname, '../views/extension-auth.ejs'), 'utf8'),
-  { filename: 'extension-auth.ejs', cache: true }
-);
+const extensionAuthPageTemplateFn = compileView('extension-auth.ejs');
 
 function createExtensionAuthTemplate(deps) {
   const { asset, viteAsset, safeJsonStringify } = deps;

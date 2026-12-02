@@ -1,12 +1,6 @@
-const fs = require('fs');
-const path = require('path');
-const ejs = require('ejs');
+const { compileView } = require('./compile-view');
 
-const viewsDir = path.join(__dirname, '../views');
-const spotifyPageTemplateFn = ejs.compile(
-  fs.readFileSync(path.join(viewsDir, 'spotify-page.ejs'), 'utf8'),
-  { filename: 'spotify-page.ejs', cache: true }
-);
+const spotifyPageTemplateFn = compileView('spotify-page.ejs');
 
 function createSpotifyTemplate(deps) {
   const {
