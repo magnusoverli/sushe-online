@@ -645,7 +645,7 @@ describe('community list frontend', () => {
     });
     const escaped = '&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&amp;';
     const [desktop, mobile] = html.split(
-      '<div class="mobile-album-list md:hidden">'
+      '<div class="mobile-album-list lg:hidden">'
     );
     for (const markup of [desktop, mobile]) {
       assert.ok(markup.includes(escaped));

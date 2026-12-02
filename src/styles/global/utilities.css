@@ -1,6 +1,6 @@
 @layer utilities {
   /* Hide scrollbar on mobile only */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     /* For Webkit browsers (Chrome, Safari, Edge) */
     ::-webkit-scrollbar {
       display: none;

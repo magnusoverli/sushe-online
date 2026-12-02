@@ -257,7 +257,7 @@
 }
 
 /* Mobile responsive for modals */
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   .settings-modal {
     padding-top: env(safe-area-inset-top, 0px);
     padding-right: 0;

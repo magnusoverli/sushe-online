@@ -15,7 +15,7 @@
   /* Removed transform and box-shadow for desktop - only subtle color change */
 
   /* Touch feedback for mobile */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     /* Only disable touch-action when actually dragging (chosen state) */
     &.album-card-wrapper {
       touch-action: none !important;
@@ -154,7 +154,7 @@
   }
 
   /* Touch feedback for mobile */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
@@ -207,7 +207,7 @@
   /* Pulse animation for active drag state */
 
   /* Subtle animation to indicate touch-and-hold capability */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     transition: all 0.2s ease;
 
     /* Stage 2 effects removed - no visual changes during delay period */
@@ -223,7 +223,7 @@
   }
 
   /* Touch feedback for mobile */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
@@ -279,7 +279,7 @@
   /* Pulse animation for active drag state */
 
   /* Subtle animation to indicate touch-and-hold capability */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     /* No effects for album-row during sortable delay */
     .sortable-delay & {
       /* No visual changes */
@@ -288,7 +288,7 @@
 }
 @utility album-card-wrapper {
   /* Touch feedback for mobile */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     /* Only disable touch-action when actually dragging (chosen state) */
     &.sortable-chosen {
       touch-action: none !important;
@@ -363,7 +363,7 @@
 }
 @utility dragging-mobile {
   /* Touch feedback for mobile */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     /* When actually dragging, keep the EXACT same appearance as chosen state */
     /* Original element stays fully visible with same styling (no fade out) */
     &.sortable-chosen.album-card-wrapper .album-card {
@@ -404,7 +404,7 @@
   /* Pulse animation for active drag state */
 
   /* Subtle animation to indicate touch-and-hold capability */
-  @media (max-width: 768px) {
+  @media (max-width: 1023px) {
     /* Stage 2 effects removed - no visual changes during delay period */
     & .album-card {
       /* No visual changes */

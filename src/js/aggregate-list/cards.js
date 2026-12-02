@@ -22,8 +22,8 @@ export function formatPosition(pos) {
 
 function coverHtml(album) {
   return album.coverImage
-    ? `<img src="${escapeHtml(album.coverImage)}" alt="${escapeHtml(album.album)}" width="64" height="64" loading="lazy" decoding="async" class="w-14 h-14 md:w-16 md:h-16 rounded-sm object-cover">`
-    : '<div class="w-14 h-14 md:w-16 md:h-16 rounded-sm bg-gray-700 flex items-center justify-center"><i class="fas fa-compact-disc text-gray-500 text-xl"></i></div>';
+    ? `<img src="${escapeHtml(album.coverImage)}" alt="${escapeHtml(album.album)}" width="64" height="64" loading="lazy" decoding="async" class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm object-cover">`
+    : '<div class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm bg-gray-700 flex items-center justify-center"><i class="fas fa-compact-disc text-gray-500 text-xl"></i></div>';
 }
 
 function votersHtml(album) {
@@ -53,7 +53,7 @@ export function albumCardHtml(album, index, { fadeInDelayMs } = {}) {
     '<div class="flex-1 min-w-0">' +
     '<div class="card-header">' +
     '<div class="card-title-area">' +
-    `<h3 class="font-bold text-white text-sm md:text-base truncate">${escapeHtml(album.album || 'Unknown Album')}</h3>` +
+    `<h3 class="font-bold text-white text-sm lg:text-base truncate">${escapeHtml(album.album || 'Unknown Album')}</h3>` +
     '</div>' +
     `<div class="card-voters">${votersHtml(album)}</div>` +
     '</div>' +
@@ -89,7 +89,7 @@ export function placeholderCardHtml(rank, delayMs) {
     `<div class="album-card bg-gray-800/30 rounded-lg p-4 animate-fade-in" style="animation-delay: ${delayMs}ms; opacity: 0;">` +
     '<div class="flex items-center gap-4">' +
     `<div class="position-badge ${medalClass(rank)} text-gray-200 shrink-0">${rank}</div>` +
-    '<div class="w-16 h-16 md:w-20 md:h-20 rounded-sm bg-gray-700/50 flex items-center justify-center shrink-0">' +
+    '<div class="w-16 h-16 lg:w-20 lg:h-20 rounded-sm bg-gray-700/50 flex items-center justify-center shrink-0">' +
     '<i class="fas fa-question text-gray-600 text-2xl"></i>' +
     '</div>' +
     '<div class="flex-1 min-w-0">' +

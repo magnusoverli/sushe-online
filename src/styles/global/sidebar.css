@@ -190,7 +190,7 @@
 }
 
 /* Sidebar scrollbar - hidden by default, visible on hover */
-@media (min-width: 769px) {
+@media (min-width: 1024px) {
   #sidebar nav {
     /* Firefox */
     scrollbar-width: thin;

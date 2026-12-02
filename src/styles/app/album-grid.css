@@ -96,15 +96,6 @@
   align-self: stretch;
 }
 
-@media (max-width: 1280px) and (min-width: 1024px) {
-  .recommendations-grid {
-    grid-template-columns:
-      75px minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 0.72fr)
-      minmax(0, 0.72fr) minmax(0, 0.86fr) minmax(0, 0.7fr);
-    gap: 0.75rem;
-  }
-}
-
 /* Fix alignment issues with flex items inside grid cells */
 .album-grid > div,
 .album-row > div,

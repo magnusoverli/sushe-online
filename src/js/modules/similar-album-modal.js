@@ -146,7 +146,7 @@ function createModalDOM() {
       </div>
       
       <!-- Footer -->
-      <div class="p-5 border-t border-gray-800 flex flex-col sm:flex-row gap-3">
+      <div class="p-5 border-t border-gray-800 flex flex-col lg:flex-row gap-3">
         <button id="similarAlbumSame" class="flex-1 px-4 py-3 bg-green-700 hover:bg-green-600 text-white rounded font-semibold transition-colors">
           Yes, Merge Best
         </button>

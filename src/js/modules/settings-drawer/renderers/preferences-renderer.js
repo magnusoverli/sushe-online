@@ -81,7 +81,7 @@ export function createSettingsPreferencesRenderer() {
         <div class="settings-group">
           <h3 class="settings-group-title">Music Preferences</h3>
           <div class="settings-group-content">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-800">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-gray-800">
               <div class="text-sm text-gray-400">
                 <i class="fas fa-clock mr-1.5"></i>
                 Updated ${updatedText}
@@ -92,7 +92,7 @@ export function createSettingsPreferencesRenderer() {
               </button>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
               <div class="bg-gray-800/50 rounded-lg p-4 border border-gray-700/50 text-center">
                 <div class="text-red-500 mb-2">
                   <i class="fas fa-compact-disc text-xl"></i>
@@ -192,7 +192,7 @@ export function createSettingsPreferencesRenderer() {
                   return `
                   <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
                     <div class="w-6 text-sm font-medium text-gray-500">${idx + 1}</div>
-                    <div class="w-28 sm:w-36 text-sm text-gray-200 truncate font-medium">${country.name || country}</div>
+                    <div class="w-28 lg:w-36 text-sm text-gray-200 truncate font-medium">${country.name || country}</div>
                     <div class="flex-1 h-2.5 bg-gray-800 rounded-full overflow-hidden">
                       <div class="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full transition-all duration-500 ease-out" style="width: ${percentage}%"></div>
                     </div>
@@ -318,7 +318,7 @@ export function createSettingsPreferencesRenderer() {
         <div class="settings-group">
           <h3 class="settings-group-title">Spotify</h3>
           <div class="settings-group-content">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
               <div class="text-sm text-gray-400">
                 ${data.spotify?.syncedAt ? `Synced ${updatedText}` : ''}
               </div>

@@ -44,7 +44,7 @@ export function createSettingsAdminRenderer() {
 
     const summaryStatsHtml = summaryStatsPayload.stats
       ? `
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
           <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
             <div class="font-bold text-white text-lg">${summaryStatsPayload.stats.totalAlbums || 0}</div>
             <div class="text-xs text-gray-400 uppercase">Total Albums</div>
@@ -67,7 +67,7 @@ export function createSettingsAdminRenderer() {
 
     const imageStatsHtml = imageStatsPayload.stats
       ? `
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
           <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
             <div class="font-bold text-white text-lg">${imageStatsPayload.stats.totalAlbums || 0}</div>
             <div class="text-xs text-gray-400 uppercase">Total Albums</div>
@@ -182,7 +182,7 @@ export function createSettingsAdminRenderer() {
                   let statsHtml = '';
                   if (!isRevealed && stats) {
                     statsHtml = `
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3" id="aggregate-year-stats-${year}">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3" id="aggregate-year-stats-${year}">
                       <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                         <div class="font-bold text-white text-lg">${stats.participantCount || 0}</div>
                         <div class="text-xs text-gray-400 uppercase">Contributors</div>
@@ -393,7 +393,7 @@ export function createSettingsAdminRenderer() {
         <div class="settings-group">
           <h3 class="settings-group-title">Catalog Cleanup</h3>
           <div class="settings-group-content">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 mb-3">
               <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                 <div id="catalogCleanupTotalAlbums" class="font-bold text-white text-lg">${cleanupPreview.totalAlbums || 0}</div>
                 <div class="text-xs text-gray-400 uppercase">Albums in DB</div>
@@ -407,7 +407,7 @@ export function createSettingsAdminRenderer() {
                 <div class="text-xs text-gray-400 uppercase">Too new to remove</div>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 mb-3">
               <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
                 <div id="catalogCleanupDistinctPairCount" class="font-bold text-blue-400 text-lg">${cleanupPreview.distinctPairReferences || 0}</div>
                 <div class="text-xs text-gray-400 uppercase">Distinct pairs</div>

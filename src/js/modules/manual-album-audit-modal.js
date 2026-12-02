@@ -122,7 +122,7 @@ function createModalDOM() {
       </div>
       
       <!-- Footer -->
-      <div id="auditFooter" class="hidden p-5 border-t border-gray-800 flex flex-col sm:flex-row gap-3">
+      <div id="auditFooter" class="hidden p-5 border-t border-gray-800 flex flex-col lg:flex-row gap-3">
         <button id="auditMergeBtn" class="flex-1 px-4 py-3 bg-green-700 hover:bg-green-600 text-white rounded font-semibold transition-colors flex items-center justify-center gap-2">
           <i class="fas fa-compress-arrows-alt"></i>
           Merge Albums
