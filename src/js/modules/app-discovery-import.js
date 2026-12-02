@@ -1,6 +1,7 @@
 /**
  * File import startup handlers.
  */
+import { APP_ACTIONS, runAppAction } from './app-actions.js';
 
 export function createAppDiscoveryImport(deps = {}) {
   const doc = deps.doc || (typeof document !== 'undefined' ? document : null);
@@ -75,8 +76,7 @@ export function createAppDiscoveryImport(deps = {}) {
               listNameEl.textContent = fileName;
             }
 
-            const conflictModal = doc.getElementById('importConflictModal');
-            conflictModal?.classList.remove('hidden');
+            runAppAction(APP_ACTIONS.SHOW_IMPORT_CONFLICT);
             return;
           }
 

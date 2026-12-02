@@ -17,6 +17,7 @@ export const APP_ACTIONS = Object.freeze({
   CREATE_LIST: 'create-list',
   CREATE_COLLECTION: 'create-collection',
   IMPORT_LIST: 'import-list',
+  SHOW_IMPORT_CONFLICT: 'show-import-conflict',
 });
 
 const handlers = new Map();

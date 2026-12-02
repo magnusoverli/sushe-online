@@ -15,6 +15,7 @@
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
+import { createModal } from './modal-factory.js';
 import {
   createAlbumIdentity,
   verifyAlbumAtIndex,
@@ -144,6 +145,7 @@ export function createAlbumContextMenu(deps = {}) {
   // "Remove" for the current context album; set when the menu initialises.
   // The mobile action sheet reuses it instead of clicking the menu item.
   let removeContextAlbumHandler = null;
+  let releaseSelectionController = null;
 
   // Albums the open menu acts on when it was opened on a multi-row selection.
   let menuSelection = [];
@@ -739,24 +741,19 @@ export function createAlbumContextMenu(deps = {}) {
     confirmBtn.disabled = true;
 
     let selectedReleaseId = null;
-    let cleanup = null;
 
-    // Show modal
-    modal.classList.remove('hidden');
-
-    // Setup event handlers
-    const handleCancel = () => {
-      modal.classList.add('hidden');
-      if (cleanup) cleanup();
-    };
-
-    const handleBackdropClick = (e) => {
-      if (e.target === modal) handleCancel();
-    };
-
-    const handleEscKey = (e) => {
-      if (e.key === 'Escape') handleCancel();
-    };
+    // Cancel, Escape and backdrop close it; listeners added per showing are
+    // removed when it closes.
+    if (!releaseSelectionController) {
+      releaseSelectionController = createModal({
+        element: modal,
+        backdrop: modal,
+        closeButton: cancelBtn,
+        label: 'Choose Release',
+      });
+    }
+    const controller = releaseSelectionController;
+    controller.open();
 
     const handleConfirm = async () => {
       if (!selectedReleaseId) return;
@@ -776,8 +773,7 @@ export function createAlbumContextMenu(deps = {}) {
           }),
         });
 
-        modal.classList.add('hidden');
-        if (cleanup) cleanup();
+        controller.close();
 
         if (data.changed) {
           showToast(`Updated with ${data.trackCount} tracks`, 'success');
@@ -794,17 +790,7 @@ export function createAlbumContextMenu(deps = {}) {
       }
     };
 
-    cleanup = () => {
-      cancelBtn.removeEventListener('click', handleCancel);
-      confirmBtn.removeEventListener('click', handleConfirm);
-      modal.removeEventListener('click', handleBackdropClick);
-      document.removeEventListener('keydown', handleEscKey);
-    };
-
-    cancelBtn.addEventListener('click', handleCancel);
-    confirmBtn.addEventListener('click', handleConfirm);
-    modal.addEventListener('click', handleBackdropClick);
-    document.addEventListener('keydown', handleEscKey);
+    controller.addListener(confirmBtn, 'click', handleConfirm);
 
     // Fetch candidates
     try {
