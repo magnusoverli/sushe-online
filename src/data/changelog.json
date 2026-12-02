@@ -2,6 +2,13 @@
   {
     "date": "2026-12-02",
     "category": "feature",
+    "description": "Added multi-select for albums in the desktop list.",
+    "hash": "592149984e49658097db14515d4b94732b1bc514",
+    "commitMessage": "Add multi-select for albums in the desktop list\n\nClick, Shift+click and Ctrl/Cmd+click now select album rows, and the\nright-click menu can move, copy or remove the whole selection at once.\n\n- Clicking a row outside its editable cells selects it; selected rows keep\n  the hover look. Shift extends a range, Ctrl/Cmd toggles a row, and\n  Ctrl/Cmd+click on availability links still opens a new tab\n- Esc, a click on the list background, switching list, dragging or a\n  finished operation clears the selection; mobile, community lists and\n  recommendations are untouched\n- Right-clicking inside a selection shows \"N albums selected\" with only\n  Move to List, Copy to List and Remove from List, reusing the existing\n  year/list submenus, confirmations and toasts\n- Moves/copies save each list once, skip albums already in the target and\n  roll back the same way single-album transfers do\n- Move and Remove are disabled with a lock notice on a locked main list\n- Merged the duplicated move/copy submenu code and confirmations, and moved\n  menu configuration out of album-display into album-context-menu\n- Unit tests for selection rules, selection module, bulk transfer and the\n  bulk menu, plus an E2E case for select, move and remove\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-02",
+    "category": "feature",
     "description": "Added Log Out option to desktop Account settings.",
     "hash": "89f4809b0517d0601a1464af4876458f8e400e6f",
     "commitMessage": "Add Log Out to desktop Account settings\n\nReuse the logout link in the mobile footer and test that both users and administrators have access."
