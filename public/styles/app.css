@@ -1045,9 +1045,13 @@ body {
   }
 }
 
-/* Simplified hover effect that doesn't interfere with drag */
+/* Simplified hover effect that doesn't interfere with drag.
+   A selected row (album-selection.js) keeps the hover look. */
 @media (min-width: 1024px) {
   .album-row:hover:not(.sortable-chosen):not(.sortable-drag):not(
+      .sortable-ghost
+    ),
+  .album-row.album-row--selected:not(.sortable-chosen):not(.sortable-drag):not(
       .sortable-ghost
     ) {
     background: linear-gradient(

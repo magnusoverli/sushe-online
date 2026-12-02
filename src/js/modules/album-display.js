@@ -17,16 +17,8 @@ import {
   extractYearFromDate,
 } from './date-utils.js';
 import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
-import {
-  isListLocked,
-  isYearLockedSync,
-  showYearLockUI,
-  clearYearLockUI,
-} from './year-lock.js';
-import {
-  positionContextMenu,
-  hideAllContextMenus as hideAllMenusBase,
-} from './context-menu.js';
+import { isListLocked, showYearLockUI, clearYearLockUI } from './year-lock.js';
+import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
 import {
   isColumnVisible,
   getVisibleColumns,
@@ -54,8 +46,8 @@ import {
   renderTaxonomyTrigger,
 } from './album-display/taxonomy-details.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
-import { canManageListItemDisqualification } from './list-item-disqualification.js';
 import {
+  DESKTOP_ROW_CELL_ACTION_SELECTOR,
   renderDesktopAlbumRow,
   renderDesktopAlbumHeader,
   renderDesktopTracks,
@@ -131,10 +123,11 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.playAlbumByMetadata - Play album by artist/album metadata
  * @param {Function} deps.playTrackSafe - Play track safely by album ID
  * @param {Function} deps.playSpecificTrack - Play a specific track by index + identifier
- * @param {Function} deps.isViewingRecommendations - Check if recommendations view is active
  * @param {Function} deps.initializeUnifiedSorting - Initialize drag-drop sorting
  * @param {Function} deps.destroySorting - Destroy drag-drop sorting instance
- * @param {Function} deps.setContextAlbum - Set context album index and ID for menus
+ * @param {Function} deps.showAlbumContextMenu - Open the album context menu for a row
+ * @param {Function} deps.reapplyNowPlayingHighlight - Re-mark the now-playing row after a render
+ * @param {Function} deps.reapplyRowSelection - Re-mark selected rows after a render
  * @returns {Object} Album display module API
  */
 export function createAlbumDisplay(deps = {}) {
@@ -158,18 +151,24 @@ export function createAlbumDisplay(deps = {}) {
     playAlbumByMetadata,
     playTrackSafe,
     playSpecificTrack,
-    isViewingRecommendations,
     initializeUnifiedSorting,
     destroySorting,
     isListLocked: isListLockedFn = isListLocked,
     showYearLockUI: showYearLockUIFn = showYearLockUI,
     clearYearLockUI: clearYearLockUIFn = clearYearLockUI,
-    setContextAlbum,
+    showAlbumContextMenu = () => {},
     getTrackName,
     getTrackLength,
     formatTrackTime,
     reapplyNowPlayingHighlight = () => {},
+    reapplyRowSelection = () => {},
   } = deps;
+  /** Row state kept outside the row markup, re-applied after every render. */
+  function reapplyRowStates() {
+    reapplyNowPlayingHighlight();
+    reapplyRowSelection();
+  }
+
   let ownedViewActive = false;
   let cleanupColumnControls = () => {};
 
@@ -612,16 +611,7 @@ export function createAlbumDisplay(deps = {}) {
 
     // Double-click handler for opening edit modal on the entire row
     row.addEventListener('dblclick', (e) => {
-      const isInteractiveCell =
-        e.target.closest('.country-cell') ||
-        e.target.closest('.genre-1-cell') ||
-        e.target.closest('.genre-2-cell') ||
-        e.target.closest('.comment-cell') ||
-        e.target.closest('.comment-2-cell') ||
-        e.target.closest('.track-cell') ||
-        e.target.closest('.taxonomy-trigger');
-
-      if (isInteractiveCell) {
+      if (e.target.closest(DESKTOP_ROW_CELL_ACTION_SELECTOR)) {
         return;
       }
 
@@ -637,7 +627,8 @@ export function createAlbumDisplay(deps = {}) {
       }
     });
 
-    // Right-click handler for album rows
+    // Right-click handler for album rows: the context menu module decides
+    // whether it acts on this album or on the multi-row selection it is in.
     row.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -648,75 +639,13 @@ export function createAlbumDisplay(deps = {}) {
       const albumsForContext = getListData(getCurrentList());
       const album = albumsForContext && albumsForContext[currentIndex];
       if (!album) return;
-      const albumId =
-        `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
 
-      // Set context album state via injected function
-      if (setContextAlbum) {
-        setContextAlbum(currentIndex, albumId);
-      }
-
-      const contextMenu = document.getElementById('albumContextMenu');
-      if (!contextMenu) return;
-
-      // Show/hide admin-only options based on user role
-      const isAdmin = window.currentUser?.role === 'admin';
-      const adminDivider = document.getElementById('adminMenuDivider');
-      const reidentifyOption = document.getElementById('reidentifyAlbumOption');
-      const regenerateSummaryOption = document.getElementById(
-        'regenerateSummaryOption'
-      );
-
-      if (adminDivider) adminDivider.classList.toggle('hidden', !isAdmin);
-      if (reidentifyOption)
-        reidentifyOption.classList.toggle('hidden', !isAdmin);
-      if (regenerateSummaryOption)
-        regenerateSummaryOption.classList.toggle('hidden', !isAdmin);
-
-      const listMeta = getListMetadata(getCurrentList());
-      const disqualificationOption = document.getElementById(
-        'disqualifyAlbumOption'
-      );
-      const disqualificationText = document.getElementById(
-        'disqualifyAlbumText'
-      );
-      const canManageDisqualification =
-        !isViewingRecommendations?.() &&
-        canManageListItemDisqualification(
-          listMeta,
-          window.currentUser || {},
-          isYearLockedSync
-        );
-      disqualificationOption?.classList.toggle(
-        'hidden',
-        !canManageDisqualification
-      );
-      if (disqualificationText) {
-        disqualificationText.textContent = album.is_disqualified
-          ? 'Restore ranking eligibility'
-          : 'Disqualify from ranking';
-      }
-
-      // Show/hide recommend option based on whether current list is year-based
-      // and not currently viewing recommendations
-      const recommendOption = document.getElementById('recommendAlbumOption');
-      if (recommendOption) {
-        const currentListId = getCurrentList();
-        const listMeta = getListMetadata(currentListId);
-        const isYearBased =
-          listMeta && listMeta.year !== null && listMeta.year !== undefined;
-        const viewingRecommendations =
-          typeof isViewingRecommendations === 'function'
-            ? isViewingRecommendations()
-            : false;
-
-        // Show recommend option only for year-based lists (not when viewing recommendations)
-        const showRecommend = isYearBased && !viewingRecommendations;
-        recommendOption.classList.toggle('hidden', !showRecommend);
-      }
-
-      // Position the menu
-      positionContextMenu(contextMenu, e.clientX, e.clientY);
+      showAlbumContextMenu({
+        album,
+        index: currentIndex,
+        x: e.clientX,
+        y: e.clientY,
+      });
     });
   }
 
@@ -1027,7 +956,7 @@ export function createAlbumDisplay(deps = {}) {
 
     // Load cover images for the new row
     loadCoverImages(container);
-    reapplyNowPlayingHighlight();
+    reapplyRowStates();
 
     // Initialize tooltips for desktop
     if (!isMobile) {
@@ -1072,7 +1001,7 @@ export function createAlbumDisplay(deps = {}) {
 
     // Update position numbers
     updatePositionNumbers(rowsContainer, isMobile);
-    reapplyNowPlayingHighlight();
+    reapplyRowStates();
 
     return true;
   }
@@ -2123,7 +2052,7 @@ export function createAlbumDisplay(deps = {}) {
             prePopulatePositionCache(albumContainer, isMobile);
           }
 
-          reapplyNowPlayingHighlight();
+          reapplyRowStates();
 
           return;
         }
@@ -2154,7 +2083,7 @@ export function createAlbumDisplay(deps = {}) {
       }
       parent.appendChild(fragment);
       loadCoverImages(parent);
-      reapplyNowPlayingHighlight();
+      reapplyRowStates();
     };
 
     const scheduleRenderBatch = (callback) => {
@@ -2395,7 +2324,7 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     container.replaceChildren(albumContainer);
-    reapplyNowPlayingHighlight();
+    reapplyRowStates();
 
     // Kick off cover-image loading for every album (not just the visible ones)
     loadCoverImages(container);

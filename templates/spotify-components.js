@@ -88,6 +88,8 @@ function createSpotifyComponents(deps) {
   
   <!-- Context Menu for Albums -->
   <div id="albumContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
+    <!-- Shown when the menu acts on several selected albums -->
+    <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-gray-500 border-b border-gray-700 whitespace-nowrap select-none"></div>
     ${menuItem({ id: 'editAlbumOption', icon: 'fa-edit', label: 'Edit Details' })}
     ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play Album', hasSubmenu: true })}
     ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to List', hasSubmenu: true })}

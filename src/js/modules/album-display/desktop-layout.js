@@ -7,6 +7,21 @@ import {
   renderDesktopGenreCell,
 } from './render-parts.js';
 
+/**
+ * Parts of an editable desktop row whose own click opens an editor, picker or
+ * panel. Row-level gestures (double-click to edit, click to select) leave these
+ * to their own handlers.
+ */
+export const DESKTOP_ROW_CELL_ACTION_SELECTOR = [
+  '.country-cell',
+  '.genre-1-cell',
+  '.genre-2-cell',
+  '.comment-cell',
+  '.comment-2-cell',
+  '.track-cell',
+  '.taxonomy-trigger',
+].join(', ');
+
 function renderTrack(data, secondary, editable) {
   const prefix = secondary ? 'secondary' : 'primary';
   const display = data[`${prefix}TrackDisplay`];

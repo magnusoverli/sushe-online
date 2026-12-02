@@ -2,25 +2,70 @@
  * Album Context Menu Module
  *
  * Handles the album right-click context menu including:
- * - Edit, remove, play, move, recommend, discover, re-identify actions
- * - Move-to-list submenu with year/list hierarchy
+ * - Opening and configuring the menu for one album or a multi-row selection
+ * - Edit, remove, play, move, copy, recommend, re-identify actions
+ * - Move/copy-to-list submenus with year/list hierarchy
  * - Release selection modal for admin re-identification
  * - Hide all context menus helper
  * - Submenu leave behavior
  *
- * Extracted from app.js Phase 8 of separation-of-concerns refactoring.
+ * With several rows selected the menu offers only the actions that apply to
+ * many albums at once: Move to List, Copy to List and Remove from List.
  *
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
-import { verifyAlbumAtIndex } from '../utils/album-identity.js';
+import {
+  createAlbumIdentity,
+  verifyAlbumAtIndex,
+} from '../utils/album-identity.js';
+import { isSameListItem } from '../utils/album-list-utils.js';
 import { groupListsByYear } from '../utils/list-grouping.js';
 import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
-import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
+import {
+  hideAllContextMenus as hideAllMenusBase,
+  positionContextMenu,
+} from './context-menu.js';
+import { createTransferHelpers, formatAlbumCount } from './album-transfer.js';
 import { createAlbumSummaryRegenerate } from './album-summary-regenerate.js';
-import { updateListItemDisqualification } from './list-item-disqualification.js';
+import {
+  canManageListItemDisqualification,
+  updateListItemDisqualification,
+} from './list-item-disqualification.js';
 import { escapeHtml } from './html-utils.js';
 import { showCoverImage } from './cover-preview.js';
+
+/** Menu options that only make sense for a single album. */
+const SINGLE_ALBUM_OPTION_IDS = [
+  'editAlbumOption',
+  'playAlbumOption',
+  'disqualifyAlbumOption',
+  'recommendAlbumOption',
+  'adminMenuDivider',
+  'reidentifyAlbumOption',
+  'regenerateSummaryOption',
+];
+
+/** Options that change the source list, unavailable while it is locked. */
+const SOURCE_WRITE_OPTION_IDS = ['moveAlbumOption', 'removeAlbumOption'];
+const LOCKED_OPTION_CLASSES = ['opacity-60', 'cursor-not-allowed'];
+
+/** Element ids of the two-level move/copy target submenus. */
+const TRANSFER_MENUS = {
+  move: {
+    optionId: 'moveAlbumOption',
+    yearMenuId: 'albumMoveSubmenu',
+    listsMenuId: 'albumMoveListsSubmenu',
+  },
+  copy: {
+    optionId: 'copyAlbumOption',
+    yearMenuId: 'albumCopySubmenu',
+    listsMenuId: 'albumCopyListsSubmenu',
+  },
+};
+
+const ALBUM_NOT_FOUND_MESSAGE =
+  'Album not found - it may have been moved or removed';
 
 /**
  * Create the album context menu module
@@ -47,13 +92,16 @@ export function createAlbumContextMenu(deps = {}) {
     saveList,
     selectList,
     getRecommendationsModule,
-    getMobileUIModule,
     getLockedYears = async () => [],
     isYearLockedSync = () => false,
     setListData,
     displayAlbums,
     showDisqualificationReasonModal,
     refreshLockedYearStatus = () => {},
+    isViewingRecommendations = () => false,
+    getCurrentUser = () => window.currentUser || {},
+    selectAlbumsForContextMenu = (album) => [album],
+    clearAlbumSelection = () => {},
     createContextSubmenuController:
       makeContextSubmenuController = createContextSubmenuController,
   } = deps;
@@ -63,42 +111,55 @@ export function createAlbumContextMenu(deps = {}) {
     showToast,
   });
 
-  let currentMoveHighlightedYear = null;
-  let moveListsHideTimeout = null;
-  let currentCopyHighlightedYear = null;
-  let copyListsHideTimeout = null;
+  const getListMetadata = (listId) => getLists()[listId] || null;
+  const transferHelpers = createTransferHelpers(
+    {
+      getCurrentList: getCurrentListId,
+      getLists,
+      getListData,
+      setListData,
+      getListMetadata,
+      saveList,
+      displayAlbums,
+      showToast,
+      apiCall,
+      findAlbumByIdentity,
+    },
+    {
+      showConfirmation,
+      showToast,
+      findAlbumByIdentity,
+      getCurrentList: getCurrentListId,
+      getListMetadata,
+    }
+  );
+
+  // Per-mode hover state of the two-level move/copy submenus.
+  const transferMenuState = {
+    move: { highlightedYear: null, listsHideTimeout: null },
+    copy: { highlightedYear: null, listsHideTimeout: null },
+  };
   let albumSubmenuController = null;
 
-  function clearMoveListsHideTimeout() {
-    if (moveListsHideTimeout) {
-      clearTimeout(moveListsHideTimeout);
-      moveListsHideTimeout = null;
+  // Albums the open menu acts on when it was opened on a multi-row selection.
+  let menuSelection = [];
+
+  function clearListsHideTimeout(mode) {
+    const state = transferMenuState[mode];
+    if (state.listsHideTimeout) {
+      clearTimeout(state.listsHideTimeout);
+      state.listsHideTimeout = null;
     }
   }
 
-  function clearMoveYearHighlight() {
-    if (!currentMoveHighlightedYear) return;
-    const yearMenu = document.getElementById('albumMoveSubmenu');
-    yearMenu
-      ?.querySelector(`[data-year="${currentMoveHighlightedYear}"]`)
+  function clearYearHighlight(mode) {
+    const state = transferMenuState[mode];
+    if (!state.highlightedYear) return;
+    document
+      .getElementById(TRANSFER_MENUS[mode].yearMenuId)
+      ?.querySelector(`[data-year="${state.highlightedYear}"]`)
       ?.classList.remove('bg-gray-700', 'text-white');
-    currentMoveHighlightedYear = null;
-  }
-
-  function clearCopyListsHideTimeout() {
-    if (copyListsHideTimeout) {
-      clearTimeout(copyListsHideTimeout);
-      copyListsHideTimeout = null;
-    }
-  }
-
-  function clearCopyYearHighlight() {
-    if (!currentCopyHighlightedYear) return;
-    const yearMenu = document.getElementById('albumCopySubmenu');
-    yearMenu
-      ?.querySelector(`[data-year="${currentCopyHighlightedYear}"]`)
-      ?.classList.remove('bg-gray-700', 'text-white');
-    currentCopyHighlightedYear = null;
+    state.highlightedYear = null;
   }
 
   function hideAlbumPlaySubmenu() {
@@ -108,25 +169,19 @@ export function createAlbumContextMenu(deps = {}) {
       ?.classList.remove('bg-gray-700', 'text-white');
   }
 
-  function hideMoveSubmenus() {
-    clearMoveListsHideTimeout();
-    document.getElementById('albumMoveSubmenu')?.classList.add('hidden');
-    document.getElementById('albumMoveListsSubmenu')?.classList.add('hidden');
+  function hideTransferSubmenus(mode) {
+    const ids = TRANSFER_MENUS[mode];
+    clearListsHideTimeout(mode);
+    document.getElementById(ids.yearMenuId)?.classList.add('hidden');
+    document.getElementById(ids.listsMenuId)?.classList.add('hidden');
     document
-      .getElementById('moveAlbumOption')
+      .getElementById(ids.optionId)
       ?.classList.remove('bg-gray-700', 'text-white');
-    clearMoveYearHighlight();
+    clearYearHighlight(mode);
   }
 
-  function hideCopySubmenu() {
-    clearCopyListsHideTimeout();
-    document.getElementById('albumCopySubmenu')?.classList.add('hidden');
-    document.getElementById('albumCopyListsSubmenu')?.classList.add('hidden');
-    document
-      .getElementById('copyAlbumOption')
-      ?.classList.remove('bg-gray-700', 'text-white');
-    clearCopyYearHighlight();
-  }
+  const hideMoveSubmenus = () => hideTransferSubmenus('move');
+  const hideCopySubmenu = () => hideTransferSubmenus('copy');
 
   function hideAlbumSubmenus() {
     hideAlbumPlaySubmenu();
@@ -136,6 +191,21 @@ export function createAlbumContextMenu(deps = {}) {
 
   function clearContextAlbumSelection() {
     setContextAlbum(null, null);
+  }
+
+  /** The albums the open menu acts on, when it was opened on a selection. */
+  function getMenuBulkAlbums() {
+    return menuSelection.length > 1 ? menuSelection : null;
+  }
+
+  /** Lock state of the current list (a main list in a locked year). */
+  function getSourceLock() {
+    const meta = getListMetadata(getCurrentListId());
+    const year = meta?.year;
+    const locked = Boolean(
+      meta?.isMain && year && isYearLockedSync(Number(year))
+    );
+    return { locked, message: `Main list for ${year} is locked` };
   }
 
   function getContextAlbumSelection() {
@@ -179,8 +249,8 @@ export function createAlbumContextMenu(deps = {}) {
         },
       ],
       onHideAll: () => {
-        clearMoveYearHighlight();
-        clearCopyYearHighlight();
+        clearYearHighlight('move');
+        clearYearHighlight('copy');
       },
     });
 
@@ -205,6 +275,7 @@ export function createAlbumContextMenu(deps = {}) {
 
     // Module-specific cleanup: clear context album and cancel track fetches
     clearContextAlbumSelection();
+    menuSelection = [];
 
     const trackAbortController = getTrackAbortController();
     if (trackAbortController) {
@@ -217,6 +288,202 @@ export function createAlbumContextMenu(deps = {}) {
       const fab = document.getElementById('addAlbumFAB');
       if (fab) fab.style.display = 'none';
     }
+  }
+
+  // ========================================================
+  // Open / Configure Album Context Menu
+  // ========================================================
+
+  function toggleOption(id, visible) {
+    document.getElementById(id)?.classList.toggle('hidden', !visible);
+  }
+
+  function configureSingleAlbumOptions(album, listMeta) {
+    const isAdmin = getCurrentUser()?.role === 'admin';
+    const viewingRecommendations = isViewingRecommendations();
+
+    toggleOption('editAlbumOption', true);
+    toggleOption('playAlbumOption', true);
+    toggleOption('adminMenuDivider', isAdmin);
+    toggleOption('reidentifyAlbumOption', isAdmin);
+    toggleOption('regenerateSummaryOption', isAdmin);
+
+    toggleOption(
+      'disqualifyAlbumOption',
+      !viewingRecommendations &&
+        canManageListItemDisqualification(
+          listMeta,
+          getCurrentUser() || {},
+          isYearLockedSync
+        )
+    );
+    const disqualificationText = document.getElementById('disqualifyAlbumText');
+    if (disqualificationText) {
+      disqualificationText.textContent = album.is_disqualified
+        ? 'Restore ranking eligibility'
+        : 'Disqualify from ranking';
+    }
+
+    // Recommending needs a year-based list (and not the recommendations view)
+    const isYearBased =
+      listMeta && listMeta.year !== null && listMeta.year !== undefined;
+    toggleOption(
+      'recommendAlbumOption',
+      isYearBased && !viewingRecommendations
+    );
+  }
+
+  function configureSourceLock() {
+    const { locked, message } = getSourceLock();
+    SOURCE_WRITE_OPTION_IDS.forEach((id) => {
+      const option = document.getElementById(id);
+      if (!option) return;
+      LOCKED_OPTION_CLASSES.forEach((cls) =>
+        option.classList.toggle(cls, locked)
+      );
+      if (locked) {
+        option.setAttribute('aria-disabled', 'true');
+        option.title = message;
+      } else {
+        option.removeAttribute('aria-disabled');
+        option.removeAttribute('title');
+      }
+    });
+  }
+
+  /**
+   * Show only the options that apply to how many albums the menu acts on.
+   * @param {Object} album - Album the menu was opened on
+   * @param {number} selectedCount - Number of albums the menu acts on
+   */
+  function configureAlbumContextMenu(album, selectedCount) {
+    const isBulk = selectedCount > 1;
+    const header = document.getElementById('albumContextMenuHeader');
+    if (header) {
+      header.textContent = isBulk
+        ? `${formatAlbumCount(selectedCount)} selected`
+        : '';
+      header.classList.toggle('hidden', !isBulk);
+    }
+
+    if (isBulk) {
+      SINGLE_ALBUM_OPTION_IDS.forEach((id) => toggleOption(id, false));
+    } else {
+      configureSingleAlbumOptions(album, getListMetadata(getCurrentListId()));
+    }
+    configureSourceLock();
+  }
+
+  /**
+   * Open the album context menu for a right-clicked row.
+   *
+   * If the row is part of a multi-row selection the menu acts on the whole
+   * selection; otherwise the row becomes the selection and the menu acts on
+   * that one album, as before.
+   *
+   * @param {Object} options
+   * @param {Object} options.album - Album of the right-clicked row
+   * @param {number} options.index - Its index in the current list
+   * @param {number} options.x - Pointer X
+   * @param {number} options.y - Pointer Y
+   */
+  function showAlbumContextMenu({ album, index, x, y }) {
+    const contextMenu = document.getElementById('albumContextMenu');
+    if (!contextMenu || !album) return;
+
+    const selectedAlbums = selectAlbumsForContextMenu(album);
+    menuSelection = selectedAlbums.length > 1 ? selectedAlbums : [];
+    setContextAlbum(index, createAlbumIdentity(album));
+
+    configureAlbumContextMenu(album, Math.max(selectedAlbums.length, 1));
+    positionContextMenu(contextMenu, x, y);
+  }
+
+  // ========================================================
+  // Remove from List
+  // ========================================================
+
+  /**
+   * Remove albums from a list in one save.
+   * @param {string} ownerListId - List to remove from
+   * @param {Object[]} albums - Albums to remove
+   * @returns {Promise<boolean>} Whether anything was removed
+   */
+  async function removeAlbumsFromList(ownerListId, albums) {
+    const isBulk = albums.length > 1;
+    try {
+      const albumsToModify = getListData(ownerListId);
+      if (!albumsToModify) {
+        showToast('Error: List data not found', 'error');
+        return false;
+      }
+      const nextAlbums = albumsToModify.filter(
+        (item) => !albums.some((album) => isSameListItem(item, album))
+      );
+      const removedCount = albumsToModify.length - nextAlbums.length;
+      if (removedCount === 0) {
+        showToast(
+          isBulk
+            ? 'Albums have already been removed'
+            : 'Album has already been removed',
+          'info'
+        );
+        return false;
+      }
+
+      await saveList(ownerListId, nextAlbums);
+
+      if (getCurrentListId() === ownerListId)
+        displayAlbums(getListData(ownerListId));
+
+      showToast(
+        isBulk
+          ? `Removed ${formatAlbumCount(removedCount)} from the list`
+          : `Removed "${albums[0].album}" from the list`
+      );
+      return true;
+    } catch (error) {
+      console.error('Error removing album:', error);
+      showToast(
+        isBulk ? 'Error removing albums' : 'Error removing album',
+        'error'
+      );
+
+      // Refetch this list without resetting the startup-owned list state.
+      if (getCurrentListId() === ownerListId)
+        await selectList(ownerListId, { forceRefresh: true });
+      return false;
+    }
+  }
+
+  function confirmRemoveAlbums(albums) {
+    const ownerListId = getCurrentListId();
+    if (albums.length > 1) {
+      showConfirmation(
+        'Remove Albums',
+        `Remove ${formatAlbumCount(albums.length)}?`,
+        'This will remove the selected albums from this list.',
+        'Remove',
+        async () => {
+          if (await removeAlbumsFromList(ownerListId, albums)) {
+            clearAlbumSelection();
+          }
+        }
+      );
+      return;
+    }
+
+    const [album] = albums;
+    showConfirmation(
+      'Remove Album',
+      `Remove "${album.album}" by ${album.artist}?`,
+      'This will remove the album from this list.',
+      'Remove',
+      async () => {
+        await removeAlbumsFromList(ownerListId, [album]);
+        clearContextAlbumSelection();
+      }
+    );
   }
 
   // ========================================================
@@ -303,73 +570,34 @@ export function createAlbumContextMenu(deps = {}) {
     // Handle remove option click
     removeOption.onclick = async () => {
       contextMenu.classList.add('hidden');
+
+      const sourceLock = getSourceLock();
+      if (sourceLock.locked) {
+        showToast(sourceLock.message, 'error');
+        return;
+      }
+
+      const bulkAlbums = getMenuBulkAlbums();
+      if (bulkAlbums) {
+        confirmRemoveAlbums(bulkAlbums);
+        return;
+      }
+
       const context = getContextAlbumSelection();
       if (context.index === null) return;
 
       // Verify the album is still at the expected index, fallback to identity search
-      const ownerListId = getCurrentListId();
-      const albumsForRemove = getListData(ownerListId);
       const verified = verifyAlbumAtIndex(
-        albumsForRemove,
+        getListData(getCurrentListId()),
         context.index,
         context.albumId,
         findAlbumByIdentity
       );
       if (!verified) {
-        showToast(
-          'Album not found - it may have been moved or removed',
-          'error'
-        );
+        showToast(ALBUM_NOT_FOUND_MESSAGE, 'error');
         return;
       }
-      const album = verified.album;
-
-      showConfirmation(
-        'Remove Album',
-        `Remove "${album.album}" by ${album.artist}?`,
-        'This will remove the album from this list.',
-        'Remove',
-        async () => {
-          try {
-            // Remove from the list using the correct index
-            const albumsToModify = getListData(ownerListId);
-            if (!albumsToModify) {
-              showToast('Error: List data not found', 'error');
-              return;
-            }
-            const indexToRemove = albumsToModify.findIndex((item) =>
-              album._id
-                ? item._id === album._id
-                : item.album_id === album.album_id
-            );
-            if (indexToRemove < 0) {
-              showToast('Album has already been removed', 'info');
-              return;
-            }
-            const nextAlbums = albumsToModify.filter(
-              (_, index) => index !== indexToRemove
-            );
-
-            // Save to server
-            await saveList(ownerListId, nextAlbums);
-
-            // Update display
-            if (getCurrentListId() === ownerListId)
-              displayAlbums(getListData(ownerListId));
-
-            showToast(`Removed "${album.album}" from the list`);
-          } catch (error) {
-            console.error('Error removing album:', error);
-            showToast('Error removing album', 'error');
-
-            // Refetch this list without resetting the startup-owned list state.
-            if (getCurrentListId() === ownerListId)
-              await selectList(ownerListId, { forceRefresh: true });
-          }
-
-          clearContextAlbumSelection();
-        }
-      );
+      confirmRemoveAlbums([verified.album]);
     };
 
     // Handle recommend option click
@@ -712,173 +940,193 @@ export function createAlbumContextMenu(deps = {}) {
       .join('');
   }
 
-  /**
-   * Show the move to list submenu for desktop (shows years)
-   */
-  async function showMoveToListSubmenu() {
-    const submenu = document.getElementById('albumMoveSubmenu');
-    const listsSubmenu = document.getElementById('albumMoveListsSubmenu');
-    const moveOption = document.getElementById('moveAlbumOption');
-
-    if (!submenu || !moveOption) return;
-
-    clearMoveListsHideTimeout();
-
-    if (listsSubmenu) {
-      listsSubmenu.classList.add('hidden');
-    }
-
-    clearMoveYearHighlight();
-
-    // Highlight the parent menu item
-    moveOption.classList.add('bg-gray-700', 'text-white');
-
-    // Warm locked-years cache so we can dim locked entries (cached for 30s)
-    await getLockedYears();
-
-    // Group lists by year
-    const { listsByYear, sortedYears } = groupListsForMove();
-
-    if (sortedYears.length === 0) {
-      submenu.innerHTML =
-        '<div class="px-4 py-2 text-sm text-gray-500">No other lists available</div>';
-    } else {
-      submenu.innerHTML = sortedYears
-        .map(
-          (year) => `
+  function renderYearOptions(sortedYears) {
+    return sortedYears
+      .map(
+        (year) => `
         <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${escapeHtml(year)}">
           <span>${escapeHtml(year)}</span>
           <i class="fas fa-chevron-right text-xs ml-3 text-gray-500"></i>
         </button>
       `
-        )
-        .join('');
+      )
+      .join('');
+  }
 
-      // Add hover handlers to each year option
-      submenu.querySelectorAll('[data-year]').forEach((btn) => {
-        btn.addEventListener('mouseenter', () => {
-          clearMoveListsHideTimeout();
-          const year = btn.dataset.year;
-          showMoveToListYearSubmenu(year, btn, listsByYear);
-        });
-
-        btn.addEventListener('mouseleave', (e) => {
-          const listsMenu = document.getElementById('albumMoveListsSubmenu');
-          const toListsSubmenu =
-            listsMenu &&
-            (e.relatedTarget === listsMenu ||
-              listsMenu.contains(e.relatedTarget));
-
-          if (!toListsSubmenu) {
-            moveListsHideTimeout = setTimeout(() => {
-              if (listsMenu) listsMenu.classList.add('hidden');
-              // Remove highlight from year button
-              btn.classList.remove('bg-gray-700', 'text-white');
-              currentMoveHighlightedYear = null;
-            }, 100);
-          }
-        });
-      });
-    }
-
-    // Position submenu next to the move option
-    const moveRect = moveOption.getBoundingClientRect();
-    const contextMenu = document.getElementById('albumContextMenu');
-    const menuRect = contextMenu.getBoundingClientRect();
-
-    submenu.style.left = `${menuRect.right}px`;
-    submenu.style.top = `${moveRect.top}px`;
-    submenu.classList.remove('hidden');
+  function renderSubmenuNotice(text, icon = '') {
+    const iconHtml = icon
+      ? `<i class="fas ${icon} text-xs text-yellow-500/70 mr-2" aria-hidden="true"></i>`
+      : '';
+    return `<div class="px-4 py-2 text-sm text-gray-500 whitespace-nowrap">${iconHtml}${escapeHtml(text)}</div>`;
   }
 
   /**
-   * Show the lists submenu for a specific year
+   * Hand the chosen target list to the confirmation flow: for the whole
+   * selection when the menu was opened on one, otherwise for the context album.
    */
-  function showMoveToListYearSubmenu(year, yearButton, listsByYear) {
-    const listsSubmenu = document.getElementById('albumMoveListsSubmenu');
-    const yearSubmenu = document.getElementById('albumMoveSubmenu');
-    const moveOption = document.getElementById('moveAlbumOption');
+  function startTransfer(mode, targetListId) {
+    const bulkAlbums = getMenuBulkAlbums();
+    if (bulkAlbums) {
+      transferHelpers.showBulkTransferConfirmation(
+        mode,
+        bulkAlbums,
+        targetListId,
+        { onSuccess: clearAlbumSelection }
+      );
+      return;
+    }
+    transferHelpers.showTransferConfirmation(
+      mode,
+      getContextAlbumSelection().albumId,
+      targetListId
+    );
+  }
+
+  /**
+   * Show the year submenu of the move or copy option.
+   * @param {'move'|'copy'} mode - Which transfer submenu
+   */
+  async function showTransferSubmenu(mode) {
+    const ids = TRANSFER_MENUS[mode];
+    const submenu = document.getElementById(ids.yearMenuId);
+    const listsSubmenu = document.getElementById(ids.listsMenuId);
+    const option = document.getElementById(ids.optionId);
+
+    if (!submenu || !option) return;
+
+    clearListsHideTimeout(mode);
+    listsSubmenu?.classList.add('hidden');
+    clearYearHighlight(mode);
+
+    // Highlight the parent menu item
+    option.classList.add('bg-gray-700', 'text-white');
+
+    // Warm locked-years cache so we can dim locked entries (cached for 30s)
+    await getLockedYears();
+
+    const sourceLock = getSourceLock();
+    const { listsByYear, sortedYears } = groupListsForMove();
+
+    if (mode === 'move' && sourceLock.locked) {
+      submenu.innerHTML = renderSubmenuNotice(sourceLock.message, 'fa-lock');
+    } else if (sortedYears.length === 0) {
+      submenu.innerHTML = renderSubmenuNotice('No other lists available');
+    } else {
+      submenu.innerHTML = renderYearOptions(sortedYears);
+      attachYearHoverHandlers(mode, submenu, listsByYear);
+    }
+
+    // Position submenu next to the option
+    const optionRect = option.getBoundingClientRect();
+    const menuRect = document
+      .getElementById('albumContextMenu')
+      .getBoundingClientRect();
+
+    submenu.style.left = `${menuRect.right}px`;
+    submenu.style.top = `${optionRect.top}px`;
+    submenu.classList.remove('hidden');
+  }
+
+  function attachYearHoverHandlers(mode, submenu, listsByYear) {
+    const state = transferMenuState[mode];
+    submenu.querySelectorAll('[data-year]').forEach((btn) => {
+      btn.addEventListener('mouseenter', () => {
+        clearListsHideTimeout(mode);
+        showTransferYearSubmenu(mode, btn.dataset.year, btn, listsByYear);
+      });
+
+      btn.addEventListener('mouseleave', (e) => {
+        const listsMenu = document.getElementById(
+          TRANSFER_MENUS[mode].listsMenuId
+        );
+        const toListsSubmenu =
+          listsMenu &&
+          (e.relatedTarget === listsMenu ||
+            listsMenu.contains(e.relatedTarget));
+
+        if (!toListsSubmenu) {
+          state.listsHideTimeout = setTimeout(() => {
+            listsMenu?.classList.add('hidden');
+            btn.classList.remove('bg-gray-700', 'text-white');
+            state.highlightedYear = null;
+          }, 100);
+        }
+      });
+    });
+  }
+
+  /**
+   * Show the lists of one year in the move or copy submenu.
+   * @param {'move'|'copy'} mode - Which transfer submenu
+   * @param {string} year - Year whose lists to show
+   * @param {HTMLElement} yearButton - The hovered year option
+   * @param {Object} listsByYear - Target list ids grouped by year
+   */
+  function showTransferYearSubmenu(mode, year, yearButton, listsByYear) {
+    const ids = TRANSFER_MENUS[mode];
+    const state = transferMenuState[mode];
+    const listsSubmenu = document.getElementById(ids.listsMenuId);
+    const yearSubmenu = document.getElementById(ids.yearMenuId);
+    const option = document.getElementById(ids.optionId);
 
     if (!listsSubmenu || !yearSubmenu) return;
 
     // Remove highlight from previously highlighted year
-    if (currentMoveHighlightedYear && currentMoveHighlightedYear !== year) {
-      const prevBtn = yearSubmenu.querySelector(
-        `[data-year="${currentMoveHighlightedYear}"]`
-      );
-      if (prevBtn) {
-        prevBtn.classList.remove('bg-gray-700', 'text-white');
-      }
+    if (state.highlightedYear && state.highlightedYear !== year) {
+      yearSubmenu
+        .querySelector(`[data-year="${state.highlightedYear}"]`)
+        ?.classList.remove('bg-gray-700', 'text-white');
     }
 
     // Highlight the current year button
     yearButton.classList.add('bg-gray-700', 'text-white');
-    currentMoveHighlightedYear = year;
+    state.highlightedYear = year;
 
-    // Get lists for this year
     const yearLists = listsByYear[year] || [];
-
     if (yearLists.length === 0) {
       listsSubmenu.classList.add('hidden');
       return;
     }
 
-    const yearLocked = isYearLockedSync(Number(year));
+    listsSubmenu.innerHTML = renderTargetLists(
+      yearLists,
+      isYearLockedSync(Number(year))
+    );
 
-    // Populate the lists submenu
-    listsSubmenu.innerHTML = renderTargetLists(yearLists, yearLocked);
-
-    // Add click handlers to each list option
     listsSubmenu.querySelectorAll('[data-target-list]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const targetList = btn.dataset.targetList;
 
         // Hide all menus and remove highlights
         document.getElementById('albumContextMenu')?.classList.add('hidden');
         yearSubmenu.classList.add('hidden');
         listsSubmenu.classList.add('hidden');
-        moveOption?.classList.remove('bg-gray-700', 'text-white');
+        option?.classList.remove('bg-gray-700', 'text-white');
 
         if (btn.dataset.locked === 'true') {
           showToast(`Main list for ${year} is locked`, 'error');
           return;
         }
 
-        // Show confirmation modal
-        getMobileUIModule().showMoveConfirmation(
-          getContextAlbumSelection().albumId,
-          targetList
-        );
+        startTransfer(mode, btn.dataset.targetList);
       });
     });
 
     // Handle mouse leaving the lists submenu
     listsSubmenu.onmouseenter = () => {
-      clearMoveListsHideTimeout();
+      clearListsHideTimeout(mode);
     };
 
     listsSubmenu.onmouseleave = (e) => {
-      const yearMenu = document.getElementById('albumMoveSubmenu');
       const toYearSubmenu =
-        yearMenu &&
-        (e.relatedTarget === yearMenu || yearMenu.contains(e.relatedTarget));
+        e.relatedTarget === yearSubmenu ||
+        yearSubmenu.contains(e.relatedTarget);
 
       if (!toYearSubmenu) {
-        moveListsHideTimeout = setTimeout(() => {
+        state.listsHideTimeout = setTimeout(() => {
           listsSubmenu.classList.add('hidden');
-          // Remove highlight from year button
-          const highlightedYear = currentMoveHighlightedYear;
-          if (highlightedYear) {
-            const yearBtn = yearMenu?.querySelector(
-              `[data-year="${highlightedYear}"]`
-            );
-            if (yearBtn) {
-              yearBtn.classList.remove('bg-gray-700', 'text-white');
-            }
-            currentMoveHighlightedYear = null;
-          }
+          clearYearHighlight(mode);
         }, 100);
       }
     };
@@ -892,183 +1140,12 @@ export function createAlbumContextMenu(deps = {}) {
     listsSubmenu.classList.remove('hidden');
   }
 
-  /**
-   * Show the copy to list submenu for desktop (shows years)
-   */
-  async function showCopyToListSubmenu() {
-    const submenu = document.getElementById('albumCopySubmenu');
-    const listsSubmenu = document.getElementById('albumCopyListsSubmenu');
-    const copyOption = document.getElementById('copyAlbumOption');
-
-    if (!submenu || !copyOption) return;
-
-    clearCopyListsHideTimeout();
-
-    if (listsSubmenu) {
-      listsSubmenu.classList.add('hidden');
-    }
-
-    clearCopyYearHighlight();
-
-    // Highlight the parent menu item
-    copyOption.classList.add('bg-gray-700', 'text-white');
-
-    // Warm locked-years cache so we can dim locked entries (cached for 30s)
-    await getLockedYears();
-
-    // Group lists by year
-    const { listsByYear, sortedYears } = groupListsForMove();
-
-    if (sortedYears.length === 0) {
-      submenu.innerHTML =
-        '<div class="px-4 py-2 text-sm text-gray-500">No other lists available</div>';
-    } else {
-      submenu.innerHTML = sortedYears
-        .map(
-          (year) => `
-        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${escapeHtml(year)}">
-          <span>${escapeHtml(year)}</span>
-          <i class="fas fa-chevron-right text-xs ml-3 text-gray-500"></i>
-        </button>
-      `
-        )
-        .join('');
-
-      // Add hover handlers to each year option
-      submenu.querySelectorAll('[data-year]').forEach((btn) => {
-        btn.addEventListener('mouseenter', () => {
-          clearCopyListsHideTimeout();
-          const year = btn.dataset.year;
-          showCopyToListYearSubmenu(year, btn, listsByYear);
-        });
-
-        btn.addEventListener('mouseleave', (e) => {
-          const listsMenu = document.getElementById('albumCopyListsSubmenu');
-          const toListsSubmenu =
-            listsMenu &&
-            (e.relatedTarget === listsMenu ||
-              listsMenu.contains(e.relatedTarget));
-
-          if (!toListsSubmenu) {
-            copyListsHideTimeout = setTimeout(() => {
-              if (listsMenu) listsMenu.classList.add('hidden');
-              btn.classList.remove('bg-gray-700', 'text-white');
-              currentCopyHighlightedYear = null;
-            }, 100);
-          }
-        });
-      });
-    }
-
-    // Position submenu next to the copy option
-    const copyRect = copyOption.getBoundingClientRect();
-    const contextMenu = document.getElementById('albumContextMenu');
-    const menuRect = contextMenu.getBoundingClientRect();
-
-    submenu.style.left = `${menuRect.right}px`;
-    submenu.style.top = `${copyRect.top}px`;
-    submenu.classList.remove('hidden');
-  }
-
-  /**
-   * Show the lists submenu for a specific year (copy variant)
-   */
-  function showCopyToListYearSubmenu(year, yearButton, listsByYear) {
-    const listsSubmenu = document.getElementById('albumCopyListsSubmenu');
-    const yearSubmenu = document.getElementById('albumCopySubmenu');
-    const copyOption = document.getElementById('copyAlbumOption');
-
-    if (!listsSubmenu || !yearSubmenu) return;
-
-    // Remove highlight from previously highlighted year
-    if (currentCopyHighlightedYear && currentCopyHighlightedYear !== year) {
-      const prevBtn = yearSubmenu.querySelector(
-        `[data-year="${currentCopyHighlightedYear}"]`
-      );
-      if (prevBtn) {
-        prevBtn.classList.remove('bg-gray-700', 'text-white');
-      }
-    }
-
-    // Highlight the current year button
-    yearButton.classList.add('bg-gray-700', 'text-white');
-    currentCopyHighlightedYear = year;
-
-    // Get lists for this year
-    const yearLists = listsByYear[year] || [];
-
-    if (yearLists.length === 0) {
-      listsSubmenu.classList.add('hidden');
-      return;
-    }
-
-    const yearLocked = isYearLockedSync(Number(year));
-
-    // Populate the lists submenu
-    listsSubmenu.innerHTML = renderTargetLists(yearLists, yearLocked);
-
-    // Add click handlers to each list option
-    listsSubmenu.querySelectorAll('[data-target-list]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const targetList = btn.dataset.targetList;
-
-        // Hide all menus and remove highlights
-        document.getElementById('albumContextMenu')?.classList.add('hidden');
-        yearSubmenu.classList.add('hidden');
-        listsSubmenu.classList.add('hidden');
-        copyOption?.classList.remove('bg-gray-700', 'text-white');
-
-        if (btn.dataset.locked === 'true') {
-          showToast(`Main list for ${year} is locked`, 'error');
-          return;
-        }
-
-        // Show copy confirmation modal
-        getMobileUIModule().showCopyConfirmation(
-          getContextAlbumSelection().albumId,
-          targetList
-        );
-      });
-    });
-
-    // Handle mouse leaving the lists submenu
-    listsSubmenu.onmouseenter = () => {
-      clearCopyListsHideTimeout();
-    };
-
-    listsSubmenu.onmouseleave = (e) => {
-      const yearMenu = document.getElementById('albumCopySubmenu');
-      const toYearSubmenu =
-        yearMenu &&
-        (e.relatedTarget === yearMenu || yearMenu.contains(e.relatedTarget));
-
-      if (!toYearSubmenu) {
-        copyListsHideTimeout = setTimeout(() => {
-          listsSubmenu.classList.add('hidden');
-          const highlightedYear = currentCopyHighlightedYear;
-          if (highlightedYear) {
-            const yearBtn = yearMenu?.querySelector(
-              `[data-year="${highlightedYear}"]`
-            );
-            if (yearBtn) {
-              yearBtn.classList.remove('bg-gray-700', 'text-white');
-            }
-            currentCopyHighlightedYear = null;
-          }
-        }, 100);
-      }
-    };
-
-    // Position lists submenu next to the year button
-    const yearRect = yearButton.getBoundingClientRect();
-    const yearSubmenuRect = yearSubmenu.getBoundingClientRect();
-
-    listsSubmenu.style.left = `${yearSubmenuRect.right}px`;
-    listsSubmenu.style.top = `${yearRect.top}px`;
-    listsSubmenu.classList.remove('hidden');
-  }
+  const showMoveToListSubmenu = () => showTransferSubmenu('move');
+  const showCopyToListSubmenu = () => showTransferSubmenu('copy');
+  const showMoveToListYearSubmenu = (year, yearButton, listsByYear) =>
+    showTransferYearSubmenu('move', year, yearButton, listsByYear);
+  const showCopyToListYearSubmenu = (year, yearButton, listsByYear) =>
+    showTransferYearSubmenu('copy', year, yearButton, listsByYear);
 
   // ========================================================
   // Submenu Leave Behavior
@@ -1085,6 +1162,7 @@ export function createAlbumContextMenu(deps = {}) {
   return {
     hideAllContextMenus,
     initializeAlbumContextMenu,
+    showAlbumContextMenu,
     showReleaseSelectionModal,
     groupListsForMove,
     showMoveToListSubmenu,

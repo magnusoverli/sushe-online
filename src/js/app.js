@@ -73,6 +73,8 @@ import { createAlbumFlash } from './modules/album-search-flash.js';
 import { createMobileAlbumSearch } from './modules/mobile-album-search.js';
 import { createEmojiAutocomplete } from './modules/emoji-autocomplete.js';
 import { createNowPlayingRowHighlight } from './modules/now-playing-row-highlight.js';
+import { createAlbumSelection } from './modules/album-selection.js';
+import { isMobileViewport } from './utils/viewport.js';
 import { createCommunityViewer } from './modules/community-viewer.js';
 
 // Centralized state store
@@ -406,6 +408,19 @@ const nowPlayingRowHighlight = createNowPlayingRowHighlight({
 });
 nowPlayingRowHighlight.initialize();
 
+// Desktop multi-row selection for the album context menu. Only the owned list
+// view takes part: not mobile, community lists or recommendations.
+const albumSelection = createAlbumSelection({
+  getCurrentList: () => getCurrentListId(),
+  getListData,
+  isEnabled: () =>
+    !isMobileViewport() &&
+    !getActiveCommunityListId() &&
+    !isViewingRecommendations(),
+  onModifierClick: () => hideAllContextMenus(),
+});
+albumSelection.initialize();
+
 /**
  * Get or initialize the album context menu module
  * Uses lazy initialization to avoid dependency ordering issues
@@ -434,9 +449,12 @@ const getAlbumContextMenuModule = createLazyModule(() =>
     saveList,
     selectList,
     getRecommendationsModule: () => getRecommendationsModule(),
-    getMobileUIModule: () => getMobileUIModule(),
     getLockedYears,
     isYearLockedSync,
+    isViewingRecommendations,
+    selectAlbumsForContextMenu: (album) =>
+      albumSelection.selectForContextMenu(album),
+    clearAlbumSelection: () => albumSelection.clear(),
     createContextSubmenuController,
     setListData,
     displayAlbums,
@@ -480,15 +498,14 @@ const getAlbumDisplayModule = createLazyModule(() =>
     playTrackSafe: (albumId) => getPlaybackModule().playTrackSafe(albumId),
     playSpecificTrack,
     reapplyNowPlayingHighlight: () => nowPlayingRowHighlight.apply(),
-    isViewingRecommendations,
+    reapplyRowSelection: () => albumSelection.apply(),
+    showAlbumContextMenu: (options) =>
+      getAlbumContextMenuModule().showAlbumContextMenu(options),
     getTrackName,
     getTrackLength,
     formatTrackTime,
     initializeUnifiedSorting,
     destroySorting,
-    setContextAlbum: (index, albumId) => {
-      setContextAlbumState(index, albumId);
-    },
   })
 );
 
@@ -763,6 +780,8 @@ const getSortingModule = createLazyModule(() =>
     flushReorder: appListOperations.flushReorder,
     updatePositionNumbers,
     showToast,
+    // Dragging moves one row; a multi-row selection does not carry along.
+    onDragStart: () => albumSelection.clear(),
   })
 );
 

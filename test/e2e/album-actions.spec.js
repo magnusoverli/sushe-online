@@ -75,6 +75,89 @@ test.describe('Album and sidebar actions', () => {
     await expect(page.locator('#releaseSelectionConfirmBtn')).toBeEnabled();
   });
 
+  test('selected albums can be moved and removed together', async ({
+    page,
+  }) => {
+    const api = sessionApi(page);
+    const create = async (data) => {
+      const response = await api.post('/api/lists', { data });
+      expect(response.status()).toBe(201);
+      return (await response.json())._id;
+    };
+    const titles = ['One', 'Two', 'Three', 'Four'];
+    await create({
+      name: 'Selection source',
+      data: titles.map((album) => ({ artist: 'Selection artist', album })),
+    });
+    const targetId = await create({
+      name: 'Selection target',
+      year: 2019,
+      data: [],
+    });
+    // A year without a main list would open the list setup wizard over the page.
+    expect((await api.post('/api/lists/setup-dismiss')).ok()).toBe(true);
+    await page.reload();
+    await page
+      .getByRole('button', { name: /Selection source/ })
+      .first()
+      .click();
+
+    const rows = page.locator(
+      '#albumContainer .album-rows-container > .album-row'
+    );
+    const selectedRows = page.locator(
+      '#albumContainer .album-row.album-row--selected'
+    );
+    const albumName = (index) => rows.nth(index).locator('.album-name');
+    await expect(rows).toHaveCount(4);
+
+    // Click selects, Shift+click extends to a range, Ctrl/Cmd+click toggles.
+    await albumName(0).click();
+    await expect(selectedRows).toHaveCount(1);
+    await albumName(2).click({ modifiers: ['Shift'] });
+    await expect(selectedRows).toHaveCount(3);
+    await albumName(1).click({ modifiers: ['ControlOrMeta'] });
+    await expect(selectedRows).toHaveCount(2);
+
+    await albumName(2).click({ button: 'right' });
+    await expect(page.locator('#albumContextMenuHeader')).toHaveText(
+      '2 albums selected'
+    );
+    await expect(page.locator('#editAlbumOption')).toBeHidden();
+    await page.locator('#moveAlbumOption').hover();
+    await page.locator('#albumMoveSubmenu [data-year="2019"]').hover();
+    await page
+      .locator('#albumMoveListsSubmenu [data-target-list]')
+      .filter({ hasText: 'Selection target' })
+      .click();
+    await expect(page.locator('#confirmationMessage')).toHaveText(
+      'Move 2 albums to "Selection target"?'
+    );
+    await page.locator('#confirmationConfirmBtn').click();
+
+    await expect(rows).toHaveCount(2);
+    await expect(selectedRows).toHaveCount(0);
+    await expect(rows.locator('.album-name')).toHaveText(['Two', 'Four']);
+    const target = await (
+      await page.request.get(`/api/lists/${targetId}`)
+    ).json();
+    const targetItems = Array.isArray(target) ? target : target.items;
+    expect(targetItems.map((item) => item.album).sort()).toEqual([
+      'One',
+      'Three',
+    ]);
+
+    await albumName(0).click();
+    await albumName(1).click({ modifiers: ['Shift'] });
+    await albumName(0).click({ button: 'right' });
+    await page.locator('#removeAlbumOption').click();
+    await expect(page.locator('#confirmationMessage')).toHaveText(
+      'Remove 2 albums?'
+    );
+    await page.locator('#confirmationConfirmBtn').click();
+    await expect(page.getByText('This list is empty')).toBeVisible();
+  });
+
   test('sidebar collection and list drags persist after reload', async ({
     page,
   }) => {

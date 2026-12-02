@@ -21,6 +21,7 @@ import { loadSortable as defaultLoadSortable } from './sortable-loader.js';
  * @param {Function} deps.updatePositionNumbers - Update position numbers in UI
  * @param {Function} deps.showToast - Show toast notification
  * @param {Function} deps.loadSortable - Load the SortableJS constructor
+ * @param {Function} [deps.onDragStart] - Called when a row drag starts
  * @returns {Object} Sorting module API
  */
 export function createSorting(deps = {}) {
@@ -33,6 +34,7 @@ export function createSorting(deps = {}) {
     updatePositionNumbers,
     showToast,
     loadSortable = defaultLoadSortable,
+    onDragStart = () => {},
   } = deps;
   const initializationTokens = new WeakMap();
   const reorderBatches = new WeakMap();
@@ -136,6 +138,7 @@ export function createSorting(deps = {}) {
       onStart: function (evt) {
         if (!isCurrent()) return;
         draggedItem = evt.item;
+        onDragStart();
         // Visual feedback
         if (!isMobile) {
           document.body.classList.add('desktop-dragging');

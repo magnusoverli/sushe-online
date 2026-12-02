@@ -440,4 +440,240 @@ describe('album-transfer module', () => {
       assert.strictEqual(deps.setListData.mock.calls.length, 1);
     });
   });
+
+  describe('transferAlbumsToList (several albums)', () => {
+    let transferAlbumsToList;
+    let createTransferHelpers;
+
+    beforeEach(async () => {
+      const module = await import('../src/js/modules/album-transfer.js');
+      transferAlbumsToList = module.transferAlbumsToList;
+      createTransferHelpers = module.createTransferHelpers;
+    });
+
+    function createDeps({ sourceAlbums, targetAlbums, saveList }) {
+      return {
+        getCurrentList: mock.fn(() => 'source'),
+        getLists: mock.fn(() => ({ source: {}, target: {} })),
+        getListData: mock.fn((id) => {
+          if (id === 'source') return sourceAlbums;
+          if (id === 'target') return targetAlbums;
+          return null;
+        }),
+        getListMetadata: mock.fn((id) => ({
+          name: id === 'target' ? 'Target List' : 'Source List',
+        })),
+        saveList: saveList || mock.fn(() => Promise.resolve()),
+        displayAlbums: mock.fn(),
+        showToast: mock.fn(),
+        apiCall: mock.fn(),
+        findAlbumByIdentity: mock.fn(),
+      };
+    }
+
+    const album = (id, name) => ({
+      _id: `item-${id}`,
+      album_id: `album-${id}`,
+      artist: 'Artist',
+      album: name,
+    });
+
+    it('moves several albums with one save per list', async () => {
+      const sourceAlbums = [
+        album(1, 'One'),
+        album(2, 'Two'),
+        album(3, 'Three'),
+      ];
+      const targetAlbums = [];
+      const deps = createDeps({ sourceAlbums, targetAlbums });
+
+      const outcome = await transferAlbumsToList(deps, {
+        albums: [sourceAlbums[0], sourceAlbums[2]],
+        targetListId: 'target',
+        mode: 'move',
+      });
+
+      assert.deepStrictEqual(
+        sourceAlbums.map((item) => item.album),
+        ['Two']
+      );
+      assert.deepStrictEqual(
+        targetAlbums.map((item) => item.album),
+        ['One', 'Three']
+      );
+      // Copies in the target never carry the source list item ids.
+      assert.ok(targetAlbums.every((item) => item._id === undefined));
+      assert.strictEqual(deps.saveList.mock.calls.length, 2);
+      assert.strictEqual(deps.saveList.mock.calls[0].arguments[0], 'target');
+      assert.strictEqual(deps.saveList.mock.calls[1].arguments[0], 'source');
+      assert.strictEqual(outcome.transferred.length, 2);
+      assert.strictEqual(
+        deps.showToast.mock.calls[0].arguments[0],
+        'Moved 2 albums to "Target List"'
+      );
+    });
+
+    it('acts on the live entries when given albums from an older render', async () => {
+      const sourceAlbums = [album(1, 'One'), album(2, 'Two')];
+      const targetAlbums = [];
+      const deps = createDeps({ sourceAlbums, targetAlbums });
+
+      await transferAlbumsToList(deps, {
+        albums: [{ ...sourceAlbums[1] }],
+        targetListId: 'target',
+        mode: 'move',
+      });
+
+      assert.deepStrictEqual(
+        sourceAlbums.map((item) => item.album),
+        ['One']
+      );
+    });
+
+    it('skips albums already in the target and keeps them in the source', async () => {
+      const sourceAlbums = [album(1, 'One'), album(2, 'Two')];
+      const targetAlbums = [{ artist: 'Artist', album: 'Two' }];
+      const deps = createDeps({ sourceAlbums, targetAlbums });
+
+      const outcome = await transferAlbumsToList(deps, {
+        albums: [...sourceAlbums],
+        targetListId: 'target',
+        mode: 'move',
+      });
+
+      assert.deepStrictEqual(
+        sourceAlbums.map((item) => item.album),
+        ['Two']
+      );
+      assert.strictEqual(outcome.skipped.length, 1);
+      assert.strictEqual(
+        deps.showToast.mock.calls[0].arguments[0],
+        'Moved "One" to "Target List" (1 album already in "Target List" was skipped)'
+      );
+    });
+
+    it('reports an error and saves nothing when every album is already there', async () => {
+      const sourceAlbums = [album(1, 'One'), album(2, 'Two')];
+      const targetAlbums = [
+        { artist: 'Artist', album: 'One' },
+        { artist: 'Artist', album: 'Two' },
+      ];
+      const deps = createDeps({ sourceAlbums, targetAlbums });
+
+      await transferAlbumsToList(deps, {
+        albums: [...sourceAlbums],
+        targetListId: 'target',
+        mode: 'copy',
+      });
+
+      assert.strictEqual(deps.saveList.mock.calls.length, 0);
+      assert.deepStrictEqual(deps.showToast.mock.calls[0].arguments, [
+        'All 2 albums already exist in "Target List"',
+        'error',
+      ]);
+    });
+
+    it('keeps albums the server reported as duplicates in the source', async () => {
+      const sourceAlbums = [album(1, 'One'), album(2, 'Two')];
+      const targetAlbums = [];
+      const saveList = mock.fn((listId) =>
+        Promise.resolve(
+          listId === 'target'
+            ? {
+                duplicates: [
+                  { album_id: 'album-2', artist: 'Artist', album: 'Two' },
+                ],
+              }
+            : {}
+        )
+      );
+      const deps = createDeps({ sourceAlbums, targetAlbums, saveList });
+
+      await transferAlbumsToList(deps, {
+        albums: [...sourceAlbums],
+        targetListId: 'target',
+        mode: 'move',
+      });
+
+      assert.deepStrictEqual(
+        sourceAlbums.map((item) => item.album),
+        ['Two']
+      );
+    });
+
+    it('restores every removed album when the source save fails', async () => {
+      const sourceAlbums = [
+        album(1, 'One'),
+        album(2, 'Two'),
+        album(3, 'Three'),
+      ];
+      const targetAlbums = [];
+      const saveList = mock.fn((listId) =>
+        listId === 'source'
+          ? Promise.reject(new Error('Source save failed'))
+          : Promise.resolve()
+      );
+      const deps = createDeps({ sourceAlbums, targetAlbums, saveList });
+      const consoleError = mock.method(console, 'error', () => {});
+
+      try {
+        await assert.rejects(
+          () =>
+            transferAlbumsToList(deps, {
+              albums: [sourceAlbums[0], sourceAlbums[2]],
+              targetListId: 'target',
+              mode: 'move',
+            }),
+          { message: 'Source save failed' }
+        );
+      } finally {
+        consoleError.mock.restore();
+      }
+
+      // The target write is durable, so the albums are now in both lists.
+      assert.deepStrictEqual(
+        sourceAlbums.map((item) => item.album),
+        ['One', 'Two', 'Three']
+      );
+      assert.strictEqual(targetAlbums.length, 2);
+    });
+
+    it('confirms a bulk transfer and reports success', async () => {
+      const sourceAlbums = [album(1, 'One'), album(2, 'Two')];
+      const targetAlbums = [];
+      const deps = createDeps({ sourceAlbums, targetAlbums });
+      let confirm;
+      const showConfirmation = mock.fn((...args) => {
+        confirm = args[4];
+      });
+      const onSuccess = mock.fn();
+      const helpers = createTransferHelpers(deps, {
+        showConfirmation,
+        showToast: deps.showToast,
+        findAlbumByIdentity: deps.findAlbumByIdentity,
+        getCurrentList: deps.getCurrentList,
+        getListMetadata: deps.getListMetadata,
+      });
+
+      helpers.showBulkTransferConfirmation(
+        'copy',
+        [...sourceAlbums],
+        'target',
+        { onSuccess }
+      );
+
+      assert.deepStrictEqual(
+        showConfirmation.mock.calls[0].arguments.slice(0, 4),
+        [
+          'Copy Albums',
+          'Copy 2 albums to "Target List"?',
+          'This will add them to "Target List" while keeping them in "Source List".',
+          'Copy',
+        ]
+      );
+      await confirm();
+      assert.strictEqual(targetAlbums.length, 2);
+      assert.strictEqual(onSuccess.mock.calls.length, 1);
+    });
+  });
 });
