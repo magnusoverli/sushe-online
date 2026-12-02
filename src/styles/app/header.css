@@ -1,3 +1,25 @@
+.ios-status-bar-edge {
+  display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    /* WebKit samples the background of a full-width fixed box taller than 10px
+       at the top edge. Clipping it to empty text supplies a color without paint. */
+    .ios-status-bar-edge {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 12px;
+      z-index: calc(var(--z-toast) + 1);
+      background-color: #000;
+      -webkit-background-clip: text;
+      background-clip: text;
+      pointer-events: none;
+    }
+  }
+}
+
 /* Main header soft edge - desktop only */
 @media (min-width: 1024px) {
   header.bg-gray-900 {

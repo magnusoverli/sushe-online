@@ -892,6 +892,13 @@ describe('templates utilities', () => {
       assert.ok(!result.includes('black-translucent'));
     });
 
+    it('renders an empty decorative status bar strip outside the app grid', () => {
+      assert.match(
+        templates.spotifyTemplate({ username: 'test' }),
+        /<div class="ios-status-bar-edge" aria-hidden="true"><\/div>\s*<div class="app-layout">/
+      );
+    });
+
     it('should render valid album context menu markup', () => {
       const user = { username: 'test' };
       const result = templates.spotifyTemplate(user);

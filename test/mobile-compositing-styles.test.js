@@ -16,6 +16,17 @@ describe('mobile compositing styles', () => {
     );
   });
 
+  it('keeps the edge strip invisible and out of the tap path in iOS standalone mode', () => {
+    assert.match(css, /\.ios-status-bar-edge\s*\{\s*display: none;\s*\}/);
+    const strip = css.match(
+      /@supports \(-webkit-touch-callout: none\)\s*\{\s*@media \(display-mode: standalone\)\s*\{\s*\.ios-status-bar-edge\s*\{([^}]*)\}/
+    );
+    assert.ok(strip, 'expected a strip scoped to the installed iOS app');
+    assert.match(strip[1], /position: fixed;/);
+    assert.match(strip[1], /background-clip: text;/);
+    assert.match(strip[1], /pointer-events: none;/);
+  });
+
   it('positions toasts below the iPhone safe area', () => {
     assert.match(
       css,
