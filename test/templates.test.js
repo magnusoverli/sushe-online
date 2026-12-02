@@ -727,6 +727,13 @@ describe('templates utilities', () => {
       assert.ok(!result.includes('14.5rem'));
     });
 
+    it('announces toasts through a status live region', () => {
+      const result = templates.spotifyTemplate({ username: 'test' });
+      assert.ok(
+        result.includes('<div id="toast" class="toast" role="status">')
+      );
+    });
+
     it('should include create list button', () => {
       const user = { username: 'test' };
       const result = templates.spotifyTemplate(user);

@@ -14,7 +14,12 @@ export default defineConfig({
   },
   build: {
     rolldownOptions: {
-      input: path.resolve(rootDir, 'src/js/main.js'),
+      // One entry per page; views load them via viteAsset('<entry path>').
+      input: {
+        main: path.resolve(rootDir, 'src/js/main.js'),
+        auth: path.resolve(rootDir, 'src/js/auth.js'),
+        'aggregate-list': path.resolve(rootDir, 'src/js/aggregate-list.js'),
+      },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'chunks/[name]-[hash].js',

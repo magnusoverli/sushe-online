@@ -53,7 +53,7 @@ function createViteManifestHelpers(deps = {}) {
 
   function viteAsset(entry = 'src/js/main.js') {
     const file = getViteManifest()[entry]?.file;
-    return file ? `/js/${file}` : '/js/main.js';
+    return file ? `/js/${file}` : `/js/${path.posix.basename(entry)}`;
   }
 
   function viteModulePreloads(entry = 'src/js/main.js') {
@@ -106,6 +106,8 @@ const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
     title,
     user,
     asset,
+    viteAsset,
+    viteModulePreloads,
     generateAccentCssVars,
   });
 
@@ -142,8 +144,11 @@ const spotifyTemplate = createSpotifyTemplate({
 
 const aggregateListTemplate = createAggregateListTemplate({
   asset,
+  viteAsset,
+  viteModulePreloads,
   generateAccentCssVars,
   headerComponent,
+  safeJsonStringify,
 });
 
 module.exports = {

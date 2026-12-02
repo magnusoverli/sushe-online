@@ -9,7 +9,14 @@ const aggregateListPageTemplateFn = ejs.compile(
 );
 
 function createAggregateListTemplate(deps) {
-  const { asset, generateAccentCssVars, headerComponent } = deps;
+  const {
+    asset,
+    viteAsset,
+    viteModulePreloads = () => [],
+    generateAccentCssVars,
+    headerComponent,
+    safeJsonStringify,
+  } = deps;
 
   return (user, year, csrfToken = '') =>
     aggregateListPageTemplateFn({
@@ -17,8 +24,11 @@ function createAggregateListTemplate(deps) {
       year,
       csrfToken,
       asset,
+      viteAsset,
+      viteModulePreloads,
       generateAccentCssVars,
       headerComponent,
+      safeJsonStringify,
     });
 }
 
