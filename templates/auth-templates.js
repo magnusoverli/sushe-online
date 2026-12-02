@@ -1,6 +1,6 @@
 /**
- * Auth page bodies (views/*.ejs), rendered into views/layout.ejs by the
- * caller's htmlTemplate - except register, which wraps itself.
+ * Auth page bodies (views/*.ejs); routes render them into views/layout.ejs
+ * with htmlTemplate.
  */
 const { compileView } = require('./compile-view');
 
@@ -10,18 +10,9 @@ const forgotPasswordView = compileView('forgot-password.ejs');
 const resetPasswordView = compileView('reset-password.ejs');
 const invalidResetTokenView = compileView('invalid-reset-token.ejs');
 
-function createAuthTemplates(deps = {}) {
-  const { htmlTemplate } = deps;
-
-  // NOTE: the /register route wraps this in htmlTemplate again, so the page
-  // currently renders a layout inside the layout. Kept as-is to preserve the
-  // page's appearance; see the route before changing either side.
+function createAuthTemplates() {
   const registerTemplate = (req, flash) =>
-    htmlTemplate(
-      registerView({ csrfToken: req.csrfToken(), flash }),
-      'Join SuShe Online',
-      null
-    );
+    registerView({ csrfToken: req.csrfToken(), flash });
 
   const loginTemplate = (req, flash) =>
     loginView({ req, flash, csrfToken: req.csrfToken() });

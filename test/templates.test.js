@@ -440,6 +440,12 @@ describe('templates utilities', () => {
       assert.ok(result.includes('action="/register"'));
     });
 
+    it('returns only the page body for the layout to wrap', () => {
+      const result = templates.registerTemplate(mockReq, mockFlash);
+      assert.ok(!result.includes('<html'));
+      assert.ok(!result.includes('<body'));
+    });
+
     it('should include CSRF token', () => {
       const result = templates.registerTemplate(mockReq, mockFlash);
 

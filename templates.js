@@ -111,7 +111,7 @@ const {
   forgotPasswordTemplate,
   resetPasswordTemplate,
   invalidTokenTemplate,
-} = createAuthTemplates({ htmlTemplate });
+} = createAuthTemplates();
 
 const { contextMenusComponent, settingsDrawerComponent, modalPortalComponent } =
   createSpotifyComponents({
