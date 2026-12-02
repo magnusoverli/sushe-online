@@ -7,7 +7,7 @@
  * @module editable-fields
  */
 
-import { escapeHtmlAttr } from './html-utils.js';
+import { escapeHtmlAttr } from '../utils/html-utils.js';
 import { patchAlbumCopies, patchListItem } from './app-state.js';
 import { markListUnsaved } from './unsaved-lists.js';
 import { liveAlbumPatches } from './realtime-album-patches.js';

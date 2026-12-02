@@ -1,4 +1,4 @@
-import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { renderMobileCoverSection } from './cover-parts.js';
 import {
   renderMobileArtistRow,

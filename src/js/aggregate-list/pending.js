@@ -1,7 +1,7 @@
 /**
  * Pre-reveal view: locked placeholder cards plus admin confirmation status.
  */
-import { escapeHtml } from '../modules/html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { placeholderCardHtml } from './cards.js';
 
 const PLACEHOLDER_DELAY_STEP_MS = 30;

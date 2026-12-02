@@ -1,4 +1,4 @@
-import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { PLACEHOLDER_GIF } from '../album-display-shared.js';
 import { renderAvailabilityBadges } from './availability-badges.js';
 

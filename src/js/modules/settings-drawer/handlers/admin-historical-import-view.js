@@ -1,4 +1,4 @@
-import { escapeHtml, escapeHtmlAttr } from '../../html-utils.js';
+import { escapeHtml, escapeHtmlAttr } from '../../../utils/html-utils.js';
 
 export function validateHistoricalListPayload(payload) {
   const errors = [];

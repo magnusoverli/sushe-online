@@ -7,11 +7,6 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   publicDir: false,
   base: '/js/',
-  resolve: {
-    alias: {
-      '@utils': path.resolve(rootDir, 'utils'),
-    },
-  },
   build: {
     rolldownOptions: {
       // One entry per page; views load them via viteAsset('<entry path>').

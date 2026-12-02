@@ -65,7 +65,7 @@ async function harness() {
   const covers = await import('../src/js/modules/album-cover-loader.js');
   const { createArtistDiscography } =
     await import('../src/js/modules/artist-discography.js');
-  const normalization = await import('../src/js/modules/normalization.js');
+  const normalization = await import('../src/js/utils/normalization.js');
   const elements = new Map();
   const getElement = (id) => {
     if (!elements.has(id)) elements.set(id, element());

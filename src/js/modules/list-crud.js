@@ -8,7 +8,7 @@
  * All private state lives inside the factory closure.
  */
 
-import { escapeHtmlAttr } from './html-utils.js';
+import { escapeHtmlAttr } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import { deleteCollection } from '../utils/delete-collection.js';
 

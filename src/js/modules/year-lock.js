@@ -5,7 +5,7 @@
  */
 
 import { isMobileViewport } from '../utils/viewport.js';
-import { apiCall } from './utils.js';
+import { apiCall } from './api-client.js';
 
 /**
  * Fetch list of all locked years

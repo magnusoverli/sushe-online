@@ -1,19 +1,18 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 
-describe('mobile-ui album identity helpers', () => {
-  let buildAlbumIdentity;
+describe('album identity finder', () => {
+  let createAlbumIdentity;
   let createAlbumIdentityFinder;
 
   beforeEach(async () => {
-    const module =
-      await import('../src/js/modules/mobile-ui/album-identity.js');
-    buildAlbumIdentity = module.buildAlbumIdentity;
+    const module = await import('../src/js/utils/album-identity.js');
+    createAlbumIdentity = module.createAlbumIdentity;
     createAlbumIdentityFinder = module.createAlbumIdentityFinder;
   });
 
   it('builds lowercase identity string', () => {
-    const identity = buildAlbumIdentity({
+    const identity = createAlbumIdentity({
       artist: 'Artist Name',
       album: 'Album Name',
       release_date: '2024-01-01',

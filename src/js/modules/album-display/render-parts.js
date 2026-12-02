@@ -1,4 +1,4 @@
-import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { renderAvailabilityBadges } from './availability-badges.js';
 import { getPositionBadgeColor } from './position-badge.js';
 import { renderTaxonomyTrigger } from './taxonomy-details.js';

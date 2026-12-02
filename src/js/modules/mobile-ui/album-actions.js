@@ -1,11 +1,12 @@
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
-import { escapeHtml } from '../html-utils.js';
+import { escapeHtml } from '../../utils/html-utils.js';
 import { createMobileListSelectionActions } from './album-actions-list-selection.js';
 import { createAlbumSummaryRegenerate } from '../album-summary-regenerate.js';
 import {
   canManageListItemDisqualification,
   updateListItemDisqualification,
 } from '../list-item-disqualification.js';
+import { createAlbumIdentity } from '../../utils/album-identity.js';
 export function createMobileAlbumActions(deps = {}) {
   const {
     createActionSheet,
@@ -66,8 +67,7 @@ export function createMobileAlbumActions(deps = {}) {
       return;
     }
 
-    const albumId =
-      `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
+    const albumId = createAlbumIdentity(album);
 
     const hasSpotify = window.currentUser?.spotifyAuth;
     const hasTidal = window.currentUser?.tidalAuth;

@@ -5,23 +5,15 @@
 const { describe, it, mock, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const { register } = require('node:module');
-const path = require('node:path');
 
 // Register a loader that handles Vite-specific features for Node.js:
 // 1. .txt?raw imports (used by app.js for genres data)
-// 2. @utils/ alias (used by normalization.js to import from utils/)
-const projectRoot = path.resolve(__dirname, '..').replace(/\\/g, '/');
 register(
   'data:text/javascript,' +
     encodeURIComponent(`
-  const PROJECT_ROOT = ${JSON.stringify(projectRoot)};
   import { readFileSync } from 'node:fs';
   import { fileURLToPath } from 'node:url';
   export function resolve(specifier, context, next) {
-    if (specifier.startsWith('@utils/')) {
-      const resolved = 'file://' + PROJECT_ROOT + '/utils/' + specifier.slice(7);
-      return { url: resolved, shortCircuit: true };
-    }
     if (specifier.endsWith('.txt') || specifier.includes('.txt?')) {
       return { url: new URL(specifier.split('?')[0], context.parentURL).href, shortCircuit: true };
     }

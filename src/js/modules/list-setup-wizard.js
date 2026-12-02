@@ -3,8 +3,9 @@
  * Prompts users to complete list setup (year assignment + main list designation)
  */
 
-import { apiCall, showToast } from './utils.js';
-import { escapeHtml } from './html-utils.js';
+import { apiCall } from './api-client.js';
+import { showToast } from './toast.js';
+import { escapeHtml } from '../utils/html-utils.js';
 
 // State for the wizard
 let setupData = null;

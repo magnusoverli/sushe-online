@@ -7,7 +7,9 @@
  * @module import-export
  */
 
-import { showToast, getAlbumKey, apiCall } from './utils.js';
+import { showToast } from './toast.js';
+import { getAlbumKey } from '../utils/album-list-utils.js';
+import { apiCall } from './api-client.js';
 // jsPDF is imported dynamically inside downloadListAsPDF so the ~127KB-gzipped
 // PDF library stays out of the eagerly-loaded bundle and is fetched only when
 // a user actually exports a list as PDF.

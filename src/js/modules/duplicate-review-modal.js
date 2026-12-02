@@ -6,8 +6,9 @@
  * variant pairs as distinct.
  */
 
-import { escapeHtml, getPlaceholderSvg } from './html-utils.js';
-import { showToast, apiCall } from './utils.js';
+import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
+import { showToast } from './toast.js';
+import { apiCall } from './api-client.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
 import { markAlbumsDistinct } from '../utils/album-api.js';
 

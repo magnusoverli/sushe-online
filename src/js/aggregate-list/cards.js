@@ -2,7 +2,7 @@
  * Aggregate list card markup (revealed cards, reveal-mode cards and
  * pre-reveal placeholders).
  */
-import { escapeHtml } from '../modules/html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 
 const MEDAL_CLASSES = { 1: 'gold', 2: 'silver', 3: 'bronze' };
 const EMPTY_LIST_HTML =

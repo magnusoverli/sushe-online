@@ -10,7 +10,7 @@
  * @param {Function} deps.apiCall - API call function for /api/unfurl endpoint
  * @returns {Object} { attachLinkPreview }
  */
-import { escapeHtmlAttr } from './html-utils.js';
+import { escapeHtmlAttr } from '../utils/html-utils.js';
 
 export function createLinkPreview(deps = {}) {
   const { apiCall } = deps;

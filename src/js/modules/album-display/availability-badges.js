@@ -6,7 +6,7 @@
  * only when the backend supplies a URL matching the expected provider.
  */
 
-import { escapeHtmlAttr as escapeHtml } from '../html-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 
 // service -> { label, icon (Font Awesome brand class | null), color }.
 // Platforms without a brand icon render their initial letter instead.

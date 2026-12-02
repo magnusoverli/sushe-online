@@ -7,7 +7,7 @@
  * @module album-api
  */
 
-import { apiCall } from '../modules/utils.js';
+import { apiCall } from '../modules/api-client.js';
 
 export function applyCoverUpdate(album, coverResult) {
   const updatedAlbum = {

@@ -19,7 +19,7 @@ import {
   showDisqualificationReasonModal,
 } from './modules/modals.js';
 import { positionContextMenu } from './modules/context-menu.js';
-import { escapeHtml, escapeHtmlAttr } from './modules/html-utils.js';
+import { escapeHtml, escapeHtmlAttr } from './utils/html-utils.js';
 import { checkListSetupStatus } from './modules/list-setup-wizard.js';
 // settings-drawer.js is loaded on demand (see initializeSettingsDrawer) so its
 // large renderer/handler subtree (incl. admin-only code) stays off the boot path.
@@ -34,7 +34,7 @@ import {
   showYearLockUI,
   clearYearLockUI,
 } from './modules/year-lock.js';
-import { formatTrackTime } from './modules/time-utils.js';
+import { formatTrackTime } from './utils/time-utils.js';
 import { parseStaticList } from './utils/static-data.js';
 import { groupListsByYear } from './utils/list-grouping.js';
 import {

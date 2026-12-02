@@ -5,10 +5,7 @@
  * and visual formatting updates.
  */
 
-import {
-  adjustColor,
-  colorWithOpacity,
-} from '../../../../../utils/color-utils.js';
+import { adjustColor, colorWithOpacity } from '../../../utils/color-utils.js';
 import { updateUserPreferences } from '../../state-events.js';
 import { createKeyedTaskQueue } from '../../../utils/keyed-task-queue.js';
 

@@ -7,7 +7,7 @@
  * re-run the current query.
  */
 
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import {
   OPTIONAL_FIELDS,
   loadFields,

@@ -5,7 +5,7 @@
  * src/styles/app/album-search.css under `.album-search-result*`.
  */
 
-import { escapeHtml, escapeHtmlAttr } from './html-utils.js';
+import { escapeHtml, escapeHtmlAttr } from '../utils/html-utils.js';
 
 /** One result row. `index` is used as the data hook + (desktop) ARIA option id. */
 export function resultRowHtml(result, index, options = {}) {

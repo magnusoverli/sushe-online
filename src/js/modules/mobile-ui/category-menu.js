@@ -1,5 +1,5 @@
 import { deleteCollection } from '../../utils/delete-collection.js';
-import { escapeHtml } from '../html-utils.js';
+import { escapeHtml } from '../../utils/html-utils.js';
 
 export function createMobileCategoryMenu(deps = {}) {
   const {

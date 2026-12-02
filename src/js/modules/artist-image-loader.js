@@ -1,4 +1,4 @@
-import * as matching from '../../../utils/entity-matching.js';
+import { externalMatchKey } from '../utils/entity-matching.js';
 
 // Exact canonical matching preserves non-Latin letters and rejects empty keys.
 export function qualifiedArtistCandidates(
@@ -7,10 +7,10 @@ export function qualifiedArtistCandidates(
   getName,
   getIdentity = () => null
 ) {
-  const key = matching.externalMatchKey(name);
+  const key = externalMatchKey(name);
   if (!key) return [];
   const exact = candidates.filter(
-    (candidate) => matching.externalMatchKey(getName(candidate)) === key
+    (candidate) => externalMatchKey(getName(candidate)) === key
   );
   // A name alone cannot disambiguate distinct provider artists with the same name.
   const identities = new Set(exact.map(getIdentity).filter(Boolean));
@@ -90,7 +90,7 @@ export function createArtistImageLoader(
   const cache = new Map();
   const queue = [];
   let running = 0;
-  const keyFor = (name, id) => id || matching.externalMatchKey(name);
+  const keyFor = (name, id) => id || externalMatchKey(name);
   const getCached = (key, excluded) => {
     const cached = cache.get(key);
     if (cached && cached.expires > now() && !excluded.has(cached.url))

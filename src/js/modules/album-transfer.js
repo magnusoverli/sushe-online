@@ -13,6 +13,7 @@
 
 import { isAlbumInList, isSameListItem } from '../utils/album-list-utils.js';
 import { getListRevision } from './list-revisions.js';
+import { createAlbumIdentity } from '../utils/album-identity.js';
 
 const TRANSFER_COPY = {
   move: { verb: 'Move', past: 'Moved' },
@@ -262,8 +263,7 @@ export async function transferAlbumToList(deps, options) {
 
   // Verify the album at the given index matches the expected identity
   if (album && albumId) {
-    const expectedId =
-      `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
+    const expectedId = createAlbumIdentity(album);
     if (expectedId !== albumId) {
       const result = findAlbumByIdentity(albumId);
       if (!result) throw new Error('Album not found');

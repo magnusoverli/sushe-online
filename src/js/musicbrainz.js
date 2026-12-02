@@ -1,12 +1,13 @@
 // MusicBrainz API integration
 import { isMobileViewport } from './utils/viewport.js';
 import { createModal } from './modules/modal-factory.js';
-import { isAlbumInList, showToast } from './modules/utils.js';
-import { escapeHtml, escapeHtmlAttr } from './modules/html-utils.js';
+import { isAlbumInList } from './utils/album-list-utils.js';
+import { showToast } from './modules/toast.js';
+import { escapeHtml, escapeHtmlAttr } from './utils/html-utils.js';
 import { checkAndPromptSimilar } from './modules/similar-album-modal.js';
 import { createAlbumListAdder } from './modules/album-list-add.js';
 import { createArtistDiscography } from './modules/artist-discography.js';
-import { normalizeForExternalApi } from './modules/normalization.js';
+import { normalizeForExternalApi } from './utils/normalization.js';
 import {
   createAlbumCoverLoader,
   createAlbumCoverObserver,

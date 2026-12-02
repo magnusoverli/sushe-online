@@ -4,7 +4,7 @@ import {
 } from './album-display/desktop-layout.js';
 import { renderMobileAlbumCard } from './album-display/mobile-layout.js';
 import { getAllColumns, getVisibleColumns } from './column-config.js';
-import { formatReleaseDate } from './date-utils.js';
+import { formatReleaseDate } from '../utils/date-utils.js';
 import { stateEvents } from './state-events.js';
 import { onViewportChange } from '../utils/viewport.js';
 import {

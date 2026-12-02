@@ -7,8 +7,11 @@
  * @module mobile-ui
  */
 
-import { normalizeDateForInput, formatDateForStorage } from './date-utils.js';
-import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
+import {
+  normalizeDateForInput,
+  formatDateForStorage,
+} from '../utils/date-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { showCoverImage } from './cover-preview.js';
 import { summarySourceLabel } from './summary-source.js';
 import { createActionSheet } from './ui-factories.js';
@@ -17,7 +20,7 @@ import { createTransferHelpers } from './album-transfer.js';
 import { fetchSpotifyDevices } from '../utils/playback-service.js';
 import { createMobileAlbumActions } from './mobile-ui/album-actions.js';
 import { createTrackPickService } from './track-pick-service.js';
-import { createAlbumIdentityFinder } from './mobile-ui/album-identity.js';
+import { createAlbumIdentityFinder } from '../utils/album-identity.js';
 import { createListMenuActions } from './list-menu-shared.js';
 import { createMobileListMenus } from './mobile-ui/list-menus.js';
 import { createAlbumEditSession } from './album-edit-session.js';

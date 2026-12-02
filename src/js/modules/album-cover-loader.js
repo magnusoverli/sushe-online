@@ -1,5 +1,5 @@
-import * as matching from '../../../utils/entity-matching.js';
-import * as normalization from '../../../utils/normalization.js';
+import { externalMatchKey } from '../utils/entity-matching.js';
+import { stripEditionSuffix } from '../utils/normalization.js';
 import {
   qualifiedArtistCandidates,
   firstWorkingArtistImage,
@@ -7,17 +7,13 @@ import {
 } from './artist-image-loader.js';
 
 export function qualifiedAlbumCandidates(artist, title, candidates) {
-  const key = matching.externalMatchKey(
-    normalization.stripEditionSuffix(title)
-  );
+  const key = externalMatchKey(stripEditionSuffix(title));
   if (!key) return [];
   return qualifiedArtistCandidates(
     artist,
     candidates.filter(
       (a) =>
-        matching.externalMatchKey(
-          normalization.stripEditionSuffix(a.collectionName || '')
-        ) === key
+        externalMatchKey(stripEditionSuffix(a.collectionName || '')) === key
     ),
     (a) => a.artistName,
     (a) => a.artistId
@@ -78,11 +74,7 @@ export function createAlbumCoverLoader({
   const inFlight = new WeakMap();
   let running = 0;
   const keyFor = ({ artist, title, id }) =>
-    id ||
-    JSON.stringify([
-      matching.externalMatchKey(artist),
-      matching.externalMatchKey(title),
-    ]);
+    id || JSON.stringify([externalMatchKey(artist), externalMatchKey(title)]);
   const cached = (album) => {
     const key = keyFor(album);
     const entry = cache.get(key);

@@ -9,7 +9,7 @@
 
 import { buildListMenuConfig } from './list-menu-shared.js';
 import { setSidebarDragActive } from './app-state.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
 import { createCommunityListNav } from './community-list-nav.js';
 

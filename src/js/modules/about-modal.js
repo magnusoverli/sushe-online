@@ -9,7 +9,7 @@
  */
 
 import { APP_ACTIONS, defineAppAction } from './app-actions.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import changelogData from '../../data/changelog.json';
 

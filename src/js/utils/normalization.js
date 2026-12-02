@@ -20,4 +20,5 @@ export const {
   artistNamesMatch,
   albumNamesMatch,
   stringSimilarity,
+  stripEditionSuffix,
 } = normalization;

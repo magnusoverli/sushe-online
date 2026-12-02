@@ -1,5 +1,5 @@
 import { buildListMenuConfig } from '../list-menu-shared.js';
-import { escapeHtml } from '../html-utils.js';
+import { escapeHtml } from '../../utils/html-utils.js';
 
 export function createMobileListActionMenu(deps = {}) {
   const {

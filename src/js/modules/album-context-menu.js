@@ -32,7 +32,7 @@ import {
   canManageListItemDisqualification,
   updateListItemDisqualification,
 } from './list-item-disqualification.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { showCoverImage } from './cover-preview.js';
 
 /** Menu options that only make sense for a single album. */

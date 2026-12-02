@@ -4,7 +4,7 @@
  * Shows the locked placeholder view until the list is revealed, then either
  * the dramatic first-view reveal or the plain list for returning viewers.
  */
-import { escapeHtml } from './modules/html-utils.js';
+import { escapeHtml } from './utils/html-utils.js';
 import { readPageData } from './modules/page-data.js';
 import { createAggregateListApi } from './aggregate-list/api.js';
 import { renderAggregateList } from './aggregate-list/cards.js';

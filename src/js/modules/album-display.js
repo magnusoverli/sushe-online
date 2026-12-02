@@ -15,8 +15,8 @@ import {
   formatReleaseDate,
   isYearMismatch,
   extractYearFromDate,
-} from './date-utils.js';
-import { escapeHtmlAttr as escapeHtml } from './html-utils.js';
+} from '../utils/date-utils.js';
+import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { isListLocked, showYearLockUI, clearYearLockUI } from './year-lock.js';
 import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
 import {
@@ -59,6 +59,7 @@ import {
   renderRecommendationBadge,
   renderSummaryBadge,
 } from './album-display/render-parts.js';
+import { createAlbumIdentity } from '../utils/album-identity.js';
 
 // Feature flag for incremental updates (can be disabled if issues arise)
 const ENABLE_INCREMENTAL_UPDATES = true;
@@ -435,8 +436,7 @@ export function createAlbumDisplay(deps = {}) {
     const albumsForTrackPlay = getListData(getCurrentList());
     const albumForTrackPlay = albumsForTrackPlay && albumsForTrackPlay[index];
     if (albumForTrackPlay) {
-      const albumId =
-        `${albumForTrackPlay.artist}::${albumForTrackPlay.album}::${albumForTrackPlay.release_date || ''}`.toLowerCase();
+      const albumId = createAlbumIdentity(albumForTrackPlay);
       playTrackSafe(albumId);
     }
   }

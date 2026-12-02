@@ -10,7 +10,7 @@
  * would only produce a request the API refuses.
  */
 
-import { escapeHtml } from '../../html-utils.js';
+import { escapeHtml } from '../../../utils/html-utils.js';
 
 const CONFIG_URL = '/api/admin/album-summaries/config';
 const MODELS_URL = '/api/admin/album-summaries/models';

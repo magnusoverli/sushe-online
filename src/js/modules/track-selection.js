@@ -10,7 +10,7 @@
 import { createTrackPickService } from './track-pick-service.js';
 import { fetchTracksForAlbum } from './track-loading.js';
 import { stateEvents } from './state-events.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { resolveTrackTitle } from '../utils/track-reference.js';
 
 export function createTrackSelection(deps = {}) {

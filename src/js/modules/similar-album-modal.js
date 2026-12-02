@@ -5,8 +5,8 @@
  * allowing users to confirm if it's the same album or a different one.
  */
 
-import { getPlaceholderSvg } from './html-utils.js';
-import { apiCall } from './utils.js';
+import { getPlaceholderSvg } from '../utils/html-utils.js';
+import { apiCall } from './api-client.js';
 import { createModal } from './modal-factory.js';
 import { renderComparisonCard } from './album-comparison.js';
 import { markAlbumsDistinct } from '../utils/album-api.js';

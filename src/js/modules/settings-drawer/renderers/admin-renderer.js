@@ -1,5 +1,5 @@
 import { renderSummaryConfig } from './summary-config-renderer.js';
-import { escapeHtml } from '../../html-utils.js';
+import { escapeHtml } from '../../../utils/html-utils.js';
 import { renderAvailabilityPanel } from './availability-panel.js';
 
 /**

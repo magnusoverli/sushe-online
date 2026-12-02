@@ -27,7 +27,7 @@ import {
   saveFields,
 } from './album-search-fields.js';
 import { createMobileSearchLifecycle } from './mobile-album-search-lifecycle.js';
-import { escapeHtml } from './html-utils.js';
+import { escapeHtml } from '../utils/html-utils.js';
 
 const SEARCH_UNAVAILABLE = 'Search is unavailable right now. Please try again.';
 
