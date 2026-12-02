@@ -26,17 +26,23 @@ function createRow(index) {
 
 /**
  * Fake click target. `part` says what was clicked inside the row:
- * 'row' (non-interactive area), 'cell' (editable cell), 'link', or
- * 'background' (list container outside any row).
+ * 'row' (non-interactive area), 'cell' (editable cell), 'link', or outside
+ * any row: 'background' (list container), 'sidebar', 'header', or 'menu'
+ * (anywhere else, e.g. a context menu or dialog).
  */
+const OUTSIDE_ROW_PARTS = ['background', 'sidebar', 'header', 'menu'];
+const CLEARING_PARTS = ['background', 'sidebar', 'header'];
+
 function createTarget(row, part = 'row') {
   return {
     closest: (selector) => {
       if (selector.includes('> .album-row')) {
-        return part === 'background' ? null : row;
+        return OUTSIDE_ROW_PARTS.includes(part) ? null : row;
       }
       if (selector === 'a[href]') return part === 'link' ? {} : null;
-      if (selector === '#albumContainer') return {};
+      if (selector.includes('#sidebar')) {
+        return CLEARING_PARTS.includes(part) ? {} : null;
+      }
       if (selector.includes('.country-cell'))
         return part === 'cell' ? {} : null;
       return null;
@@ -156,12 +162,41 @@ describe('album-selection', async () => {
     assert.strictEqual(event.preventDefault.mock.calls.length, 0);
   });
 
-  it('clears on a click on the list background', () => {
+  it('deselects the only selected row when it is clicked again', () => {
     const ctx = setup({ albums: makeAlbums(3) });
     ctx.click(1);
-    ctx.click(0, { part: 'background' });
+    ctx.click(1);
 
     assert.deepStrictEqual(ctx.selectedIndices(), []);
+  });
+
+  it('narrows a multi-row selection to the clicked selected row', () => {
+    const ctx = setup({ albums: makeAlbums(4) });
+    ctx.click(0);
+    ctx.click(2, { shiftKey: true });
+    ctx.click(1);
+
+    assert.deepStrictEqual(ctx.selectedIndices(), [1]);
+  });
+
+  for (const part of CLEARING_PARTS) {
+    it(`clears on a click in the ${part}`, () => {
+      const ctx = setup({ albums: makeAlbums(3) });
+      ctx.click(0);
+      ctx.click(2, { ctrlKey: true });
+      ctx.click(0, { part });
+
+      assert.deepStrictEqual(ctx.selectedIndices(), []);
+    });
+  }
+
+  it('keeps the selection for clicks elsewhere, such as menus and dialogs', () => {
+    const ctx = setup({ albums: makeAlbums(3) });
+    ctx.click(0);
+    ctx.click(2, { ctrlKey: true });
+    ctx.click(0, { part: 'menu' });
+
+    assert.deepStrictEqual(ctx.selectedIndices(), [0, 2]);
   });
 
   it('clears on Escape unless a dialog is open or a field is being edited', () => {

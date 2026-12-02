@@ -490,7 +490,6 @@ const getAlbumDisplayModule = createLazyModule(() =>
     attachLinkPreview: (...args) =>
       getLinkPreviewModule().attachLinkPreview(...args),
     showTrackSelectionMenu,
-    showMobileEditForm,
     showMobileAlbumMenu,
     showMobileSummarySheet,
     playAlbumByMetadata: (artist, album, options) =>

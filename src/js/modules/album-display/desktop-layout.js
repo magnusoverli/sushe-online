@@ -9,8 +9,7 @@ import {
 
 /**
  * Parts of an editable desktop row whose own click opens an editor, picker or
- * panel. Row-level gestures (double-click to edit, click to select) leave these
- * to their own handlers.
+ * panel. Row-level gestures (click to select) leave these to their own handlers.
  */
 export const DESKTOP_ROW_CELL_ACTION_SELECTOR = [
   '.country-cell',

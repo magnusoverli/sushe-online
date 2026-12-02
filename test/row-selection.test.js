@@ -38,6 +38,18 @@ describe('row-selection', async () => {
       assert.strictEqual(next.anchor, 'd');
     });
 
+    it('plain click on the only selected row clears the selection', () => {
+      const next = click(stateOf(['c'], 'c'), 'c');
+      assert.strictEqual(next.selected.size, 0);
+      assert.strictEqual(next.anchor, null);
+    });
+
+    it('plain click on one of several selected rows keeps only that row', () => {
+      const next = click(stateOf(['a', 'b', 'c'], 'a'), 'b');
+      assert.deepStrictEqual([...next.selected], ['b']);
+      assert.strictEqual(next.anchor, 'b');
+    });
+
     it('additive click toggles a row on and moves the anchor', () => {
       const next = click(stateOf(['a'], 'a'), 'c', { additive: true });
       assert.deepStrictEqual([...next.selected].sort(), ['a', 'c']);

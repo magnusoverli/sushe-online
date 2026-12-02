@@ -3,9 +3,11 @@
  *
  * Lets the user select album rows in the desktop list so the album context
  * menu can act on several albums at once:
- * - click on a row (outside its editable cells) selects that row
+ * - click on a row (outside its editable cells) selects that row; clicking the
+ *   only selected row again deselects it
  * - Ctrl/Cmd+click toggles a row, Shift+click selects a range from the anchor
- * - Esc, a click on the list background, or switching list clears it
+ * - Esc, a click on the list background, sidebar or top header, or switching
+ *   list clears it
  *
  * Selection is keyed by list item identity rather than DOM index, so it
  * survives incremental updates, progressive rendering and realtime patches.
@@ -28,6 +30,10 @@ export const SELECTED_ROW_CLASS = 'album-row--selected';
 
 const LIST_CONTAINER_SELECTOR = '#albumContainer';
 const ROW_SELECTOR = `${LIST_CONTAINER_SELECTOR} .album-rows-container:not(.recommendations-rows-container) > .album-row`;
+
+// Clicking in these areas outside a row deselects: the list background
+// (including its column header), the sidebar and the top app header.
+const CLEARING_AREA_SELECTOR = `${LIST_CONTAINER_SELECTOR}, #sidebar, .app-layout > header`;
 
 // Links keep their native behaviour (including Ctrl/Cmd+click for a new tab).
 const LINK_SELECTOR = 'a[href]';
@@ -199,8 +205,10 @@ export function createAlbumSelection(deps = {}) {
       return;
     }
 
-    // A click on the list background (not on a row) clears the selection.
-    if (target.closest(LIST_CONTAINER_SELECTOR)) clear();
+    // A click on the list background, the sidebar or the top header clears
+    // the selection. Menus and dialogs are elsewhere, so acting on the
+    // selection from them keeps it.
+    if (target.closest(CLEARING_AREA_SELECTOR)) clear();
   }
 
   function handleMouseDown(event) {

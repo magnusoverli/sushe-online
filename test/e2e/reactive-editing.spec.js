@@ -172,7 +172,8 @@ test.describe('Live album editing', () => {
       await otherPage.close();
       otherPage = null;
       await page.locator('.album-name').first().click();
-      await row.locator('.album-name').dblclick();
+      await row.locator('.album-name').click({ button: 'right' });
+      await page.locator('#editAlbumOption').click();
       await expect(page.locator('#editAlbum')).toHaveValue(albumTitle);
       await expect(page.locator('#editComments')).toHaveValue(comments);
       await page.locator('#editComments').fill('My draft');

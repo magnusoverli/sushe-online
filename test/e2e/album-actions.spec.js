@@ -111,6 +111,21 @@ test.describe('Album and sidebar actions', () => {
     const albumName = (index) => rows.nth(index).locator('.album-name');
     await expect(rows).toHaveCount(4);
 
+    // Clicking the only selected row again deselects it.
+    await albumName(0).click();
+    await expect(selectedRows).toHaveCount(1);
+    await albumName(0).click();
+    await expect(selectedRows).toHaveCount(0);
+
+    // Clicking the sidebar or the top header deselects everything.
+    for (const area of ['#sidebar', '.app-layout > header']) {
+      await albumName(0).click();
+      await albumName(1).click({ modifiers: ['ControlOrMeta'] });
+      await expect(selectedRows).toHaveCount(2);
+      await page.locator(area).dispatchEvent('click');
+      await expect(selectedRows).toHaveCount(0);
+    }
+
     // Click selects, Shift+click extends to a range, Ctrl/Cmd+click toggles.
     await albumName(0).click();
     await expect(selectedRows).toHaveCount(1);

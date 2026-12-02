@@ -47,7 +47,6 @@ import {
 } from './album-display/taxonomy-details.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
 import {
-  DESKTOP_ROW_CELL_ACTION_SELECTOR,
   renderDesktopAlbumRow,
   renderDesktopAlbumHeader,
   renderDesktopTracks,
@@ -117,7 +116,6 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.makeComment2Editable - Make comment 2 cell editable
  * @param {Function} deps.attachLinkPreview - Attach link preview to element
  * @param {Function} deps.showTrackSelectionMenu - Show track selection menu
- * @param {Function} deps.showMobileEditForm - Show mobile edit form
  * @param {Function} deps.showMobileAlbumMenu - Show mobile album menu
  * @param {Function} deps.showMobileSummarySheet - Show mobile summary sheet
  * @param {Function} deps.playAlbumByMetadata - Play album by artist/album metadata
@@ -145,7 +143,6 @@ export function createAlbumDisplay(deps = {}) {
     makeComment2Editable,
     attachLinkPreview,
     showTrackSelectionMenu,
-    showMobileEditForm,
     showMobileAlbumMenu,
     showMobileSummarySheet,
     playAlbumByMetadata,
@@ -608,24 +605,6 @@ export function createAlbumDisplay(deps = {}) {
         }
       }, 0);
     }
-
-    // Double-click handler for opening edit modal on the entire row
-    row.addEventListener('dblclick', (e) => {
-      if (e.target.closest(DESKTOP_ROW_CELL_ACTION_SELECTOR)) {
-        return;
-      }
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      const currentIndex = parseInt(row.dataset.index);
-      const albumsForDblClick = getListData(getCurrentList());
-      if (albumsForDblClick && albumsForDblClick[currentIndex]) {
-        showMobileEditForm(currentIndex);
-      } else {
-        showToast('Album not found', 'error');
-      }
-    });
 
     // Right-click handler for album rows: the context menu module decides
     // whether it acts on this album or on the multi-row selection it is in.

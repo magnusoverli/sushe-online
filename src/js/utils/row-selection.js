@@ -38,7 +38,8 @@ export function getRangeKeys(orderedKeys, anchorKey, targetKey) {
 /**
  * Compute the selection after a click on a row.
  *
- * - plain click: select only this row, and make it the anchor
+ * - plain click: select only this row, and make it the anchor; a plain click
+ *   on the row that is already the only selected one clears the selection
  * - additive (Ctrl/Cmd): toggle this row, and make it the anchor
  * - range (Shift): select anchor..row, replacing the selection; the anchor stays
  * - additive + range: add anchor..row to the selection
@@ -77,6 +78,9 @@ export function getNextSelection(
     return { selected, anchor: key };
   }
 
+  if (state.selected.size === 1 && state.selected.has(key)) {
+    return createEmptySelection();
+  }
   return { selected: new Set([key]), anchor: key };
 }
 
