@@ -33,7 +33,7 @@ export function createAppBootstrap(deps = {}) {
     initializeFileImportHandlers,
     checkListSetupStatus,
     showToast,
-    importMusicbrainz = () => import('../musicbrainz.js'),
+    importAddAlbumModal = () => import('./add-album-modal.js'),
   } = deps;
   const { schedulePostRenderTask } = deps.schedulePostRenderTask
     ? { schedulePostRenderTask: deps.schedulePostRenderTask }
@@ -46,7 +46,7 @@ export function createAppBootstrap(deps = {}) {
     fab.addEventListener('click', async () => {
       if (!win.openAddAlbumModal) {
         try {
-          await importMusicbrainz();
+          await importAddAlbumModal();
         } catch (err) {
           logger.error('Failed to load album editor:', err);
           showToast('Error loading album editor. Please try again.', 'error');

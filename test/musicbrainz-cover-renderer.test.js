@@ -5,7 +5,7 @@ const path = require('node:path');
 
 // Exercise the actual renderer hook without importing the application's DOM bootstrap.
 const source = fs.readFileSync(
-  path.join(__dirname, '../src/js/musicbrainz.js'),
+  path.join(__dirname, '../src/js/modules/add-album-modal.js'),
   'utf8'
 );
 const start = source.indexOf('const albumCoverRenders =');

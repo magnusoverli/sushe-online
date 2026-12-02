@@ -129,7 +129,7 @@ describe('app-bootstrap module', () => {
       initializeCreateCollection: mock.fn(),
       initializeRenameList: mock.fn(),
     };
-    const importMusicbrainz = mock.fn(() => Promise.resolve());
+    const importAddAlbumModal = mock.fn(() => Promise.resolve());
 
     const bootstrap = createAppBootstrap({
       doc,
@@ -164,7 +164,7 @@ describe('app-bootstrap module', () => {
       initializeFileImportHandlers,
       checkListSetupStatus,
       showToast,
-      importMusicbrainz,
+      importAddAlbumModal,
     });
 
     bootstrap.initialize();
@@ -222,6 +222,6 @@ describe('app-bootstrap module', () => {
     assert.deepStrictEqual(dispatchedEvents, ['sushe:first-list-rendered']);
 
     await fabClickHandler();
-    assert.strictEqual(importMusicbrainz.mock.calls.length, 1);
+    assert.strictEqual(importAddAlbumModal.mock.calls.length, 1);
   });
 });

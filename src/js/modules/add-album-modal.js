@@ -1,21 +1,22 @@
-// MusicBrainz API integration
-import { isMobileViewport } from './utils/viewport.js';
-import { createModal } from './modules/modal-factory.js';
-import { isAlbumInList } from './utils/album-list-utils.js';
-import { showToast } from './modules/toast.js';
-import { escapeHtml, escapeHtmlAttr } from './utils/html-utils.js';
-import { checkAndPromptSimilar } from './modules/similar-album-modal.js';
-import { createAlbumListAdder } from './modules/album-list-add.js';
-import { createArtistDiscography } from './modules/artist-discography.js';
-import { normalizeForExternalApi } from './utils/normalization.js';
+// Add Album modal: MusicBrainz artist/album search, manual entry and adding the
+// chosen release to the current list. Loaded lazily on first use.
+import { isMobileViewport } from '../utils/viewport.js';
+import { createModal } from './modal-factory.js';
+import { isAlbumInList } from '../utils/album-list-utils.js';
+import { showToast } from './toast.js';
+import { escapeHtml, escapeHtmlAttr } from '../utils/html-utils.js';
+import { checkAndPromptSimilar } from './similar-album-modal.js';
+import { createAlbumListAdder } from './album-list-add.js';
+import { createArtistDiscography } from './artist-discography.js';
+import { normalizeForExternalApi } from '../utils/normalization.js';
 import {
   createAlbumCoverLoader,
   createAlbumCoverObserver,
-} from './modules/album-cover-loader.js';
+} from './album-cover-loader.js';
 import {
   hasNonLatinCharacters,
   formatArtistDisplayName,
-} from './modules/musicbrainz-artist-name.js';
+} from './musicbrainz-artist-name.js';
 import {
   getCurrentListId,
   getListData,
@@ -23,20 +24,20 @@ import {
   isViewingRecommendations,
   getCurrentRecommendationsYear,
   getAvailableCountries,
-} from './modules/app-state.js';
-import { apiCall } from './modules/api-client.js';
+} from './app-state.js';
+import { apiCall } from './api-client.js';
 import {
   saveList,
   getListSaveState,
   displayAlbums,
   selectRecommendations,
-} from './modules/list-actions.js';
-import { showReasoningModal } from './modules/modals.js';
+} from './list-actions.js';
+import { showReasoningModal } from './modals.js';
 import {
   createArtistImageLoader,
   qualifiedArtistCandidates,
   firstWorkingArtistImage,
-} from './modules/artist-image-loader.js';
+} from './artist-image-loader.js';
 
 const MUSICBRAINZ_PROXY = '/api/proxy/musicbrainz'; // Using our proxy
 const WIKIDATA_PROXY = '/api/proxy/wikidata'; // Using our proxy

@@ -1057,7 +1057,7 @@ createAppBootstrap({
   initializeFileImportHandlers,
   checkListSetupStatus,
   showToast,
-  importMusicbrainz: () => import('./musicbrainz.js'),
+  importAddAlbumModal: () => import('./modules/add-album-modal.js'),
 }).initialize();
 
 // Desktop cross-list album search (header box -> jump to the matched album).

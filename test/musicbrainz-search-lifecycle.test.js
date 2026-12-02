@@ -9,7 +9,10 @@ const { escapeHtml } = require('../utils/escape-html');
 // The DOM stub retains emitted HTML; render assertions exercise the production
 // templates, not a test-only reimplementation of the escaping or lifecycle.
 const source = fs
-  .readFileSync(path.join(__dirname, '../src/js/musicbrainz.js'), 'utf8')
+  .readFileSync(
+    path.join(__dirname, '../src/js/modules/add-album-modal.js'),
+    'utf8'
+  )
   .replace(/^import\s[\s\S]*?from '[^']+';\r?\n/gm, '')
   .replace(/^export \{[^}]+\};/gm, '');
 
