@@ -491,7 +491,7 @@ function createSpotifyComponents(deps) {
                       type="text" 
                       id="manualArtist" 
                       name="artist"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                       placeholder="Enter artist name"
                       required
                     >
@@ -506,7 +506,7 @@ function createSpotifyComponents(deps) {
                       type="text" 
                       id="manualAlbum" 
                       name="album"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                       placeholder="Enter album title"
                       required
                     >
@@ -521,7 +521,7 @@ function createSpotifyComponents(deps) {
                       type="date" 
                       id="manualReleaseDate" 
                       name="release_date"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                     >
                   </div>
                   
@@ -533,7 +533,7 @@ function createSpotifyComponents(deps) {
                     <select 
                       id="manualCountry" 
                       name="country"
-                      class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-hidden focus:border-gray-500 transition duration-200"
+                      class="form-input-lg"
                     >
                       <option value="">Select a country...</option>
                     </select>

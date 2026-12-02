@@ -552,7 +552,7 @@ export function createMobileUI(deps = {}) {
               type="text" 
               id="editArtist" 
                value="${escapeHtml(album.artist)}"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+              class="form-input-lg"
               placeholder="Artist name"
             >
           </div>
@@ -564,7 +564,7 @@ export function createMobileUI(deps = {}) {
               type="text" 
               id="editAlbum" 
                value="${escapeHtml(album.album)}"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+              class="form-input-lg"
               placeholder="Album title"
             >
           </div>
@@ -576,7 +576,7 @@ export function createMobileUI(deps = {}) {
               type="date"
               id="editReleaseDate"
               value="${escapeHtml(inputReleaseDate)}"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+              class="form-input-lg"
               style="display: block; width: 100%; min-height: 48px; -webkit-appearance: none;"
             >
             ${!album.release_date ? '<p class="text-xs text-gray-500 mt-1">No date set - defaulting to today</p>' : ''}
@@ -588,7 +588,7 @@ export function createMobileUI(deps = {}) {
             <div class="relative">
               <select 
                 id="editCountry" 
-                class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-hidden focus:border-gray-500 transition duration-200 appearance-none pr-10"
+                class="form-input-lg appearance-none pr-10"
               >
                 <option value="">Select a country...</option>
                 ${availableCountries
@@ -624,7 +624,7 @@ export function createMobileUI(deps = {}) {
             <textarea
               id="editComments"
               rows="3"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200 resize-none"
+              class="form-input-lg resize-none"
               placeholder="Add your notes..."
             >${escapeHtml(album.comments)}</textarea>
           </div>
@@ -635,7 +635,7 @@ export function createMobileUI(deps = {}) {
             <textarea
               id="editComments2"
               rows="3"
-              class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200 resize-none"
+              class="form-input-lg resize-none"
               placeholder="Add your notes..."
             >${escapeHtml(album.comments_2)}</textarea>
           </div>
@@ -677,7 +677,7 @@ export function createMobileUI(deps = {}) {
             `
                 : `
               <input type="number" id="editTrackPickNumber" value="${/^#?\d+$/.test(album.primary_track || '') ? album.primary_track.replace(/^#/, '') : ''}"
-                     class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                     class="form-input-lg"
                      placeholder="Enter track number (primary)">
             `
             }
@@ -1033,7 +1033,7 @@ export function createMobileUI(deps = {}) {
                     })
                     .join('')}</ul>`
                 : `<input type="number" id="editTrackPickNumber" value="${/^#?\d+$/.test(currentPrimaryTrack || '') ? currentPrimaryTrack.replace(/^#/, '') : ''}"
-                     class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                     class="form-input-lg"
                      placeholder="Enter track number (primary)">`;
             setupTrackPickItems();
             updateTrackPickUI();

@@ -160,7 +160,7 @@ export function createListCrud(deps = {}) {
           type="text" 
           id="newCategoryName" 
           value="${escapedName}"
-          class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+          class="form-input-modal"
           maxlength="50"
           autofocus
         >

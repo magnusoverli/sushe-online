@@ -4,7 +4,10 @@
      Consolidates frequently repeated class patterns
      ============================================ */
 
-  /* Form text input - used across auth pages and modals (~21 occurrences) */
+  /* Text inputs. Use these instead of spelling the utilities out:
+     - .form-input        auth pages (focus border #6b7280)
+     - .form-input-modal  modal fields (focus border gray-500)
+     - .form-input-lg     mobile sheets and the add-album form (rounded-lg) */
   .form-input {
     @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden transition duration-200;
   }
@@ -13,9 +16,12 @@
     border-color: #6b7280;
   }
 
-  /* Modal variant with explicit focus border */
   .form-input-modal {
     @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200;
+  }
+
+  .form-input-lg {
+    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200;
   }
 
   /* Form label - used across auth pages and modals (~17 occurrences) */
@@ -26,11 +32,6 @@
   /* Auth submit button (~3 occurrences) */
   .btn-submit {
     @apply w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-sm transition duration-200 transform hover:scale-105 uppercase tracking-wider;
-  }
-
-  /* Modal confirm button (~5 occurrences) */
-  .btn-modal-confirm {
-    @apply px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-sm transition duration-200 font-semibold;
   }
 
   /* Modal cancel button (~5 occurrences) */
