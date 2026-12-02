@@ -3,7 +3,5 @@
    Loaded by views/aggregate-list-page.ejs after global.css.
    Partials are imported in cascade order.
    ============================================================ */
-@import './shared/accent-overrides.css';
-@import './shared/accent-overrides-background.css';
 @import './shared/brand.css';
 @import './aggregate/page.css';

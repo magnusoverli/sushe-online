@@ -57,10 +57,10 @@ function renderRecordStatus(record) {
     return `<div class="mt-2 text-sm text-green-400">Imported${listId}</div>`;
   }
   if (record.commitResult) {
-    return `<div class="mt-2 text-sm text-red-400">Failed: ${escapeHtml(record.commitResult.error || 'Import failed')}</div>`;
+    return `<div class="mt-2 text-sm text-danger">Failed: ${escapeHtml(record.commitResult.error || 'Import failed')}</div>`;
   }
   if (record.errors.length > 0) {
-    return renderMessageList(record.errors, 'text-sm text-red-400');
+    return renderMessageList(record.errors, 'text-sm text-danger');
   }
   if (!record.previewResult) {
     return '<div class="mt-2 text-xs text-gray-500">Ready for preview</div>';
@@ -71,7 +71,7 @@ function renderRecordStatus(record) {
       Target: ${escapeHtml(result.targetUsername || 'Unknown')} · Existing: ${escapeHtml(result.existingCanonicalCount ?? 0)} · New: ${escapeHtml(result.newCanonicalCount ?? 0)}
     </div>
     ${renderMessageList(result.warnings, 'text-xs text-yellow-400')}
-    ${renderMessageList(result.errors, 'text-xs text-red-400')}`;
+    ${renderMessageList(result.errors, 'text-xs text-danger')}`;
 }
 
 function renderRecord(record, users) {

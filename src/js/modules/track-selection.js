@@ -117,7 +117,7 @@ export function createTrackSelection(deps = {}) {
     // Clear button
     const clearBtn = document.createElement('button');
     clearBtn.className =
-      'w-full text-left px-3 py-1.5 text-xs text-red-400 hover:bg-gray-800 border-b border-gray-700';
+      'w-full text-left px-3 py-1.5 text-xs text-danger hover:bg-gray-800 border-b border-gray-700';
     clearBtn.textContent = 'Clear all picks';
     clearBtn.addEventListener('click', async (e) => {
       e.stopPropagation();

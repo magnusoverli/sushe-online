@@ -863,7 +863,7 @@ export function createRecommendations(deps = {}) {
               ? `
           <div class="border-t border-gray-700 my-2"></div>
           <button data-action="remove"
-                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm text-red-500">
+                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm text-danger">
             <i class="fas fa-trash mr-3"></i>Remove Recommendation
           </button>
           `

@@ -40,7 +40,7 @@ const CATEGORY_META = {
   },
   security: {
     icon: 'fa-shield-halved',
-    color: 'text-red-400',
+    color: 'text-danger',
     bg: 'bg-red-400/10',
   },
 };

@@ -28,7 +28,7 @@ const headerComponent = (_user, activeSection = 'home') => `
         </a>
         `
         }
-        <a href="/" class="hidden lg:inline text-xl lg:text-2xl font-bold text-red-600 hover:text-red-500 transition duration-200">SuShe</a>
+        <a href="/" class="hidden lg:inline text-xl lg:text-2xl font-bold text-accent transition duration-200">SuShe</a>
       </div>
 
       <!-- Current list name (mobile only) -->

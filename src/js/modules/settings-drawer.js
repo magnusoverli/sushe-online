@@ -563,7 +563,7 @@ export function createSettingsDrawer(deps = {}) {
       contentEl.innerHTML = `
         <div class="flex items-center justify-center py-12">
           <div class="text-center">
-            <i class="fas fa-exclamation-circle text-2xl text-red-500 mb-2"></i>
+            <i class="fas fa-exclamation-circle text-2xl text-danger mb-2"></i>
             <p class="text-gray-500">Failed to load settings</p>
           </div>
         </div>

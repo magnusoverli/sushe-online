@@ -368,7 +368,7 @@ export function createSettingsAdminActions(deps = {}) {
             </div>
             <progress id="downloadBackupProgressBar" class="backup-transfer-progress" max="100" aria-label="Backup download" aria-describedby="downloadBackupProgressText"></progress>
           </div>
-          <div id="downloadBackupError" class="text-red-500 text-sm mt-3 hidden"></div>`,
+          <div id="downloadBackupError" class="text-danger text-sm mt-3 hidden"></div>`,
       footerHtml:
         '<button id="closeDownloadBackupModalBtn" class="settings-button">Close</button>',
       maxWidth: '500px',
@@ -455,7 +455,7 @@ export function createSettingsAdminActions(deps = {}) {
       errorEl.classList.remove('hidden');
       progressText.textContent = 'Backup download failed.';
       spinnerEl?.classList.remove('fa-spinner', 'fa-spin');
-      spinnerEl?.classList.add('fa-exclamation-circle', 'text-red-500');
+      spinnerEl?.classList.add('fa-exclamation-circle', 'text-danger');
       if (closeBtn) {
         closeBtn.disabled = false;
       }
@@ -465,10 +465,10 @@ export function createSettingsAdminActions(deps = {}) {
   async function createRestoreModal() {
     const { modal, close, open } = createSettingsModalBase({
       id: 'restoreDatabaseModal',
-      title: '<i class="fas fa-upload mr-2 text-red-500"></i>Restore Database',
+      title: '<i class="fas fa-upload mr-2 text-danger"></i>Restore Database',
       bodyHtml: `
           <div class="bg-red-900/20 border border-red-800/50 rounded-lg p-4 mb-4">
-            <p class="text-red-400 text-sm font-semibold mb-2">⚠️ Warning</p>
+            <p class="text-danger text-sm font-semibold mb-2">⚠️ Warning</p>
             <p class="text-gray-300 text-sm">The app will return to the backup's data and sign everyone out. The current database is retained for rollback. Restart and health checks run automatically.</p>
           </div>
           <form id="restoreDatabaseForm">
@@ -477,7 +477,7 @@ export function createSettingsAdminActions(deps = {}) {
               <input type="file" id="backupFileInput" class="settings-input" accept=".dump" required />
               <p class="settings-description">Select a trusted PostgreSQL backup (up to 256 MiB). Changes since this backup remain only in the retained original database.</p>
             </div>
-            <div id="restoreError" class="text-red-500 text-sm mt-2 hidden"></div>
+            <div id="restoreError" class="text-danger text-sm mt-2 hidden"></div>
             <div id="restoreProgress" class="hidden mt-4">
               <div class="flex items-center gap-2 text-sm text-gray-400">
                 <i class="fas fa-spinner fa-spin"></i>

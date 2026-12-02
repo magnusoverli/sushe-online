@@ -77,7 +77,7 @@ export function createSettingsAlbumSummaryActions(deps = {}) {
     } catch (error) {
       console.error('Error loading album summary stats:', error);
       statsEl.innerHTML =
-        '<div class="text-red-400 text-sm">Failed to load stats</div>';
+        '<div class="text-danger text-sm">Failed to load stats</div>';
     }
   }
 

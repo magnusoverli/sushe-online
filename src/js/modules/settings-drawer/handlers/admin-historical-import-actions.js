@@ -68,7 +68,7 @@ export function createSettingsAdminHistoricalImportActions(deps = {}) {
 
       statusElement.textContent = message;
       statusElement.classList.toggle('hidden', !message);
-      statusElement.classList.toggle('text-red-400', type === 'error');
+      statusElement.classList.toggle('text-danger', type === 'error');
       statusElement.classList.toggle('text-green-400', type === 'success');
       statusElement.classList.toggle(
         'text-gray-300',

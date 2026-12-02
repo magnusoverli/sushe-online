@@ -14,6 +14,5 @@
 @import './app/sidebar.css';
 @import './app/drag-and-drop.css';
 @import './app/context-menu.css';
-@import './shared/accent-overrides.css';
 @import './app/layout.css';
 @import './app/sidebar-prepaint.css';

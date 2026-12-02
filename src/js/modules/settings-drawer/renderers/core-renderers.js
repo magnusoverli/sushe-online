@@ -341,7 +341,7 @@ export function createSettingsCoreRenderers(deps = {}) {
                 <div class="text-xs text-gray-400 uppercase tracking-wide">Admins</div>
               </div>
               <div class="preferences-stat-card">
-                <div class="text-red-400 mb-2">
+                <div class="text-accent mb-2">
                   <i class="fas fa-user-check text-xl"></i>
                 </div>
                 <div class="text-2xl font-bold text-white mb-1">${data.systemStats.activeUsers || 0}</div>

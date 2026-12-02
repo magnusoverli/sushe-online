@@ -50,7 +50,7 @@ export async function loadAggregateList({ container, api }) {
     }
   } catch (err) {
     container.innerHTML =
-      '<div class="text-center py-12"><i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i><p class="text-gray-400">' +
+      '<div class="text-center py-12"><i class="fas fa-exclamation-triangle text-4xl text-danger mb-4"></i><p class="text-gray-400">' +
       escapeHtml(err.message) +
       '</p></div>';
   }

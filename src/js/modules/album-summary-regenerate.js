@@ -56,7 +56,7 @@ const OUTCOMES = {
   },
   failed: {
     icon: 'fa-circle-exclamation',
-    iconClass: 'text-3xl text-red-500',
+    iconClass: 'text-3xl text-danger',
     heading: 'Regeneration failed',
     autoDismiss: false,
   },

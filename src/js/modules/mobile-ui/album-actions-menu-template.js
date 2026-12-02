@@ -73,7 +73,7 @@ export function buildAlbumActionMenuHtml({
               ? `
           <button data-action="disqualification"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-ban mr-3 text-red-400"></i>${album.is_disqualified ? 'Restore ranking eligibility' : 'Disqualify from ranking'}
+            <i class="fas fa-ban mr-3 text-danger"></i>${album.is_disqualified ? 'Restore ranking eligibility' : 'Disqualify from ranking'}
           </button>
           `
               : ''
@@ -106,7 +106,7 @@ export function buildAlbumActionMenuHtml({
           }
 
           <button data-action="remove"
-                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm text-red-500">
+                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm text-danger">
             <i class="fas fa-trash mr-3"></i>Remove from List
           </button>
           

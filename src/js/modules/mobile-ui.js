@@ -516,7 +516,7 @@ export function createMobileUI(deps = {}) {
           <i class="fas fa-times text-xl" aria-hidden="true"></i>
         </button>
         <h3 class="text-lg font-semibold text-white flex-1 text-center px-4">Edit Album</h3>
-        <button id="mobileEditSaveBtn" class="text-red-500 font-semibold whitespace-nowrap">Save</button>
+        <button id="mobileEditSaveBtn" class="text-accent font-semibold whitespace-nowrap">Save</button>
       </div>
       
       <!-- Form Content -->
@@ -647,7 +647,7 @@ export function createMobileUI(deps = {}) {
           <div class="w-full" id="trackPickWrapper">
             <div class="flex items-center justify-between">
               <label class="block text-gray-400 text-sm mb-2">Track Selection</label>
-              <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-red-500 hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-red-500 hover:underline">Get</button></div>
+              <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-danger hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-accent hover:underline">Get</button></div>
             </div>
             <div class="text-xs text-gray-500 mb-2">Click once = secondary (<span class="font-[Georgia,serif] font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-[Georgia,serif] font-semibold text-green-400">I</span>)</div>
             <div id="trackPickContainer" data-list-item-id="${escapeHtml(album._id)}">

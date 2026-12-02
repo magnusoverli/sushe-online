@@ -233,7 +233,7 @@ export function createSettingsAccountActions(deps = {}) {
               <label class="settings-label" for="confirmPasswordInput">Confirm New Password</label>
               <input type="password" id="confirmPasswordInput" class="settings-input" required minlength="8" />
             </div>
-            <div id="passwordError" class="text-red-500 text-sm mt-2 hidden"></div>
+            <div id="passwordError" class="text-danger text-sm mt-2 hidden"></div>
           </form>`,
       footerHtml: `
           <button id="cancelPasswordBtn" class="settings-button">Cancel</button>

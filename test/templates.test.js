@@ -496,7 +496,7 @@ describe('templates utilities', () => {
       const result = templates.registerTemplate(mockReq, flashWithError);
 
       assert.ok(result.includes('Registration failed'));
-      assert.ok(result.includes('text-red-500'));
+      assert.ok(result.includes('text-danger'));
     });
 
     it('should not display error when flash is empty', () => {
@@ -632,7 +632,7 @@ describe('templates utilities', () => {
       const result = templates.forgotPasswordTemplate(mockReq, flashWithError);
 
       assert.ok(result.includes('Email not found'));
-      assert.ok(result.includes('text-red-500'));
+      assert.ok(result.includes('text-danger'));
     });
 
     it('should include link back to login', () => {
@@ -690,7 +690,7 @@ describe('templates utilities', () => {
 
       assert.ok(typeof result === 'string');
       assert.ok(result.includes('expired or is invalid'));
-      assert.ok(result.includes('text-red-500'));
+      assert.ok(result.includes('text-danger'));
     });
 
     it('should include link to request new reset link', () => {

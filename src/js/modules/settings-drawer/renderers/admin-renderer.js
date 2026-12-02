@@ -122,7 +122,7 @@ export function createSettingsAdminRenderer() {
 
     const getPriorityBadge = (priority) => {
       const colors = {
-        urgent: 'bg-red-900/50 text-red-400 border-red-600/30',
+        urgent: 'bg-red-900/50 text-danger border-red-600/30',
         high: 'bg-orange-900/50 text-orange-400 border-orange-600/30',
         normal: 'bg-blue-900/50 text-blue-400 border-blue-600/30',
         low: 'bg-gray-800 text-gray-400 border-gray-700',

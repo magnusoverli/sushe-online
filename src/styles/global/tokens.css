@@ -13,6 +13,16 @@
   --text-3xs: 10px;
 }
 
+/* Semantic colours.
+   - accent: the signed-in user's accent colour (the --accent-* variables are
+     injected per request in each page's <head>). Brand and emphasis.
+   - danger: errors, warnings and destructive actions. Fixed red, so it reads
+     as red whatever the accent is. */
+@theme inline {
+  --color-accent: var(--accent-color);
+  --color-danger: #dc2626;
+}
+
 :root {
   /* Surface / border / text roles (mapped to the current gray palette) */
   --surface-1: #111827;

@@ -1,8 +1,0 @@
-/* Accent theming for red background utilities (aggregate list page only;
-   the app page keeps red buttons red). */
-.bg-red-600 {
-  background-color: var(--accent-color) !important;
-}
-.hover\:bg-red-700:hover {
-  background-color: var(--accent-hover) !important;
-}

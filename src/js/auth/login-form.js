@@ -11,7 +11,7 @@ export function isValidEmail(email) {
 
 function showFieldError(input, error, invalid) {
   error.classList.toggle('hidden', !invalid);
-  input.classList.toggle('border-red-600', invalid);
+  input.classList.toggle('border-danger', invalid);
   if (invalid) {
     input.setAttribute('aria-invalid', 'true');
     input.setAttribute('aria-describedby', error.id);

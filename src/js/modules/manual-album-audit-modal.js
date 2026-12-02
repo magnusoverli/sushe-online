@@ -242,7 +242,7 @@ function showIntegrityIssues() {
   const getSeverityColor = (severity) => {
     switch (severity) {
       case 'high':
-        return 'text-red-500 border-red-800/50 bg-red-900/20';
+        return 'text-danger border-red-800/50 bg-red-900/20';
       case 'medium':
         return 'text-yellow-500 border-yellow-800/50 bg-yellow-900/20';
       case 'low':

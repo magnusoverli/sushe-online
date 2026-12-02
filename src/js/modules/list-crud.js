@@ -164,7 +164,7 @@ export function createListCrud(deps = {}) {
           maxlength="50"
           autofocus
         >
-        <p id="renameCategoryError" class="text-xs text-red-500 mt-2 hidden"></p>
+        <p id="renameCategoryError" class="text-xs text-danger mt-2 hidden"></p>
       </div>
       <div class="p-6 border-t border-gray-800 flex gap-3 justify-end">
         <button id="cancelRenameCategoryBtn" class="btn-modal-cancel">

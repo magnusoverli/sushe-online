@@ -204,7 +204,7 @@ export function createSettingsContributorManagerActions(deps = {}) {
       console.error('Error loading contributor manager:', error);
       const body = modal.querySelector('.settings-modal-body');
       body.innerHTML =
-        '<p class="text-red-400 text-sm text-center py-4">Error loading users. Please try again.</p>';
+        '<p class="text-danger text-sm text-center py-4">Error loading users. Please try again.</p>';
       saveBtn.disabled = true;
     }
 

@@ -48,7 +48,7 @@ export function openListeningRoomShare(share, listId, deps = {}) {
         <p data-share-status role="status" aria-live="polite"></p>
       </div>
       <div class="p-6 border-t border-gray-800 flex flex-wrap gap-3 justify-end shrink-0">
-        <button data-stop-sharing class="btn-modal-cancel text-red-500">Stop sharing</button>
+        <button data-stop-sharing class="btn-modal-cancel text-danger">Stop sharing</button>
         <button data-close-share class="btn-modal-cancel">Close</button>
         <button data-copy-share class="btn-primary">Copy link</button>
       </div>

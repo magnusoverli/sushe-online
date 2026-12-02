@@ -1,6 +1,6 @@
 <div class="bg-gray-900/90 backdrop-blur-xs border border-gray-800 rounded-lg p-8 shadow-2xl">
   <div class="text-center mb-8">
-    <h1 class="metal-title text-4xl font-bold text-red-600 glow-red mb-2">LOGIN</h1>
+    <h1 class="metal-title text-4xl font-bold text-accent glow-red mb-2">LOGIN</h1>
   </div>
 
   <form method="post" action="/login" class="space-y-6" id="loginForm">
@@ -51,7 +51,7 @@
         <input type="checkbox" name="remember" class="app-checkbox mr-2">
         Remember me
       </label>
-      <a href="/forgot" class="text-sm text-gray-400 hover:text-red-500 transition duration-200">Forgot password?</a>
+      <a href="/forgot" class="text-sm text-gray-400 hover:text-accent transition duration-200">Forgot password?</a>
     </div>
 
     <button
@@ -68,7 +68,7 @@
 
   <% if (flash.error && flash.error.length) { %>
     <div class="mt-4 p-3 bg-red-900/20 border border-red-800 rounded-sm flash-message" data-flash="error" data-flash-content="<%= flash.error[0] %>">
-      <p class="text-red-400 text-sm flex items-center">
+      <p class="text-danger text-sm flex items-center">
         <i class="fas fa-exclamation-circle mr-2"></i>
         <%= flash.error[0] %>
       </p>
@@ -96,7 +96,7 @@
   <div class="mt-8 pt-6 border-t border-gray-800">
     <p class="text-center text-gray-500 text-sm">
       No account?
-      <a href="/register" class="text-red-500 hover:text-red-400 font-semibold transition duration-200">REGISTER</a>
+      <a href="/register" class="text-accent font-semibold transition duration-200">REGISTER</a>
     </p>
   </div>
 </div>

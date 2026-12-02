@@ -84,7 +84,7 @@ export function renderDesktopAlbumCell(data, options = {}) {
     : '';
   const releaseDateHtml =
     data.releaseDate || options.alwaysShowReleaseDate
-      ? `<div class="text-xs release-date-display ${data.yearMismatch ? 'text-red-500 cursor-help' : 'text-gray-400'}" ${data.yearMismatch ? `title="${escapeHtml(data.yearMismatchTooltip || '')}"` : ''}>${escapeHtml(data.releaseDate || '')}</div>`
+      ? `<div class="text-xs release-date-display ${data.yearMismatch ? 'text-danger cursor-help' : 'text-gray-400'}" ${data.yearMismatch ? `title="${escapeHtml(data.yearMismatchTooltip || '')}"` : ''}>${escapeHtml(data.releaseDate || '')}</div>`
       : '';
   const metadataHtml =
     releaseDateHtml || data.isDisqualified || options.alwaysShowReleaseDate
