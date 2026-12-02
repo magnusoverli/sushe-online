@@ -10,7 +10,7 @@ const {
 } = require('./utils/template-helpers');
 const { createAuthTemplates } = require('./templates/auth-templates');
 const {
-  extensionAuthTemplate,
+  createExtensionAuthTemplate,
 } = require('./templates/extension-auth-template');
 
 const {
@@ -139,6 +139,12 @@ const spotifyTemplate = createSpotifyTemplate({
   contextMenusComponent,
   settingsDrawerComponent,
   modalPortalComponent,
+  safeJsonStringify,
+});
+
+const extensionAuthTemplate = createExtensionAuthTemplate({
+  asset,
+  viteAsset,
   safeJsonStringify,
 });
 

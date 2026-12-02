@@ -1048,6 +1048,10 @@ function initializeAddAlbumFeature() {
 
   if (modalElements.coverArtInput) {
     modalElements.coverArtInput.onchange = handleCoverArtUpload;
+    const chooseImageBtn = document.getElementById('manualCoverArtBtn');
+    if (chooseImageBtn) {
+      chooseImageBtn.onclick = () => modalElements.coverArtInput.click();
+    }
   }
 
   // Initialize search mode toggle - unified buttons

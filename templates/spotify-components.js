@@ -564,7 +564,7 @@ function createSpotifyComponents(deps) {
                       >
                       <button 
                         type="button"
-                        onclick="document.getElementById('manualCoverArt').click()"
+                        id="manualCoverArtBtn"
                         class="w-full lg:w-auto px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition duration-200"
                       >
                         <i class="fas fa-camera lg:fas lg:fa-upload mr-2"></i>Choose Image

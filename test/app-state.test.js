@@ -358,20 +358,6 @@ describe('app-state', async () => {
       assert.strictEqual(Object.keys(mod.getGroups()).length, 2);
     });
 
-    it('updateGroupsFromServer syncs to window.groups', () => {
-      mod.updateGroupsFromServer([
-        {
-          _id: 'g1',
-          name: 'Test',
-          year: 2024,
-          sortOrder: 1,
-          listCount: 0,
-          isYearGroup: true,
-        },
-      ]);
-      assert.strictEqual(window.groups, mod.getGroups());
-    });
-
     it('getSortedGroups returns groups sorted by sortOrder', () => {
       mod.updateGroupsFromServer([
         {
@@ -441,12 +427,6 @@ describe('app-state', async () => {
       mod.setCurrentRecommendationsYear(2024);
       assert.strictEqual(mod.isViewingRecommendations(), true);
       mod.setCurrentRecommendationsYear(null); // cleanup
-    });
-
-    it('setCurrentRecommendationsYear syncs to window', () => {
-      mod.setCurrentRecommendationsYear(2023);
-      assert.strictEqual(window.currentRecommendationsYear, 2023);
-      mod.setCurrentRecommendationsYear(null);
     });
   });
 
@@ -716,33 +696,22 @@ describe('app-state', async () => {
       mod.setAvailableCountries(['US', 'UK', 'JP']);
       assert.deepStrictEqual(mod.getAvailableCountries(), ['US', 'UK', 'JP']);
     });
-
-    it('setAvailableCountries syncs to window.availableCountries', () => {
-      mod.setAvailableCountries(['SE']);
-      assert.deepStrictEqual(window.availableCountries, ['SE']);
-    });
   });
 
-  // ============ WINDOW GLOBALS ============
+  // ============ SIDEBAR DRAG ============
 
-  describe('initWindowGlobals', () => {
-    it('does not expose legacy window.currentList alias', () => {
-      mod.initWindowGlobals();
+  describe('sidebar drag flag', () => {
+    it('tracks whether a sidebar drag is active', () => {
+      assert.strictEqual(mod.isSidebarDragActive(), false);
+      mod.setSidebarDragActive(true);
+      assert.strictEqual(mod.isSidebarDragActive(), true);
+      mod.setSidebarDragActive(false);
+    });
+
+    it('no longer mirrors state onto window', () => {
       mod.setCurrentListId('test-id');
       assert.strictEqual(window.currentList, undefined);
-    });
-
-    it('window.currentListId getter reflects state', () => {
-      mod.initWindowGlobals();
-      mod.setCurrentListId('via-setter');
-      assert.strictEqual(window.currentListId, 'via-setter');
-      mod.setCurrentListId('');
-    });
-
-    it('window.currentListId setter updates state', () => {
-      mod.initWindowGlobals();
-      window.currentListId = 'direct-set';
-      assert.strictEqual(mod.getCurrentListId(), 'direct-set');
+      assert.strictEqual(window.groups, undefined);
       mod.setCurrentListId('');
     });
   });

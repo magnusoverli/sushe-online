@@ -15,6 +15,11 @@ export function createAppDiscoveryImport(deps = {}) {
     setPendingImportFilename,
   } = deps;
 
+  /** Open the file picker for importing a list (sidebar + mobile drawer). */
+  function openImportFilePicker() {
+    doc?.getElementById('fileInput')?.click();
+  }
+
   function initializeFileImportHandlers() {
     if (!doc) return;
 
@@ -24,9 +29,7 @@ export function createAppDiscoveryImport(deps = {}) {
       return;
     }
 
-    importBtn.onclick = () => {
-      fileInput.click();
-    };
+    importBtn.onclick = openImportFilePicker;
 
     fileInput.onchange = async (event) => {
       const file = event.target.files[0];
@@ -97,5 +100,6 @@ export function createAppDiscoveryImport(deps = {}) {
 
   return {
     initializeFileImportHandlers,
+    openImportFilePicker,
   };
 }

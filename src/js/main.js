@@ -1,3 +1,6 @@
+// Must stay first: publishes page data (currentUser, csrfToken, ...) before
+// any other module runs.
+import './modules/app-page-data.js';
 import { isMobileViewport, onViewportChange } from './utils/viewport.js';
 import './app.js';
 import { scheduleDeferredStartup } from './modules/post-render-scheduler.js';

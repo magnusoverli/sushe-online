@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Authorize SuShe Extension</title>
+  <link href="<%= asset('/styles/extension-auth.css') %>" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h1>&#129320; Authorize Browser Extension</h1>
+    <p>Click the button below to authorize the SuShe Online browser extension.</p>
+
+    <div id="status"></div>
+
+    <button id="authorizeBtn" type="button">
+      Authorize Extension
+    </button>
+
+    <div class="info">
+      This will generate a secure token that allows your browser extension to access your SuShe lists.
+      You can revoke this access anytime from your settings page.
+    </div>
+  </div>
+
+  <script type="application/json" id="page-data"><%- safeJsonStringify({ csrfToken }) %></script>
+  <script type="module" src="<%= viteAsset('src/js/extension-auth.js') %>"></script>
+</body>
+</html>

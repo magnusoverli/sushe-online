@@ -19,6 +19,7 @@ export default defineConfig({
         main: path.resolve(rootDir, 'src/js/main.js'),
         auth: path.resolve(rootDir, 'src/js/auth.js'),
         'aggregate-list': path.resolve(rootDir, 'src/js/aggregate-list.js'),
+        'extension-auth': path.resolve(rootDir, 'src/js/extension-auth.js'),
       },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',

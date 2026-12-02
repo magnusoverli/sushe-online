@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const { Passport } = require('passport');
@@ -9,6 +10,8 @@ const { createCsrfProtection } = require('../../middleware/csrf');
 const { createErrorHandler } = require('../../middleware/error-handler');
 const { createCorsMiddleware } = require('../../config/security');
 const { createMockLogger } = require('../helpers');
+const { extensionAuthTemplate } = require('../../templates');
+const { createHashedStyleMiddleware } = require('../../utils/static-assets');
 
 const VALID_TOKEN = 'v'.repeat(43);
 const EXTENSION_USER = 'extension-user';
@@ -60,10 +63,11 @@ function createExtensionAuthApp(overrides = {}) {
       lastActivityUpdatedAt: req.session.lastActivityUpdatedAt,
     })
   );
+  // The real auth page loads its built script and stylesheet from public/.
+  app.use(createHashedStyleMiddleware());
+  app.use(express.static(path.join(__dirname, '../../public')));
   app.get('/extension/auth', (_req, res) => {
-    res.send(
-      require('../../templates/extension-auth-template').extensionAuthTemplate()
-    );
+    res.send(extensionAuthTemplate());
   });
   app.post('/api/auth/extension-token', (req, res) => {
     if (!req.user) return res.sendStatus(401);

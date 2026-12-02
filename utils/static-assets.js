@@ -3,7 +3,13 @@ const fs = require('fs');
 const path = require('path');
 
 // Built stylesheets (src/styles/<name>.css -> public/styles/<name>.css).
-const STYLE_ENTRY_NAMES = ['global', 'app', 'auth', 'aggregate'];
+const STYLE_ENTRY_NAMES = [
+  'global',
+  'app',
+  'auth',
+  'aggregate',
+  'extension-auth',
+];
 const STYLE_ASSET_PATHS = STYLE_ENTRY_NAMES.map(
   (name) => `/styles/${name}.css`
 );

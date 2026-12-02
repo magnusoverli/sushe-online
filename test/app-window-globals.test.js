@@ -9,44 +9,47 @@ describe('app-window-globals module', () => {
     registerAppWindowGlobals = module.registerAppWindowGlobals;
   });
 
-  it('registers legacy bindings and the extension navigation API', () => {
+  it('registers only the browser extension navigation API', () => {
     const existingNavigation = () => {};
     const win = {
       SuSheAppNavigation: { existingNavigation },
     };
     const selectList = () => {};
-    const updateListNav = () => {};
-    const collapseGroupsForActiveList = () => {};
-    const displayAlbums = () => {};
     const openAlbum = () => {};
+    let currentListId = 'list-a';
 
     registerAppWindowGlobals({
       win,
       selectList,
-      updateListNav,
-      collapseGroupsForActiveList,
-      displayAlbums,
       openAlbum,
+      getCurrentListId: () => currentListId,
+      setCurrentListId: (id) => {
+        currentListId = id;
+      },
     });
 
     assert.strictEqual(win.selectList, selectList);
-    assert.strictEqual(win.updateListNav, updateListNav);
-    assert.strictEqual(
-      win.collapseGroupsForActiveList,
-      collapseGroupsForActiveList
-    );
-    assert.strictEqual(win.displayAlbums, displayAlbums);
     assert.strictEqual(win.SuSheAppNavigation.openAlbum, openAlbum);
     assert.strictEqual(
       win.SuSheAppNavigation.existingNavigation,
       existingNavigation
     );
 
-    assert.strictEqual(win.apiCall, undefined);
-    assert.strictEqual(win.saveList, undefined);
-    assert.strictEqual(win.playTrackSafe, undefined);
-    assert.strictEqual(win.showMobileListMenu, undefined);
-    assert.strictEqual(win.selectRecommendations, undefined);
+    assert.strictEqual(win.currentListId, 'list-a');
+    win.currentListId = 'list-b';
+    assert.strictEqual(currentListId, 'list-b');
+
+    for (const name of [
+      'apiCall',
+      'saveList',
+      'updateListNav',
+      'displayAlbums',
+      'collapseGroupsForActiveList',
+      'showMobileListMenu',
+      'selectRecommendations',
+    ]) {
+      assert.strictEqual(win[name], undefined, name);
+    }
   });
 
   it('no-ops safely when window object is unavailable', () => {

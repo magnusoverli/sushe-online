@@ -496,9 +496,7 @@ test('authorization without an active content script times out with actionable f
   try {
     // /test/authorize deliberately does not match the extension's content scripts.
     fixture.app.get('/test/authorize', (_req, res) =>
-      res.send(
-        require('../../templates/extension-auth-template').extensionAuthTemplate()
-      )
+      res.send(require('../../templates').extensionAuthTemplate())
     );
     const page = await fixture.context.newPage();
     await page.goto(`${fixture.apiBase}/test/authorize`);

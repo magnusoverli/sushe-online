@@ -11,6 +11,12 @@ const {
   createSpotifyComponents,
 } = require('../templates/spotify-components.js');
 
+const PAGE_DATA_OPEN = '<script type="application/json" id="page-data">';
+const pageData = (html) => {
+  const start = html.indexOf(PAGE_DATA_OPEN) + PAGE_DATA_OPEN.length;
+  return JSON.parse(html.slice(start, html.indexOf('</script>', start)));
+};
+
 const readStyle = (relPath) =>
   fs.readFileSync(path.join(__dirname, '../src/styles', relPath), 'utf8');
 
@@ -678,15 +684,17 @@ describe('templates utilities', () => {
       assert.ok(result.includes('SuShe Online'));
     });
 
-    it('should include user data in window object', () => {
+    it('should include user data in the page data block', () => {
       const user = {
         username: 'testuser',
         email: 'test@example.com',
       };
-      const result = templates.spotifyTemplate(user);
+      const result = templates.spotifyTemplate(user, 'csrf-abc');
 
-      assert.ok(result.includes('window.currentUser'));
-      assert.ok(result.includes('testuser'));
+      const data = pageData(result);
+      assert.strictEqual(data.currentUser.username, 'testuser');
+      assert.strictEqual(data.csrfToken, 'csrf-abc');
+      assert.ok(!result.includes('window.currentUser'));
     });
 
     it('should use user accent color', () => {
@@ -793,16 +801,17 @@ describe('templates utilities', () => {
       };
       const result = templates.spotifyTemplate(user);
 
-      assert.ok(result.includes('window.lastSelectedList'));
-      assert.ok(result.includes('My Favorite Albums'));
+      assert.strictEqual(
+        pageData(result).lastSelectedList,
+        'My Favorite Albums'
+      );
     });
 
     it('should handle null lastSelectedList', () => {
       const user = { username: 'test', lastSelectedList: null };
       const result = templates.spotifyTemplate(user);
 
-      assert.ok(result.includes('window.lastSelectedList'));
-      assert.ok(result.includes('null'));
+      assert.strictEqual(pageData(result).lastSelectedList, null);
     });
 
     it('should include the app module script without an asset version query', () => {
@@ -865,16 +874,12 @@ describe('templates utilities', () => {
       );
     });
 
-    it('should render viewport height script with valid template literal syntax', () => {
-      const user = { username: 'test' };
-      const result = templates.spotifyTemplate(user);
-
-      assert.ok(
-        result.includes(
-          "document.documentElement.style.setProperty('--vh', `${vh}px`);"
-        )
-      );
-      assert.ok(!result.includes("setProperty('--vh', \\`\\${vh}px\\`);"));
+    it('keeps behaviour out of inline scripts and handlers', () => {
+      const result = templates.spotifyTemplate({ username: 'test' });
+      // Only the pre-paint sidebar state script stays inline.
+      assert.strictEqual(result.match(/<script>/g).length, 1);
+      assert.ok(result.includes("localStorage.getItem('sidebarCollapsed')"));
+      assert.ok(!result.includes('onclick='));
     });
   });
 
@@ -928,7 +933,8 @@ describe('templates utilities', () => {
       const result = templates.headerComponent(user);
 
       // Settings is now a button that opens a drawer, not a direct link
-      assert.ok(result.includes('openSettingsDrawer'));
+      assert.ok(result.includes('data-app-action="open-settings"'));
+      assert.ok(!result.includes('onclick='));
       assert.ok(result.includes('fa-sliders-h'));
     });
 
@@ -944,7 +950,7 @@ describe('templates utilities', () => {
       const user = { username: 'test' };
       const result = templates.headerComponent(user, 'home');
 
-      assert.ok(result.includes('toggleMobileMenu'));
+      assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));
       assert.ok(result.includes('fa-bars'));
       assert.ok(result.includes('id="mobileAlbumSearchBtn"'));
       assert.ok(result.includes('aria-controls="mobileAlbumSearchBar"'));
@@ -956,7 +962,7 @@ describe('templates utilities', () => {
       const result = templates.headerComponent(user);
 
       // Default is 'home', so should have mobile menu toggle
-      assert.ok(result.includes('toggleMobileMenu'));
+      assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));
     });
   });
 });

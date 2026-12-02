@@ -1,4 +1,5 @@
 import { showToast, apiCall, showConfirmation } from './utils.js';
+import { APP_ACTIONS, runAppAction } from './app-actions.js';
 
 export async function updatePlaylist(listId, listName, listData = []) {
   try {
@@ -114,9 +115,7 @@ export async function updatePlaylist(listId, listName, listData = []) {
       );
 
       if (shouldRedirect) {
-        if (window.openSettingsDrawer) {
-          window.openSettingsDrawer();
-        }
+        runAppAction(APP_ACTIONS.OPEN_SETTINGS);
       }
       return;
     }
@@ -135,9 +134,7 @@ export async function updatePlaylist(listId, listName, listData = []) {
       );
 
       if (shouldRedirect) {
-        if (window.openSettingsDrawer) {
-          window.openSettingsDrawer();
-        }
+        runAppAction(APP_ACTIONS.OPEN_SETTINGS);
       }
       return;
     }

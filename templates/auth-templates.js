@@ -10,7 +10,7 @@ const headerComponent = (_user, activeSection = 'home') => `
         ${
           activeSection === 'home'
             ? `
-        <button onclick="toggleMobileMenu()" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Open menu">
+        <button type="button" data-app-action="toggle-mobile-menu" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Open menu">
           <i class="fas fa-bars text-lg"></i>
         </button>
         <button id="mobileAlbumSearchBtn" type="button" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Search albums" aria-controls="mobileAlbumSearchBar" aria-expanded="false">
@@ -81,10 +81,10 @@ ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
 
       <!-- User menu -->
       <div class="mobile-header-actions flex items-center pr-0.5 lg:pr-3">
-        <button onclick="window.openAboutModal && window.openAboutModal()" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target" title="About" id="aboutButton">
+        <button type="button" data-app-action="open-about" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target" title="About" id="aboutButton">
           <i class="fas fa-info-circle text-lg"></i>
         </button>
-        <button onclick="window.openSettingsDrawer && window.openSettingsDrawer()" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target ml-3 lg:ml-4" title="Settings" id="newSettingsButton">
+        <button type="button" data-app-action="open-settings" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target ml-3 lg:ml-4" title="Settings" id="newSettingsButton">
           <i class="fas fa-sliders-h text-lg"></i>
         </button>
       </div>

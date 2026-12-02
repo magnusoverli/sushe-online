@@ -38,6 +38,10 @@ export function createListCrud(deps = {}) {
   // Shared controller for the rename/edit-list modal: initialized in
   // initializeRenameList, opened from openRenameModal (a peer function).
   let renameListController = null;
+  // Openers for the create modals, set once their modal is initialised. The
+  // sidebar buttons and the mobile drawer's app actions both use them.
+  let openCreateListModal = null;
+  let openCreateCollectionModal = null;
 
   // ========================================================
   // Category (Group) Context Menu
@@ -349,11 +353,12 @@ export function createListCrud(deps = {}) {
     const closeModal = () => controller.close();
 
     // Open modal
-    createBtn.onclick = () => {
+    openCreateListModal = () => {
       populateCategoryDropdown();
       resetForm();
       controller.open();
     };
+    createBtn.onclick = openCreateListModal;
 
     /**
      * Validate a year value
@@ -544,10 +549,11 @@ export function createListCrud(deps = {}) {
     const closeModal = () => controller.close();
 
     // Open modal
-    createBtn.onclick = () => {
+    openCreateCollectionModal = () => {
       resetForm();
       controller.open();
     };
+    createBtn.onclick = openCreateCollectionModal;
 
     // Create collection
     const createCollection = async () => {
@@ -836,6 +842,8 @@ export function createListCrud(deps = {}) {
 
   // Public API
   return {
+    openCreateList: () => openCreateListModal?.(),
+    openCreateCollection: () => openCreateCollectionModal?.(),
     initializeCategoryContextMenu,
     openRenameCategoryModal,
     initializeCreateList,

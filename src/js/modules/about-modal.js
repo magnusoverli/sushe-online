@@ -8,6 +8,7 @@
  * @module about-modal
  */
 
+import { APP_ACTIONS, defineAppAction } from './app-actions.js';
 import { escapeHtml } from './html-utils.js';
 import { createModal } from './modal-factory.js';
 import changelogData from '../../data/changelog.json';
@@ -291,5 +292,5 @@ export function initAboutModal() {
 
   // Escape, backdrop, close button, scroll lock and focus trap are all handled
   // by the shared modal controller. Expose open for the header button.
-  window.openAboutModal = () => controller.open();
+  defineAppAction(APP_ACTIONS.OPEN_ABOUT, () => controller.open());
 }

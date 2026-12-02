@@ -262,7 +262,8 @@ function showIntegrityIssues() {
       actionButtons = `
         <button 
           class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition-colors"
-          onclick="window.deleteOrphanedReferences('${escapeHtml(issue.manualId)}', ${index})"
+          data-delete-orphaned-references="${escapeHtml(issue.manualId)}"
+          data-issue-index="${index}"
         >
           <i class="fas fa-trash-alt mr-1"></i> Delete References
         </button>
@@ -356,6 +357,16 @@ function showIntegrityIssues() {
       }
     </div>
   `;
+  comparisonEl
+    .querySelectorAll('[data-delete-orphaned-references]')
+    .forEach((button) => {
+      button.addEventListener('click', () =>
+        deleteOrphanedReferences(
+          button.dataset.deleteOrphanedReferences,
+          Number(button.dataset.issueIndex)
+        )
+      );
+    });
 
   footerEl.classList.remove('hidden');
   footerEl.innerHTML = `
@@ -406,8 +417,7 @@ function showIntegrityIssues() {
   }
 }
 
-// Global function for deleting orphaned references
-window.deleteOrphanedReferences = async function (albumId, issueIndex) {
+async function deleteOrphanedReferences(albumId, issueIndex) {
   if (
     !confirm(
       'Delete all references to this orphaned album from user lists? This cannot be undone.'
@@ -445,7 +455,7 @@ window.deleteOrphanedReferences = async function (albumId, issueIndex) {
     console.error('Error deleting orphaned references:', err);
     showToast('Failed to delete orphaned references', 'error');
   }
-};
+}
 
 function showCurrentItem() {
   // Filter to only albums with matches
