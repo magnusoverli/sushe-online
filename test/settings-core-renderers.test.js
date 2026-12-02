@@ -42,6 +42,16 @@ describe('settings core renderers', () => {
     assert.match(html, /id="requestAdminBtn"/);
   });
 
+  it('includes the logout link in Account for users and administrators', () => {
+    const { renderAccountCategory } = createSettingsCoreRenderers();
+    for (const role of ['user', 'admin']) {
+      assert.match(
+        renderAccountCategory({ role }),
+        /<a href="\/logout"[^>]*>.*Log Out<\/a>/
+      );
+    }
+  });
+
   it('renders visual category using injected column visibility helpers', () => {
     const { renderVisualCategory } = createSettingsCoreRenderers({
       getToggleableColumns: () => [

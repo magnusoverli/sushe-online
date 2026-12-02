@@ -4,6 +4,8 @@
  * Includes account, integrations, visual, and stats category renderers.
  */
 
+export const accountLogoutLink = `<a href="/logout" class="settings-button inline-flex items-center"><i class="fas fa-sign-out-alt mr-2" aria-hidden="true"></i>Log Out</a>`;
+
 export function createSettingsCoreRenderers(deps = {}) {
   const categoryData = deps.categoryData || {};
   const getToggleableColumns = deps.getToggleableColumns || (() => []);
@@ -104,6 +106,7 @@ export function createSettingsCoreRenderers(deps = {}) {
                 Change Password
               </button>
             </div>
+            <div class="hidden lg:block">${accountLogoutLink}</div>
           </div>
         </div>
         ${

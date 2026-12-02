@@ -34,16 +34,9 @@ export function createSettingsCoreHandlers(deps = {}) {
   } = deps;
 
   function attachActionBarHandlers(_categoryId) {
-    const logoutBtn = doc.getElementById('actionBarLogout');
     const syncBtn = doc.getElementById('actionBarSync');
     const syncPrefsBtn = doc.getElementById('actionBarSyncPrefs');
     const refreshBtn = doc.getElementById('actionBarRefresh');
-
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => {
-        win.location.href = '/logout';
-      });
-    }
 
     if (syncBtn) {
       syncBtn.addEventListener('click', async () => {

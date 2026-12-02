@@ -17,7 +17,10 @@ import {
   toggleColumn as toggleColumnVisibility,
 } from './column-config.js';
 import { createSettingsDataLoaders } from './settings-drawer/data-loaders.js';
-import { createSettingsCoreRenderers } from './settings-drawer/renderers/core-renderers.js';
+import {
+  accountLogoutLink,
+  createSettingsCoreRenderers,
+} from './settings-drawer/renderers/core-renderers.js';
 import { createSettingsPreferencesRenderer } from './settings-drawer/renderers/preferences-renderer.js';
 import { createSettingsAdminRenderer } from './settings-drawer/renderers/admin-renderer.js';
 import { createSettingsAccountActions } from './settings-drawer/handlers/account-actions.js';
@@ -631,11 +634,10 @@ export function createSettingsDrawer(deps = {}) {
    */
   function updateActionBar(categoryId) {
     const actionBar = document.getElementById('settingsActionBar');
-    if (!actionBar || !isMobileViewport()) return;
+    if (!actionBar) return;
 
     const actions = {
-      account:
-        '<button class="settings-button" id="actionBarLogout"><i class="fas fa-sign-out-alt mr-2"></i>Log Out</button>',
+      account: accountLogoutLink,
       integrations:
         '<button class="settings-button" id="actionBarSync"><i class="fas fa-sync-alt mr-2"></i>Sync Services</button>',
       preferences:
