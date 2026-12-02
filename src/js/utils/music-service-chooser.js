@@ -1,3 +1,4 @@
+import { getCurrentUser } from '../modules/app-state.js';
 /**
  * Music service chooser utility.
  * Resolves which music service (Spotify/Tidal/Qobuz) to use based on
@@ -13,7 +14,7 @@
  * @returns {Promise<'spotify'|'tidal'|'qobuz'|null>} The chosen service, or null if none available
  */
 export function chooseService(showServicePicker, showToast) {
-  const user = window.currentUser;
+  const user = getCurrentUser();
   if (!user) {
     return Promise.resolve(null);
   }

@@ -16,6 +16,7 @@ import {
   renderMobileTitleRow,
 } from './album-display/render-parts.js';
 import { createAlbumDisplayShared } from './album-display-shared.js';
+import { getCurrentUser } from './app-state.js';
 
 const { loadCoverImages: initializeRecommendationCovers } =
   createAlbumDisplayShared({
@@ -809,10 +810,10 @@ export function createRecommendations(deps = {}) {
    * Show mobile bottom sheet menu for recommendation actions.
    */
   function showMobileRecommendationMenu(rec, year, locked) {
-    const isOwner = window.currentUser?._id === rec.recommender_id;
-    const isAdmin = window.currentUser?.role === 'admin';
+    const isOwner = getCurrentUser()?._id === rec.recommender_id;
+    const isAdmin = getCurrentUser()?.role === 'admin';
     const hasAnyService =
-      window.currentUser?.spotifyAuth || window.currentUser?.tidalAuth;
+      getCurrentUser()?.spotifyAuth || getCurrentUser()?.tidalAuth;
     const hasReasoning = rec.reasoning && rec.reasoning.trim().length > 0;
 
     const contentHtml = `
@@ -1346,7 +1347,7 @@ export function createRecommendations(deps = {}) {
     const contextMenu = document.getElementById('recommendationContextMenu');
     if (!contextMenu) return;
 
-    const isOwner = window.currentUser?._id === rec.recommender_id;
+    const isOwner = getCurrentUser()?._id === rec.recommender_id;
     const ownerDivider = contextMenu.querySelector(
       '.recommendation-owner-divider'
     );
@@ -1356,7 +1357,7 @@ export function createRecommendations(deps = {}) {
     if (editReasoningOption)
       editReasoningOption.classList.toggle('hidden', !isOwner);
 
-    const isAdmin = window.currentUser?.role === 'admin';
+    const isAdmin = getCurrentUser()?.role === 'admin';
     const adminDivider = contextMenu.querySelector(
       '.recommendation-admin-divider'
     );

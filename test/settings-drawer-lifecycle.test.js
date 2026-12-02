@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 describe('settings drawer lifecycle', () => {
   it('removes the closed drawer from rendering after its transition', async () => {
@@ -29,7 +30,8 @@ describe('settings drawer lifecycle', () => {
       body: { style: {} },
       getElementById: (id) => (id === 'settingsDrawer' ? drawer : null),
     };
-    global.window = { currentUser: { role: 'user' } };
+    global.window = {};
+    setCurrentUser({ role: 'user' });
 
     try {
       const { createSettingsDrawer } =

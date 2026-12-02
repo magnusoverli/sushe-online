@@ -34,6 +34,7 @@ import {
 } from './list-item-disqualification.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { showCoverImage } from './cover-preview.js';
+import { getCurrentUser as getAppCurrentUser } from './app-state.js';
 
 /** Menu options that only make sense for a single album. */
 const SINGLE_ALBUM_OPTION_IDS = [
@@ -99,7 +100,7 @@ export function createAlbumContextMenu(deps = {}) {
     showDisqualificationReasonModal,
     refreshLockedYearStatus = () => {},
     isViewingRecommendations = () => false,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     selectAlbumsForContextMenu = (album) => [album],
     clearAlbumSelection = () => {},
     createContextSubmenuController:

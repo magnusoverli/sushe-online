@@ -7,6 +7,7 @@ import {
   updateListItemDisqualification,
 } from '../list-item-disqualification.js';
 import { createAlbumIdentity } from '../../utils/album-identity.js';
+import { getCurrentUser as getAppCurrentUser } from '../app-state.js';
 export function createMobileAlbumActions(deps = {}) {
   const {
     createActionSheet,
@@ -29,7 +30,7 @@ export function createMobileAlbumActions(deps = {}) {
     setListData,
     displayAlbums,
     showDisqualificationReasonModal,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     isYearLockedSync = () => false,
     refreshLockedYearStatus = () => {},
   } = deps;
@@ -69,9 +70,9 @@ export function createMobileAlbumActions(deps = {}) {
 
     const albumId = createAlbumIdentity(album);
 
-    const hasSpotify = window.currentUser?.spotifyAuth;
-    const hasTidal = window.currentUser?.tidalAuth;
-    const musicService = window.currentUser?.musicService;
+    const hasSpotify = getCurrentUser()?.spotifyAuth;
+    const hasTidal = getCurrentUser()?.tidalAuth;
+    const musicService = getCurrentUser()?.musicService;
     const hasQobuzPreferred = musicService === 'qobuz';
     const hasAnyService = hasSpotify || hasTidal || hasQobuzPreferred;
 
@@ -118,7 +119,7 @@ export function createMobileAlbumActions(deps = {}) {
         showSpotifyConnect,
         primaryServiceName,
         showRecommend,
-        isAdmin: window.currentUser?.role === 'admin',
+        isAdmin: getCurrentUser()?.role === 'admin',
         showDisqualificationAction,
       }),
     });

@@ -136,6 +136,8 @@ async function harness() {
       },
     }),
     isMobileViewport: () => false,
+    APP_ACTIONS: { OPEN_ADD_ALBUM: 'open-add-album' },
+    defineAppAction: () => {},
     getCurrentListId: () => 'list-1',
     getCurrentRecommendationsYear: () => null,
     getAvailableCountries: () => [],
@@ -159,7 +161,7 @@ async function harness() {
      addAlbumToList = (album) => recordAddition(album, currentArtist);`,
     context
   );
-  context.window.openAddAlbumModal();
+  context.openAddAlbumModal();
   return {
     context,
     requests,
@@ -528,7 +530,7 @@ describe('MusicBrainz search ownership', () => {
         const request = h.requests[0];
         if (navigation === 'close/reopen') {
           h.context.closeAddAlbumModal();
-          h.context.window.openAddAlbumModal();
+          h.context.openAddAlbumModal();
         } else if (navigation === 'mode') h.context.updateSearchMode('album');
         else if (navigation === 'manual') h.context.showManualEntryForm();
         else if (navigation === 'back') h.getElement('backToArtists').onclick();
@@ -552,7 +554,7 @@ describe('MusicBrainz search ownership', () => {
     const h = await harness();
     const old = h.search('old');
     h.context.closeAddAlbumModal();
-    h.context.window.openAddAlbumModal();
+    h.context.openAddAlbumModal();
     const fresh = h.search('fresh');
     h.requests[1].resolve(response('artist', 'Fresh'));
     await fresh;
@@ -865,7 +867,7 @@ describe('MusicBrainz discography pagination', () => {
         const requestCount = h.requests.length;
         await button.onclick();
         assert.equal(h.requests.length, requestCount);
-        if (navigation === 'close') h.context.window.openAddAlbumModal();
+        if (navigation === 'close') h.context.openAddAlbumModal();
         await h.context.selectArtist(h.artist);
         assert.equal(h.requests.length, requestCount);
         const retry = h.getElement('albumList').children.at(-1).onclick();
@@ -935,7 +937,7 @@ describe('MusicBrainz manual-add context', () => {
     else if (action === 'close') h.context.closeAddAlbumModal();
     else if (action === 'close/reopen') {
       h.context.closeAddAlbumModal();
-      h.context.window.openAddAlbumModal();
+      h.context.openAddAlbumModal();
       h.getElement('manualEntryBtn').onclick();
     }
   }

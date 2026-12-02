@@ -1,5 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 describe('settings core renderers', () => {
   let createSettingsCoreRenderers;
@@ -9,7 +10,8 @@ describe('settings core renderers', () => {
     const module =
       await import('../src/js/modules/settings-drawer/renderers/core-renderers.js');
     createSettingsCoreRenderers = module.createSettingsCoreRenderers;
-    global.window = { currentUser: { dateFormat: 'MM/DD/YYYY' } };
+    global.window = {};
+    setCurrentUser({ dateFormat: 'MM/DD/YYYY' });
   });
 
   afterEach(() => {

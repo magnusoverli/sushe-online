@@ -9,6 +9,10 @@ import { createListSelectionPreloader } from './list-selection-preload.js';
 import { fetchCoreList } from './app-list-load-helpers.js';
 import { liveAlbumPatches } from './realtime-album-patches.js';
 import { getListWriteState, waitForListWrites } from './list-write-queue.js';
+import {
+  getLastSelectedList as getAppLastSelectedList,
+  setLastSelectedList as setAppLastSelectedList,
+} from './app-state.js';
 
 export function createListSelection(deps = {}) {
   const doc = deps.doc || (typeof document !== 'undefined' ? document : null);
@@ -18,6 +22,10 @@ export function createListSelection(deps = {}) {
   const logger = deps.logger || console;
   const setTimeoutFn = deps.setTimeoutFn || setTimeout;
   const clearTimeoutFn = deps.clearTimeoutFn || clearTimeout;
+  const getLastSelectedList =
+    deps.getLastSelectedList || getAppLastSelectedList;
+  const setLastSelectedList =
+    deps.setLastSelectedList || setAppLastSelectedList;
   const createAbortController =
     deps.createAbortController || (() => new AbortController());
   const { schedulePostRenderTask } = deps.schedulePostRenderTask
@@ -222,15 +230,15 @@ export function createListSelection(deps = {}) {
         }
       }
 
-      if (listId && listId !== win?.lastSelectedList) {
+      if (listId && listId !== getLastSelectedList()) {
         apiCall('/api/user/last-list', {
           method: 'POST',
           body: JSON.stringify({ listId }),
           signal: selection.controller.signal,
         })
           .then(() => {
-            if (win && ownsSelection(selection)) {
-              win.lastSelectedList = listId;
+            if (ownsSelection(selection)) {
+              setLastSelectedList(listId);
             }
           })
           .catch((error) => {

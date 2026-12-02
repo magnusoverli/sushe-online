@@ -27,7 +27,7 @@ describe('app-bootstrap module', () => {
 
     const bootstrap = createAppBootstrap({
       doc,
-      win: { location: { pathname: '/login' }, currentUser: null },
+      win: { location: { pathname: '/login' } },
       convertFlashToToast: mock.fn(),
       initColumnConfig,
       loadLists,
@@ -135,7 +135,6 @@ describe('app-bootstrap module', () => {
       doc,
       win: {
         location: { pathname: '/spotify' },
-        currentUser: { columnVisibility: { rating: true } },
         CustomEvent: function CustomEvent(type) {
           this.type = type;
         },
@@ -165,6 +164,7 @@ describe('app-bootstrap module', () => {
       checkListSetupStatus,
       showToast,
       importAddAlbumModal,
+      getCurrentUser: () => ({ columnVisibility: { rating: true } }),
     });
 
     bootstrap.initialize();
@@ -174,6 +174,9 @@ describe('app-bootstrap module', () => {
 
     assert.strictEqual(convertFlashToToast.mock.calls.length, 1);
     assert.strictEqual(initColumnConfig.mock.calls.length, 1);
+    assert.deepStrictEqual(initColumnConfig.mock.calls[0].arguments, [
+      { rating: true },
+    ]);
     assert.strictEqual(loadLists.mock.calls.length, 1);
     assert.strictEqual(initializeSettingsDrawer.mock.calls.length, 1);
     assert.strictEqual(initAboutModal.mock.calls.length, 1);

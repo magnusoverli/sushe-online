@@ -13,6 +13,10 @@ import {
   parseAlbumDeepLink,
   resolveLastSelectedList,
 } from './app-list-load-helpers.js';
+import {
+  getLastSelectedList as getAppLastSelectedList,
+  setLastSelectedList as setAppLastSelectedList,
+} from './app-state.js';
 
 export function createAppListOperations(deps = {}) {
   const {
@@ -37,6 +41,8 @@ export function createAppListOperations(deps = {}) {
     computeListDiff,
     storage = typeof localStorage !== 'undefined' ? localStorage : null,
     win = typeof window !== 'undefined' ? window : null,
+    getLastSelectedList = getAppLastSelectedList,
+    setLastSelectedList = setAppLastSelectedList,
     logger = console,
   } = deps;
   let metadataRefreshGeneration = 0;
@@ -113,7 +119,7 @@ export function createAppListOperations(deps = {}) {
   async function loadLists() {
     try {
       const localLastListId = storage?.getItem?.('lastSelectedList');
-      const serverLastListId = win?.lastSelectedList;
+      const serverLastListId = getLastSelectedList();
       const albumDeepLink = parseAlbumDeepLink(win?.location);
 
       const candidateTargetId =
@@ -148,8 +154,8 @@ export function createAppListOperations(deps = {}) {
         }
       }
 
-      if (serverLastListId && !hasList(serverLastListId) && win) {
-        win.lastSelectedList = null;
+      if (serverLastListId && !hasList(serverLastListId)) {
+        setLastSelectedList(null);
       }
 
       const lists = getLists();

@@ -1,6 +1,14 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 
+// Current user updates applied to the fake window object.
+const withUser = (win) => ({
+  win,
+  updateCurrentUser: (patch) => {
+    if (win.currentUser) Object.assign(win.currentUser, patch);
+  },
+});
+
 function createClassList(initial = []) {
   const set = new Set(initial);
   return {
@@ -69,7 +77,7 @@ describe('settings preference actions', () => {
 
     const { handleDisconnect } = createSettingsPreferenceActions({
       doc: createDocument(),
-      win,
+      ...withUser(win),
       categoryData: {},
       showConfirmation: async (...args) => {
         prompts.push(args);
@@ -100,7 +108,7 @@ describe('settings preference actions', () => {
 
     const { handleMusicServiceChange } = createSettingsPreferenceActions({
       doc: createDocument(),
-      win,
+      ...withUser(win),
       categoryData,
       showConfirmation: async () => true,
       apiCall: async (...args) => {
@@ -137,7 +145,7 @@ describe('settings preference actions', () => {
           syncText,
         },
       }),
-      win: {},
+      ...withUser({}),
       categoryData,
       showConfirmation: async () => true,
       apiCall: async () => ({ success: true }),
@@ -183,7 +191,7 @@ describe('settings preference actions', () => {
         ids: { spotifyRangeButtons },
         sections: [shortSection, mediumSection],
       }),
-      win: {},
+      ...withUser({}),
       categoryData: {},
       showConfirmation: async () => true,
       apiCall: async () => ({}),
@@ -207,7 +215,7 @@ describe('settings preference actions', () => {
 
     const { handleAccentColorChange } = createSettingsPreferenceActions({
       doc,
-      win: { currentUser: {} },
+      ...withUser({ currentUser: {} }),
       categoryData,
       showConfirmation: async () => true,
       apiCall: async () => {

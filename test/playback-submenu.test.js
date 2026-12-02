@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 function createClassList(initial = []) {
   const classes = new Set(initial);
@@ -38,13 +39,12 @@ describe('playback submenu', async () => {
       recommendationContextMenu: contextMenu,
     };
 
-    globalThis.window = {
-      currentUser: {
-        spotifyAuth: true,
-        tidalAuth: false,
-        musicService: 'spotify',
-      },
-    };
+    globalThis.window = {};
+    setCurrentUser({
+      spotifyAuth: true,
+      tidalAuth: false,
+      musicService: 'spotify',
+    });
 
     globalThis.document = {
       getElementById: (id) => elements[id] || null,

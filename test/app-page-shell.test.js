@@ -188,27 +188,37 @@ describe('mobile-drawer', () => {
 });
 
 describe('app-page-data', () => {
-  it('publishes page data as the app page globals', async () => {
+  it('loads page data into app state and the CSRF store', async () => {
     const { applyAppPageData } =
       await import('../src/js/modules/app-page-data.js');
-    const win = {};
-    applyAppPageData(win, {
-      currentUser: { username: 'u' },
-      lastSelectedList: 'list-1',
-      csrfToken: 'tok',
-    });
-    assert.deepStrictEqual(win, {
-      currentUser: { username: 'u' },
-      lastSelectedList: 'list-1',
-      csrfToken: 'tok',
-    });
+    const state = await import('../src/js/modules/app-state.js');
+    const csrf = await import('../src/js/modules/csrf-headers.js');
 
-    const empty = {};
-    applyAppPageData(empty, {});
-    assert.deepStrictEqual(empty, {
-      currentUser: null,
-      lastSelectedList: null,
-      csrfToken: '',
+    applyAppPageData({
+      currentUser: { username: 'u' },
+      lastSelectedList: 'list-1',
+      csrfToken: 'tok',
     });
+    assert.deepStrictEqual(state.getCurrentUser(), { username: 'u' });
+    assert.strictEqual(state.getLastSelectedList(), 'list-1');
+    assert.strictEqual(csrf.getCsrfToken(), 'tok');
+    assert.deepStrictEqual(csrf.csrfHeaders(), { 'X-CSRF-Token': 'tok' });
+
+    applyAppPageData({});
+    assert.strictEqual(state.getCurrentUser(), null);
+    assert.strictEqual(state.getLastSelectedList(), null);
+    assert.strictEqual(csrf.getCsrfToken(), '');
+    assert.deepStrictEqual(csrf.csrfHeaders(), {});
+  });
+
+  it('patches the current user in place', async () => {
+    const state = await import('../src/js/modules/app-state.js');
+    const user = { username: 'u', musicService: null };
+    state.setCurrentUser(user);
+    state.updateCurrentUser({ musicService: 'tidal' });
+    assert.strictEqual(state.getCurrentUser(), user);
+    assert.strictEqual(user.musicService, 'tidal');
+    state.setCurrentUser(null);
+    assert.doesNotThrow(() => state.updateCurrentUser({ a: 1 }));
   });
 });

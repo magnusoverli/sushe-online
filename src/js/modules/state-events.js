@@ -1,3 +1,5 @@
+import { updateCurrentUser } from './app-state.js';
+
 // Scoped, batched notifications. Subscribers read authoritative state, rather
 // than retaining the object that happened to be rendered when they mounted.
 export function createStateEvents() {
@@ -50,8 +52,16 @@ export function createStateEvents() {
 
 export const stateEvents = createStateEvents();
 
-export function updateUserPreferences(patch, win = globalThis.window) {
-  if (win?.currentUser) Object.assign(win.currentUser, patch);
+/**
+ * Apply preference changes to the current user and notify subscribers.
+ * @param {Object} patch
+ * @param {{updateUser?: (patch: Object) => void}} [options] - injectable for tests
+ */
+export function updateUserPreferences(
+  patch,
+  { updateUser = updateCurrentUser } = {}
+) {
+  updateUser(patch);
   for (const field of Object.keys(patch))
     stateEvents.publish(`preference:${field}`);
   stateEvents.publish('preferences');

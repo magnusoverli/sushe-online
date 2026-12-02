@@ -1,6 +1,15 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 
+// Last selected list accessors backed by the fake window object.
+const withLastSelected = (win) => ({
+  win,
+  getLastSelectedList: () => win.lastSelectedList,
+  setLastSelectedList: (listId) => {
+    win.lastSelectedList = listId;
+  },
+});
+
 describe('list-selection module', () => {
   let createListSelection;
 
@@ -41,7 +50,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: null },
+      ...withLastSelected({ lastSelectedList: null }),
       storage: {
         setItem(key, value) {
           storageWrites.push([key, value]);
@@ -131,7 +140,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-2' },
+      ...withLastSelected({ lastSelectedList: 'list-2' }),
       storage: { setItem() {} },
       logger: { warn() {} },
       setCurrentListId(id) {
@@ -172,7 +181,7 @@ describe('list-selection module', () => {
 
     const { selectList } = createListSelection({
       doc: { getElementById: () => null },
-      win: { lastSelectedList: 'list-1' },
+      ...withLastSelected({ lastSelectedList: 'list-1' }),
       storage: { setItem() {} },
       logger: { warn() {} },
       schedulePostRenderTask() {},
@@ -220,7 +229,7 @@ describe('list-selection module', () => {
 
     const { selectList } = createListSelection({
       doc: { getElementById: () => null },
-      win: { lastSelectedList: 'list-1' },
+      ...withLastSelected({ lastSelectedList: 'list-1' }),
       storage: { setItem() {} },
       logger: { warn() {} },
       schedulePostRenderTask() {},
@@ -283,7 +292,7 @@ describe('list-selection module', () => {
 
     const { selectList } = createListSelection({
       doc: { getElementById: () => null },
-      win,
+      ...withLastSelected(win),
       storage: { setItem() {} },
       logger: { warn() {} },
       schedulePostRenderTask() {},
@@ -338,7 +347,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: null },
+      ...withLastSelected({ lastSelectedList: null }),
       storage: { setItem() {} },
       logger: {
         warn: (...args) => warnings.push(args),
@@ -382,7 +391,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'quota-list' },
+      ...withLastSelected({ lastSelectedList: 'quota-list' }),
       storage: {
         setItem() {
           const error = new Error('quota');
@@ -431,7 +440,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-1' },
+      ...withLastSelected({ lastSelectedList: 'list-1' }),
       storage: { setItem() {} },
       logger: { warn() {} },
       schedulePostRenderTask(task, options) {
@@ -514,7 +523,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-1' },
+      ...withLastSelected({ lastSelectedList: 'list-1' }),
       storage: { setItem() {} },
       logger: { warn() {} },
       schedulePostRenderTask(task, options) {
@@ -575,7 +584,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-1', innerWidth: 1280 },
+      ...withLastSelected({ lastSelectedList: 'list-1', innerWidth: 1280 }),
       storage: { setItem() {} },
       logger: { warn() {} },
       setTimeoutFn(callback, ms) {
@@ -658,7 +667,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-1', innerWidth: 1280 },
+      ...withLastSelected({ lastSelectedList: 'list-1', innerWidth: 1280 }),
       storage: { setItem() {} },
       logger: { warn() {} },
       setTimeoutFn(callback, ms) {
@@ -716,7 +725,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-1', innerWidth: 1280 },
+      ...withLastSelected({ lastSelectedList: 'list-1', innerWidth: 1280 }),
       storage: { setItem() {} },
       logger: { warn() {} },
       setTimeoutFn(callback, ms) {
@@ -781,7 +790,7 @@ describe('list-selection module', () => {
             return null;
           },
         },
-        win: { lastSelectedList: 'list-1', innerWidth },
+        ...withLastSelected({ lastSelectedList: 'list-1', innerWidth }),
         storage: { setItem() {} },
         logger: { warn() {} },
         setTimeoutFn() {
@@ -841,7 +850,7 @@ describe('list-selection module', () => {
           return null;
         },
       },
-      win: { lastSelectedList: 'list-1' },
+      ...withLastSelected({ lastSelectedList: 'list-1' }),
       storage: { setItem() {} },
       logger: { warn() {} },
       schedulePostRenderTask(task, options) {

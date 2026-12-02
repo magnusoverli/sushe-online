@@ -25,7 +25,10 @@ import { createListMenuActions } from './list-menu-shared.js';
 import { createMobileListMenus } from './mobile-ui/list-menus.js';
 import { createAlbumEditSession } from './album-edit-session.js';
 import { stateEvents } from './state-events.js';
-import { patchAlbumCopies } from './app-state.js';
+import {
+  patchAlbumCopies,
+  getCurrentUser as getAppCurrentUser,
+} from './app-state.js';
 import { markListUnsaved } from './unsaved-lists.js';
 import { resolveTrackTitle } from '../utils/track-reference.js';
 
@@ -107,7 +110,7 @@ export function createMobileUI(deps = {}) {
     openRenameCategoryModal,
     setCurrentList,
     clearSnapshotFromStorage,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     attachEmojiAutocomplete = () => () => {},
     showDisqualificationReasonModal,
     refreshLockedYearStatus = () => {},

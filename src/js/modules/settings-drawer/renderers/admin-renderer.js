@@ -1,6 +1,7 @@
 import { renderSummaryConfig } from './summary-config-renderer.js';
 import { escapeHtml } from '../../../utils/html-utils.js';
 import { renderAvailabilityPanel } from './availability-panel.js';
+import { getCurrentUser } from '../../app-state.js';
 
 /**
  * Settings drawer admin renderer.
@@ -151,7 +152,7 @@ export function createSettingsAdminRenderer() {
                   const confirmCount = status.confirmationCount || 0;
                   const required = status.requiredConfirmations || 2;
                   const confirmations = status.confirmations || [];
-                  const currentUser = window.currentUser;
+                  const currentUser = getCurrentUser();
                   const hasConfirmed = confirmations.some(
                     (c) => c.username === currentUser?.username
                   );
@@ -500,7 +501,7 @@ export function createSettingsAdminRenderer() {
             <div class="space-y-2">
               ${users
                 .map((user) => {
-                  const isCurrentUser = user._id === window.currentUser?._id;
+                  const isCurrentUser = user._id === getCurrentUser()?._id;
                   return `
                   <div class="flex flex-col bg-gray-800/50 rounded-sm p-3 gap-3">
                     <div class="wrap-break-word">

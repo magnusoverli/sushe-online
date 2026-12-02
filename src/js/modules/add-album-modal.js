@@ -2,6 +2,7 @@
 // chosen release to the current list. Loaded lazily on first use.
 import { isMobileViewport } from '../utils/viewport.js';
 import { createModal } from './modal-factory.js';
+import { APP_ACTIONS, defineAppAction } from './app-actions.js';
 import { isAlbumInList } from '../utils/album-list-utils.js';
 import { showToast } from './toast.js';
 import { escapeHtml, escapeHtmlAttr } from '../utils/html-utils.js';
@@ -1131,7 +1132,7 @@ function clearSearchResults() {
 // Unified manual entry form functions
 
 // Unified open modal function
-window.openAddAlbumModal = function () {
+function openAddAlbumModal() {
   const currentListId = getCurrentListId();
 
   console.log(
@@ -1175,7 +1176,8 @@ window.openAddAlbumModal = function () {
 
   // Populate country dropdown when modal opens
   populateCountryDropdown();
-};
+}
+defineAppAction(APP_ACTIONS.OPEN_ADD_ALBUM, openAddAlbumModal);
 
 // Unified close modal function
 

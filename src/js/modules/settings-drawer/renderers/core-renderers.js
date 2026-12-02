@@ -1,3 +1,4 @@
+import { getCurrentUser } from '../../app-state.js';
 /**
  * Core settings drawer renderers.
  *
@@ -26,7 +27,7 @@ export function createSettingsCoreRenderers(deps = {}) {
     if (data.createdAt) {
       try {
         const date = new Date(data.createdAt);
-        const dateFormat = window.currentUser?.dateFormat || 'MM/DD/YYYY';
+        const dateFormat = getCurrentUser()?.dateFormat || 'MM/DD/YYYY';
         if (dateFormat === 'DD/MM/YYYY') {
           memberSince = date.toLocaleDateString('en-GB');
         } else {

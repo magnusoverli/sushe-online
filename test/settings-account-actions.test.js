@@ -1,6 +1,15 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 
+// Current user accessors backed by the fake window object.
+const withUser = (win) => ({
+  win,
+  getCurrentUser: () => win.currentUser,
+  updateCurrentUser: (patch) => {
+    if (win.currentUser) Object.assign(win.currentUser, patch);
+  },
+});
+
 function createElement(overrides = {}) {
   const listeners = {};
   return {
@@ -68,7 +77,7 @@ describe('settings account actions', () => {
 
     const { handleEditEmail } = createSettingsAccountActions({
       doc,
-      win: { currentUser: { email: 'fallback@example.com' } },
+      ...withUser({ currentUser: { email: 'fallback@example.com' } }),
       setTimeoutFn: (fn) => {
         fn();
       },
@@ -116,7 +125,7 @@ describe('settings account actions', () => {
 
     const { handleSaveEmail } = createSettingsAccountActions({
       doc,
-      win,
+      ...withUser(win),
       setTimeoutFn: (fn) => fn(),
       categoryData,
       renderCategoryContent: (categoryId) => renderCalls.push(categoryId),
@@ -163,7 +172,7 @@ describe('settings account actions', () => {
 
     const { handleSaveUsername } = createSettingsAccountActions({
       doc,
-      win: { currentUser: { username: 'old' } },
+      ...withUser({ currentUser: { username: 'old' } }),
       setTimeoutFn: (fn) => fn(),
       categoryData: { account: { username: 'old' } },
       renderCategoryContent: () => {},
@@ -203,7 +212,7 @@ describe('settings account actions', () => {
 
     const { handleRequestAdmin } = createSettingsAccountActions({
       doc,
-      win,
+      ...withUser(win),
       setTimeoutFn: (fn) => fn(),
       categoryData,
       renderCategoryContent: () => {},
@@ -264,7 +273,7 @@ describe('settings account actions', () => {
 
     const { handleChangePassword } = createSettingsAccountActions({
       doc,
-      win: { currentUser: {} },
+      ...withUser({ currentUser: {} }),
       setTimeoutFn: (fn) => fn(),
       categoryData: { account: {} },
       renderCategoryContent: () => {},

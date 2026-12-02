@@ -681,3 +681,31 @@ export function isSidebarDragActive() {
 export function setSidebarDragActive(active) {
   sidebarDragActive = active;
 }
+
+// ============ CURRENT USER & SESSION ============
+
+// The signed-in user (from the page data), patched in place when
+// preferences change so every reader sees the same object.
+let currentUser = null;
+// The list to restore on load; cleared once used or when it no longer exists.
+let lastSelectedList = null;
+
+export function getCurrentUser() {
+  return currentUser;
+}
+
+export function setCurrentUser(user) {
+  currentUser = user || null;
+}
+
+export function updateCurrentUser(patch) {
+  if (currentUser) Object.assign(currentUser, patch);
+}
+
+export function getLastSelectedList() {
+  return lastSelectedList;
+}
+
+export function setLastSelectedList(listId) {
+  lastSelectedList = listId || null;
+}

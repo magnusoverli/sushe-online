@@ -53,7 +53,8 @@ test.beforeAll(async () => {
             import { createSettingsAdminActions } from '/src/js/modules/settings-drawer/handlers/admin-actions.js';
             import { createSettingsModal } from '/src/js/modules/ui-factories.js';
             import { createAppApiClient } from '/src/js/modules/app-api-client.js';
-            window.csrfToken = 'synthetic-token';
+            import { setCsrfToken } from '/src/js/modules/csrf-headers.js';
+            setCsrfToken('synthetic-token');
             const { apiCall } = createAppApiClient({ getRealtimeSyncModuleInstance: () => null });
             const actions = createSettingsAdminActions({ apiCall, createSettingsModalBase: createSettingsModal });
             document.querySelector('#upload').onclick = () => actions.handleRestoreDatabase();

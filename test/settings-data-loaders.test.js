@@ -1,5 +1,6 @@
 const { describe, it, beforeEach, afterEach, mock } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 describe('settings data loaders', () => {
   let createSettingsDataLoaders;
@@ -9,7 +10,8 @@ describe('settings data loaders', () => {
     const module =
       await import('../src/js/modules/settings-drawer/data-loaders.js');
     createSettingsDataLoaders = module.createSettingsDataLoaders;
-    global.window = { currentUser: {} };
+    global.window = {};
+    setCurrentUser({});
   });
 
   afterEach(() => {
@@ -17,12 +19,12 @@ describe('settings data loaders', () => {
   });
 
   it('loads account data from current user', async () => {
-    window.currentUser = {
+    setCurrentUser({
       email: 'user@example.com',
       username: 'user1',
       role: 'admin',
       createdAt: '2024-01-01T00:00:00.000Z',
-    };
+    });
 
     const { loadAccountData } = createSettingsDataLoaders({
       apiCall: mock.fn(),

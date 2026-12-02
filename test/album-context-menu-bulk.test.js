@@ -1,5 +1,6 @@
 const { describe, it, mock, beforeEach } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 function createClassList(initial = []) {
   const classes = new Set(initial);
@@ -70,7 +71,8 @@ describe('album context menu with a multi-row selection', async () => {
       MENU_ELEMENT_IDS.map((id) => [id, createElement(id)])
     );
     globalThis.document = { getElementById: (id) => elements[id] || null };
-    globalThis.window = { currentUser: {}, innerWidth: 1600, innerHeight: 900 };
+    globalThis.window = { innerWidth: 1600, innerHeight: 900 };
+    setCurrentUser({});
     globalThis.requestAnimationFrame = () => {};
   });
 

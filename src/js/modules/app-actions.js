@@ -12,6 +12,7 @@
 export const APP_ACTIONS = Object.freeze({
   OPEN_SETTINGS: 'open-settings',
   OPEN_ABOUT: 'open-about',
+  OPEN_ADD_ALBUM: 'open-add-album',
   TOGGLE_MOBILE_MENU: 'toggle-mobile-menu',
   CREATE_LIST: 'create-list',
   CREATE_COLLECTION: 'create-collection',
@@ -23,6 +24,11 @@ const handlers = new Map();
 /** Register (or replace) the handler for a named action. */
 export function defineAppAction(name, handler) {
   handlers.set(name, handler);
+}
+
+/** True once something has registered a handler for the action. */
+export function hasAppAction(name) {
+  return handlers.has(name);
 }
 
 /** Run a named action; a no-op when nothing handles it (yet). */

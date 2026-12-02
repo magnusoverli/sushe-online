@@ -6,6 +6,8 @@ import {
   createPostRenderScheduler,
   FIRST_LIST_RENDERED_EVENT,
 } from './post-render-scheduler.js';
+import { APP_ACTIONS, hasAppAction, runAppAction } from './app-actions.js';
+import { getCurrentUser as getAppCurrentUser } from './app-state.js';
 
 export function createAppBootstrap(deps = {}) {
   const {
@@ -34,6 +36,7 @@ export function createAppBootstrap(deps = {}) {
     checkListSetupStatus,
     showToast,
     importAddAlbumModal = () => import('./add-album-modal.js'),
+    getCurrentUser = getAppCurrentUser,
   } = deps;
   const { schedulePostRenderTask } = deps.schedulePostRenderTask
     ? { schedulePostRenderTask: deps.schedulePostRenderTask }
@@ -44,7 +47,7 @@ export function createAppBootstrap(deps = {}) {
     if (!fab) return;
 
     fab.addEventListener('click', async () => {
-      if (!win.openAddAlbumModal) {
+      if (!hasAppAction(APP_ACTIONS.OPEN_ADD_ALBUM)) {
         try {
           await importAddAlbumModal();
         } catch (err) {
@@ -54,9 +57,7 @@ export function createAppBootstrap(deps = {}) {
         }
       }
 
-      if (win.openAddAlbumModal) {
-        win.openAddAlbumModal();
-      }
+      runAppAction(APP_ACTIONS.OPEN_ADD_ALBUM);
     });
   }
 
@@ -115,7 +116,7 @@ export function createAppBootstrap(deps = {}) {
         return;
       }
 
-      initColumnConfig(win.currentUser?.columnVisibility || null);
+      initColumnConfig(getCurrentUser()?.columnVisibility || null);
 
       const listLoadPromise = loadLists();
 

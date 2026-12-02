@@ -1,3 +1,4 @@
+import { getCurrentUser } from '../modules/app-state.js';
 /**
  * Date Utilities Module
  *
@@ -60,13 +61,13 @@ export function isYearMismatch(releaseDate, listYear) {
 /**
  * Convert various date formats to ISO YYYY-MM-DD for date input fields
  * @param {string} dateStr - Date string in various formats
- * @param {string} [userFormat] - User's preferred date format (defaults to window.currentUser?.dateFormat)
+ * @param {string} [userFormat] - User's preferred date format (defaults to getCurrentUser()?.dateFormat)
  * @returns {string} ISO date string (YYYY-MM-DD) or empty string if parsing fails
  */
 export function normalizeDateForInput(dateStr, userFormat = null) {
   if (!dateStr) return '';
 
-  const format = userFormat ?? window.currentUser?.dateFormat;
+  const format = userFormat ?? getCurrentUser()?.dateFormat;
 
   // Year only
   if (/^\d{4}$/.test(dateStr)) {
@@ -122,16 +123,13 @@ export function normalizeDateForInput(dateStr, userFormat = null) {
 /**
  * Standardize date formats for release dates (for display)
  * @param {string} dateStr - Date string in various formats
- * @param {string} [userFormat] - User's preferred date format (defaults to window.currentUser?.dateFormat)
+ * @param {string} [userFormat] - User's preferred date format (defaults to getCurrentUser()?.dateFormat)
  * @returns {string} Formatted date string for display
  */
 export function formatReleaseDate(dateStr, userFormat = null) {
   if (!dateStr) return '';
 
-  const format =
-    userFormat ??
-    (typeof window !== 'undefined' ? window.currentUser?.dateFormat : null) ??
-    'MM/DD/YYYY';
+  const format = userFormat ?? getCurrentUser()?.dateFormat ?? 'MM/DD/YYYY';
 
   // Year only
   if (/^\d{4}$/.test(dateStr)) {
@@ -158,15 +156,12 @@ export function formatReleaseDate(dateStr, userFormat = null) {
 /**
  * Convert YYYY-MM-DD to the user's preferred format (for storage/display)
  * @param {string} isoDate - ISO date string (YYYY-MM-DD)
- * @param {string} [userFormat] - User's preferred date format (defaults to window.currentUser?.dateFormat)
+ * @param {string} [userFormat] - User's preferred date format (defaults to getCurrentUser()?.dateFormat)
  * @returns {string} Date in user's preferred format
  */
 export function formatDateForStorage(isoDate, userFormat = null) {
   if (!isoDate) return '';
-  const format =
-    userFormat ??
-    (typeof window !== 'undefined' ? window.currentUser?.dateFormat : null) ??
-    'MM/DD/YYYY';
+  const format = userFormat ?? getCurrentUser()?.dateFormat ?? 'MM/DD/YYYY';
   const [year, month, day] = isoDate.split('-');
   if (format === 'DD/MM/YYYY') {
     return `${day}/${month}/${year}`;

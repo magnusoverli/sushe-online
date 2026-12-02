@@ -1,6 +1,15 @@
 const { describe, it, beforeEach, mock } = require('node:test');
 const assert = require('node:assert');
 
+// Last selected list accessors backed by the fake window object.
+const withLastSelected = (win) => ({
+  win,
+  getLastSelectedList: () => win.lastSelectedList,
+  setLastSelectedList: (listId) => {
+    win.lastSelectedList = listId;
+  },
+});
+
 describe('app-list-operations module', () => {
   let createAppListOperations;
 
@@ -225,7 +234,7 @@ describe('app-list-operations module', () => {
       markLocalSave: () => {},
       computeListDiff: () => null,
       storage,
-      win: { lastSelectedList: null },
+      ...withLastSelected({ lastSelectedList: null }),
       logger: { warn: () => {}, error: () => {} },
     });
 
@@ -295,10 +304,10 @@ describe('app-list-operations module', () => {
       markLocalSave() {},
       computeListDiff() {},
       storage,
-      win: {
+      ...withLastSelected({
         lastSelectedList: 'stored-list',
         location: { search: '?listId=main-list&albumId=album%2F1' },
-      },
+      }),
       logger: { warn() {}, error() {} },
     });
 
@@ -392,7 +401,7 @@ describe('app-list-operations module', () => {
       markLocalSave: () => {},
       computeListDiff: () => null,
       storage,
-      win,
+      ...withLastSelected(win),
       logger: { warn: () => {}, error: () => {} },
     });
 
@@ -444,7 +453,7 @@ describe('app-list-operations module', () => {
         updated: [],
         totalChanges: 1,
       }),
-      win: {},
+      ...withLastSelected({}),
       logger: { log: () => {} },
     });
 
@@ -491,7 +500,7 @@ describe('app-list-operations module', () => {
         updated: [],
         totalChanges: 1,
       }),
-      win: {},
+      ...withLastSelected({}),
       logger: { log: () => {} },
     });
 
@@ -549,7 +558,7 @@ describe('app-list-operations module', () => {
       saveSnapshotToStorage: () => {},
       markLocalSave: () => {},
       computeListDiff: () => null,
-      win: {},
+      ...withLastSelected({}),
       logger,
     });
 

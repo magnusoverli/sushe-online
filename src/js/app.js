@@ -133,6 +133,7 @@ import {
   isSidebarDragActive,
   setRecommendationYears,
   yearHasRecommendations,
+  getCurrentUser,
 } from './modules/app-state.js';
 
 // Re-export UI utilities for backward compatibility
@@ -616,7 +617,7 @@ const getMobileUIModule = createLazyModule(() =>
       setCurrentListId(listId);
     },
     clearSnapshotFromStorage,
-    getCurrentUser: () => window.currentUser || {},
+    getCurrentUser: () => getCurrentUser() || {},
     getLockedYears,
     isYearLockedSync,
     showDisqualificationReasonModal,
@@ -696,7 +697,7 @@ const getListNavModule = createLazyModule(() =>
     showToast,
     refreshGroupsAndLists,
     yearHasRecommendations,
-    getCurrentUser: () => window.currentUser || {},
+    getCurrentUser: () => getCurrentUser() || {},
     showMobileListMenu,
     showMobileCategoryMenu,
     selectRecommendations,

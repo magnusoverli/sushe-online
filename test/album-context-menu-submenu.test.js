@@ -1,5 +1,6 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
+const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 function createClassList(initial = []) {
   const classes = new Set(initial);
@@ -44,7 +45,8 @@ describe('album context menu submenu controller wiring', async () => {
     globalThis.document = {
       getElementById: (id) => elements[id] || null,
     };
-    globalThis.window = { currentUser: {} };
+    globalThis.window = {};
+    setCurrentUser({});
 
     const initialize = mock.fn();
     const createContextSubmenuController = mock.fn(() => ({
@@ -158,7 +160,8 @@ describe('album context menu submenu controller wiring', async () => {
     globalThis.document = {
       getElementById: (id) => elements[id] || null,
     };
-    globalThis.window = { currentUser: {} };
+    globalThis.window = {};
+    setCurrentUser({});
 
     const albums = [
       { album_id: 'album-1', album: 'Album One', artist: 'Artist One' },

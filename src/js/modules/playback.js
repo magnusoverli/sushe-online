@@ -17,6 +17,7 @@ import {
 } from '../utils/playback-service.js';
 import { showToast } from './toast.js';
 import { hideConfirmation } from './modals.js';
+import { getCurrentUser } from './app-state.js';
 
 /**
  * Create the playback module
@@ -47,9 +48,9 @@ export function createPlayback(deps = {}) {
   // ========================================================
 
   function getPrimaryService() {
-    const hasSpotify = window.currentUser?.spotifyAuth;
-    const hasTidal = window.currentUser?.tidalAuth;
-    const musicService = window.currentUser?.musicService;
+    const hasSpotify = getCurrentUser()?.spotifyAuth;
+    const hasTidal = getCurrentUser()?.tidalAuth;
+    const musicService = getCurrentUser()?.musicService;
 
     if (musicService === 'qobuz') return 'qobuz';
     if (musicService === 'tidal' && hasTidal) return 'tidal';
@@ -88,9 +89,9 @@ export function createPlayback(deps = {}) {
     // Highlight the parent menu item
     playOption.classList.add('bg-gray-700', 'text-white');
 
-    const hasSpotify = window.currentUser?.spotifyAuth;
-    const hasTidal = window.currentUser?.tidalAuth;
-    const hasQobuzPreferred = window.currentUser?.musicService === 'qobuz';
+    const hasSpotify = getCurrentUser()?.spotifyAuth;
+    const hasTidal = getCurrentUser()?.tidalAuth;
+    const hasQobuzPreferred = getCurrentUser()?.musicService === 'qobuz';
     const primaryService = getPrimaryService();
 
     // Build menu items

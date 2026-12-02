@@ -8,7 +8,11 @@
  */
 
 import { buildListMenuConfig } from './list-menu-shared.js';
-import { setSidebarDragActive } from './app-state.js';
+import {
+  setSidebarDragActive,
+  getCurrentUser as getAppCurrentUser,
+  getLastSelectedList,
+} from './app-state.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
 import { createCommunityListNav } from './community-list-nav.js';
@@ -58,7 +62,7 @@ export function createListNav(deps = {}) {
     showToast,
     refreshGroupsAndLists,
     yearHasRecommendations,
-    getCurrentUser = () => window.currentUser || {},
+    getCurrentUser = () => getAppCurrentUser() || {},
     showMobileListMenu,
     showMobileCategoryMenu,
     selectRecommendations,
@@ -156,7 +160,7 @@ export function createListNav(deps = {}) {
       preferredActiveListId ||
       getCurrentList() ||
       localStorage.getItem('lastSelectedList') ||
-      window.lastSelectedList;
+      getLastSelectedList();
 
     if (!activeListId) return false; // No active list known, keep default (all expanded)
 

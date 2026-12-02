@@ -1,25 +1,21 @@
 /**
- * Applies the app page's server data (views/spotify-page.ejs page-data
- * block) as the page globals the app reads:
+ * Loads the app page's server data (views/spotify-page.ejs page-data block)
+ * into the app's state:
  *
- * - window.currentUser       the signed-in user (patched in place by
- *                            state-events.updateUserPreferences)
- * - window.lastSelectedList  list to restore on load
- * - window.csrfToken         CSRF token (refreshed by app-api-client)
+ * - current user and last selected list -> app-state.js
+ * - CSRF token                          -> csrf-headers.js
  *
- * This is the only place they are created. main.js imports it first so the
- * values exist before any other module runs.
+ * main.js imports this first so the values exist before any other module
+ * runs.
  */
+import { setCurrentUser, setLastSelectedList } from './app-state.js';
+import { setCsrfToken } from './csrf-headers.js';
 import { readPageData } from './page-data.js';
 
-export function applyAppPageData(
-  win = globalThis.window,
-  data = readPageData()
-) {
-  if (!win) return;
-  win.currentUser = data.currentUser ?? null;
-  win.lastSelectedList = data.lastSelectedList ?? null;
-  win.csrfToken = data.csrfToken ?? '';
+export function applyAppPageData(data = readPageData()) {
+  setCurrentUser(data.currentUser ?? null);
+  setLastSelectedList(data.lastSelectedList ?? null);
+  setCsrfToken(data.csrfToken ?? '');
 }
 
 applyAppPageData();

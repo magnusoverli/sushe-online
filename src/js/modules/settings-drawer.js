@@ -38,7 +38,7 @@ import { createSettingsRecommenderManagerActions } from './settings-drawer/handl
 import { createSettingsCoreHandlers } from './settings-drawer/handlers/core-handlers.js';
 import { createSettingsAuditHandlers } from './settings-drawer/handlers/audit-handlers.js';
 import { createSettingsAdminHandlers } from './settings-drawer/handlers/admin-handlers.js';
-import { getCurrentListId } from './app-state.js';
+import { getCurrentListId, getCurrentUser } from './app-state.js';
 
 const DRAWER_CLOSE_FALLBACK_MS = 350;
 
@@ -397,7 +397,7 @@ export function createSettingsDrawer(deps = {}) {
     }
 
     if (
-      window.currentUser?.role === 'admin' &&
+      getCurrentUser()?.role === 'admin' &&
       !categoryData.admin &&
       !categoryLoadPromises.admin
     ) {
@@ -666,7 +666,7 @@ export function createSettingsDrawer(deps = {}) {
       btn.addEventListener('click', () => {
         const category = btn.dataset.category;
         // Only allow admin category if user is admin
-        if (category === 'admin' && window.currentUser?.role !== 'admin') {
+        if (category === 'admin' && getCurrentUser()?.role !== 'admin') {
           return;
         }
         switchCategory(category);
