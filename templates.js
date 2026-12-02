@@ -1,9 +1,4 @@
-const {
-  adjustColor,
-  colorWithOpacity,
-  generateAccentCssVars,
-  generateAccentOverrides,
-} = require('./utils/color-utils');
+const { generateAccentCssVars } = require('./utils/color-utils');
 const {
   createAssetHelper,
   escapeHtml,
@@ -111,10 +106,7 @@ const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
     title,
     user,
     asset,
-    adjustColor,
-    colorWithOpacity,
     generateAccentCssVars,
-    generateAccentOverrides,
   });
 
 const {
@@ -141,7 +133,6 @@ const spotifyTemplate = createSpotifyTemplate({
   viteAsset,
   viteModulePreloads,
   generateAccentCssVars,
-  generateAccentOverrides,
   headerComponent,
   contextMenusComponent,
   settingsDrawerComponent,
@@ -152,7 +143,6 @@ const spotifyTemplate = createSpotifyTemplate({
 const aggregateListTemplate = createAggregateListTemplate({
   asset,
   generateAccentCssVars,
-  generateAccentOverrides,
   headerComponent,
 });
 

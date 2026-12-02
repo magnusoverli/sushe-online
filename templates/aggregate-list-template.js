@@ -9,12 +9,7 @@ const aggregateListPageTemplateFn = ejs.compile(
 );
 
 function createAggregateListTemplate(deps) {
-  const {
-    asset,
-    generateAccentCssVars,
-    generateAccentOverrides,
-    headerComponent,
-  } = deps;
+  const { asset, generateAccentCssVars, headerComponent } = deps;
 
   return (user, year, csrfToken = '') =>
     aggregateListPageTemplateFn({
@@ -23,7 +18,6 @@ function createAggregateListTemplate(deps) {
       csrfToken,
       asset,
       generateAccentCssVars,
-      generateAccentOverrides,
       headerComponent,
     });
 }

@@ -13,7 +13,6 @@ async function loadLayout(page) {
       viteModulePreloads: () => [],
       viteAsset: () => '/empty.js',
       generateAccentCssVars: () => '',
-      generateAccentOverrides: () => '',
       headerComponent: () => '<header class="h-16 shrink-0">Header</header>',
       contextMenusComponent: () => '',
       settingsDrawerComponent: () => '',

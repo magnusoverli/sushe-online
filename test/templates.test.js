@@ -5,9 +5,14 @@
 
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   createSpotifyComponents,
 } = require('../templates/spotify-components.js');
+
+const readStyle = (relPath) =>
+  fs.readFileSync(path.join(__dirname, '../src/styles', relPath), 'utf8');
 
 describe('templates utilities', () => {
   let templates;
@@ -712,10 +717,11 @@ describe('templates utilities', () => {
 
     it('uses one width token for the desktop sidebar grid', () => {
       const result = templates.spotifyTemplate({ username: 'test' });
+      const layoutCss = readStyle('app/layout.css');
 
-      assert.ok(result.includes('--sidebar-width: 15rem'));
+      assert.ok(layoutCss.includes('--sidebar-width: 15rem'));
       assert.ok(
-        result.includes('grid-template-columns: var(--sidebar-width) 1fr')
+        layoutCss.includes('grid-template-columns: var(--sidebar-width) 1fr')
       );
       assert.ok(result.includes('lg:w-60'));
       assert.ok(!result.includes('14.5rem'));
@@ -871,13 +877,17 @@ describe('templates utilities', () => {
         { username: 'test' },
         2024
       );
+      const pageCss = readStyle('aggregate/page.css');
 
+      assert.ok(result.includes('/styles/aggregate'));
       assert.ok(
-        result.includes('bottom: calc(2rem + env(safe-area-inset-bottom, 0px))')
+        pageCss.includes(
+          'bottom: calc(2rem + env(safe-area-inset-bottom, 0px))'
+        )
       );
-      assert.ok(result.includes('@media (prefers-reduced-motion: reduce)'));
-      assert.ok(result.includes('.burn-overlay.burning'));
-      assert.ok(result.includes('.golden-rays'));
+      assert.ok(pageCss.includes('@media (prefers-reduced-motion: reduce)'));
+      assert.ok(pageCss.includes('.burn-overlay.burning'));
+      assert.ok(pageCss.includes('.golden-rays'));
     });
   });
 

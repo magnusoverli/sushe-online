@@ -269,30 +269,6 @@ body {
   overflow: hidden;
 }
 
-.metal-title {
-  font-family: 'Cinzel', serif;
-  text-shadow: 0 0 20px rgba(220, 38, 38, 0.5);
-}
-
-.glow-red {
-  animation: glow 2s ease-in-out infinite alternate;
-}
-
-@keyframes glow {
-  from {
-    text-shadow:
-      0 0 10px #dc2626,
-      0 0 20px #dc2626,
-      0 0 30px #dc2626;
-  }
-  to {
-    text-shadow:
-      0 0 20px #dc2626,
-      0 0 30px #dc2626,
-      0 0 40px #dc2626;
-  }
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

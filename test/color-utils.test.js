@@ -5,7 +5,6 @@ const {
   colorWithOpacity,
   DEFAULT_ACCENT,
   generateAccentCssVars,
-  generateAccentOverrides,
 } = require('../utils/color-utils.js');
 
 // =============================================================================
@@ -171,39 +170,4 @@ test('generateAccentCssVars should handle null user gracefully', () => {
 test('generateAccentCssVars should handle user without accentColor', () => {
   const result = generateAccentCssVars({ name: 'test' });
   assert.ok(result.includes('#dc2626'));
-});
-
-// =============================================================================
-// generateAccentOverrides tests
-// =============================================================================
-
-test('generateAccentOverrides should include text and border overrides by default', () => {
-  const result = generateAccentOverrides();
-  assert.ok(result.includes('.text-red-600'));
-  assert.ok(result.includes('.border-red-600'));
-  assert.ok(!result.includes('.bg-red-600'));
-  assert.ok(!result.includes('.ring-red-600'));
-});
-
-test('generateAccentOverrides should include background overrides when requested', () => {
-  const result = generateAccentOverrides({ includeBackground: true });
-  assert.ok(result.includes('.bg-red-600'));
-  assert.ok(result.includes('bg-red-700'));
-});
-
-test('generateAccentOverrides should include dark overrides when requested', () => {
-  const result = generateAccentOverrides({ includeDark: true });
-  assert.ok(result.includes('.ring-red-600'));
-  assert.ok(result.includes('.bg-red-900'));
-  assert.ok(result.includes('.bg-red-800'));
-});
-
-test('generateAccentOverrides should combine background and dark', () => {
-  const result = generateAccentOverrides({
-    includeBackground: true,
-    includeDark: true,
-  });
-  assert.ok(result.includes('.bg-red-600'));
-  assert.ok(result.includes('.ring-red-600'));
-  assert.ok(result.includes('.bg-red-900'));
 });

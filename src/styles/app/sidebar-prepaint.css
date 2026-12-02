@@ -1,0 +1,36 @@
+/* When collapsed state is known before paint, apply immediately without transitions */
+.sidebar-is-collapsed .sidebar {
+  width: var(--sidebar-collapsed-width) !important;
+}
+.sidebar-is-collapsed .main-content {
+  grid-template-columns: var(--sidebar-collapsed-width) 1fr !important;
+}
+.sidebar-is-collapsed .sidebar nav {
+  opacity: 0;
+  visibility: hidden;
+}
+.sidebar-is-collapsed .sidebar .sidebar-action-btn {
+  opacity: 0;
+  visibility: hidden;
+  width: 0;
+  padding: 0;
+}
+.sidebar-is-collapsed .sidebar .sidebar-actions-container {
+  padding: 0;
+  border-color: transparent;
+}
+.sidebar-is-collapsed .sidebar #sidebarToggle i {
+  transform: rotate(180deg);
+}
+.sidebar-is-collapsed .sidebar .spotify-miniplayer {
+  opacity: 0;
+  max-height: 0;
+  padding: 0;
+  border-color: transparent;
+}
+.sidebar-is-collapsed .sidebar .tidal-widget {
+  opacity: 0;
+  max-height: 0;
+  padding: 0;
+  border-color: transparent;
+}
