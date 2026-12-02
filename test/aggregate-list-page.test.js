@@ -128,7 +128,7 @@ describe('aggregate list page', () => {
     });
 
     it('escapes album text, voters and the cover URL', () => {
-      const html = cards.albumCardHtml(album, 1);
+      const html = cards.albumCardHtml(album);
       assert.ok(html.includes('Album &lt;b&gt;'));
       assert.ok(html.includes('Artist &amp; Co'));
       assert.ok(html.includes('&lt;script&gt;'));
@@ -138,8 +138,8 @@ describe('aggregate list page', () => {
     });
 
     it('only fades cards in when a delay is given', () => {
-      assert.ok(!cards.albumCardHtml(album, 0).includes('animate-fade-in'));
-      const faded = cards.albumCardHtml(album, 0, { fadeInDelayMs: 50 });
+      assert.ok(!cards.albumCardHtml(album).includes('animate-fade-in'));
+      const faded = cards.albumCardHtml(album, { fadeInDelayMs: 50 });
       assert.ok(
         faded.includes(
           'p-3 animate-fade-in" data-rank="2" style="animation-delay: 50ms; opacity: 0;"'
@@ -148,9 +148,26 @@ describe('aggregate list page', () => {
     });
 
     it('wraps reveal cards in a burnable overlay', () => {
-      const html = cards.revealCardHtml(album, 1);
+      const html = cards.revealCardHtml(album);
       assert.ok(html.startsWith('<div class="reveal-card-wrapper"'));
       assert.ok(html.includes('<div class="burn-overlay" data-rank="2">'));
+    });
+
+    it('gives tied albums the same medal in normal and reveal mode', () => {
+      const albums = [1, 2, 2].map((rank) => ({ ...album, rank }));
+      const container = { innerHTML: '' };
+      cards.renderAggregateList(container, { albums });
+      const revealHtml = albums.map(cards.revealCardHtml).join('');
+      for (const html of [container.innerHTML, revealHtml]) {
+        assert.deepStrictEqual(
+          html.match(/position-badge (gold|silver|bronze)/g),
+          [
+            'position-badge gold',
+            'position-badge silver',
+            'position-badge silver',
+          ]
+        );
+      }
     });
   });
 

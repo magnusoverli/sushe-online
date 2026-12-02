@@ -39,7 +39,7 @@ function votersHtml(album) {
  * Compact album card. Pass `fadeInDelayMs` to fade the card in (revealed
  * list); reveal-mode cards are shown by burning their overlay away instead.
  */
-export function albumCardHtml(album, index, { fadeInDelayMs } = {}) {
+export function albumCardHtml(album, { fadeInDelayMs } = {}) {
   const fadeIn = fadeInDelayMs !== undefined;
   const className = `album-card album-card-compact bg-gray-800/50 rounded-lg p-3${fadeIn ? ' animate-fade-in' : ''}`;
   const style = fadeIn
@@ -48,7 +48,7 @@ export function albumCardHtml(album, index, { fadeInDelayMs } = {}) {
   return (
     `<div class="${className}" data-rank="${album.rank}"${style}>` +
     '<div class="flex items-center gap-3">' +
-    `<div class="position-badge ${medalClass(index + 1)} text-gray-200 shrink-0">${album.rank}</div>` +
+    `<div class="position-badge ${medalClass(album.rank)} text-gray-200 shrink-0">${album.rank}</div>` +
     `<div class="shrink-0">${coverHtml(album)}</div>` +
     '<div class="flex-1 min-w-0">' +
     '<div class="card-header">' +
@@ -71,10 +71,10 @@ export function albumCardHtml(album, index, { fadeInDelayMs } = {}) {
 }
 
 /** Reveal-mode card: the album card covered by a burnable overlay. */
-export function revealCardHtml(album, index) {
+export function revealCardHtml(album) {
   return (
     `<div class="reveal-card-wrapper" data-reveal-rank="${album.rank}">` +
-    albumCardHtml(album, index) +
+    albumCardHtml(album) +
     `<div class="burn-overlay" data-rank="${album.rank}">` +
     `<span class="rank-preview">#${album.rank}</span>` +
     '<div class="ember-container"></div>' +
@@ -112,7 +112,7 @@ export function renderAggregateList(container, data) {
   }
   container.innerHTML = data.albums
     .map((album, index) =>
-      albumCardHtml(album, index, {
+      albumCardHtml(album, {
         fadeInDelayMs: Math.min(index * 50, 500),
       })
     )

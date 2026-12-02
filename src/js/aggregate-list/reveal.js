@@ -92,9 +92,7 @@ export function renderDramaticReveal(container, data, { onComplete }) {
   let currentPhase = 0;
 
   container.innerHTML =
-    '<div class="space-y-4">' +
-    albums.map((album, index) => revealCardHtml(album, index)).join('') +
-    '</div>';
+    '<div class="space-y-4">' + albums.map(revealCardHtml).join('') + '</div>';
 
   const buttonContainer = document.createElement('div');
   buttonContainer.className = 'reveal-button-container';
