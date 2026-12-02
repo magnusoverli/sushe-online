@@ -6,6 +6,7 @@ dist/
 public/js/main.js
 public/js/chunks/
 public/styles/
+public/vendor/
 
 # Coverage
 coverage/

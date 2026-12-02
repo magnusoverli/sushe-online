@@ -9,7 +9,7 @@
   "packageManager": "npm@12.2.2",
   "scripts": {
     "start": "node index.js",
-    "dev": "concurrently \"npm run watch:css\" \"npm run watch:js\" \"node scripts/watch-server.js\"",
+    "dev": "npm run build:vendor && concurrently \"npm run watch:css\" \"npm run watch:js\" \"node scripts/watch-server.js\"",
     "build": "npm run build:vendor && npm run build:css && npm run build:js",
     "build:vendor": "node scripts/build-vendor-assets.js",
     "build:css": "postcss \"src/styles/*.css\" --dir public/styles",

@@ -149,6 +149,7 @@ dist
 
 # Generated CSS files
 public/styles/
+public/vendor/
 public/js/
 
 # OS files (if not already present)
