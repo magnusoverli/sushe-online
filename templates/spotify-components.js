@@ -90,18 +90,18 @@ function createSpotifyComponents(deps) {
   <div id="albumContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     <!-- Shown when the menu acts on several selected albums -->
     <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-gray-500 border-b border-gray-700 whitespace-nowrap select-none"></div>
-    ${menuItem({ id: 'editAlbumOption', icon: 'fa-edit', label: 'Edit Details' })}
+    ${menuItem({ id: 'editAlbumOption', action: 'edit', icon: 'fa-edit', label: 'Edit Details' })}
     ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play Album', hasSubmenu: true })}
     ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to List', hasSubmenu: true })}
     ${menuItem({ id: 'copyAlbumOption', icon: 'fa-copy', label: 'Copy to List', hasSubmenu: true })}
-    ${menuItem({ id: 'disqualifyAlbumOption', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-danger', hidden: true, iconColor: 'text-danger' })}
-    ${menuItem({ id: 'recommendAlbumOption', icon: 'fa-thumbs-up', label: 'Recommend', hoverColor: 'hover:text-blue-400', hidden: true, iconColor: 'text-blue-400' })}
+    ${menuItem({ id: 'disqualifyAlbumOption', action: 'disqualification', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-danger', hidden: true, iconColor: 'text-danger' })}
+    ${menuItem({ id: 'recommendAlbumOption', action: 'recommend', icon: 'fa-thumbs-up', label: 'Recommend', hoverColor: 'hover:text-blue-400', hidden: true, iconColor: 'text-blue-400' })}
     <!-- Admin-only option to re-identify album from MusicBrainz -->
     <div id="adminMenuDivider" class="hidden context-menu-divider"></div>
-    ${menuItem({ id: 'reidentifyAlbumOption', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
-    ${menuItem({ id: 'regenerateSummaryOption', icon: 'fa-wand-magic-sparkles', label: 'Regenerate Summary', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
+    ${menuItem({ id: 'reidentifyAlbumOption', action: 'reidentify', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
+    ${menuItem({ id: 'regenerateSummaryOption', action: 'regenerate-summary', icon: 'fa-wand-magic-sparkles', label: 'Regenerate Summary', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
     <div class="context-menu-divider"></div>
-    ${menuItem({ id: 'removeAlbumOption', icon: 'fa-times', label: 'Remove from List', hoverColor: 'hover:text-danger' })}
+    ${menuItem({ id: 'removeAlbumOption', action: 'remove', icon: 'fa-times', label: 'Remove from List', hoverColor: 'hover:text-danger' })}
   </div>
   
   <!-- Submenu for Move to List - Years -->

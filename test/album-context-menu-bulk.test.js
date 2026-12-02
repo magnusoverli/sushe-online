@@ -2,6 +2,11 @@ const { describe, it, mock, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
+// Click a context menu item the way the browser routes it: a click on the
+// menu, dispatched by the item's data-action.
+const clickMenuAction = (menu, action) =>
+  menu.onclick({ target: { closest: () => ({ dataset: { action } }) } });
+
 function createClassList(initial = []) {
   const classes = new Set(initial);
   return {
@@ -19,6 +24,7 @@ function createClassList(initial = []) {
 function createElement(id) {
   const attributes = {};
   return {
+    contains: () => true,
     id,
     classList: createClassList(['hidden']),
     style: {},
@@ -146,7 +152,7 @@ describe('album context menu with a multi-row selection', async () => {
     const { module, deps } = createModule({ albums, selected });
 
     module.showAlbumContextMenu({ album: albums[0], index: 0, x: 5, y: 5 });
-    await elements.removeAlbumOption.onclick();
+    await clickMenuAction(elements.albumContextMenu, 'remove');
 
     const [title, message, , label, confirm] =
       deps.showConfirmation.mock.calls[0].arguments;
@@ -192,7 +198,7 @@ describe('album context menu with a multi-row selection', async () => {
       undefined
     );
 
-    await elements.removeAlbumOption.onclick();
+    await clickMenuAction(elements.albumContextMenu, 'remove');
 
     assert.strictEqual(deps.showConfirmation.mock.calls.length, 0);
     assert.deepStrictEqual(deps.showToast.mock.calls[0].arguments, [

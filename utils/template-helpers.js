@@ -58,8 +58,10 @@ function menuItem({
   hasSubmenu = false,
   hidden = false,
   iconColor = '',
+  action = '',
 }) {
   const hiddenClass = hidden ? 'hidden ' : '';
+  const actionAttr = action ? ` data-action="${action}"` : '';
   const iconColorClass = iconColor ? ` ${iconColor}` : '';
 
   if (hasSubmenu) {
@@ -69,7 +71,7 @@ function menuItem({
     </button>`;
   }
 
-  return `<button id="${id}" class="${hiddenClass}ctx-menu-item ${hoverColor}">
+  return `<button id="${id}"${actionAttr} class="${hiddenClass}ctx-menu-item ${hoverColor}">
       <i class="fas ${icon} ctx-menu-icon${iconColorClass}"></i>${label}
     </button>`;
 }

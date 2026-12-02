@@ -603,15 +603,11 @@ const getMobileUIModule = createLazyModule(() =>
     getAvailableGenres,
     attachEmojiAutocomplete: (textarea) =>
       getEmojiAutocompleteModule().attach(textarea),
-    setCurrentContextAlbum: (idx) => {
-      setContextAlbumState(idx, getContextAlbumState().albumId);
-    },
-    removeContextAlbum: () => getAlbumContextMenuModule().removeContextAlbum(),
+    runAlbumAction: (...args) =>
+      getAlbumContextMenuModule().runAlbumAction(...args),
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
-    recommendAlbum: (...args) =>
-      getRecommendationsModule().recommendAlbum(...args),
     openRenameCategoryModal,
     setCurrentList: (listId) => {
       setCurrentListId(listId);
@@ -620,8 +616,6 @@ const getMobileUIModule = createLazyModule(() =>
     getCurrentUser: () => getCurrentUser() || {},
     getLockedYears,
     isYearLockedSync,
-    showDisqualificationReasonModal,
-    refreshLockedYearStatus: () => refreshLockedYearStatus(),
   })
 );
 

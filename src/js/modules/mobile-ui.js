@@ -60,12 +60,10 @@ import { resolveTrackTitle } from '../utils/track-reference.js';
  * @param {Function} deps.getDeviceIcon - Get icon for device type
  * @param {Function} deps.getAvailableCountries - Get available countries list
  * @param {Function} deps.getAvailableGenres - Get available genres list
- * @param {Function} deps.setCurrentContextAlbum - Set current context album index
- * @param {Function} deps.removeContextAlbum - Run the context menu remove flow
+ * @param {Function} deps.runAlbumAction - Run an album action shared with the desktop context menu
  * @param {Function} deps.getSortedGroups - Get groups sorted by sort_order
  * @param {Function} deps.refreshGroupsAndLists - Refresh groups and lists after changes
  * @param {Function} deps.isViewingRecommendations - Check if currently viewing recommendations
- * @param {Function} deps.recommendAlbum - Shared recommendation flow (reasoning modal + API)
  * @param {Function} deps.openRenameCategoryModal - Open category rename modal
  * @param {Function} deps.setCurrentList - Set the selected list (cleared on delete)
  * @param {Function} deps.clearSnapshotFromStorage - Clear local list snapshot cache
@@ -101,19 +99,15 @@ export function createMobileUI(deps = {}) {
     getDeviceIcon,
     getAvailableCountries,
     getAvailableGenres,
-    setCurrentContextAlbum,
-    removeContextAlbum = () => {},
+    runAlbumAction,
     getSortedGroups,
     refreshGroupsAndLists,
     isViewingRecommendations,
-    recommendAlbum,
     openRenameCategoryModal,
     setCurrentList,
     clearSnapshotFromStorage,
     getCurrentUser = () => getAppCurrentUser() || {},
     attachEmojiAutocomplete = () => () => {},
-    showDisqualificationReasonModal,
-    refreshLockedYearStatus = () => {},
   } = deps;
   const trackPickService = createTrackPickService({ apiCall });
   const findAlbumByIdentity = createAlbumIdentityFinder({
@@ -176,7 +170,6 @@ export function createMobileUI(deps = {}) {
     showMobileCopyToListSheet,
   } = createMobileAlbumActions({
     createActionSheet,
-    apiCall,
     fetchSpotifyDevices,
     getCurrentList,
     getListData,
@@ -186,18 +179,12 @@ export function createMobileUI(deps = {}) {
     getDeviceIcon,
     playAlbumOnDeviceMobile,
     isViewingRecommendations,
-    recommendAlbum,
     showMoveConfirmation,
     showCopyConfirmation,
     getLockedYears: deps.getLockedYears,
     isYearLockedSync: deps.isYearLockedSync,
-    refreshLockedYearStatus,
-    onEditAlbum: showMobileEditFormSafe,
     onPlayAlbum: playAlbumSafe,
-    onRemoveAlbum: removeAlbumSafe,
-    setListData,
-    displayAlbums,
-    showDisqualificationReasonModal,
+    runAlbumAction,
     getCurrentUser,
   });
 
@@ -1129,22 +1116,6 @@ export function createMobileUI(deps = {}) {
   }
 
   /**
-   * Safe wrapper for remove album that uses album identity
-   * @param {string} albumId - Album identity string
-   */
-  function removeAlbumSafe(albumId) {
-    const result = findAlbumByIdentity(albumId);
-    if (!result) {
-      showToast('Album not found - it may have been moved or removed', 'error');
-      return;
-    }
-
-    // Same remove flow as the desktop context menu, for this album
-    setCurrentContextAlbum(result.index);
-    removeContextAlbum();
-  }
-
-  /**
    * Show mobile summary modal
    * @param {string} summary - Album summary text
    * @param {string} albumName - Album name
@@ -1244,7 +1215,6 @@ export function createMobileUI(deps = {}) {
     showMobileEditForm,
     showMobileEditFormSafe,
     playAlbumSafe,
-    removeAlbumSafe,
     moveAlbumToList,
     copyAlbumToList,
     showMoveConfirmation,
