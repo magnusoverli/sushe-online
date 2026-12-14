@@ -35,7 +35,7 @@ export function renderRecommendationBadge(data, { mobile = false } = {}) {
     data-recommended-at="${escapeHtml(data.recommendedAt || '')}"
     data-album-name="${escapeHtml(data.albumName)}"
     data-artist="${escapeHtml(data.artist)}">
-    <i class="fas fa-thumbs-up"></i>
+    <i class="fas fa-thumbs-up ${mobile ? 'icon-filled' : ''}"></i>
   </div>`;
 }
 

@@ -221,6 +221,17 @@ describe('album render parts', () => {
     assert.match(mobile, /title="Disqualified from ranking:/);
   });
 
+  it('fills the recommendation icon on mobile cards only', async () => {
+    const { renderRecommendationBadge } =
+      await import('../src/js/modules/album-display/render-parts.js');
+    const data = { recommendedBy: 'someone', albumName: 'A', artist: 'B' };
+    assert.doesNotMatch(renderRecommendationBadge(data), /icon-filled/);
+    assert.match(
+      renderRecommendationBadge(data, { mobile: true }),
+      /fa-thumbs-up icon-filled/
+    );
+  });
+
   it('labels historical summaries without attributing unknown sources to Claude', async () => {
     const { summarySourceLabel } =
       await import('../src/js/modules/summary-source.js');

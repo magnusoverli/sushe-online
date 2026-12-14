@@ -146,6 +146,6 @@ export function renderTaxonomyTrigger(
     data-album-name="${escapeHtml(albumName)}"
     data-artist="${escapeHtml(artist)}"
     aria-label="${escapeHtml(label)}">
-    <i class="fas fa-tags" aria-hidden="true"></i>
+    <i class="fas fa-tags ${mobile ? 'icon-filled' : ''}" aria-hidden="true"></i>
   </button>`;
 }

@@ -287,6 +287,20 @@ describe('album table text', () => {
   });
 });
 
+describe('tailwind classes in templates', () => {
+  // Tailwind finds classes by scanning source text. An arbitrary value glued
+  // to an interpolation (w-[30px]${...}) is not picked up, so the class is
+  // never generated: leave a space before the ${.
+  it('never glues an arbitrary-value class to an interpolation', () => {
+    const glued = markupSources().flatMap((file) =>
+      [
+        ...fs.readFileSync(file, 'utf8').matchAll(/[\w:-]+-\[[^\]\s]+\]\$\{/g),
+      ].map(([match]) => `${path.relative(ROOT, file)}: ${match}`)
+    );
+    assert.deepStrictEqual(glued, []);
+  });
+});
+
 describe('self-hosted fonts', () => {
   it('points font URLs at the shared files folder and lists the files', () => {
     const css = `@font-face {

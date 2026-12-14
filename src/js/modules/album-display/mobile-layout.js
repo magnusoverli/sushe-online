@@ -20,9 +20,12 @@ function renderTrack(data, secondary, editable) {
   const playbackAttrs = editable
     ? ` data-track-play-btn="${playable ? 'true' : ''}" data-track-identifier="${escapeHtml(data[`${prefix}Track`] || '')}"`
     : '';
+  // The I/II marker takes the same box as the row icons above it (Font
+  // Awesome's 1.25em at fa-xs: 11.25px) so markers and icons share a centre
+  // line and the track name starts where the other rows' text does.
   return `<div class="flex items-center ${playable ? 'cursor-pointer active:opacity-70' : ''}"${playbackAttrs}>
     <span class="text-[12px] text-green-400 flex min-w-0 w-full">
-      <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-serif">${secondary ? 'II' : 'I'}:</span><span data-field="${secondary ? 'secondary-' : ''}track-mobile-text" class="truncate flex-1 min-w-0">${escapeHtml(display || '')}</span>${duration ? `<span data-field="${prefix}-track-mobile-duration" class="shrink-0 ml-1 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
+      <span class="inline-block w-[11.25px] text-center mr-1 shrink-0 text-2xs font-semibold font-serif">${secondary ? 'II' : 'I'}:</span><span data-field="${secondary ? 'secondary-' : ''}track-mobile-text" class="truncate flex-1 min-w-0">${escapeHtml(display || '')}</span>${duration ? `<span data-field="${prefix}-track-mobile-duration" class="shrink-0 ml-1 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
     </span>
   </div>`;
 }
@@ -72,7 +75,7 @@ export function renderMobileAlbumCard(
       </div>
       ${
         menuHTML
-          ? `<div class="shrink-0 w-[30px]${editable ? ' border-l border-gray-700/80' : ''}" style="display: flex; align-items: center; justify-content: center;">${menuHTML}</div>`
+          ? `<div class="shrink-0 w-[30px] ${editable ? 'border-l border-gray-700/80' : ''}" style="display: flex; align-items: center; justify-content: center;">${menuHTML}</div>`
           : ''
       }
     </div>

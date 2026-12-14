@@ -8,6 +8,10 @@
 :is(.fas, .far, .fa-solid, .fa-regular).icon-filled:not(.fab, .fa-brands) {
   --fa-family: var(--font-icons-filled);
 
+  &.fa-tags {
+    --fa: '\ff01'; /* tags */
+  }
+
   &.fa-thumbs-up {
     --fa: '\f6ab'; /* thumb-up */
   }

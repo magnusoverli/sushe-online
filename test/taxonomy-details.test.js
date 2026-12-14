@@ -83,10 +83,10 @@ describe('taxonomy-details', () => {
     assert.match(desktop, /data-album-name="Record"/);
     assert.doesNotMatch(desktop, />Taxonomy</);
     assert.doesNotMatch(desktop, /<details|<dt>|album-taxonomy-panel/);
-    assert.match(
-      renderTaxonomyTrigger(taxonomy, { mobile: true }),
-      /taxonomy-trigger-mobile/
-    );
+    assert.doesNotMatch(desktop, /icon-filled/);
+    const mobile = renderTaxonomyTrigger(taxonomy, { mobile: true });
+    assert.match(mobile, /taxonomy-trigger-mobile/);
+    assert.match(mobile, /fa-tags icon-filled/);
     assert.strictEqual(renderTaxonomyTrigger(null), '');
     assert.strictEqual(renderTaxonomyTrigger({ manual_overrides: {} }), '');
   });
