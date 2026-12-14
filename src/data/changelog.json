@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-14",
+    "category": "ui",
+    "description": "Refreshed visual styling with updated fonts and design consistency.",
+    "hash": "f4f6e05270e12b4e49c75f6cc8d1c1235b3329ec",
+    "commitMessage": "Move the UI onto design tokens and self-hosted fonts\n\nGroundwork (stage 0) for the staged redesign: every colour, radius and\nshadow now comes from one token file, so later stages can restyle the\nwhole UI by changing token values instead of editing components.\n\n- Add src/styles/shared/tokens.css with a palette layer (32 colours) and\n  role tokens (surfaces, text, borders, controls, status, accent default,\n  medals, radii, shadows, z-index)\n- Replace all hard-coded hex and coloured rgba() in src/styles with tokens;\n  translucent colours use color-mix() against a token\n- Point Tailwind's gray ramp, radii and font-sans at the same tokens, so\n  utility classes and hand-written CSS change together\n- Merge near-duplicate colours (within ~dE 6), radii (5 steps) and shadows\n  (6 levels); the only visible changes are a slightly lighter table header\n  strip, sharper settings corners and a stronger toast shadow\n- Self-host Inter, EB Garamond, JetBrains Mono and Cinzel via fontsource,\n  built into public/vendor/fonts; drop Google Fonts\n- Use one DEFAULT_ACCENT constant across backend, frontend and the reset\n  email; a test keeps the CSS --accent-default in step with it\n- Add test/design-tokens.test.js to keep raw colours out of component CSS\n- Add JSDoc types to the colour helpers (now type-checked via db/)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-14",
     "category": "fix",
     "description": "Hide By Month view for albums without a known release month.",
     "hash": "fba9553dcad2bb49ecd20b3f98783a4dbf5913e4",
