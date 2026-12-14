@@ -1,63 +1,45 @@
 /* ============================================================
-   Design tokens (single source of truth).
-   @theme: utility-generating tokens (NEW names only — never redefine
-   Tailwind built-ins, which would restyle the whole app).
-   :root: var()-only tokens referenced from hand-written CSS.
-   Values are chosen to preserve every current computed value, so adding
-   this block changes nothing visually until call sites are migrated.
+   Design tokens for the Tailwind-compiled bundle.
+   - shared/tokens.css: the palette and role tokens. Edit values there.
+   - @theme below: points the Tailwind scales the markup uses
+     (bg-gray-800, rounded-lg, font-sans, ...) at those same tokens, so
+     utility classes and hand-written CSS change together.
    ============================================================ */
+@import '../shared/tokens.css';
+
 @theme {
+  --color-gray-100: var(--palette-gray-100);
+  --color-gray-200: var(--palette-gray-200);
+  --color-gray-300: var(--palette-gray-300);
+  --color-gray-400: var(--palette-gray-400);
+  --color-gray-500: var(--palette-gray-500);
+  --color-gray-600: var(--palette-gray-600);
+  --color-gray-700: var(--palette-gray-700);
+  --color-gray-800: var(--palette-gray-800);
+  --color-gray-900: var(--palette-gray-900);
+  --color-black: var(--palette-black);
+  --color-white: var(--palette-white);
+
+  --font-sans: var(--font-body);
+
+  /* --radius backs the bare `rounded` class. */
+  --radius: var(--radius-control);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-input);
+  --radius-lg: var(--radius-card);
+
   /* Sub-xs type. font-size only (no line-height companion) to exactly match
      the text-[11px]/text-[10px] arbitrary values these replace. */
   --text-2xs: 11px;
   --text-3xs: 10px;
 }
 
-/* Semantic colours.
+/* Semantic colour utilities (bg-accent, text-danger, ...).
    - accent: the signed-in user's accent colour (the --accent-* variables are
      injected per request in each page's <head>). Brand and emphasis.
-   - danger: errors, warnings and destructive actions. Fixed red, so it reads
-     as red whatever the accent is. */
+   - danger: errors and destructive actions. Fixed red, so it reads as red
+     whatever the accent is. */
 @theme inline {
   --color-accent: var(--accent-color);
-  --color-danger: #dc2626;
-}
-
-:root {
-  /* Surface / border / text roles (mapped to the current gray palette) */
-  --surface-1: #111827;
-  --surface-2: #1f2937;
-  --surface-raised: #374151;
-  --surface-navy: #2b3147;
-  --border: #374151;
-  --border-subtle: #333;
-  --text: #e5e7eb;
-  --text-muted: #9ca3af;
-
-  /* z-index scale (values preserve current stacking) */
-  --z-dropdown: 60;
-  --z-sticky-header: 50;
-  --z-drawer: 9999;
-  --z-modal: 10000;
-  --z-modal-elevated: 10001;
-  --z-modal-top: 10002;
-  --z-toast: 10050;
-  --z-drag: 100000;
-
-  /* Radius scale */
-  --radius-control: 4px;
-  --radius-input: 0.375rem;
-  --radius-card: 8px;
-  --radius-pill: 9999px;
-
-  /* Scrollbar */
-  --scrollbar-width: 8px;
-  --scrollbar-track: #111827;
-  --scrollbar-thumb: #374151;
-  --scrollbar-thumb-hover: #4b5563;
-
-  /* Rank medals (gold / silver / bronze) */
-  --medal-gold: #eab308;
-  --medal-silver: #9ca3af;
-  --medal-bronze: #b45309;
+  --color-danger: var(--danger);
 }

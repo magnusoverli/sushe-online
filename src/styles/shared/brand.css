@@ -1,5 +1,5 @@
-/* Cinzel page titles with an accent-coloured glow. */
+/* Display-font page titles with an accent-coloured glow. */
 .metal-title {
-  font-family: 'Cinzel', serif;
+  font-family: var(--font-display);
   text-shadow: 0 0 20px var(--accent-glow);
 }

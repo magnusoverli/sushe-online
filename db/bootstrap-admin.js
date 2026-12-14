@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { DEFAULT_ACCENT } = require('../utils/color-utils');
 
 /**
  * Build the startup hook that guarantees an `admin`-role user exists.
@@ -65,7 +66,7 @@ function createEnsureAdminUser({ db, logger, bcrypt }) {
             'admin',
             'admin@localhost.com',
             hash,
-            '#dc2626',
+            DEFAULT_ACCENT,
             '24h',
             'MM/DD/YYYY',
             'admin',

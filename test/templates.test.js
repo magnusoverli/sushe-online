@@ -392,10 +392,11 @@ describe('templates utilities', () => {
       );
     });
 
-    it('should load auth fonts with a link instead of invalid CSS import', () => {
+    it('should load self-hosted fonts with a link instead of invalid CSS import', () => {
       const result = templates.htmlTemplate('<div>Content</div>');
 
-      assert.ok(result.includes('fonts.googleapis.com/css2?family=Cinzel'));
+      assert.ok(result.includes('/vendor/fonts/fonts.css'));
+      assert.ok(!result.includes('fonts.googleapis.com'));
       assert.ok(!result.includes('@import url('));
     });
 

@@ -2,10 +2,10 @@
 .summary-tooltip {
   position: fixed;
   z-index: var(--z-modal);
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-high);
   width: 320px;
   max-height: 400px;
   display: flex;
@@ -24,7 +24,7 @@
 
 .summary-tooltip-header {
   padding: 12px 14px;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -37,7 +37,7 @@
 .summary-tooltip-header span {
   font-size: 13px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -49,12 +49,12 @@
   flex: 1;
   font-size: 13px;
   line-height: 1.5;
-  color: #ccc;
+  color: var(--text);
 }
 
 .summary-tooltip-footer {
   padding: 12px 14px;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--border);
 }
 
 .summary-tooltip-link {
@@ -62,10 +62,10 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  color: #fff;
+  color: var(--text-strong);
   font-size: 12px;
   font-weight: 500;
-  border-radius: 6px;
+  border-radius: var(--radius-input);
   text-decoration: none;
   transition: background 0.2s ease;
 }
@@ -76,16 +76,16 @@
 
 /* Recommendation tooltip - blue theme (reuses summary-tooltip structure) */
 .summary-tooltip.recommendation-tooltip .summary-tooltip-header i {
-  color: #60a5fa; /* blue-400 */
+  color: var(--palette-blue-400); /* blue-400 */
 }
 
 .summary-tooltip.recommendation-tooltip .summary-tooltip-link {
-  background: #2563eb; /* blue-600 */
+  background: var(--palette-blue-600); /* blue-600 */
   cursor: default;
 }
 
 .summary-tooltip.recommendation-tooltip .summary-tooltip-link:hover {
-  background: #1d4ed8; /* blue-700 */
+  background: var(--palette-blue-700); /* blue-700 */
 }
 
 .view-reasoning-btn {

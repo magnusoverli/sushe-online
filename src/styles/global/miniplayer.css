@@ -7,7 +7,7 @@
   background: linear-gradient(
     to top,
     rgba(0, 0, 0, 0.4) 0%,
-    rgba(17, 24, 39, 0.2) 100%
+    color-mix(in srgb, var(--palette-gray-900) 20%, transparent) 100%
   );
 }
 
@@ -16,31 +16,35 @@
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   height: 4px;
 }
 
 #miniplayerProgress::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(
     to right,
-    #1db954 0%,
-    #1db954 var(--progress, 0%),
-    #374151 var(--progress, 0%),
-    #374151 100%
+    var(--palette-spotify) 0%,
+    var(--palette-spotify) var(--progress, 0%),
+    var(--control-track) var(--progress, 0%),
+    var(--control-track) 100%
   );
 }
 
 #miniplayerProgress::-moz-range-track {
   height: 4px;
-  border-radius: 9999px;
-  background: #374151;
+  border-radius: var(--radius-pill);
+  background: var(--control-track);
 }
 
 #miniplayerProgress::-moz-range-progress {
-  background: linear-gradient(90deg, #1db954 0%, #1ed760 100%);
-  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--palette-spotify) 0%,
+    var(--palette-spotify) 100%
+  );
+  border-radius: var(--radius-pill);
   height: 4px;
 }
 
@@ -49,45 +53,45 @@
   appearance: none;
   width: 12px;
   height: 12px;
-  background: #ededed;
+  background: var(--control-thumb);
   border-radius: 50%;
   cursor: pointer;
   transition:
     transform 0.15s ease,
     background 0.15s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-low);
   margin-top: -4px;
 }
 
 #miniplayerProgress::-webkit-slider-thumb:hover {
   transform: scale(1.25);
-  background: #fff;
+  background: var(--control-thumb-hover);
 }
 
 #miniplayerProgress::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  background: #ededed;
+  background: var(--control-thumb);
   border: none;
   border-radius: 50%;
   cursor: pointer;
   transition:
     transform 0.15s ease,
     background 0.15s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-low);
 }
 
 #miniplayerProgress::-moz-range-thumb:hover {
   transform: scale(1.25);
-  background: #fff;
+  background: var(--control-thumb-hover);
 }
 
 /* Volume slider styling */
 #miniplayerVolume {
   -webkit-appearance: none;
   appearance: none;
-  background: #374151;
-  border-radius: 9999px;
+  background: var(--control-track);
+  border-radius: var(--radius-pill);
   height: 4px;
 }
 
@@ -96,24 +100,24 @@
   appearance: none;
   width: 12px;
   height: 12px;
-  background: #ededed;
+  background: var(--control-thumb);
   border-radius: 50%;
   cursor: pointer;
   transition:
     transform 0.15s ease,
     background 0.15s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-low);
 }
 
 #miniplayerVolume::-webkit-slider-thumb:hover {
   transform: scale(1.25);
-  background: #fff;
+  background: var(--control-thumb-hover);
 }
 
 #miniplayerVolume::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  background: #ededed;
+  background: var(--control-thumb);
   border: none;
   border-radius: 50%;
   cursor: pointer;
@@ -124,7 +128,7 @@
 
 #miniplayerVolume::-moz-range-thumb:hover {
   transform: scale(1.25);
-  background: #fff;
+  background: var(--control-thumb-hover);
 }
 
 /* Play/pause button */
@@ -135,7 +139,7 @@
 }
 
 #miniplayerPlayPause:hover {
-  background-color: #1db954;
+  background-color: var(--palette-spotify);
   transform: scale(1.05);
 }
 
@@ -163,7 +167,11 @@
 
 /* Album art styling */
 #miniplayerArt {
-  background: linear-gradient(135deg, #1f2937, #374151);
+  background: linear-gradient(
+    135deg,
+    var(--palette-gray-800),
+    var(--palette-gray-700)
+  );
   transition: transform 0.2s ease;
 }
 
@@ -201,7 +209,7 @@
 #miniplayerNext:hover,
 #miniplayerMute:hover,
 #miniplayerDeviceBtn:hover {
-  color: #fff;
+  color: var(--text-strong);
   transform: scale(1.1);
 }
 
@@ -214,7 +222,7 @@
 #miniplayerDeviceDropdown {
   animation: slideUp 0.15s ease;
   backdrop-filter: blur(8px);
-  background: rgba(31, 41, 55, 0.95);
+  background: color-mix(in srgb, var(--palette-gray-800) 95%, transparent);
 }
 
 @keyframes slideUp {
@@ -230,7 +238,7 @@
 
 #miniplayerDeviceList {
   scrollbar-width: thin;
-  scrollbar-color: #4b5563 transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 #miniplayerDeviceList::-webkit-scrollbar {
@@ -242,7 +250,7 @@
 }
 
 #miniplayerDeviceList::-webkit-scrollbar-thumb {
-  background-color: #4b5563;
+  background-color: var(--scrollbar-thumb);
   border-radius: 2px;
 }
 
@@ -252,11 +260,19 @@
 }
 
 .device-item:hover {
-  background-color: rgba(55, 65, 81, 0.8);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-gray-700) 80%,
+    transparent
+  );
 }
 
 .device-item.active {
-  background-color: rgba(34, 197, 94, 0.1);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-green-500) 10%,
+    transparent
+  );
 }
 
 /* Column visibility — hide cells without removing them from the DOM */
@@ -268,11 +284,11 @@
 .column-toggle-dropdown {
   animation: slideUp 0.15s ease;
   backdrop-filter: blur(8px);
-  background: rgba(31, 41, 55, 0.95);
+  background: color-mix(in srgb, var(--palette-gray-800) 95%, transparent);
 }
 
 .column-toggle-dropdown label:last-child {
-  border-radius: 0 0 0.5rem 0.5rem;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 
 /* Current device indicator animation - only the broadcast tower icon */

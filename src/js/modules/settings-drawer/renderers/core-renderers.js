@@ -1,4 +1,5 @@
 import { getCurrentUser } from '../../app-state.js';
+import { DEFAULT_ACCENT } from '../../../utils/color-utils.js';
 /**
  * Core settings drawer renderers.
  *
@@ -220,7 +221,7 @@ export function createSettingsCoreRenderers(deps = {}) {
                 <input
                   type="color"
                   id="accentColor"
-                  value="${data.accentColor || '#dc2626'}"
+                  value="${data.accentColor || DEFAULT_ACCENT}"
                   class="settings-color-input"
                 />
               </div>

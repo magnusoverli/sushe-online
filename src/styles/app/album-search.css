@@ -15,7 +15,7 @@
 
 #albumSearchInput {
   color: var(--text);
-  background: rgba(31, 41, 55, 0.72);
+  background: color-mix(in srgb, var(--palette-gray-800) 72%, transparent);
   border-color: rgba(255, 255, 255, 0.1);
 }
 #albumSearchInput::placeholder {
@@ -24,8 +24,12 @@
 }
 #albumSearchInput:focus {
   background: var(--surface-2);
-  border-color: var(--accent-color, #dc2626);
-  box-shadow: 0 0 0 1px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+  border-color: var(--accent-color, var(--accent-default));
+  box-shadow: 0 0 0 1px
+    var(
+      --accent-shadow,
+      color-mix(in srgb, var(--accent-default) 40%, transparent)
+    );
 }
 #albumSearchClear,
 #albumSearchOptionsBtn {
@@ -38,13 +42,17 @@
   color: var(--text);
 }
 #albumSearchOptionsBtn[aria-expanded='true'] {
-  color: var(--accent-color, #dc2626);
+  color: var(--accent-color, var(--accent-default));
 }
 #albumSearchClear:focus-visible,
 #albumSearchOptionsBtn:focus-visible {
   outline: none;
-  border-radius: 0.25rem;
-  box-shadow: 0 0 0 2px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 2px
+    var(
+      --accent-shadow,
+      color-mix(in srgb, var(--accent-default) 40%, transparent)
+    );
 }
 
 .album-search-panel {
@@ -58,8 +66,8 @@
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.5rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-high);
   overscroll-behavior: contain;
 }
 .album-search-panel.hidden {
@@ -71,7 +79,7 @@
   align-items: center;
   gap: 0.625rem;
   padding: 0.4rem 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-card);
   cursor: pointer;
   scroll-margin: 0.5rem;
 }
@@ -80,8 +88,11 @@
   background: rgba(255, 255, 255, 0.05);
 }
 .album-search-result.is-active {
-  background: var(--accent-subtle, rgba(220, 38, 38, 0.15));
-  box-shadow: inset 2px 0 0 var(--accent-color, #dc2626);
+  background: var(
+    --accent-subtle,
+    color-mix(in srgb, var(--accent-default) 15%, transparent)
+  );
+  box-shadow: inset 2px 0 0 var(--accent-color, var(--accent-default));
 }
 
 .album-search-result-cover {
@@ -89,7 +100,7 @@
   height: 38px;
   flex-shrink: 0;
   object-fit: cover;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-control);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -129,7 +140,7 @@
   font-size: 0.7rem;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-input);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -163,8 +174,8 @@
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.5rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-high);
 }
 .album-search-options.hidden {
   display: none;
@@ -184,7 +195,7 @@
   padding: 0.4rem 0.5rem;
   color: var(--text);
   font-size: 0.82rem;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-input);
   cursor: pointer;
 }
 .album-search-option.is-static {
@@ -194,7 +205,7 @@
 .album-search-option.is-static i,
 .album-search-required-icon {
   font-size: 0.7rem;
-  color: var(--accent-color, #dc2626);
+  color: var(--accent-color, var(--accent-default));
 }
 .album-search-option input[type='checkbox'] {
   width: 0.95rem;
@@ -211,10 +222,17 @@
 @keyframes albumSearchFlash {
   0%,
   55% {
-    background-color: var(--accent-subtle, rgba(220, 38, 38, 0.22));
+    background-color: var(
+      --accent-subtle,
+      color-mix(in srgb, var(--accent-default) 22%, transparent)
+    );
     box-shadow:
-      inset 0 0 0 2px var(--accent-color, #dc2626),
-      0 0 16px -2px var(--accent-shadow, rgba(220, 38, 38, 0.55));
+      inset 0 0 0 2px var(--accent-color, var(--accent-default)),
+      0 0 16px -2px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 55%, transparent)
+        );
   }
   100% {
     background-color: transparent;
@@ -225,5 +243,5 @@
 }
 .album-search-flash {
   animation: albumSearchFlash 3s ease-out forwards;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-input);
 }

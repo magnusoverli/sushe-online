@@ -1,7 +1,8 @@
 /* Input fields use neutral gray colors, not accent color */
 .spotify-input:focus {
-  border-color: #6b7280 !important;
-  box-shadow: 0 0 0 3px rgba(107, 114, 128, 0.3);
+  border-color: var(--border-focus) !important;
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--palette-gray-500) 30%, transparent);
 }
 
 .glow-red {
@@ -31,12 +32,12 @@
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #111827;
+  background: var(--scrollbar-track);
 }
 ::-webkit-scrollbar-thumb {
-  background: #374151;
+  background: var(--scrollbar-thumb);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b5563;
+  background: var(--scrollbar-thumb-hover);
 }

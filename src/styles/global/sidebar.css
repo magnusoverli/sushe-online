@@ -5,7 +5,7 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-control);
   font-size: 0.875rem;
   line-height: 1.25rem;
   text-align: left;
@@ -37,7 +37,7 @@
 .sidebar-count {
   min-width: 1.5rem;
   margin-left: 0.375rem;
-  color: #9ca3af;
+  color: var(--text-muted);
   font-size: 0.75rem;
   line-height: 1rem;
   text-align: right;
@@ -51,21 +51,21 @@
   width: 2rem;
   height: 2rem;
   flex: 0 0 2rem;
-  border-radius: 0.25rem;
-  color: #9ca3af;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
 }
 
 .sidebar-group-header:focus-visible,
 .sidebar-leaf:focus-visible,
 .sidebar-menu-trigger:focus-visible {
-  outline: 2px solid var(--accent-color, #dc2626);
+  outline: 2px solid var(--accent-color, var(--accent-default));
   outline-offset: -2px;
 }
 
 .sidebar-section-divider {
   margin-top: 0.25rem;
   padding-top: 0.25rem;
-  border-top: 1px solid #374151;
+  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 1023px) {
@@ -87,29 +87,47 @@
 
 /* Sidebar group types - subtle visual distinction */
 .group-section.year-group {
-  background-color: rgba(34, 197, 94, 0.05); /* green-500 at 5% */
-  border: 1px solid rgba(34, 197, 94, 0.5); /* green-500 at 50% opacity */
-  border-radius: 4px;
+  background-color: color-mix(
+    in srgb,
+    var(--palette-green-500) 5%,
+    transparent
+  ); /* green-500 at 5% */
+  border: 1px solid
+    color-mix(in srgb, var(--palette-green-500) 50%, transparent); /* green-500 at 50% opacity */
+  border-radius: var(--radius-control);
 }
 
 .group-section.collection-group {
-  background-color: rgba(168, 85, 247, 0.05); /* purple-500 at 5% */
-  border: 1px solid rgba(168, 85, 247, 0.5); /* purple-500 at 50% opacity */
-  border-radius: 4px;
+  background-color: color-mix(
+    in srgb,
+    var(--palette-violet-500) 5%,
+    transparent
+  ); /* purple-500 at 5% */
+  border: 1px solid
+    color-mix(in srgb, var(--palette-violet-500) 50%, transparent); /* purple-500 at 50% opacity */
+  border-radius: var(--radius-control);
 }
 
 .community-root {
-  background-color: rgba(75, 85, 99, 0.08);
+  background-color: color-mix(in srgb, var(--palette-gray-600) 8%, transparent);
 }
 
 .community-list-btn.active {
-  background-color: rgba(75, 85, 99, 0.55);
-  color: #fff;
+  background-color: color-mix(
+    in srgb,
+    var(--palette-gray-600) 55%,
+    transparent
+  );
+  color: var(--text-strong);
 }
 
 @media (hover: hover) {
   .community-root button:hover {
-    background-color: rgba(75, 85, 99, 0.25);
+    background-color: color-mix(
+      in srgb,
+      var(--palette-gray-600) 25%,
+      transparent
+    );
   }
 }
 
@@ -135,23 +153,43 @@
 /* Hover effects using category background colors - only on devices with a real pointer */
 @media (hover: hover) {
   .group-section.year-group .group-header-btn:hover {
-    background-color: rgba(34, 197, 94, 0.15); /* green-500 at 15% opacity */
+    background-color: color-mix(
+      in srgb,
+      var(--palette-green-500) 15%,
+      transparent
+    ); /* green-500 at 15% opacity */
   }
 
   .group-section.collection-group .group-header-btn:hover {
-    background-color: rgba(168, 85, 247, 0.15); /* purple-500 at 15% opacity */
+    background-color: color-mix(
+      in srgb,
+      var(--palette-violet-500) 15%,
+      transparent
+    ); /* purple-500 at 15% opacity */
   }
 
   .group-section.year-group .sidebar-list-btn:hover::before {
-    background-color: rgba(34, 197, 94, 0.15); /* green-500 at 15% opacity */
+    background-color: color-mix(
+      in srgb,
+      var(--palette-green-500) 15%,
+      transparent
+    ); /* green-500 at 15% opacity */
   }
 
   .group-section.collection-group .sidebar-list-btn:hover::before {
-    background-color: rgba(168, 85, 247, 0.15); /* purple-500 at 15% opacity */
+    background-color: color-mix(
+      in srgb,
+      var(--palette-violet-500) 15%,
+      transparent
+    ); /* purple-500 at 15% opacity */
   }
 
   .group-section.year-group .recommendations-btn:hover::before {
-    background-color: rgba(34, 197, 94, 0.15); /* green-500 at 15% opacity */
+    background-color: color-mix(
+      in srgb,
+      var(--palette-green-500) 15%,
+      transparent
+    ); /* green-500 at 15% opacity */
   }
 }
 
@@ -165,27 +203,47 @@
 
 /* Instant activation on press */
 .group-section.year-group .group-header-btn:active {
-  background-color: rgba(34, 197, 94, 0.15);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-green-500) 15%,
+    transparent
+  );
   transition: background-color 0ms;
 }
 
 .group-section.collection-group .group-header-btn:active {
-  background-color: rgba(168, 85, 247, 0.15);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-violet-500) 15%,
+    transparent
+  );
   transition: background-color 0ms;
 }
 
 .group-section.year-group .sidebar-list-btn:active::before {
-  background-color: rgba(34, 197, 94, 0.15);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-green-500) 15%,
+    transparent
+  );
   transition: background-color 0ms;
 }
 
 .group-section.collection-group .sidebar-list-btn:active::before {
-  background-color: rgba(168, 85, 247, 0.15);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-violet-500) 15%,
+    transparent
+  );
   transition: background-color 0ms;
 }
 
 .group-section.year-group .recommendations-btn:active::before {
-  background-color: rgba(34, 197, 94, 0.15);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-green-500) 15%,
+    transparent
+  );
   transition: background-color 0ms;
 }
 
@@ -199,7 +257,7 @@
 
   #sidebar nav:hover {
     /* Firefox - visible on hover */
-    scrollbar-color: #4b5563 transparent;
+    scrollbar-color: var(--scrollbar-thumb-hover) transparent;
   }
 
   /* Webkit browsers (Chrome, Safari, Edge) */
@@ -218,10 +276,10 @@
   }
 
   #sidebar nav:hover::-webkit-scrollbar-thumb {
-    background-color: #4b5563;
+    background-color: var(--scrollbar-thumb-hover);
   }
 
   #sidebar nav::-webkit-scrollbar-thumb:hover {
-    background-color: #6b7280;
+    background-color: var(--scrollbar-thumb-hover);
   }
 }

@@ -31,7 +31,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -45,7 +45,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -59,7 +59,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -75,7 +75,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -88,7 +88,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -106,7 +106,7 @@
   /* SortableJS drag element (fallback drag element) */
   @apply opacity-80;
   transform: none;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-lift);
 
   /* Touch feedback for mobile */
 
@@ -121,9 +121,9 @@
   z-index: var(--z-drag);
   /* Visual styling on wrapper itself */
   opacity: 0.9;
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
-  border-top: 1px solid #4ade80; /* green-400 */
-  border-bottom: 1px solid #4ade80;
+  box-shadow: var(--shadow-lift);
+  border-top: 1px solid var(--palette-green-400); /* green-400 */
+  border-bottom: 1px solid var(--palette-green-400);
   border-left: none;
   border-right: none;
   background-color: var(--accent-subtle) !important;
@@ -169,7 +169,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -185,7 +185,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -234,7 +234,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -248,7 +248,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -262,7 +262,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -304,7 +304,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -318,7 +318,7 @@
       /* Apply fallback element styling immediately - matches what will be dragged */
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -334,7 +334,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -347,7 +347,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -371,7 +371,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
@@ -384,7 +384,7 @@
       cursor: grabbing;
       opacity: 0.9;
       z-index: var(--z-drag);
-      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lift);
       /* Remove all borders during drag */
       border: none !important;
       /* Slight zoom effect to indicate "lifted" state */
