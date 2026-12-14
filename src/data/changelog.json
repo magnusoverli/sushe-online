@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-14",
+    "category": "feature",
+    "description": "Albums are now grouped by release month within year sections.",
+    "hash": "31292dc075e6682fc754dd53f9840322a9b2f1a2",
+    "commitMessage": "Add read-only release month views to year groups\n\n- Group unique albums across personal lists by release month and show main-list ranks before unranked releases.\n- Reuse the regular desktop and mobile layouts while keeping months out of the app and extension destination lists.\n- Cover date handling, live membership changes, ranking and read-only navigation in unit and browser tests."
+  },
+  {
     "date": "2026-12-02",
     "category": "fix",
     "description": "Fixed header blur on iOS Home Screen without shifting controls.",
