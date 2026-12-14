@@ -28,6 +28,16 @@
   --radius-md: var(--radius-input);
   --radius-lg: var(--radius-card);
 
+  /* Shadow utilities share the elevation levels. --shadow backs `shadow`. */
+  --shadow: var(--shadow-low);
+  --shadow-2xs: var(--shadow-low);
+  --shadow-xs: var(--shadow-low);
+  --shadow-sm: var(--shadow-low);
+  --shadow-md: var(--shadow-medium);
+  --shadow-lg: var(--shadow-medium);
+  --shadow-xl: var(--shadow-high);
+  --shadow-2xl: var(--shadow-high);
+
   /* Sub-xs type. font-size only (no line-height companion) to exactly match
      the text-[11px]/text-[10px] arbitrary values these replace. */
   --text-2xs: 11px;

@@ -143,7 +143,7 @@
 .album-search-mobile-input {
   width: 100%;
   border-radius: var(--radius-card);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
   background: color-mix(in srgb, var(--palette-gray-800) 72%, transparent);
   padding: 0.4rem 2.25rem 0.4rem 0.75rem;
   font-size: 1rem; /* 16px keeps iOS from auto-zooming on focus */
@@ -190,7 +190,7 @@
       var(--album-search-mobile-keyboard-inset, 0px)
   );
   background: var(--surface-1);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--hairline);
   box-shadow: var(--shadow-high);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;

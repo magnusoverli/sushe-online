@@ -16,7 +16,7 @@
 #albumSearchInput {
   color: var(--text);
   background: color-mix(in srgb, var(--palette-gray-800) 72%, transparent);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: var(--hairline);
 }
 #albumSearchInput::placeholder {
   color: var(--text-muted);
@@ -65,7 +65,7 @@
   padding: 0.25rem;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-high);
   overscroll-behavior: contain;
@@ -85,7 +85,7 @@
 }
 .album-search-result:hover,
 .album-search-option:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint);
 }
 .album-search-result.is-active {
   background: var(
@@ -101,8 +101,8 @@
   flex-shrink: 0;
   object-fit: cover;
   border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--tint);
+  border: 1px solid var(--hairline);
 }
 .album-search-result-cover.is-broken {
   visibility: hidden;
@@ -138,8 +138,8 @@
   padding: 0.1rem 0.45rem;
   color: var(--text-muted);
   font-size: 0.7rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--tint);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-input);
   white-space: nowrap;
   overflow: hidden;
@@ -157,7 +157,7 @@
   font-size: 0.78rem;
 }
 .album-search-hint {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--hairline);
   color: var(--text-muted);
   font-size: 0.7rem;
   opacity: 0.75;
@@ -173,7 +173,7 @@
   padding: 0.4rem;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-high);
 }

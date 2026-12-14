@@ -449,7 +449,7 @@ function createSpotifyComponents(deps) {
           
           <!-- Album Results -->
           <div id="albumResults" class="hidden">
-            <div class="sticky top-0 bg-gray-900 p-4 lg:p-6 border-b border-gray-800 z-10 backdrop-blur-xs bg-gray-900/95">
+            <div class="sticky top-0 bg-gray-900 p-4 lg:p-6 border-b border-gray-800 z-10">
               <div class="max-w-4xl mx-auto">
                 <button id="backToArtists" class="text-gray-400 hover:text-white flex items-center gap-2 transition-colors">
                   <i class="fas fa-arrow-left"></i>
