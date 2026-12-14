@@ -27,6 +27,9 @@ const TOKEN_FAMILIES = [
   'surface',
   'text',
   'border',
+  'hairline',
+  'tint',
+  'scrim',
   'control',
   'scrollbar',
   'shadow',
@@ -106,6 +109,40 @@ describe('design tokens', () => {
       [],
       'use color-mix(in srgb, var(--token) N%, transparent)'
     );
+  });
+
+  it('routes white overlays through the hairline and tint tokens', () => {
+    const offenders = componentStyles().flatMap(({ rel, css }) =>
+      [...css.matchAll(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,[^)]*\)/g)].map(
+        (m) => `${rel}: ${m[0]}`
+      )
+    );
+    assert.deepStrictEqual(
+      offenders,
+      [],
+      'use --hairline, --hairline-strong, --tint or --tint-active'
+    );
+  });
+
+  it('uses no backdrop blur (flat, opaque layers)', () => {
+    const css = componentStyles()
+      .filter(({ css: text }) => /backdrop-filter/.test(text))
+      .map(({ rel }) => rel);
+    assert.deepStrictEqual(css, [], 'backdrop-filter in component CSS');
+
+    const markup = [
+      ...fs
+        .readdirSync(path.join(ROOT, 'views'))
+        .filter((file) => file.endsWith('.ejs'))
+        .map((file) => path.join('views', file)),
+      ...fs
+        .readdirSync(path.join(ROOT, 'templates'))
+        .filter((file) => file.endsWith('.js'))
+        .map((file) => path.join('templates', file)),
+    ].filter((rel) =>
+      /backdrop-blur/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8'))
+    );
+    assert.deepStrictEqual(markup, [], 'backdrop-blur-* utility in markup');
   });
 
   it('defines every design token that component CSS references', () => {

@@ -221,8 +221,7 @@
 /* Device dropdown styling */
 #miniplayerDeviceDropdown {
   animation: slideUp 0.15s ease;
-  backdrop-filter: blur(8px);
-  background: color-mix(in srgb, var(--palette-gray-800) 95%, transparent);
+  background: var(--palette-gray-800);
 }
 
 @keyframes slideUp {
@@ -283,8 +282,7 @@
 /* Column visibility toggle dropdown */
 .column-toggle-dropdown {
   animation: slideUp 0.15s ease;
-  backdrop-filter: blur(8px);
-  background: color-mix(in srgb, var(--palette-gray-800) 95%, transparent);
+  background: var(--palette-gray-800);
 }
 
 .column-toggle-dropdown label:last-child {

@@ -7,21 +7,19 @@
 /*
  * Canonical modal backdrop.
  *
- * Single source of truth for how a dimmed/blurred overlay looks behind every
+ * Single source of truth for how a dimmed overlay looks behind every
  * modal in the app. Matches the settings drawer backdrop (the reference look).
  * Applied either to the overlay container itself or to a dedicated
  * [data-backdrop] child. Layout (fixed/absolute inset-0, flex centering,
  * z-index) stays in the utility classes on the element; this only owns the
- * dim + blur so the appearance is consistent everywhere.
+ * dim so the appearance is consistent everywhere.
  *
  * Tailwind v4 removed the bg-opacity-* utilities, so the previous
  * `bg-black bg-opacity-50` markup rendered a solid opaque backdrop with no
- * blur. This class replaces those tokens.
+ * transparency. This class replaces those tokens.
  */
 .modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: var(--scrim);
 }
 
 /* Canonical modal close button — a comfortable 44px hit area. A plain class
@@ -52,14 +50,6 @@
 }
 .modal-layer-top {
   z-index: var(--z-modal-top);
-}
-
-/* Lighter blur on mobile for scroll/compositing performance. */
-@media (max-width: 1023px) {
-  .modal-overlay {
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-  }
 }
 
 /*
@@ -133,23 +123,14 @@
 .settings-modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-@media (max-width: 1023px) {
-  .settings-modal-backdrop {
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-  }
+  background: var(--scrim);
 }
 
 .settings-modal-content {
   position: relative;
   z-index: 1;
   background: var(--surface-2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
   width: 100%;
   max-width: 28rem;
@@ -164,7 +145,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .settings-modal-title {
@@ -198,7 +179,7 @@
   gap: 0.75rem;
   justify-content: flex-end;
   padding: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--hairline);
 }
 
 /* Duplicate review modal layout */
