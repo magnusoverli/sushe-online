@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-14",
+    "category": "fix",
+    "description": "Hide By Month view for albums without a known release month.",
+    "hash": "fba9553dcad2bb49ecd20b3f98783a4dbf5913e4",
+    "commitMessage": "Hide By Month for years without a known release month\n\n- Share date validation between list metadata and the monthly view.\n- Update both sidebars when release dates change, including on unloaded lists.\n- Test the section appearing and disappearing as dates change."
+  },
+  {
+    "date": "2026-12-14",
     "category": "ui",
     "description": "Removed the star icon from the monthly list rank column header.",
     "hash": "820a314cb39aeb3750dab81b545dcbf5c2f3a779",
