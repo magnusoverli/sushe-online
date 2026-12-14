@@ -1,7 +1,12 @@
 // color-utils.js
 // Utility functions for color manipulation
 
-// Adjust color brightness
+/**
+ * Adjust a hex colour's brightness.
+ * @param {string} color - #rrggbb
+ * @param {number} amount - percentage points, negative darkens
+ * @returns {string}
+ */
 function adjustColor(color, amount) {
   const num = parseInt(color.replace('#', ''), 16);
   const amt = Math.round(2.55 * amount);
@@ -21,7 +26,11 @@ function adjustColor(color, amount) {
   );
 }
 
-// Convert hex to RGB
+/**
+ * Convert #rrggbb to RGB channels.
+ * @param {string} hex
+ * @returns {{ r: number, g: number, b: number } | null}
+ */
 function hexToRgb(hex) {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result
@@ -33,7 +42,12 @@ function hexToRgb(hex) {
     : null;
 }
 
-// Get color with opacity
+/**
+ * Express a hex colour as rgba() with the given opacity.
+ * @param {string} color - #rrggbb
+ * @param {number} opacity - 0 to 1
+ * @returns {string}
+ */
 function colorWithOpacity(color, opacity) {
   const rgb = hexToRgb(color);
   return rgb ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${opacity})` : color;

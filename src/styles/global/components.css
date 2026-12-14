@@ -13,7 +13,7 @@
   }
 
   .form-input:focus {
-    border-color: #6b7280;
+    border-color: var(--border-focus);
   }
 
   .form-input-modal {
@@ -43,10 +43,10 @@
      affirmative action across every modal footer. */
   .btn-primary {
     @apply px-4 py-2 text-white rounded-sm transition duration-200 font-semibold;
-    background-color: var(--accent-color, #dc2626);
+    background-color: var(--accent-color, var(--accent-default));
   }
   .btn-primary:hover {
-    background-color: var(--accent-hover, #b91c1c);
+    background-color: var(--accent-hover, var(--accent-default-hover));
   }
   .btn-primary:disabled {
     opacity: 0.5;
@@ -56,10 +56,10 @@
   /* Destructive button — fixed semantic red (never the accent). */
   .btn-danger {
     @apply px-4 py-2 text-white rounded-sm transition duration-200 font-semibold;
-    background-color: #dc2626;
+    background-color: var(--danger);
   }
   .btn-danger:hover {
-    background-color: #b91c1c;
+    background-color: var(--danger-hover);
   }
   .btn-danger:disabled {
     opacity: 0.5;
@@ -83,7 +83,7 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-medium);
     z-index: var(--z-modal-elevated);
   }
 
@@ -130,13 +130,17 @@
   .app-checkbox {
     width: 1rem;
     height: 1rem;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-control);
     cursor: pointer;
-    accent-color: var(--accent-color, #dc2626);
+    accent-color: var(--accent-color, var(--accent-default));
   }
   .app-checkbox:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+    box-shadow: 0 0 0 2px
+      var(
+        --accent-shadow,
+        color-mix(in srgb, var(--accent-default) 40%, transparent)
+      );
   }
 
   /* Context menu item (~27 occurrences) */

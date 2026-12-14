@@ -8,11 +8,11 @@
 .sortable-chosen {
   opacity: 0.9;
   cursor: grabbing;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 .sortable-drag {
   opacity: 0.8;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
+  box-shadow: var(--shadow-low);
+  border-radius: var(--radius-input);
 }

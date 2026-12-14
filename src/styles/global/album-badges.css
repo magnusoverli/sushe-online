@@ -58,11 +58,11 @@
 .availability-badge {
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--text-strong);
   line-height: 1;
   flex-shrink: 0;
   text-decoration: none;
@@ -116,7 +116,7 @@
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  color: #10b981;
+  color: var(--palette-green-500);
   font: inherit;
   font-size: 11px;
   line-height: 1.25;
@@ -126,12 +126,12 @@
 .taxonomy-trigger:focus-visible,
 .album-taxonomy-panel a:hover,
 .album-taxonomy-panel a:focus-visible {
-  color: #34d399;
+  color: var(--palette-green-400);
 }
 
 .taxonomy-trigger:focus-visible,
 .album-taxonomy-panel a:focus-visible {
-  outline: 1px solid #10b981;
+  outline: 1px solid var(--palette-green-500);
   outline-offset: 2px;
 }
 
@@ -147,7 +147,7 @@
   grid-template-columns: 88px minmax(0, 1fr);
   gap: 10px;
   padding: 8px 0;
-  border-top: 1px solid #2f2f2f;
+  border-top: 1px solid var(--border);
 }
 
 .album-taxonomy-panel > div:first-child {
@@ -201,7 +201,7 @@
 
 .summary-tooltip.taxonomy-tooltip .summary-tooltip-header i,
 .taxonomy-modal-icon {
-  color: #10b981;
+  color: var(--palette-green-500);
 }
 
 .summary-tooltip.taxonomy-tooltip .summary-tooltip-content {
@@ -259,7 +259,7 @@
 
 .recommendation-badge i {
   font-size: 10px;
-  color: #3b82f6; /* blue-500 - vivid blue */
+  color: var(--palette-blue-500); /* blue-500 - vivid blue */
 }
 
 /* Mobile: mirrors .summary-badge-mobile but positioned top-left */
@@ -280,7 +280,7 @@
 
 .recommendation-badge-mobile i {
   font-size: 13px;
-  color: #3b82f6; /* blue-500 - vivid blue */
+  color: var(--palette-blue-500); /* blue-500 - vivid blue */
 }
 
 .recommendation-badge-mobile:hover {
@@ -314,7 +314,7 @@
 
 .in-user-lists-badge i {
   font-size: 10px;
-  color: #10b981;
+  color: var(--palette-green-500);
 }
 
 .in-user-lists-badge:hover {
@@ -344,7 +344,7 @@
 
 .in-user-lists-badge-mobile i {
   font-size: 11px;
-  color: #10b981;
+  color: var(--palette-green-500);
 }
 
 .in-user-lists-badge-mobile:active {

@@ -142,9 +142,9 @@
 
 .album-search-mobile-input {
   width: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-card);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(31, 41, 55, 0.72);
+  background: color-mix(in srgb, var(--palette-gray-800) 72%, transparent);
   padding: 0.4rem 2.25rem 0.4rem 0.75rem;
   font-size: 1rem; /* 16px keeps iOS from auto-zooming on focus */
   color: var(--text);
@@ -159,8 +159,12 @@
 }
 .album-search-mobile-input:focus {
   background: var(--surface-2);
-  border-color: var(--accent-color, #dc2626);
-  box-shadow: 0 0 0 1px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+  border-color: var(--accent-color, var(--accent-default));
+  box-shadow: 0 0 0 1px
+    var(
+      --accent-shadow,
+      color-mix(in srgb, var(--accent-default) 40%, transparent)
+    );
 }
 
 #addAlbumFAB.search-mode-hidden {
@@ -187,7 +191,7 @@
   );
   background: var(--surface-1);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-high);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;

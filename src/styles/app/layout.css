@@ -57,20 +57,18 @@
   .sidebar {
     width: var(--sidebar-width);
     overflow: visible;
-    border-right: 1px solid #1f2937; /* Restore border on desktop */
+    border-right: 1px solid var(--border-subtle); /* Restore border on desktop */
   }
 }
 
 /* FAB styling */
 #addAlbumFAB {
-  box-shadow:
-    0 4px 12px 0 rgba(0, 0, 0, 0.4),
-    0 2px 4px 0 rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-medium);
   bottom: 1.5rem;
 }
 
 #addAlbumFAB:active {
-  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-low);
 }
 
 /* Ensure FAB positioning is consistent across all mobile devices */
@@ -123,12 +121,16 @@
 .sortable-drag {
   opacity: 0.9 !important;
   transform: scale(0.95);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: var(--shadow-lift);
   z-index: 9999;
 }
 
 .sortable-chosen {
-  background-color: rgba(55, 65, 81, 0.5);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-gray-700) 50%,
+    transparent
+  );
 }
 
 /* Touch optimization */

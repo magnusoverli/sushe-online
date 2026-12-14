@@ -1,4 +1,5 @@
 // forgot-email.js
+const { DEFAULT_ACCENT, colorWithOpacity } = require('./color-utils');
 
 const composeForgotPasswordEmail = (userEmail, resetUrl) => {
   // Email content with black metal theme
@@ -37,9 +38,9 @@ If you did not request this, ignore this email and your password will remain unc
     }
     .title {
       font-size: 28px;
-      color: #dc2626;
+      color: ${DEFAULT_ACCENT};
       font-weight: bold;
-      text-shadow: 0 0 20px rgba(220, 38, 38, 0.5);
+      text-shadow: 0 0 20px ${colorWithOpacity(DEFAULT_ACCENT, 0.5)};
       margin: 0;
       letter-spacing: 2px;
     }
@@ -57,7 +58,7 @@ If you did not request this, ignore this email and your password will remain unc
     }
     .reset-button {
       display: inline-block;
-      background-color: #dc2626;
+      background-color: ${DEFAULT_ACCENT};
       color: #ffffff;
       padding: 15px 40px;
       text-decoration: none;

@@ -16,7 +16,7 @@
 .comment-cell textarea,
 .comment-2-cell textarea {
   font-family: inherit;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 /* Country cell styling */
@@ -42,15 +42,19 @@
 }
 
 .search-mode-btn.active {
-  background-color: rgba(55, 65, 81, 1);
+  background-color: var(--palette-gray-700);
   color: white;
 }
 
 .search-mode-btn:not(.active) {
-  color: rgba(156, 163, 175, 1);
+  color: var(--palette-gray-400);
 }
 
 .search-mode-btn:not(.active):hover {
-  background-color: rgba(55, 65, 81, 0.5);
-  color: rgba(229, 231, 235, 1);
+  background-color: color-mix(
+    in srgb,
+    var(--palette-gray-700) 50%,
+    transparent
+  );
+  color: var(--palette-gray-200);
 }

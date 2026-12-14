@@ -3,11 +3,11 @@
   position: fixed;
   top: calc(5rem + env(safe-area-inset-top, 0px));
   right: 1rem;
-  background-color: #1f2937;
+  background-color: var(--surface-2);
   color: white;
   padding: 1rem 1.5rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-medium);
   transform: translateX(100%);
   opacity: 0;
   transition: all 0.3s ease;
@@ -20,17 +20,17 @@
 }
 
 .toast.error {
-  background-color: #dc2626;
+  background-color: var(--danger);
 }
 
 .toast.success {
-  background-color: #059669;
+  background-color: var(--success);
 }
 
 .toast.warning {
-  background-color: #d97706;
+  background-color: var(--warning);
 }
 
 .toast.info {
-  background-color: #2563eb;
+  background-color: var(--info);
 }

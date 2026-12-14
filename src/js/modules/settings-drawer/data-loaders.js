@@ -1,4 +1,5 @@
 import { getCurrentUser } from '../app-state.js';
+import { DEFAULT_ACCENT } from '../../utils/color-utils.js';
 /**
  * Settings drawer data loaders.
  *
@@ -54,7 +55,7 @@ export function createSettingsDataLoaders(deps = {}) {
     try {
       const user = getCurrentUser() || {};
       return {
-        accentColor: user.accentColor || '#dc2626',
+        accentColor: user.accentColor || DEFAULT_ACCENT,
         timeFormat: user.timeFormat || '24h',
         dateFormat: user.dateFormat || 'MM/DD/YYYY',
         columnVisibility: user.columnVisibility || null,
@@ -62,7 +63,7 @@ export function createSettingsDataLoaders(deps = {}) {
     } catch (error) {
       console.error('Error loading visual data:', error);
       return {
-        accentColor: '#dc2626',
+        accentColor: DEFAULT_ACCENT,
         timeFormat: '24h',
         dateFormat: 'MM/DD/YYYY',
         columnVisibility: null,

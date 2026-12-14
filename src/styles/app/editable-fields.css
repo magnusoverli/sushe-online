@@ -8,16 +8,20 @@
   background-size: 1.5em 1.5em;
   padding-right: 2.5rem;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 .genre-cell select:focus {
-  box-shadow: 0 0 0 2px var(--accent-subtle, rgba(220, 38, 38, 0.2));
+  box-shadow: 0 0 0 2px
+    var(
+      --accent-subtle,
+      color-mix(in srgb, var(--accent-default) 20%, transparent)
+    );
 }
 
 /* Style the disabled instruction option */
 .genre-cell select option:disabled {
-  color: #6b7280;
+  color: var(--text-faint);
   font-style: italic;
 }
 
@@ -38,7 +42,7 @@ input[list] {
   background-repeat: no-repeat;
   background-size: 1.5em 1.5em;
   padding-right: 2.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 /* Hide the default browser dropdown arrow for datalist */

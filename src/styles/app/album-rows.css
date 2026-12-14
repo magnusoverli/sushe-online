@@ -2,11 +2,11 @@
   position: relative;
   background: linear-gradient(
     90deg,
-    rgba(31, 41, 55, 0.4) 0%,
-    rgba(17, 24, 39, 0.4) 100%
+    color-mix(in srgb, var(--palette-gray-800) 40%, transparent) 0%,
+    color-mix(in srgb, var(--palette-gray-900) 40%, transparent) 100%
   );
   user-select: none;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 @keyframes nowPlayingBorderPulse {
@@ -14,18 +14,45 @@
   100% {
     opacity: 0.28;
     box-shadow:
-      inset 0 0 0 1px var(--accent-subtle-strong, rgba(220, 38, 38, 0.3)),
-      0 0 0 1px var(--accent-subtle-strong, rgba(220, 38, 38, 0.3)),
-      0 0 18px -13px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+      inset 0 0 0 1px
+        var(
+          --accent-subtle-strong,
+          color-mix(in srgb, var(--accent-default) 30%, transparent)
+        ),
+      0 0 0 1px
+        var(
+          --accent-subtle-strong,
+          color-mix(in srgb, var(--accent-default) 30%, transparent)
+        ),
+      0 0 18px -13px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        );
   }
   50% {
     opacity: 0.54;
     box-shadow:
       inset 0 0 0 1px
-        var(--now-playing-pulse-color, var(--accent-color, #dc2626)),
-      0 0 0 1px var(--now-playing-pulse-color, var(--accent-color, #dc2626)),
-      0 0 24px -8px var(--accent-shadow, rgba(220, 38, 38, 0.4)),
-      0 0 42px -20px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+        var(
+          --now-playing-pulse-color,
+          var(--accent-color, var(--accent-default))
+        ),
+      0 0 0 1px
+        var(
+          --now-playing-pulse-color,
+          var(--accent-color, var(--accent-default))
+        ),
+      0 0 24px -8px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        ),
+      0 0 42px -20px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        );
   }
 }
 
@@ -34,25 +61,52 @@
   100% {
     opacity: 0.34;
     box-shadow:
-      inset 0 0 0 1px var(--accent-subtle-strong, rgba(220, 38, 38, 0.3)),
-      0 0 0 1px var(--accent-subtle-strong, rgba(220, 38, 38, 0.3)),
-      0 0 18px -12px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+      inset 0 0 0 1px
+        var(
+          --accent-subtle-strong,
+          color-mix(in srgb, var(--accent-default) 30%, transparent)
+        ),
+      0 0 0 1px
+        var(
+          --accent-subtle-strong,
+          color-mix(in srgb, var(--accent-default) 30%, transparent)
+        ),
+      0 0 18px -12px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        );
   }
   50% {
     opacity: 0.66;
     box-shadow:
       inset 0 0 0 1px
-        var(--now-playing-pulse-color, var(--accent-color, #dc2626)),
-      0 0 0 1px var(--now-playing-pulse-color, var(--accent-color, #dc2626)),
-      0 0 26px -7px var(--accent-shadow, rgba(220, 38, 38, 0.4)),
-      0 0 48px -19px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+        var(
+          --now-playing-pulse-color,
+          var(--accent-color, var(--accent-default))
+        ),
+      0 0 0 1px
+        var(
+          --now-playing-pulse-color,
+          var(--accent-color, var(--accent-default))
+        ),
+      0 0 26px -7px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        ),
+      0 0 48px -19px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        );
   }
 }
 
 .album-row--now-playing {
   --now-playing-pulse-color: color-mix(
     in srgb,
-    var(--accent-color, #dc2626) 78%,
+    var(--accent-color, var(--accent-default)) 78%,
     white 22%
   );
   isolation: isolate;
@@ -76,7 +130,10 @@
   z-index: 0;
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px
-    var(--accent-subtle-strong, rgba(220, 38, 38, 0.3));
+    var(
+      --accent-subtle-strong,
+      color-mix(in srgb, var(--accent-default) 30%, transparent)
+    );
   opacity: 0.9;
   pointer-events: none;
 }
@@ -96,8 +153,16 @@
   .album-row--now-playing {
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.045),
-      0 0 0 1px var(--accent-subtle-strong, rgba(220, 38, 38, 0.3)),
-      0 0 22px -10px var(--accent-shadow, rgba(220, 38, 38, 0.4));
+      0 0 0 1px
+        var(
+          --accent-subtle-strong,
+          color-mix(in srgb, var(--accent-default) 30%, transparent)
+        ),
+      0 0 22px -10px
+        var(
+          --accent-shadow,
+          color-mix(in srgb, var(--accent-default) 40%, transparent)
+        );
   }
 }
 
@@ -116,10 +181,14 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    background: linear-gradient(270deg, #2b3147 10%, #101329 150%);
+    background: linear-gradient(
+      270deg,
+      var(--palette-navy) 10%,
+      var(--palette-gray-900) 150%
+    );
     /* Soft shadow edge instead of hard border */
     border-bottom: none;
-    box-shadow: 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-low);
     /* No hover effect - headers should be static */
   }
 
@@ -203,9 +272,13 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    background: linear-gradient(270deg, #2b3147 10%, #101329 90%);
+    background: linear-gradient(
+      270deg,
+      var(--palette-navy) 10%,
+      var(--palette-gray-900) 90%
+    );
     border-bottom: none;
-    box-shadow: 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-low);
   }
 }
 
@@ -222,8 +295,8 @@
       90deg,
       var(--accent-subtle-strong) 0%,
       var(--accent-subtle-strong) 5%,
-      rgba(31, 41, 55, 0.4) 60%,
-      rgba(17, 24, 39, 0.4) 100%
+      color-mix(in srgb, var(--palette-gray-800) 40%, transparent) 60%,
+      color-mix(in srgb, var(--palette-gray-900) 40%, transparent) 100%
     );
   }
 
@@ -231,8 +304,8 @@
   body.desktop-dragging .album-row:hover {
     background: linear-gradient(
       90deg,
-      rgba(31, 41, 55, 0.4) 0%,
-      rgba(17, 24, 39, 0.4) 100%
+      color-mix(in srgb, var(--palette-gray-800) 40%, transparent) 0%,
+      color-mix(in srgb, var(--palette-gray-900) 40%, transparent) 100%
     ) !important;
     transform: none !important;
     box-shadow: none !important;
@@ -240,11 +313,10 @@
 
   /* Subtle border enhancement for desktop */
   .album-row {
-    border-bottom-color: rgba(
-      55,
-      65,
-      81,
-      0.15
+    border-bottom-color: color-mix(
+      in srgb,
+      var(--palette-gray-700) 15%,
+      transparent
     ); /* Slightly more visible border */
   }
 

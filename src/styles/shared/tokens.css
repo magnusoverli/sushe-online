@@ -1,0 +1,135 @@
+/* ============================================================
+   Design tokens: the single source of truth for the UI's colours,
+   fonts, radii and shadows. Plain CSS (no Tailwind), so standalone
+   pages can import it too.
+
+   Two layers:
+   - Palette (--palette-*): the raw colours. Restyling the whole UI means
+     changing values here. Tailwind's gray and radius utilities point at
+     these tokens too (see global/tokens.css).
+   - Roles (--surface-*, --text-*, --border-*, --danger, ...): what a colour
+     is for. Components use roles where one fits, palette otherwise.
+
+   Translucent colours are written as
+   color-mix(in srgb, var(--token) N%, transparent), which follows the
+   token when it changes.
+   ============================================================ */
+:root {
+  /* ---------- Palette ---------- */
+  --palette-black: #000;
+  --palette-white: #fff;
+
+  --palette-gray-100: #f3f4f6;
+  --palette-gray-200: #e5e7eb;
+  --palette-gray-300: #d1d5db;
+  --palette-gray-400: #9ca3af;
+  --palette-gray-500: #6b7280;
+  --palette-gray-600: #4b5563;
+  --palette-gray-700: #374151;
+  --palette-gray-800: #1f2937;
+  --palette-gray-900: #111827;
+  --palette-navy: #2b3147;
+
+  --palette-red-400: #f87171;
+  --palette-red-600: #dc2626;
+  --palette-red-700: #b91c1c;
+  --palette-orange: #f97316;
+  --palette-amber-300: #fcd34d;
+  --palette-amber-400: #fbbf24;
+  --palette-amber-500: #f59e0b;
+  --palette-amber-600: #d97706;
+  --palette-amber-700: #b45309;
+  --palette-green-400: #4ade80;
+  --palette-green-500: #22c55e;
+  --palette-green-600: #16a34a;
+  --palette-blue-400: #60a5fa;
+  --palette-blue-500: #3b82f6;
+  --palette-blue-600: #2563eb;
+  --palette-blue-700: #1d4ed8;
+  --palette-violet-400: #a78bfa;
+  --palette-violet-500: #8b5cf6;
+  --palette-violet-600: #7c3aed;
+
+  /* Third-party brand colour (not part of the design palette) */
+  --palette-spotify: #1db954;
+
+  /* ---------- Roles: surfaces ---------- */
+  --surface-0: var(--palette-black);
+  --surface-1: var(--palette-gray-900);
+  --surface-2: var(--palette-gray-800);
+  --surface-raised: var(--palette-gray-700);
+
+  /* ---------- Roles: text ---------- */
+  --text-strong: var(--palette-white);
+  --text: var(--palette-gray-200);
+  --text-muted: var(--palette-gray-400);
+  --text-faint: var(--palette-gray-500);
+
+  /* ---------- Roles: borders ---------- */
+  --border: var(--palette-gray-700);
+  --border-subtle: var(--palette-gray-800);
+  --border-focus: var(--palette-gray-500);
+
+  /* ---------- Roles: controls ---------- */
+  --control-track: var(--palette-gray-700);
+  --control-thumb: var(--palette-gray-200);
+  --control-thumb-hover: var(--palette-white);
+  --scrollbar-track: var(--palette-gray-900);
+  --scrollbar-thumb: var(--palette-gray-600);
+  --scrollbar-thumb-hover: var(--palette-gray-500);
+
+  /* ---------- Roles: status ----------
+     danger stays red whatever the user's accent colour is. */
+  --danger: var(--palette-red-600);
+  --danger-hover: var(--palette-red-700);
+  --success: var(--palette-green-600);
+  --warning: var(--palette-amber-600);
+  --info: var(--palette-blue-600);
+
+  /* ---------- Roles: accent ----------
+     The signed-in user's accent arrives as --accent-* variables injected
+     into each page's <head>. --accent-default is the fallback where no user
+     accent exists (standalone pages, CSS fallbacks). It must equal
+     DEFAULT_ACCENT in utils/color-utils.js (enforced by a test). */
+  --accent-default: #dc2626;
+  --accent-default-hover: #b91c1c;
+
+  /* Rank medals (gold / silver / bronze) */
+  --medal-gold: var(--palette-amber-400);
+  --medal-silver: var(--palette-gray-400);
+  --medal-bronze: var(--palette-amber-700);
+
+  /* ---------- Typography ---------- */
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-display: 'Cinzel', serif;
+
+  /* ---------- Radii ----------
+     50% circles are shape, not style, and stay literal. */
+  --radius-control: 4px;
+  --radius-input: 0.375rem;
+  --radius-card: 8px;
+  --radius-panel: 12px;
+  --radius-pill: 9999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-low: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-medium: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-high: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 15px 50px rgba(0, 0, 0, 0.5);
+  --shadow-edge:
+    1px 0 3px -1px rgba(0, 0, 0, 0.4), 2px 0 6px -2px rgba(0, 0, 0, 0.2);
+  --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+
+  /* ---------- z-index scale ---------- */
+  --z-dropdown: 60;
+  --z-sticky-header: 50;
+  --z-drawer: 9999;
+  --z-modal: 10000;
+  --z-modal-elevated: 10001;
+  --z-modal-top: 10002;
+  --z-toast: 10050;
+  --z-drag: 100000;
+}

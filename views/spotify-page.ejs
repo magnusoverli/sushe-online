@@ -18,10 +18,8 @@
   <% for (const preloadHref of viteModulePreloads('src/js/main.js')) { %>
   <link rel="modulepreload" href="<%= preloadHref %>">
   <% } %>
-  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap">
+  <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
   <link href="<%= asset('/styles/app.css') %>" rel="stylesheet">
   <style>

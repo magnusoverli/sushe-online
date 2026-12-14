@@ -91,7 +91,7 @@
 }
 
 .recommendations-grid > .date-added-cell {
-  border-left: 1px solid rgba(55, 65, 81, 1);
+  border-left: 1px solid var(--palette-gray-700);
   padding-left: 1rem;
   align-self: stretch;
 }
@@ -266,16 +266,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #111827;
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #374151;
+  background: var(--scrollbar-thumb);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b5563;
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* Hide album list scrollbar while keeping scroll functionality */

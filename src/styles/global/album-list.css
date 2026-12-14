@@ -24,7 +24,7 @@
 /* Album cover with blurred glow border effect */
 .album-cover-blur {
   box-shadow: 0 0 7px 3px rgba(255, 255, 255, 0.2);
-  border-radius: 6px !important;
+  border-radius: var(--radius-input) !important;
 }
 
 /* Desktop: positioning context for the cover's badge overlays */
@@ -35,11 +35,10 @@
 /* Desktop-specific: subtle color change only when chosen, no transforms */
 @media (min-width: 1024px) {
   .sortable-chosen.album-row {
-    background-color: rgba(
-      31,
-      41,
-      55,
-      0.3
+    background-color: color-mix(
+      in srgb,
+      var(--palette-gray-800) 30%,
+      transparent
     ) !important; /* Very subtle darker shade */
   }
 }
@@ -56,11 +55,15 @@
   /* Group section being dragged */
   .group-section.sortable-chosen,
   .group-section.sidebar-dragging {
-    background-color: rgba(31, 41, 55, 0.8) !important;
+    background-color: color-mix(
+      in srgb,
+      var(--palette-gray-800) 80%,
+      transparent
+    ) !important;
     transform: scale(1.02);
     z-index: 1000;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-    border-radius: 0.375rem;
+    box-shadow: var(--shadow-lift);
+    border-radius: var(--radius-input);
   }
 
   .group-section.sortable-ghost {
@@ -70,11 +73,15 @@
   /* List item being dragged in sidebar */
   #mobileListNav li.sortable-chosen,
   #mobileListNav li.sidebar-list-dragging {
-    background-color: rgba(31, 41, 55, 0.9) !important;
+    background-color: color-mix(
+      in srgb,
+      var(--palette-gray-800) 90%,
+      transparent
+    ) !important;
     transform: scale(1.02);
     z-index: 1000;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-    border-radius: 0.25rem;
+    box-shadow: var(--shadow-medium);
+    border-radius: var(--radius-control);
   }
 
   #mobileListNav li.sortable-ghost {
@@ -92,7 +99,11 @@
 /* Desktop sidebar drag feedback - subtle styling */
 @media (min-width: 1024px) {
   #listNav .group-section.sortable-chosen {
-    background-color: rgba(31, 41, 55, 0.5) !important;
+    background-color: color-mix(
+      in srgb,
+      var(--palette-gray-800) 50%,
+      transparent
+    ) !important;
   }
 
   #listNav .group-section.sortable-ghost {
@@ -100,7 +111,11 @@
   }
 
   #listNav li.sortable-chosen {
-    background-color: rgba(31, 41, 55, 0.5) !important;
+    background-color: color-mix(
+      in srgb,
+      var(--palette-gray-800) 50%,
+      transparent
+    ) !important;
   }
 
   #listNav li.sortable-ghost {
@@ -117,11 +132,15 @@
   left: -0.5rem;
   right: -0.5rem;
   padding: 0.5rem 0.75rem;
-  background-color: rgba(17, 24, 39, 0.98);
-  color: #fff;
+  background-color: color-mix(
+    in srgb,
+    var(--palette-gray-900) 98%,
+    transparent
+  );
+  color: var(--text-strong);
   font-size: 0.875rem;
-  border-radius: 0.375rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-input);
+  box-shadow: var(--shadow-medium);
   white-space: pre-wrap;
   word-wrap: break-word;
   width: auto;

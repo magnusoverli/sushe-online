@@ -9,6 +9,7 @@
  */
 
 const logger = require('../utils/logger');
+const { DEFAULT_ACCENT } = require('../utils/color-utils');
 const { ensureDb } = require('../db/postgres');
 const {
   createUsersRepository,
@@ -32,7 +33,7 @@ const USER_DEFAULTS = {
   spotifyAuth: null,
   tidalAuth: null,
   tidalCountry: null,
-  accentColor: '#dc2626',
+  accentColor: DEFAULT_ACCENT,
   timeFormat: '24h',
   dateFormat: 'MM/DD/YYYY',
   approvalStatus: 'pending',
