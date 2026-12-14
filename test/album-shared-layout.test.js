@@ -33,7 +33,7 @@ function album(overrides = {}) {
     genre1Class: 'text-gray-300',
     genre2: '',
     genre2Display: 'Genre 2',
-    genre2Class: 'text-placeholder italic',
+    genre2Class: 'text-empty-field italic',
     primaryTrack: 'First Song',
     primaryTrackDisplay: '#1 - First Song',
     primaryTrackClass: 'text-gray-300',

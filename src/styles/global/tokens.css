@@ -21,6 +21,7 @@
   /* text-white is primary typography: porcelain, not pure white. */
   --color-white: var(--palette-porcelain);
   --color-placeholder: var(--text-placeholder);
+  --color-empty-field: var(--text-empty-field);
   --color-faint: var(--text-faint);
   --color-ornament: var(--text-ornament);
 

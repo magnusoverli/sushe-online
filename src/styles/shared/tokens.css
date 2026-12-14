@@ -43,6 +43,9 @@
   /* Faint text: the one tone between pewter and silver, >= 4.5:1 on
      obsidian, graphite and steel (pewter fails as body text). */
   --palette-ash: #8a919c;
+  /* Empty table fields ("Genre 1", "Select Track"): well below every value
+     tone, so an empty field never reads as data. */
+  --palette-smoke: #383d45;
 
   /* Status hues, cooled and slightly desaturated. Four steps each:
      400 text on dark, 500 base, 600 fill under porcelain text (>= 4.5:1),
@@ -90,6 +93,7 @@
      never read as a value: next to the table's dimmed genre and country
      values, ash looked like data. */
   --text-placeholder: var(--palette-pewter);
+  --text-empty-field: var(--palette-smoke);
   /* Decorative icons and placeholder artwork: a non-text cue, not text */
   --text-ornament: var(--palette-pewter);
 

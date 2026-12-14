@@ -220,7 +220,7 @@ describe('design tokens', () => {
     }
   });
 
-  it('keeps placeholders dimmer than faint text', () => {
+  it('keeps placeholders dimmer than faint text, and empty fields dimmer still', () => {
     const tokens = fs.readFileSync(SHARED_TOKENS, 'utf8');
     const palette = (name) =>
       tokens.match(new RegExp(`--palette-${name}:\\s*(#[0-9a-f]{6})`, 'i'))[1];
@@ -235,6 +235,25 @@ describe('design tokens', () => {
       contrastRatio(role('placeholder'), obsidian) <
         contrastRatio(role('faint'), obsidian)
     );
+    assert.ok(
+      contrastRatio(role('empty-field'), obsidian) <
+        contrastRatio(role('placeholder'), obsidian)
+    );
+  });
+
+  // Placeholders in every column must look the same, so a rule that dims the
+  // genre or country columns may only dim values, never the placeholder.
+  it('dims genre and country values without dimming their placeholders', () => {
+    const css = withoutComments(
+      fs.readFileSync(path.join(STYLES, 'app', 'album-grid.css'), 'utf8')
+    );
+    const dimming = [...css.matchAll(/([^{}]+)\{[^}]*opacity:[^}]*\}/g)]
+      .map(([, selector]) => selector.replace(/\s+/g, ' ').trim())
+      .filter((selector) => /(?:genre-[12]|country)-cell/.test(selector));
+    assert.ok(dimming.length > 0);
+    for (const selector of dimming) {
+      assert.match(selector, /:not\(\.text-empty-field\)$/);
+    }
   });
 
   it('defines every design token that component CSS references', () => {
@@ -246,6 +265,25 @@ describe('design tokens', () => {
         .map((name) => `${rel}: ${name}`)
     );
     assert.deepStrictEqual(missing, []);
+  });
+});
+
+describe('album table text', () => {
+  // The first render, the in-place update and the edit-restore paths each
+  // write the class of an editable table cell. Without album-cell-text the
+  // cell falls back to Tailwind's text-sm and no longer matches the title.
+  it('keeps the table text class in every path that rewrites a cell', () => {
+    const files = ['album-display.js', 'editable-fields.js'];
+    const offenders = files.flatMap((name) =>
+      fs
+        .readFileSync(path.join(ROOT, 'src', 'js', 'modules', name), 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('cursor-pointer hover:text-gray-100'))
+        .filter((line) => /(?:truncate|line-clamp-2)/.test(line))
+        .filter((line) => !line.includes('album-cell-text'))
+        .map((line) => `${name}: ${line.trim()}`)
+    );
+    assert.deepStrictEqual(offenders, []);
   });
 });
 

@@ -1030,7 +1030,7 @@ export function createAlbumDisplay(deps = {}) {
         if (!isMobile) {
           if (cache.artist) {
             cache.artist.textContent = data.artist;
-            cache.artist.className = `text-sm ${data.artist ? 'text-gray-200' : EMPTY_FIELD_CLASS} truncate cursor-pointer hover:text-gray-100`;
+            cache.artist.className = `album-cell-text ${data.artist ? 'text-gray-200' : EMPTY_FIELD_CLASS} truncate cursor-pointer hover:text-gray-100`;
           }
         } else {
           if (cache.artistText) {
@@ -1081,25 +1081,25 @@ export function createAlbumDisplay(deps = {}) {
           // Update country using cached span
           if (cache.countrySpan) {
             cache.countrySpan.textContent = data.countryDisplay;
-            cache.countrySpan.className = `text-sm ${data.countryClass} truncate cursor-pointer hover:text-gray-100`;
+            cache.countrySpan.className = `album-cell-text ${data.countryClass} truncate cursor-pointer hover:text-gray-100`;
           }
 
           // Update genre 1 using cached span
           if (cache.genre1Span) {
             cache.genre1Span.textContent = data.genre1Display;
-            cache.genre1Span.className = `text-sm ${data.genre1Class} truncate cursor-pointer hover:text-gray-100`;
+            cache.genre1Span.className = `album-cell-text ${data.genre1Class} truncate cursor-pointer hover:text-gray-100`;
           }
 
           // Update genre 2 using cached span
           if (cache.genre2Span) {
             cache.genre2Span.textContent = data.genre2Display;
-            cache.genre2Span.className = `text-sm ${data.genre2Class} truncate cursor-pointer hover:text-gray-100`;
+            cache.genre2Span.className = `album-cell-text ${data.genre2Class} truncate cursor-pointer hover:text-gray-100`;
           }
 
           // Update comment using cached span
           if (cache.commentSpan) {
             cache.commentSpan.textContent = data.comment || 'Comment';
-            cache.commentSpan.className = `text-sm ${data.comment ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-text`;
+            cache.commentSpan.className = `album-cell-text ${data.comment ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-text`;
 
             if (data.comment) {
               cache.commentSpan.setAttribute('data-comment', data.comment);
@@ -1111,7 +1111,7 @@ export function createAlbumDisplay(deps = {}) {
           // Update comment 2 using cached span
           if (cache.comment2Span) {
             cache.comment2Span.textContent = data.comment2 || 'Comment 2';
-            cache.comment2Span.className = `text-sm ${data.comment2 ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-2-text`;
+            cache.comment2Span.className = `album-cell-text ${data.comment2 ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-2-text`;
 
             if (data.comment2) {
               cache.comment2Span.setAttribute('data-comment', data.comment2);

@@ -152,7 +152,7 @@ export function createEditableFields(deps = {}) {
       const displayValue = valueToDisplay || 'Country';
       const displayClass = valueToDisplay ? 'text-gray-300' : EMPTY_FIELD_CLASS;
 
-      countryDiv.innerHTML = `<span class="text-sm ${displayClass} truncate cursor-pointer hover:text-gray-100">${escapeHtmlAttr(displayValue)}</span>`;
+      countryDiv.innerHTML = `<span class="album-cell-text ${displayClass} truncate cursor-pointer hover:text-gray-100">${escapeHtmlAttr(displayValue)}</span>`;
 
       // Restore the original click handler
       countryDiv.onclick = originalOnClick;
@@ -411,7 +411,7 @@ export function createEditableFields(deps = {}) {
         }
       }
 
-      genreDiv.innerHTML = `<span class="text-sm ${displayClass} truncate cursor-pointer hover:text-gray-100">${escapeHtmlAttr(displayValue)}</span>`;
+      genreDiv.innerHTML = `<span class="album-cell-text ${displayClass} truncate cursor-pointer hover:text-gray-100">${escapeHtmlAttr(displayValue)}</span>`;
 
       // Restore the original click handler
       genreDiv.onclick = originalOnClick;
@@ -820,7 +820,7 @@ export function createEditableFields(deps = {}) {
       teardownCommentEditor();
       const value = findItem(currentList, originalItem)?.[field] || '';
       const displayClass = value ? 'text-gray-300' : EMPTY_FIELD_CLASS;
-      commentDiv.innerHTML = `<span class="text-sm ${displayClass} line-clamp-2 cursor-pointer hover:text-gray-100 ${textClass}">${escapeHtmlAttr(value || placeholder)}</span>`;
+      commentDiv.innerHTML = `<span class="album-cell-text ${displayClass} line-clamp-2 cursor-pointer hover:text-gray-100 ${textClass}">${escapeHtmlAttr(value || placeholder)}</span>`;
       commentDiv.onclick = () => {
         if (getCurrentList() !== currentList) return;
         const index = getListData(currentList)?.indexOf(
