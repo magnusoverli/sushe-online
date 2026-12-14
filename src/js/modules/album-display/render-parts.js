@@ -98,11 +98,10 @@ export function renderDesktopAlbumCell(data, options = {}) {
   return `<div class="${options.cellClass || 'album-cell flex flex-col justify-start'}">
     <div class="flex items-center gap-2 min-w-0">
       <span class="album-name font-semibold text-gray-200 truncate"${titleAttr}>${escapeHtml(data.albumName)}</span>
-      <div data-desktop-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="album-badge-strip">${badgesHtml}</div>
+      <div data-desktop-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="album-badge-strip">${badgesHtml}${options.includeTaxonomy ? `<span class="album-taxonomy-slot" data-taxonomy-slot>${taxonomyHtml}</span>` : ''}</div>
     </div>
     ${metadataHtml}
     ${availabilityHtml}
-    ${options.includeTaxonomy ? `<div class="album-taxonomy-slot" data-taxonomy-slot>${taxonomyHtml}</div>` : ''}
   </div>`;
 }
 

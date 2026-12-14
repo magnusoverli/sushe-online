@@ -3,15 +3,36 @@
   position: relative;
 }
 
-/* Summary and recommendation indicators live beside the title so hydrating
-   metadata never changes the already-painted cover composite. */
+/* Recommendation, summary and taxonomy indicators live beside the title so
+   hydrating metadata never changes the already-painted cover composite. The
+   minimum width holds all three (18px each), so the title never shifts. */
 .album-badge-strip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  min-width: 45px;
+  min-width: 64px;
   min-height: 18px;
+}
+
+/* Taxonomy stays last: a summary badge that arrives later is appended. */
+.album-badge-strip > .album-taxonomy-slot {
+  order: 1;
+  margin-top: 0;
+}
+
+.album-badge-strip .taxonomy-trigger {
+  width: 18px;
+  height: 18px;
+  justify-content: center;
+}
+
+/* Desktop card indicators (summary, recommendation, taxonomy) share one
+   icon size; the mobile rules further down set their own. */
+.summary-badge i,
+.recommendation-badge i,
+.taxonomy-trigger i {
+  font-size: 14px;
 }
 
 .mobile-disqualification-slot {
@@ -36,10 +57,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-
-.summary-badge i {
-  font-size: 10px;
 }
 
 /* Platform availability badges (album column, below the release date). */
@@ -258,7 +275,6 @@
 }
 
 .recommendation-badge i {
-  font-size: 10px;
   color: var(--palette-blue-500); /* blue-500 - vivid blue */
 }
 

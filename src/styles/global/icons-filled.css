@@ -1,0 +1,14 @@
+/* ============================================================
+   Filled icons
+   Add .icon-filled next to an icon class to draw Tabler's filled
+   variant instead of the outline. The filled font numbers its glyphs
+   differently, so each icon used this way needs its own entry here;
+   the design token tests fail on one that is missing.
+   ============================================================ */
+:is(.fas, .far, .fa-solid, .fa-regular).icon-filled:not(.fab, .fa-brands) {
+  --fa-family: var(--font-icons-filled);
+
+  &.fa-thumbs-up {
+    --fa: '\f6ab'; /* thumb-up */
+  }
+}

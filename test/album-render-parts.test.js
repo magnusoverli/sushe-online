@@ -175,8 +175,11 @@ describe('album render parts', () => {
     const mobileBadge = renderMobileTaxonomyBadge(album);
 
     assert.match(desktop, /<a [^>]*aria-label="SoundCloud"/);
-    assert.match(desktop, /data-taxonomy-slot/);
-    assert.match(desktop, /class="taxonomy-trigger"/);
+    const badgeStrip = desktop.match(
+      /<div data-desktop-album-badges[^>]*>([\s\S]*?)<\/div>/
+    );
+    assert.match(badgeStrip[1], /data-taxonomy-slot/);
+    assert.match(badgeStrip[1], /class="taxonomy-trigger"/);
     assert.doesNotMatch(desktop, /<dt>|album-taxonomy-panel/);
     assert.match(mobileGenre, /Legacy genre 1 \/ Legacy genre 2/);
     assert.doesNotMatch(mobileGenre, /taxonomy-trigger-mobile/);

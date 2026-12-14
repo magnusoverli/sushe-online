@@ -90,7 +90,7 @@ ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
           <i class="fas fa-info-circle text-lg"></i>
         </button>
         <button type="button" data-app-action="open-settings" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target ml-3 lg:ml-4" title="Settings" id="newSettingsButton">
-          <i class="fas fa-sliders-h text-lg"></i>
+          <i class="fas fa-sliders-h text-lg lg:text-[1.375rem]"></i>
         </button>
       </div>
     </div>
