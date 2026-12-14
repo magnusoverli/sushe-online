@@ -1059,18 +1059,8 @@ describe('Admin catalog cleanup routes', () => {
         return { rows: [{ tablename: 'list_items' }] };
       }
 
-      if (sql.includes('DROP TABLE IF EXISTS cleanup_album_targets')) {
-        return { rows: [], rowCount: 0 };
-      }
-
-      if (sql.includes('CREATE TEMP TABLE cleanup_album_targets')) {
-        return { rows: [], rowCount: 0 };
-      }
-
-      if (
-        sql.includes('SELECT COUNT(*)::int AS count FROM cleanup_album_targets')
-      ) {
-        return { rows: [{ count: 3 }] };
+      if (sql.includes('FOR UPDATE')) {
+        return { rows: [{ id: 1 }, { id: 2 }, { id: 3 }] };
       }
 
       return { rows: [], rowCount: 0 };

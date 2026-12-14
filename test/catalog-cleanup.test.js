@@ -93,18 +93,8 @@ describe('catalog cleanup service', () => {
         return { rows: [{ tablename: 'list_items' }] };
       }
 
-      if (sql.includes('DROP TABLE IF EXISTS cleanup_album_targets')) {
-        return { rows: [], rowCount: 0 };
-      }
-
-      if (sql.includes('CREATE TEMP TABLE cleanup_album_targets')) {
-        return { rows: [], rowCount: 0 };
-      }
-
-      if (
-        sql.includes('SELECT COUNT(*)::int AS count FROM cleanup_album_targets')
-      ) {
-        return { rows: [{ count: 3 }] };
+      if (sql.includes('FOR UPDATE')) {
+        return { rows: [{ id: 1 }, { id: 2 }, { id: 3 }] };
       }
 
       return { rows: [], rowCount: 0 };
@@ -134,8 +124,9 @@ describe('catalog cleanup service', () => {
     );
   });
 
-  it('clears cover cache after deleting orphan albums', async () => {
-    const query = mock.fn(async (sql) => {
+  it('deletes locked orphans without TEMP privileges and clears the cover cache', async () => {
+    const query = mock.fn(async (sql, params) => {
+      assert.doesNotMatch(sql, /CREATE\s+TEMP/i);
       if (sql === 'BEGIN' || sql === 'ROLLBACK' || sql === 'COMMIT') {
         return { rows: [], rowCount: 0 };
       }
@@ -146,31 +137,24 @@ describe('catalog cleanup service', () => {
         };
       }
 
-      if (sql.includes('DROP TABLE IF EXISTS cleanup_album_targets')) {
-        return { rows: [], rowCount: 0 };
-      }
-
-      if (sql.includes('CREATE TEMP TABLE cleanup_album_targets')) {
-        return { rows: [], rowCount: 0 };
-      }
-
-      if (
-        sql.includes('SELECT COUNT(*)::int AS count FROM cleanup_album_targets')
-      ) {
-        return { rows: [{ count: 1 }] };
+      if (sql.includes('FOR UPDATE')) {
+        return { rows: [{ id: 42 }] };
       }
 
       if (sql.includes('DELETE FROM album_distinct_pairs')) {
-        return { rows: [], rowCount: 0 };
+        assert.deepStrictEqual(params, [[42]]);
+        return { rows: [], rowCount: 1 };
       }
 
-      if (sql.includes('FROM cleanup_album_targets')) {
+      if (sql.includes('SELECT album_id, artist, album')) {
+        assert.deepStrictEqual(params[0], [42]);
         return {
           rows: [{ album_id: 'orphan-1', artist: 'Artist', album: 'Album' }],
         };
       }
 
       if (sql.includes('DELETE FROM albums a')) {
+        assert.deepStrictEqual(params, [[42]]);
         return { rows: [], rowCount: 1 };
       }
 
@@ -193,6 +177,8 @@ describe('catalog cleanup service', () => {
     });
 
     assert.strictEqual(result.deletedAlbums, 1);
+    assert.strictEqual(result.deletedDistinctPairs, 1);
+    assert.strictEqual(result.sampleDeletedAlbums[0].album_id, 'orphan-1');
     assert.strictEqual(coverCache.clear.mock.calls.length, 1);
   });
 });

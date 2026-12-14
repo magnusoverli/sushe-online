@@ -168,20 +168,17 @@ function createCatalogCleanupService(deps = {}) {
         1
       );
 
-      await client.query(`DROP TABLE IF EXISTS cleanup_album_targets`);
-      await client.query(
-        `CREATE TEMP TABLE cleanup_album_targets ON COMMIT DROP AS
-         SELECT a.id, a.album_id, a.artist, a.album
+      // Keep the locked target set stable without requiring database TEMP privileges.
+      const targets = await client.query(
+        `SELECT a.id
          FROM albums a
          WHERE ${orphanWhereClause}
          FOR UPDATE`,
         [minAgeDays]
       );
 
-      const targetCountResult = await client.query(
-        `SELECT COUNT(*)::int AS count FROM cleanup_album_targets`
-      );
-      const targetCount = toRowCount(targetCountResult.rows[0]?.count);
+      const targetIds = targets.rows.map(({ id }) => id);
+      const targetCount = targetIds.length;
 
       if (expectedDeleteCount !== null && expectedDeleteCount !== targetCount) {
         /**
@@ -218,26 +215,28 @@ function createCatalogCleanupService(deps = {}) {
           `DELETE FROM album_distinct_pairs adp
            WHERE EXISTS (
              SELECT 1
-             FROM cleanup_album_targets t
-             WHERE t.album_id IS NOT NULL
+             FROM albums t
+             WHERE t.id = ANY($1)
                AND (adp.album_id_1 = t.album_id OR adp.album_id_2 = t.album_id)
-           )`
+           )`,
+          [targetIds]
         );
         deletedDistinctPairs = pairDeleteResult.rowCount;
       }
 
       const sampleDeletedResult = await client.query(
         `SELECT album_id, artist, album
-         FROM cleanup_album_targets
+         FROM albums
+         WHERE id = ANY($1)
          ORDER BY artist ASC, album ASC
-         LIMIT $1`,
-        [sampleLimit]
+         LIMIT $2`,
+        [targetIds, sampleLimit]
       );
 
       const deleteResult = await client.query(
         `DELETE FROM albums a
-         USING cleanup_album_targets t
-         WHERE a.id = t.id`
+         WHERE a.id = ANY($1)`,
+        [targetIds]
       );
 
       log.info('Catalog cleanup removed orphan albums', {
