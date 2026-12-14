@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1' # Weekly PostgreSQL security package refresh
   push:
     branches:
       - main
@@ -24,6 +26,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-26.04
+    outputs:
+      scope: ${{ steps.changes.outputs.scope }}
     services:
       postgres:
         image: postgres:19.0-trixie@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1
@@ -51,6 +55,36 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check deployment changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Scheduled and manual runs have no base and always refresh PostgreSQL.
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            echo 'scope=postgres' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          postgres=$(git diff --name-only "$BASE" HEAD -- Dockerfile.postgres scripts/docker-entrypoint-upgrade.sh)
+          recovery=$(git diff --name-only "$BASE" HEAD -- \
+            'Dockerfile*' 'docker-compose*.yml' .dockerignore config/database-connection.js \
+            db/{migrations,schema}/ db/{deployment-roles,migration-policy,postgres,server-version}.js \
+            scripts/{container-entrypoint,deploy-migrate,migrate,provision-database}.js \
+            scripts/{recovery-server,rehearse-image-update,start-app}.js \
+            services/{deployment,recovery}/ services/{admin-backup-service,restore-errors}.js routes/admin/backup.js \
+            test/{deployment,recovery}/ 'test/integration/pg19-*.js' \
+            .github/workflows/{docker-build,recovery-rehearsal}.yml)
+          if [[ -n "$postgres" ]]; then
+            echo 'scope=postgres' >> "$GITHUB_OUTPUT"
+          elif [[ -n "$recovery" ]]; then
+            echo 'scope=recovery' >> "$GITHUB_OUTPUT"
+          else
+            echo 'scope=app' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -190,12 +224,29 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  recovery:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  # Pull requests rehearse with read-only permissions.
+  recovery-pr:
+    if: github.event_name == 'pull_request' && needs.test.outputs.scope != 'app'
+    needs: test
     uses: ./.github/workflows/recovery-rehearsal.yml
+    with:
+      scope: ${{ needs.test.outputs.scope }}
+
+  recovery:
+    if: github.ref == 'refs/heads/main' && needs.test.outputs.scope != 'app'
+    needs: [test, e2e]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/recovery-rehearsal.yml
+    with:
+      scope: ${{ needs.test.outputs.scope }}
 
   build:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'schedule' &&
+      needs.test.result == 'success' && needs.e2e.result == 'success' &&
+      (needs.test.outputs.scope == 'app' || needs.recovery.result == 'success')
     needs: [test, e2e, recovery]
     runs-on: ubuntu-26.04
     permissions:
@@ -209,7 +260,6 @@ jobs:
           fetch-depth: 0
 
       - name: Sync retry-generated changelog
-        if: github.ref == 'refs/heads/main'
         run: |
           git fetch origin main
           if git merge-base --is-ancestor HEAD origin/main; then
@@ -240,13 +290,11 @@ jobs:
         run: npm ci
 
       - name: Generate changelog entries
-        if: github.ref == 'refs/heads/main'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/ci-changelog.js
 
       - name: Commit changelog updates
-        if: github.ref == 'refs/heads/main'
         run: |
           if git diff --quiet src/data/changelog.json 2>/dev/null; then
             echo "No changelog changes to commit"
@@ -285,7 +333,6 @@ jobs:
           docker buildx version
 
       - name: Log in to GitHub Container Registry
-        if: github.ref == 'refs/heads/main'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -306,11 +353,11 @@ jobs:
           annotations: |
             org.opencontainers.image.revision=${{ steps.image_revision.outputs.sha }}
 
-      - name: Build Docker image (publish on main)
+      - name: Publish application image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: ${{ github.ref == 'refs/heads/main' }}
+          push: true
           pull: true
           no-cache-filters: runtime
           build-args: |
@@ -323,15 +370,3 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Publish production PostgreSQL 19
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: Dockerfile.postgres
-          push: true
-          pull: true
-          no-cache: true
-          tags: |
-            ghcr.io/${{ github.repository }}-postgres:19
-            ghcr.io/${{ github.repository }}-postgres:main-${{ steps.image_revision.outputs.short_sha }}

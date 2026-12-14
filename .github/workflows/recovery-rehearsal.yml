@@ -2,26 +2,16 @@ name: Recovery and Upgrade Rehearsal
 
 on:
   workflow_call:
+    inputs:
+      scope:
+        type: string
+        required: true
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'Dockerfile*'
-      - 'docker-compose*.yml'
-      - 'scripts/docker-entrypoint-upgrade.sh'
-      - 'scripts/rehearse-image-update.js'
-      - 'services/deployment/**'
-      - 'services/recovery/**'
-      - 'services/admin-backup-service.js'
-      - 'test/deployment/**'
-      - 'test/recovery/**'
-      - '.github/workflows/recovery-rehearsal.yml'
-
-permissions:
-  contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   NODE_VERSION: '26.13.0'
+  IMAGE: ghcr.io/${{ github.repository }}-postgres
 
 # Run before releasing backup, recovery, migration or deployment changes.
 jobs:
@@ -32,9 +22,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Build test harness
         run: docker compose -f docker-compose.test.yml build tests
+      - name: Prepare PostgreSQL for rehearsal
+        env:
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          if [[ "$SCOPE" == 'recovery' ]]; then
+            docker pull "$IMAGE:19"
+            docker tag "$IMAGE:19" sushe-postgres:local
+          else
+            docker compose -f docker-compose.recovery-test.yml build --pull --no-cache db
+          fi
       - name: Rehearse automatic recovery with production-only images
         run: |
-          docker compose -f docker-compose.recovery-test.yml up --build -d --wait app recovery
+          docker compose -f docker-compose.recovery-test.yml build app
+          docker compose -f docker-compose.recovery-test.yml up --no-build --pull never -d --wait app recovery
           docker compose -f docker-compose.recovery-test.yml run --rm --no-deps tests
       - name: Check the packaged database entrypoint and volume selection
         run: |
@@ -65,3 +66,18 @@ jobs:
         if: always()
         run: |
           docker compose -f docker-compose.recovery-test.yml down --volumes
+
+      - name: Publish the rehearsed PostgreSQL 19 image
+        if: inputs.scope == 'postgres' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # An old retry must not replace a newer database release.
+          git fetch --depth=1 origin main
+          git diff --exit-code HEAD FETCH_HEAD -- Dockerfile.postgres scripts/docker-entrypoint-upgrade.sh
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          revision="main-$(git rev-parse --short=7 HEAD)"
+          docker tag sushe-postgres:local "$IMAGE:$revision"
+          docker tag sushe-postgres:local "$IMAGE:19"
+          docker push "$IMAGE:$revision"
+          docker push "$IMAGE:19"
