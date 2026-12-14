@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DEFAULT_ACCENT } = require('../utils/color-utils.js');
 const {
+  fingerprintCssUrls,
   rewriteFontCss,
   rewriteIconFontCss,
   FONT_SOURCES,
@@ -224,6 +225,28 @@ describe('self-hosted fonts', () => {
           `${pkg}/${sheet} not found`
         );
       }
+    }
+  });
+
+  it('adds a content hash to relative font URLs only', () => {
+    const css = `src: url(files/a.woff2) format('woff2');
+src: url(../webfonts/b.woff2);
+src: url(data:font/woff2;base64,AAAA);
+src: url(https://example.com/c.woff2);`;
+    const contents = { 'files/a.woff2': 'a', '../webfonts/b.woff2': 'b' };
+
+    const result = fingerprintCssUrls(css, (ref) => contents[ref]);
+
+    assert.match(result, /url\(files\/a\.woff2\?v=[a-f0-9]{12}\)/);
+    assert.match(result, /url\(\.\.\/webfonts\/b\.woff2\?v=[a-f0-9]{12}\)/);
+    assert.match(result, /url\(data:font\/woff2;base64,AAAA\)/);
+    assert.match(result, /url\(https:\/\/example\.com\/c\.woff2\)/);
+  });
+
+  it('links the vendor stylesheets through the asset helper', () => {
+    for (const view of ['spotify-page.ejs', 'aggregate-list-page.ejs']) {
+      const source = fs.readFileSync(path.join(ROOT, 'views', view), 'utf8');
+      assert.doesNotMatch(source, /href="\/vendor\//, `${view}: use asset()`);
     }
   });
 
