@@ -2168,11 +2168,6 @@ export function createAlbumDisplay(deps = {}) {
       header.style.gridTemplateColumns = headerLayout.gridTemplate;
       header.style.position = 'relative';
       header.innerHTML = headerLayout.html;
-      if (mainRanks) {
-        const position = header.querySelector('.position-cell');
-        position.title = 'Main list position';
-        position.innerHTML = MAIN_RANK_ICON;
-      }
 
       // Column visibility toggle button + dropdown
       const toggleBtn = document.createElement('button');
