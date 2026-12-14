@@ -23,6 +23,7 @@ const SHARED_TOKENS = path.join(STYLES, 'shared', 'tokens.css');
 const THEME_TOKENS = path.join(STYLES, 'global', 'tokens.css');
 const TOKEN_FILES = new Set([SHARED_TOKENS, THEME_TOKENS]);
 const ICONS = path.join(STYLES, 'global', 'icons.css');
+const FILLED_ICONS = path.join(STYLES, 'global', 'icons-filled.css');
 
 // Token families that must be defined in a token file when referenced.
 // Runtime-injected variables (--accent-color, --progress, ...) are not here.
@@ -219,6 +220,23 @@ describe('design tokens', () => {
     }
   });
 
+  it('keeps placeholders dimmer than faint text', () => {
+    const tokens = fs.readFileSync(SHARED_TOKENS, 'utf8');
+    const palette = (name) =>
+      tokens.match(new RegExp(`--palette-${name}:\\s*(#[0-9a-f]{6})`, 'i'))[1];
+    const role = (name) =>
+      palette(
+        tokens.match(
+          new RegExp(`--text-${name}:\\s*var\\(--palette-([a-z]+)\\)`)
+        )[1]
+      );
+    const obsidian = palette('obsidian');
+    assert.ok(
+      contrastRatio(role('placeholder'), obsidian) <
+        contrastRatio(role('faint'), obsidian)
+    );
+  });
+
   it('defines every design token that component CSS references', () => {
     const defined = definedTokens();
     const missing = componentStyles().flatMap(({ rel, css }) =>
@@ -324,8 +342,8 @@ describe('icons', () => {
     return names;
   }
 
-  function mappedIcons() {
-    const css = fs.readFileSync(ICONS, 'utf8');
+  function mappedIcons(file = ICONS) {
+    const css = fs.readFileSync(file, 'utf8');
     return new Map(
       [
         ...css.matchAll(
@@ -347,16 +365,48 @@ describe('icons', () => {
     assert.deepStrictEqual(remapped, []);
   });
 
-  it('uses the codepoint of the Tabler icon each entry names', () => {
+  // Icons the markup marks .icon-filled, read from the line that carries
+  // the class (the list nav adds it with a ternary on the same line).
+  function filledIconsUsed() {
+    const names = new Set();
+    for (const file of markupSources()) {
+      for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+        if (!line.includes('icon-filled')) continue;
+        for (const match of line.matchAll(/\bfa-([a-z0-9-]+)\b/g)) {
+          if (!MODIFIER.test(match[1])) names.add(match[1]);
+        }
+      }
+    }
+    return names;
+  }
+
+  function wrongCodepoints(mapped, sheet) {
     const root = path.dirname(require.resolve(`${ICON_FONT.pkg}/package.json`));
-    const tabler = fs.readFileSync(path.join(root, ICON_FONT.css), 'utf8');
-    const wrong = [...mappedIcons()]
+    const tabler = fs.readFileSync(path.join(root, sheet), 'utf8');
+    return [...mapped]
       .filter(
         ([, { codepoint, tabler: name }]) =>
           !tabler.includes(`.ti-${name}:before {\n  content: "\\${codepoint}";`)
       )
       .map(([name, { tabler: glyph }]) => `fa-${name} -> ${glyph}`);
-    assert.deepStrictEqual(wrong, []);
+  }
+
+  it('uses the codepoint of the Tabler icon each entry names', () => {
+    assert.deepStrictEqual(wrongCodepoints(mappedIcons(), ICON_FONT.css), []);
+  });
+
+  it('gives every filled icon in the markup a filled glyph', () => {
+    const filled = mappedIcons(FILLED_ICONS);
+    const missing = [...filledIconsUsed()].filter((name) => !filled.has(name));
+    assert.ok(filledIconsUsed().size > 0, 'expected a filled icon in use');
+    assert.deepStrictEqual(missing, [], 'add it to global/icons-filled.css');
+  });
+
+  it('uses the codepoint of the filled Tabler icon each filled entry names', () => {
+    assert.deepStrictEqual(
+      wrongCodepoints(mappedIcons(FILLED_ICONS), ICON_FONT.filledCss),
+      []
+    );
   });
 
   it('keeps only the icon font faces, pointing at the shared files folder', () => {

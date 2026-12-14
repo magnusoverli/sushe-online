@@ -17,8 +17,8 @@
 :root {
   /* ---------- Palette ----------
      The cold spectrum (High-Tech Gothic Minimalism): obsidian, graphite and
-     blackened steel surfaces; porcelain and silver text; pewter for ornament
-     and non-text cues only (4.43:1, too low for text). */
+     blackened steel surfaces; porcelain and silver text; pewter for ornament,
+     non-text cues and placeholders only (4.43:1, too low for body text). */
   --palette-black: #000;
   --palette-white: #fff;
   --palette-obsidian: #0c0d0f;
@@ -40,8 +40,8 @@
   --palette-gray-800: var(--palette-graphite);
   --palette-gray-900: var(--palette-obsidian);
   --palette-graphite-raised: #1b1e23;
-  /* Faint text and placeholders: the one tone between pewter and silver,
-     >= 4.5:1 on obsidian, graphite and steel (pewter fails as text). */
+  /* Faint text: the one tone between pewter and silver, >= 4.5:1 on
+     obsidian, graphite and steel (pewter fails as body text). */
   --palette-ash: #8a919c;
 
   /* Status hues, cooled and slightly desaturated. Four steps each:
@@ -86,7 +86,10 @@
   --text: var(--palette-gray-200);
   --text-muted: var(--palette-gray-400);
   --text-faint: var(--palette-ash);
-  --text-placeholder: var(--palette-ash);
+  /* Empty-field and input placeholders sit a step below faint text so they
+     never read as a value: next to the table's dimmed genre and country
+     values, ash looked like data. */
+  --text-placeholder: var(--palette-pewter);
   /* Decorative icons and placeholder artwork: a non-text cue, not text */
   --text-ornament: var(--palette-pewter);
 
@@ -150,6 +153,7 @@
     'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
   --font-icons: 'tabler-icons-300';
+  --font-icons-filled: 'tabler-icons-filled';
   /* Tabler's glyphs sit a little smaller in their box than Font Awesome's */
   --icon-scale: 1.15;
 

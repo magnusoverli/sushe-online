@@ -19,12 +19,14 @@ const FONT_SOURCES = [
 
 const FONT_URL_RE = /url\(\.\/files\/([^)]+)\)/g;
 
-// Tabler's outline icon font (stroke 1.5). Only its @font-face rules are
-// kept: the icon codepoints live in src/styles/global/icons.css, which maps
-// the Font Awesome classes in the markup onto these glyphs.
+// Tabler's outline icon font (stroke 1.5) and its filled set. Only their
+// @font-face rules are kept: the icon codepoints live in
+// src/styles/global/icons.css and icons-filled.css, which map the Font
+// Awesome classes in the markup onto these glyphs.
 const ICON_FONT = {
   pkg: '@tabler/icons-webfont',
   css: 'dist/tabler-icons-300.css',
+  filledCss: 'dist/tabler-icons-filled.css',
   fonts: 'dist/fonts',
 };
 
@@ -136,16 +138,18 @@ function buildFonts() {
   }
 
   const iconRoot = packageRoot(ICON_FONT.pkg);
-  const icons = rewriteIconFontCss(
-    fs.readFileSync(path.join(iconRoot, ICON_FONT.css), 'utf8')
-  );
-  for (const file of icons.files) {
-    fs.copyFileSync(
-      path.join(iconRoot, ICON_FONT.fonts, file),
-      path.join(filesRoot, file)
+  for (const sheet of [ICON_FONT.css, ICON_FONT.filledCss]) {
+    const icons = rewriteIconFontCss(
+      fs.readFileSync(path.join(iconRoot, sheet), 'utf8')
     );
+    for (const file of icons.files) {
+      fs.copyFileSync(
+        path.join(iconRoot, ICON_FONT.fonts, file),
+        path.join(filesRoot, file)
+      );
+    }
+    sheets.push(`/* ${ICON_FONT.pkg}/${sheet} */\n${icons.css}`);
   }
-  sheets.push(`/* ${ICON_FONT.pkg}/${ICON_FONT.css} */\n${icons.css}`);
   fs.writeFileSync(
     path.join(outputRoot, 'fonts.css'),
     `${fingerprintCssUrls(sheets.join('\n\n'), readRelativeTo(outputRoot))}\n`
