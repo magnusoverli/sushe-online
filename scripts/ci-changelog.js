@@ -190,6 +190,7 @@ function preFilter(commits) {
         f === '.prettierrc' ||
         f === '.gitignore' ||
         f === 'AGENTS.md' ||
+        f.startsWith('docs/agents/') ||
         f === 'TESTING.md' ||
         f === 'README.md'
     );
