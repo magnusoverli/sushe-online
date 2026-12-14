@@ -69,6 +69,7 @@ export function createListNav(deps = {}) {
     getCurrentRecommendationsYear,
     selectCommunityList,
     getActiveCommunityListId = () => null,
+    releaseMonths,
   } = deps;
 
   const communityListNav = createCommunityListNav({
@@ -639,6 +640,9 @@ export function createListNav(deps = {}) {
         const recommendationsLi = createRecommendationsButton(year, isMobile);
         listsContainer.appendChild(recommendationsLi);
       }
+      if (groupLists.some(({ meta }) => meta?.count > 0)) {
+        releaseMonths?.appendSection(listsContainer, _id, year);
+      }
     }
 
     section.appendChild(listsContainer);
@@ -836,6 +840,7 @@ export function createListNav(deps = {}) {
 
     if (nav) renderListItems(nav, false);
     if (mobileNav) renderListItems(mobileNav, true);
+    releaseMonths?.refreshOpenMonths();
 
     // Initialize drag-and-drop for both desktop and mobile
     if (nav && apiCall) {
@@ -1215,6 +1220,7 @@ export function createListNav(deps = {}) {
       });
 
       communityListNav.updateActiveState(container, activeCommunityListId);
+      releaseMonths?.updateActiveState(container);
     };
 
     updateActiveState(nav);
@@ -1228,7 +1234,11 @@ export function createListNav(deps = {}) {
   function collapseGroupsForActiveList() {
     if (!getGroups || !getSortedGroups) return;
     const { groups: groupsWithLists, orphaned } = groupListsByGroup();
-    initializeExpandStateForActiveList(groupsWithLists, orphaned);
+    initializeExpandStateForActiveList(
+      groupsWithLists,
+      orphaned,
+      releaseMonths?.getActiveSource()
+    );
 
     updateListNav();
   }

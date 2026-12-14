@@ -72,7 +72,7 @@ export function renderMobileAlbumCard(
       </div>
       ${
         menuHTML
-          ? `<div class="shrink-0 w-[30px] border-l border-gray-700/80" style="display: flex; align-items: center; justify-content: center;">${menuHTML}</div>`
+          ? `<div class="shrink-0 w-[30px]${editable ? ' border-l border-gray-700/80' : ''}" style="display: flex; align-items: center; justify-content: center;">${menuHTML}</div>`
           : ''
       }
     </div>

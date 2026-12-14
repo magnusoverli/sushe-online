@@ -26,7 +26,7 @@ test.describe('Live album editing', () => {
   const email = `reactive-${id}@example.com`;
   const password = 'ReactiveTest123!';
 
-  test.beforeAll(async () => {
+  test.beforeEach(async () => {
     pool = new Pool({ connectionString: process.env.DATABASE_URL });
     await pool.query(
       `INSERT INTO users (_id, email, username, hash, role, approval_status, created_at, updated_at)
@@ -34,10 +34,173 @@ test.describe('Live album editing', () => {
       [id, email, `reactive-${id.slice(0, 8)}`, await bcrypt.hash(password, 12)]
     );
   });
-  test.afterAll(async () => {
+  test.afterEach(async () => {
     if (!pool) return;
     await pool.query('DELETE FROM users WHERE _id = $1', [id]);
     await pool.end();
+  });
+
+  async function signIn(page) {
+    await page.goto('/login');
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', password);
+    await page.click('button[type="submit"]');
+    await expect(page).toHaveURL(/\/$/);
+    return sessionApi(page);
+  }
+
+  test('release months use regular read-only rows and cards, outside the extension list catalog', async ({
+    page,
+  }, testInfo) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const api = await signIn(page);
+    const release = (album, date) => ({
+      artist: `Artist ${id}`,
+      album,
+      release_date: `2026-${date}`,
+    });
+    const create = async (name, data) => {
+      const result = await api.post('/api/lists', {
+        data: { year: 2026, name, data },
+      });
+      expect(result.status()).toBe(201);
+      return (await result.json())._id;
+    };
+    const main = await create('Ranked', [
+      release('January', '01-20'),
+      { ...release('Late', '03-22'), comments: 'Main notes' },
+      release('Early', '03-02'),
+    ]);
+    const items = await (await page.request.get(`/api/lists/${main}`)).json();
+    const other = await create('Others', [
+      release('Mid', '03-15'),
+      {
+        ...release('Late', '03-22'),
+        album_id: items[1].album_id,
+        comments: 'Other notes',
+      },
+      release('First', '03-01'),
+    ]);
+    const setMain = await api.post(`/api/lists/${main}/main`, {
+      data: { isMain: true },
+    });
+    expect(setMain.ok()).toBe(true);
+    await page.reload();
+    const nav = page.locator('#listNav');
+    await nav.locator(`[data-list-id="${main}"]`).click();
+    const rows = page.locator(
+      '#albumContainer .album-rows-container .album-row'
+    );
+    await expect(rows).toHaveCount(3);
+    const columns = await page.locator('.album-header > div').allTextContents();
+    const toggle = nav.getByRole('button', { name: 'By Month' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(nav.locator('[data-release-month] .sidebar-label')).toHaveText(
+      ['January', 'March']
+    );
+    const march = nav.locator('[data-release-month="2026-3"]');
+    await expect(march.locator('.sidebar-count')).toHaveText('4');
+    await march.click();
+    await expect(march).toHaveAttribute('aria-current', 'page');
+    await expect(rows.locator('.album-name')).toHaveText([
+      'Late',
+      'Early',
+      'First',
+      'Mid',
+    ]);
+    await expect(rows.locator('.position-cell')).toHaveText(['2', '3', '', '']);
+    await expect(rows.first().locator('.comment-text')).toHaveText(
+      'Main notes'
+    );
+    expect(await page.locator('.album-header > div').allTextContents()).toEqual(
+      columns
+    );
+    await expect(page.locator('#addAlbumFAB')).toBeHidden();
+    await page.screenshot({
+      path: testInfo.outputPath('month-desktop.png'),
+      animations: 'disabled',
+    });
+    await rows.first().locator('.comment-cell').click();
+    await expect(rows.locator('textarea')).toHaveCount(0);
+    await rows.first().click({ button: 'right' });
+    await expect(page.locator('#editAlbumOption')).toBeHidden();
+    expect(
+      await page
+        .locator('#albumContainer')
+        .evaluate((el) => Boolean(el._sortable))
+    ).toBe(false);
+    expect(
+      Object.keys(await (await page.request.get('/api/lists')).json()).sort()
+    ).toEqual([main, other].sort());
+    // Change the source outside the UI while the month stays selected.
+    const changeSource = (data) =>
+      api.put(`/api/lists/${main}`, { data: { data } });
+    expect(
+      (
+        await changeSource(
+          [...items].reverse().concat(release('July', '07-03'))
+        )
+      ).ok()
+    ).toBe(true);
+    const july = nav.locator('[data-release-month="2026-7"]');
+    await expect(july).toBeVisible();
+    await expect(rows.locator('.album-name')).toHaveText([
+      'Early',
+      'Late',
+      'First',
+      'Mid',
+    ]);
+    await expect(rows.locator('.position-cell')).toHaveText(['1', '2', '', '']);
+    expect((await changeSource(items)).ok()).toBe(true);
+    await expect(july).toHaveCount(0);
+    await expect(rows.locator('.album-name')).toHaveText([
+      'Late',
+      'Early',
+      'First',
+      'Mid',
+    ]);
+    await nav.locator(`[data-list-id="${other}"]`).click({ button: 'right' });
+    await page.locator('#toggleMainOption').click();
+    await expect(rows.locator('.album-name')).toHaveText([
+      'Mid',
+      'Late',
+      'First',
+      'Early',
+    ]);
+    await expect(rows.locator('.position-cell')).toHaveText([
+      '1',
+      '2',
+      '3',
+      '',
+    ]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const cards = page.locator('.mobile-album-list .album-card');
+    await expect(cards).toHaveCount(4);
+    await expect(cards.locator('[data-album-menu-btn]')).toHaveCount(0);
+    await expect(cards.locator('.mobile-position-badge')).toHaveText([
+      '1',
+      '2',
+      '3',
+    ]);
+    await expect(page.locator('#mobileCurrentListName')).toHaveText(
+      'March 2026'
+    );
+    await expect(page.locator('#toast')).not.toHaveClass(/\bshow\b/);
+    await page.screenshot({
+      path: testInfo.outputPath('month-mobile.png'),
+      animations: 'disabled',
+    });
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.locator('#mobileListNav [data-release-month="2026-1"]').click();
+    await expect(cards).toHaveCount(1);
+    await expect(page.locator('#addAlbumFAB')).toBeHidden();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.locator(`#mobileListNav [data-list-id="${main}"]`).click();
+    await expect(cards.locator('[data-album-menu-btn]')).toHaveCount(3);
+    await expect(page.locator('#addAlbumFAB')).toBeVisible();
+    expect(errors).toEqual([]);
   });
 
   test('reconciles picks, reordering, remote clearing, editor drafts and breakpoint changes', async ({
@@ -46,12 +209,7 @@ test.describe('Live album editing', () => {
     const errors = [];
     const originEvents = captureListEvents(page);
     page.on('pageerror', (error) => errors.push(error.stack || error.message));
-    await page.goto('/login');
-    await page.fill('input[name="email"]', email);
-    await page.fill('input[name="password"]', password);
-    await page.click('button[type="submit"]');
-    await expect(page).toHaveURL(/\/$/);
-    const api = sessionApi(page);
+    const api = await signIn(page);
     const albumTitle = 'Reactive "A&B" <Deluxe>';
     const comments = 'Liner notes: </textarea> & <bonus>';
     const response = await api.post('/api/lists', {

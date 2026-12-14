@@ -82,6 +82,7 @@ import { createNowPlayingRowHighlight } from './modules/now-playing-row-highligh
 import { createAlbumSelection } from './modules/album-selection.js';
 import { isMobileViewport, onViewportChange } from './utils/viewport.js';
 import { createCommunityViewer } from './modules/community-viewer.js';
+import { createReleaseMonthView } from './modules/release-month-view.js';
 
 // Centralized state store
 import {
@@ -183,7 +184,28 @@ function getActiveCommunityListId() {
   return communityViewer.getActiveCommunityListId();
 }
 
+const releaseMonths = createReleaseMonthView({
+  apiCall,
+  getLists,
+  getCurrentUser,
+  getAlbumDisplay: () => getAlbumDisplayModule(),
+  toggleMobileLists: () => mobileDrawer.toggle(),
+  enterView(title) {
+    communityViewer.clearSelection();
+    getAlbumDisplayModule().deactivate();
+    const previous = getCurrentListId();
+    if (previous)
+      getRealtimeSyncModuleInstance()?.unsubscribeFromList(previous);
+    setCurrentListId('');
+    setCurrentRecommendationsYear(null);
+    updateListNavActiveState('');
+    updateHeaderTitle(title, { readOnly: true });
+    showLoadingSpinner(document.getElementById('albumContainer'));
+  },
+});
+
 export function selectCommunityList(listId, summary) {
+  releaseMonths.clearSelection();
   clearYearLockUI();
   return communityViewer.selectCommunityList(listId, summary);
 }
@@ -422,6 +444,7 @@ const albumSelection = createAlbumSelection({
   getListData,
   isEnabled: () =>
     !isMobileViewport() &&
+    !releaseMonths.getActive() &&
     !getActiveCommunityListId() &&
     !isViewingRecommendations(),
   onModifierClick: () => hideAllContextMenus(),
@@ -487,6 +510,7 @@ const getAlbumDisplayModule = createLazyModule(() =>
     getListMetadata,
     getCurrentList: () => getCurrentListId(),
     isCommunityView: () => !!getActiveCommunityListId(),
+    isMonthView: () => !!releaseMonths.getActive(),
     saveList,
     showToast,
     fetchTracksForAlbum,
@@ -698,6 +722,7 @@ const getListNavModule = createLazyModule(() =>
     getCurrentRecommendationsYear,
     selectCommunityList,
     getActiveCommunityListId,
+    releaseMonths,
   })
 );
 
@@ -932,6 +957,7 @@ const getListSelectionModule = createLazyModule(() =>
 );
 
 export async function selectList(listId, options = {}) {
+  releaseMonths.clearSelection();
   return getListSelectionModule().selectList(listId, options);
 }
 
@@ -946,6 +972,7 @@ const appAlbumNavigation = createAppAlbumNavigation({
 // ============ RECOMMENDATIONS MODULE BRIDGE ============
 
 export function selectRecommendations(year) {
+  releaseMonths.clearSelection();
   // Clear any stale lock indicator from a previously viewed locked main list
   clearYearLockUI();
   communityViewer.clearSelection();

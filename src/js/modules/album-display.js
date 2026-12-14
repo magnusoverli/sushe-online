@@ -65,6 +65,8 @@ import { createAlbumIdentity } from '../utils/album-identity.js';
 const ENABLE_INCREMENTAL_UPDATES = true;
 const PROGRESSIVE_RENDER_THRESHOLD = 120;
 const PROGRESSIVE_RENDER_BATCH_SIZE = 60;
+const MAIN_RANK_ICON =
+  '<i class="fas fa-star text-yellow-500 text-xs" aria-label="Main list position"></i>';
 
 // Module-level state
 // Per-row snapshots allow repeated notifications to compare against the DOM.
@@ -135,6 +137,7 @@ export function createAlbumDisplay(deps = {}) {
     getListMetadata,
     getCurrentList,
     isCommunityView = () => false,
+    isMonthView = () => false,
     saveList: _saveList,
     showToast,
     fetchTracksForAlbum,
@@ -471,7 +474,7 @@ export function createAlbumDisplay(deps = {}) {
    * @param {number} index - Album index
    * @returns {HTMLElement} Row element
    */
-  function createDesktopAlbumRow(data, index) {
+  function createDesktopAlbumRow(data, index, readOnly) {
     const row = document.createElement('div');
     row.dataset.index = index;
     const badgeHtml = `${renderRecommendationBadge(data)}${renderSummaryBadge(data)}`;
@@ -479,7 +482,7 @@ export function createAlbumDisplay(deps = {}) {
     const layout = renderDesktopAlbumRow(data, index, {
       columns: getAllColumns(),
       visibleColumns: getVisibleColumns(),
-      editable: true,
+      editable: !readOnly,
       badgeHTML: badgeHtml,
       badgeState,
       includeAvailabilityLinks: true,
@@ -489,22 +492,30 @@ export function createAlbumDisplay(deps = {}) {
     row.style.gridTemplateColumns = layout.gridTemplate;
     row.innerHTML = layout.html;
 
-    // Add shared event handlers
-    attachDesktopEventHandlers(row, index);
+    attachDesktopCoverPreview(row.querySelector('.album-cover'));
+    attachCommentPreview(row, 'comment', data.comment);
+    attachCommentPreview(row, 'comment-2', data.comment2);
+    if (!readOnly) attachDesktopEventHandlers(row);
     return row;
+  }
+
+  function attachCommentPreview(row, field, comment) {
+    const cell = row.querySelector(`.${field}-cell`);
+    if (!cell) return;
+    attachLinkPreview(cell, comment);
+    const text = cell.querySelector(`.${field}-text`);
+    if (!text || !comment) return;
+    setTimeout(() => {
+      if (isTextTruncated(text)) text.setAttribute('data-comment', comment);
+    }, 0);
   }
 
   /**
    * Attach event handlers to desktop row
    * @param {HTMLElement} row - Row element
-   * @param {number} index - Album index
    */
-  function attachDesktopEventHandlers(row, index) {
+  function attachDesktopEventHandlers(row) {
     const currentList = getCurrentList();
-
-    // Add click handler to album cover for preview
-    const coverImage = row.querySelector('.album-cover');
-    attachDesktopCoverPreview(coverImage);
 
     // Add click handler to track cell for quick selection
     const trackCell = row.querySelector('.track-cell');
@@ -571,39 +582,6 @@ export function createAlbumDisplay(deps = {}) {
         const currentIndex = parseInt(row.dataset.index);
         makeComment2Editable(comment2Cell, currentIndex);
       };
-    }
-
-    // Attach link preview
-    const albumsForPreview = getListData(currentList);
-    const album = albumsForPreview && albumsForPreview[index];
-    const comment = album ? album.comments || '' : '';
-    if (commentCell) {
-      attachLinkPreview(commentCell, comment);
-    }
-
-    const comment2 = album ? album.comments_2 || '' : '';
-    if (comment2Cell) {
-      attachLinkPreview(comment2Cell, comment2);
-    }
-
-    // Add tooltip only if comment is truncated
-    const commentTextEl = commentCell?.querySelector('.comment-text');
-    if (commentTextEl && comment) {
-      setTimeout(() => {
-        if (isTextTruncated(commentTextEl)) {
-          commentTextEl.setAttribute('data-comment', comment);
-        }
-      }, 0);
-    }
-
-    // Add tooltip only if comment 2 is truncated
-    const comment2TextEl = comment2Cell?.querySelector('.comment-2-text');
-    if (comment2TextEl && comment2) {
-      setTimeout(() => {
-        if (isTextTruncated(comment2TextEl)) {
-          comment2TextEl.setAttribute('data-comment', comment2);
-        }
-      }, 0);
     }
 
     // Right-click handler for album rows: the context menu module decides
@@ -685,14 +663,15 @@ export function createAlbumDisplay(deps = {}) {
    * @param {number} index - Album index
    * @returns {HTMLElement} Card wrapper element
    */
-  function createMobileAlbumCard(data, index) {
+  function createMobileAlbumCard(data, index, readOnly, album) {
     const cardWrapper = document.createElement('div');
     const card = document.createElement('div');
     card.dataset.index = index;
     const mobileBadgeData = getMobileBadgeData(data);
     const layout = renderMobileAlbumCard(data, index, {
-      editable: true,
+      editable: !readOnly,
       includeTracks: true,
+      menuHTML: readOnly && data.position != null ? MAIN_RANK_ICON : undefined,
       badgeHTML: mobileBadgeData.html,
       badgeState: mobileBadgeData.state,
       badgePaddingRight: mobileBadgeData.paddingRight,
@@ -703,7 +682,7 @@ export function createAlbumDisplay(deps = {}) {
     card.innerHTML = layout.html;
 
     cardWrapper.appendChild(card);
-    attachMobileEventHandlers(card, index);
+    attachMobileEventHandlers(card, album, readOnly);
     return cardWrapper;
   }
 
@@ -735,14 +714,10 @@ export function createAlbumDisplay(deps = {}) {
   /**
    * Attach event handlers to mobile card
    * @param {HTMLElement} card - Card element
-   * @param {number} index - Album index
+   * @param {Object} album - Source album
    */
-  function attachMobileEventHandlers(card, index) {
-    const currentList = getCurrentList();
-
+  function attachMobileEventHandlers(card, album, readOnly) {
     // Attach link preview to content area
-    const albumsForMobile = getListData(currentList);
-    const album = albumsForMobile && albumsForMobile[index];
     const comment = album ? album.comments || '' : '';
     const contentDiv = card.querySelector('.flex-1.min-w-0');
     if (contentDiv) attachLinkPreview(contentDiv, comment);
@@ -752,6 +727,7 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     attachMobileBadgeHandlers(card);
+    if (readOnly) return;
 
     // Attach three-dot menu button handler
     const menuBtn = card.querySelector('[data-album-menu-btn]');
@@ -874,18 +850,24 @@ export function createAlbumDisplay(deps = {}) {
    * @param {boolean} isMobile - Whether to create mobile view
    * @returns {HTMLElement} Album element
    */
-  function createAlbumItem(album, index, isMobile = false) {
+  function createAlbumItem(album, index, isMobile = false, mainRanks = null) {
     const data = processAlbumData(album, index);
+    const readOnly = mainRanks !== null;
+    if (readOnly) data.position = mainRanks[index];
     data.availabilityLinks = Array.isArray(album.availability_links)
       ? album.availability_links
       : [];
     data.taxonomy = album.taxonomy || null;
 
-    if (isMobile) {
-      return createMobileAlbumCard(data, index);
-    } else {
-      return createDesktopAlbumRow(data, index);
+    const item = isMobile
+      ? createMobileAlbumCard(data, index, readOnly, album)
+      : createDesktopAlbumRow(data, index, readOnly);
+    if (readOnly && data.position != null) {
+      const rank = item.querySelector('[data-position-element]');
+      rank.title = `Main list #${data.position}`;
+      rank.setAttribute('aria-label', rank.title);
     }
+    return item;
   }
 
   /**
@@ -896,6 +878,7 @@ export function createAlbumDisplay(deps = {}) {
    * @returns {boolean} Success
    */
   function insertAlbumAtIndex(albums, index, isMobile) {
+    if (isMonthView()) return false;
     const container = document.getElementById('albumContainer');
     if (!container) return false;
 
@@ -952,6 +935,7 @@ export function createAlbumDisplay(deps = {}) {
    * @returns {boolean} Success
    */
   function removeAlbumAtIndex(index, isMobile) {
+    if (isMonthView()) return false;
     const container = document.getElementById('albumContainer');
     if (!container) return false;
 
@@ -1943,10 +1927,13 @@ export function createAlbumDisplay(deps = {}) {
    * @param {Object} options - Display options
    * @param {boolean} options.forceFullRebuild - Force full rebuild
    * @param {boolean} options.hydrate - Reconcile same-order core-to-full metadata in place
+   * @param {Array<number|null>} options.mainRanks - Read-only release month, ranked by the year main list
    */
   function displayAlbums(albums, options = {}) {
-    if (isCommunityView()) return;
-    ownedViewActive = true;
+    const { mainRanks = null } = options;
+    const readOnly = mainRanks !== null;
+    if (isCommunityView() || isMonthView() !== readOnly) return;
+    ownedViewActive = !readOnly;
     const { forceFullRebuild = false, hydrate = false } = options;
     const isMobile = isMobileViewport();
     const container = document.getElementById('albumContainer');
@@ -1961,6 +1948,18 @@ export function createAlbumDisplay(deps = {}) {
       return;
     }
     const snapshot = extractMutableFingerprints(albums) || [];
+    if (readOnly) {
+      // A source list can change without affecting the visible month, or
+      // change only the ranks when an album moves in another month.
+      snapshot.push(`${isMobile}:${options.dateFormat}:${mainRanks.join(',')}`);
+      if (
+        matchesRenderSnapshot(
+          progressiveRenderTarget ?? lastRenderedMutableState,
+          snapshot
+        )
+      )
+        return;
+    }
     if (
       !forceFullRebuild &&
       matchesRenderSnapshot(progressiveRenderTarget, snapshot)
@@ -1974,7 +1973,7 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     // Try incremental update first using fingerprint comparison
-    if (!forceFullRebuild && !progressiveRenderTarget) {
+    if (!readOnly && !forceFullRebuild && !progressiveRenderTarget) {
       if (matchesRenderSnapshot(lastRenderedMutableState, snapshot)) {
         return; // No changes detected
       }
@@ -2057,7 +2056,7 @@ export function createAlbumDisplay(deps = {}) {
     const appendAlbumBatch = (parent, startIndex, endIndex) => {
       const fragment = document.createDocumentFragment();
       for (let index = startIndex; index < endIndex; index++) {
-        const item = createAlbumItem(albums[index], index, isMobile);
+        const item = createAlbumItem(albums[index], index, isMobile, mainRanks);
         fragment.appendChild(item);
       }
       parent.appendChild(fragment);
@@ -2079,6 +2078,11 @@ export function createAlbumDisplay(deps = {}) {
       lastRenderedMutableState = snapshot;
 
       prePopulatePositionCache(container, isMobile);
+
+      if (mainRanks) {
+        if (!isMobile) initSummaryTooltips(container);
+        return;
+      }
 
       // Only enable sorting if the list is not locked (main list in locked year)
       const currentList = getCurrentList();
@@ -2164,6 +2168,11 @@ export function createAlbumDisplay(deps = {}) {
       header.style.gridTemplateColumns = headerLayout.gridTemplate;
       header.style.position = 'relative';
       header.innerHTML = headerLayout.html;
+      if (mainRanks) {
+        const position = header.querySelector('.position-cell');
+        position.title = 'Main list position';
+        position.innerHTML = MAIN_RANK_ICON;
+      }
 
       // Column visibility toggle button + dropdown
       const toggleBtn = document.createElement('button');
@@ -2338,7 +2347,7 @@ export function createAlbumDisplay(deps = {}) {
     positionElementCache = new WeakMap();
     cleanupColumnControls();
     closeCoverPreview();
-    hideAllMenusBase();
+    hideAllContextMenus();
     clearTimeout(tooltipHideTimeout);
     clearTimeout(tooltipRemoveTimeout);
     activeTooltip?.remove();
@@ -2485,7 +2494,7 @@ export function createAlbumDisplay(deps = {}) {
 
   // Listen for column visibility changes from external sources (e.g. settings drawer)
   window.addEventListener('columnvisibilitychange', () => {
-    if (!ownedViewActive || isCommunityView()) return;
+    if ((!ownedViewActive && !isMonthView()) || isCommunityView()) return;
     const isMobile = isMobileViewport();
     if (isMobile) return; // Column visibility only applies to desktop
     applyVisibilityInPlace();

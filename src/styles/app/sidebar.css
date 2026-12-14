@@ -109,12 +109,14 @@
 }
 
 /* Sidebar list button styling - background with visual gap */
-.sidebar-list-btn {
+.sidebar-list-btn,
+.release-month-btn {
   position: relative;
   isolation: isolate; /* Creates stacking context so z-index:-1 works */
 }
 
-.sidebar-list-btn::before {
+.sidebar-list-btn::before,
+.release-month-btn::before {
   content: '';
   position: absolute;
   left: 0;
@@ -128,11 +130,13 @@
   pointer-events: none;
 }
 
-.sidebar-list-btn:hover::before {
+.sidebar-list-btn:hover::before,
+.release-month-btn:hover::before {
   background-color: var(--surface-2);
 }
 
-.sidebar-list-btn.active::before {
+.sidebar-list-btn.active::before,
+.release-month-btn.active::before {
   background-color: var(--surface-2);
 }
 

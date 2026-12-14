@@ -8,6 +8,7 @@
  */
 
 import { loadSortable as defaultLoadSortable } from './sortable-loader.js';
+import { stateEvents } from './state-events.js';
 
 /**
  * Factory function to create the sorting module with injected dependencies
@@ -214,6 +215,7 @@ export function createSorting(deps = {}) {
               list.every((item, index) => item === batch.appliedOrder[index]);
             if (unchanged) {
               list.splice(0, list.length, ...batch.beforeOrder);
+              stateEvents.publish('library');
             }
             if (!isCurrent()) return;
             showToast?.(

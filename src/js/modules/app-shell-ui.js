@@ -18,12 +18,16 @@ export function createAppShellUi(deps = {}) {
     container.appendChild(spinner);
   }
 
-  function updateHeaderTitle(listName) {
+  function updateHeaderTitle(listName, { readOnly = false } = {}) {
     const headerAddAlbumBtn = doc?.getElementById('headerAddAlbumBtn');
     const mobileListName = doc?.getElementById('mobileCurrentListName');
 
     if (listName) {
-      if (headerAddAlbumBtn) {
+      if (readOnly) {
+        headerAddAlbumBtn?.classList.add('hidden');
+        const fab = doc?.getElementById('addAlbumFAB');
+        if (fab) fab.style.display = 'none';
+      } else if (headerAddAlbumBtn) {
         headerAddAlbumBtn.classList.remove('hidden');
       }
 
