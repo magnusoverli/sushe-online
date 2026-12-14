@@ -512,7 +512,7 @@ export function createSettingsDrawer(deps = {}) {
       <div class="flex items-center justify-center py-12">
         <div class="text-center">
           <i class="fas fa-spinner fa-spin text-2xl text-gray-400 mb-2"></i>
-          <p class="text-gray-500">Loading...</p>
+          <p class="text-faint">Loading...</p>
         </div>
       </div>
     `;
@@ -564,7 +564,7 @@ export function createSettingsDrawer(deps = {}) {
         <div class="flex items-center justify-center py-12">
           <div class="text-center">
             <i class="fas fa-exclamation-circle text-2xl text-danger mb-2"></i>
-            <p class="text-gray-500">Failed to load settings</p>
+            <p class="text-faint">Failed to load settings</p>
           </div>
         </div>
       `;

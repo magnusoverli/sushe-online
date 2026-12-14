@@ -150,8 +150,6 @@
 
 .settings-modal-title {
   font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text-strong);
   margin: 0;
 }
 
@@ -205,16 +203,16 @@
 }
 
 .duplicate-review-card .album-title {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .duplicate-review-card .album-artist {
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -314,7 +312,7 @@
   .duplicate-review-modal-footer .settings-button {
     min-height: 44px;
     padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: var(--text-xs);
   }
 
   .settings-modal-footer {

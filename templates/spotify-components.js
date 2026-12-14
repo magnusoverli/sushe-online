@@ -9,7 +9,7 @@ function createSpotifyComponents(deps) {
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
       <!-- Modal Header -->
       <div class="p-6 border-b border-gray-800">
-        <h3 class="text-2xl font-bold text-white">List Already Exists</h3>
+        <h3 class="display-title text-2xl">List already exists</h3>
         <p class="text-sm text-gray-400 mt-1">A list named "<span id="conflictListName" class="text-gray-300"></span>" already exists.</p>
       </div>
       
@@ -64,7 +64,7 @@ function createSpotifyComponents(deps) {
     body: `
         <label class="form-label" for="importNewName">New List Name</label>
         <input type="text" id="importNewName" placeholder="Enter new name..." class="form-input-modal" maxlength="50">
-        <p class="text-xs text-gray-500 mt-2">Choose a unique name for the imported list</p>
+        <p class="text-xs text-faint mt-2">Choose a unique name for the imported list</p>
     `,
     footer: `
         <button id="cancelImportRenameBtn" class="btn-modal-cancel">Cancel</button>
@@ -89,7 +89,7 @@ function createSpotifyComponents(deps) {
   <!-- Context Menu for Albums -->
   <div id="albumContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     <!-- Shown when the menu acts on several selected albums -->
-    <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-gray-500 border-b border-gray-700 whitespace-nowrap select-none"></div>
+    <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-faint border-b border-gray-700 whitespace-nowrap select-none"></div>
     ${menuItem({ id: 'editAlbumOption', action: 'edit', icon: 'fa-edit', label: 'Edit Details' })}
     ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play Album', hasSubmenu: true })}
     ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to List', hasSubmenu: true })}
@@ -143,11 +143,11 @@ function createSpotifyComponents(deps) {
   <div id="recommendationContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     <button id="playRecommendationOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap relative">
       <span><i class="fas fa-play mr-2 w-4 text-center"></i>Play Album</span>
-      <i class="fas fa-chevron-right text-xs text-gray-500 ml-4"></i>
+      <i class="fas fa-chevron-right text-xs text-ornament ml-4"></i>
     </button>
     <button id="addToListOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap relative">
       <span><i class="fas fa-plus mr-2 w-4 text-center"></i>Add to List...</span>
-      <i class="fas fa-chevron-right text-xs text-gray-500 ml-4"></i>
+      <i class="fas fa-chevron-right text-xs text-ornament ml-4"></i>
     </button>
     <div class="recommendation-owner-divider hidden context-menu-divider"></div>
     <button id="editReasoningOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap">
@@ -186,7 +186,7 @@ function createSpotifyComponents(deps) {
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
       <!-- Modal Header -->
       <div class="p-6 border-b border-gray-800">
-        <h3 class="text-2xl font-bold text-white">Create New List</h3>
+        <h3 class="display-title text-2xl">Create new list</h3>
       </div>
       
       <!-- Modal Content -->
@@ -202,7 +202,7 @@ function createSpotifyComponents(deps) {
             class="form-input-modal"
             maxlength="50"
           >
-          <p class="text-xs text-gray-500 mt-2">Give your list a unique name</p>
+          <p class="text-xs text-faint mt-2">Give your list a unique name</p>
         </div>
         
         <div>
@@ -216,7 +216,7 @@ function createSpotifyComponents(deps) {
             <option value="" disabled selected>Select a category...</option>
             <!-- Options populated dynamically by JavaScript -->
           </select>
-          <p class="text-xs text-gray-500 mt-2">Choose a year or collection for this list</p>
+          <p class="text-xs text-faint mt-2">Choose a year or collection for this list</p>
         </div>
         
         <!-- Dynamic input for new year (hidden by default) -->
@@ -263,7 +263,7 @@ function createSpotifyComponents(deps) {
           id="confirmCreateBtn" 
           class="btn-primary"
         >
-          Create List
+          Create list
         </button>
       </div>
     </div>
@@ -276,7 +276,7 @@ function createSpotifyComponents(deps) {
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
       <!-- Modal Header -->
       <div class="p-6 border-b border-gray-800">
-        <h3 class="text-2xl font-bold text-white">Create Collection</h3>
+        <h3 class="display-title text-2xl">Create collection</h3>
         <p class="text-sm text-gray-400 mt-1">Collections let you organize lists without a year</p>
       </div>
       
@@ -293,7 +293,7 @@ function createSpotifyComponents(deps) {
             class="form-input-modal"
             maxlength="50"
           >
-          <p class="text-xs text-gray-500 mt-2">Give your collection a unique name (cannot be a year)</p>
+          <p class="text-xs text-faint mt-2">Give your collection a unique name (cannot be a year)</p>
           <p id="createCollectionError" class="text-xs text-danger mt-1 hidden"></p>
         </div>
       </div>
@@ -310,7 +310,7 @@ function createSpotifyComponents(deps) {
           id="confirmCreateCollectionBtn" 
           class="btn-primary"
         >
-          Create Collection
+          Create collection
         </button>
       </div>
     </div>
@@ -323,7 +323,7 @@ function createSpotifyComponents(deps) {
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
       <!-- Modal Header -->
       <div class="p-6 border-b border-gray-800">
-        <h3 class="text-2xl font-bold text-white">Edit List Details</h3>
+        <h3 class="display-title text-2xl">Edit list details</h3>
         <p class="text-sm text-gray-400 mt-1">Editing: <span id="currentListName" class="text-gray-300"></span></p>
       </div>
       
@@ -340,7 +340,7 @@ function createSpotifyComponents(deps) {
             class="form-input-modal"
             maxlength="50"
           >
-          <p class="text-xs text-gray-500 mt-2">Enter a new unique name for this list</p>
+          <p class="text-xs text-faint mt-2">Enter a new unique name for this list</p>
         </div>
         
         <div>
@@ -355,7 +355,7 @@ function createSpotifyComponents(deps) {
             min="1000"
             max="9999"
           >
-          <p class="text-xs text-gray-500 mt-2">Year this list represents (leave empty to remove)</p>
+          <p class="text-xs text-faint mt-2">Year this list represents (leave empty to remove)</p>
           <p id="editYearError" class="text-xs text-danger mt-1 hidden"></p>
         </div>
       </div>
@@ -372,7 +372,7 @@ function createSpotifyComponents(deps) {
           id="confirmRenameBtn" 
           class="btn-primary"
         >
-          Save Changes
+          Save changes
         </button>
       </div>
     </div>
@@ -388,8 +388,8 @@ function createSpotifyComponents(deps) {
         <button id="closeModalBtn" aria-label="Close Add Album" class="lg:hidden p-2 -m-2 text-gray-400 hover:text-white">
           <i class="fas fa-arrow-left text-xl" aria-hidden="true"></i>
         </button>
-        <h3 class="text-lg lg:text-2xl font-semibold lg:font-bold text-white flex-1 lg:flex-none text-center lg:text-left">
-          Add Album
+        <h3 class="display-title text-xl lg:text-2xl flex-1 lg:flex-none text-center lg:text-left">
+          Add album
         </h3>
         <button id="closeModalBtnDesktop" aria-label="Close Add Album" class="hidden lg:block text-gray-400 hover:text-white transition duration-200">
           <i class="fas fa-times text-xl" aria-hidden="true"></i>
@@ -419,7 +419,7 @@ function createSpotifyComponents(deps) {
                 type="text" 
                 id="artistSearchInput" 
                 placeholder="Search for an artist..." 
-                class="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200"
+                class="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-placeholder focus:outline-hidden focus:border-gray-500 transition duration-200"
               >
               <button 
                 id="searchArtistBtn" 
@@ -547,8 +547,8 @@ function createSpotifyComponents(deps) {
                   </label>
                   <div class="flex items-start gap-4">
                     <div id="coverPreview" class="w-20 h-20 lg:w-32 lg:h-32 bg-gray-800 rounded-lg flex items-center justify-center border border-gray-700 shrink-0">
-                      <i class="fas fa-image text-2xl text-gray-600 lg:hidden"></i>
-                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-gray-600 hidden lg:block">
+                      <i class="fas fa-image text-2xl text-ornament lg:hidden"></i>
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-ornament hidden lg:block">
                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                         <circle cx="8.5" cy="8.5" r="1.5"></circle>
                         <polyline points="21 15 16 10 5 21"></polyline>
@@ -569,7 +569,7 @@ function createSpotifyComponents(deps) {
                       >
                         <i class="fas fa-camera lg:fas lg:fa-upload mr-2"></i>Choose Image
                       </button>
-                      <p class="text-xs text-gray-500 mt-1 lg:mt-2">Max 5MB</p>
+                      <p class="text-xs text-faint mt-1 lg:mt-2">Max 5MB</p>
                     </div>
                   </div>
                 </div>
@@ -601,7 +601,7 @@ function createSpotifyComponents(deps) {
           </div>
           
           <!-- Empty State -->
-          <div id="searchEmpty" class="text-center py-20 text-gray-500 px-4">
+          <div id="searchEmpty" class="text-center py-20 text-faint px-4">
             <i class="fas fa-search text-4xl lg:text-5xl mb-4 opacity-50"></i>
             <p class="text-base lg:text-lg">Search for an artist or album to add to your list</p>
             <p class="text-sm mt-2">Or add an album manually</p>
@@ -620,7 +620,7 @@ function createSpotifyComponents(deps) {
       extraContainerClass: 'transform transition-all',
       body: `
         <p id="confirmationMessage" class="text-gray-300"></p>
-        <p id="confirmationSubMessage" class="text-sm text-gray-500 mt-2"></p>
+        <p id="confirmationSubMessage" class="text-sm text-faint mt-2"></p>
         <div id="confirmationCheckboxContainer" class="hidden mt-4">
           <label class="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" id="confirmationCheckbox" class="app-checkbox mt-1" />
@@ -643,7 +643,7 @@ function createSpotifyComponents(deps) {
       body: `
         <div class="flex items-center gap-4 mb-4 p-3 bg-gray-800 rounded-lg">
           <div id="reasoningAlbumCover" class="w-12 h-12 bg-gray-700 rounded-sm flex items-center justify-center">
-            <i class="fas fa-compact-disc text-gray-500"></i>
+            <i class="fas fa-compact-disc text-ornament"></i>
           </div>
           <div class="flex-1 min-w-0">
             <p id="reasoningAlbumTitle" class="text-white font-medium truncate"></p>
@@ -660,7 +660,7 @@ function createSpotifyComponents(deps) {
           ></textarea>
           <div class="flex justify-between mt-2">
             <p id="reasoningError" class="text-danger text-sm hidden">Reasoning is required</p>
-            <p class="text-gray-500 text-xs ml-auto"><span id="reasoningCharCount">0</span> / 300</p>
+            <p class="text-faint text-xs ml-auto"><span id="reasoningCharCount">0</span> / 300</p>
           </div>
         </div>
     `,
@@ -677,12 +677,12 @@ function createSpotifyComponents(deps) {
       body: `
         <p id="disqualificationAlbumName" class="text-sm text-gray-300 mb-4"></p>
         <label class="block text-gray-400 text-sm font-medium mb-2" for="disqualificationReason">
-          Reason <span class="text-gray-500 font-normal">(optional)</span>
+          Reason <span class="text-faint font-normal">(optional)</span>
         </label>
         <textarea id="disqualificationReason" rows="3" maxlength="1000"
           class="form-input-modal rounded-lg resize-none"
           placeholder="Why should this item be excluded?"></textarea>
-        <p class="text-gray-500 text-xs mt-2">The reason will be visible with the list item.</p>
+        <p class="text-faint text-xs mt-2">The reason will be visible with the list item.</p>
       `,
       footer: `
         <button id="disqualificationReasonCancelBtn" class="btn-modal-cancel">Cancel</button>
@@ -697,7 +697,7 @@ function createSpotifyComponents(deps) {
       <!-- Modal Header -->
       <div class="p-4 border-b border-gray-800 flex items-center gap-3">
         <div id="viewReasoningAlbumCover" class="w-10 h-10 bg-gray-700 rounded-sm flex items-center justify-center overflow-hidden flex-shrink-0">
-          <i class="fas fa-compact-disc text-gray-500"></i>
+          <i class="fas fa-compact-disc text-ornament"></i>
         </div>
         <div class="flex-1 min-w-0">
           <p id="viewReasoningAlbumTitle" class="text-white font-medium truncate text-sm"></p>
@@ -710,7 +710,7 @@ function createSpotifyComponents(deps) {
       
       <!-- Modal Content -->
       <div class="p-4">
-        <p class="text-xs text-gray-500 uppercase tracking-wider mb-2">
+        <p class="text-xs text-faint uppercase tracking-wider mb-2">
           <i class="fas fa-user mr-1"></i><span id="viewReasoningRecommender"></span>'s reasoning:
         </p>
         <p id="viewReasoningText" class="text-gray-300 text-sm leading-relaxed"></p>
@@ -754,7 +754,7 @@ function createSpotifyComponents(deps) {
     <div class="settings-drawer-panel">
       <!-- Header -->
       <div class="settings-drawer-header">
-        <h2 class="settings-drawer-title">Settings</h2>
+        <h2 class="settings-drawer-title display-title">Settings</h2>
         <button class="settings-drawer-close" aria-label="Close settings">
           <i class="fas fa-times"></i>
         </button>
@@ -797,7 +797,7 @@ function createSpotifyComponents(deps) {
             <i class="fas fa-list-check text-accent"></i>
           </div>
           <div>
-            <h3 class="text-xl font-bold text-white">Complete Your Lists</h3>
+            <h3 class="display-title text-xl">Complete your lists</h3>
             <p class="text-sm text-gray-400">Set years and designate your main lists</p>
           </div>
         </div>
@@ -805,7 +805,7 @@ function createSpotifyComponents(deps) {
       
       <!-- Modal Content - Scrollable -->
       <div class="p-6 overflow-y-auto flex-1" id="listSetupContent">
-        <div class="text-center py-8 text-gray-500">
+        <div class="text-center py-8 text-faint">
           <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
           <p>Loading your lists...</p>
         </div>
@@ -830,7 +830,7 @@ function createSpotifyComponents(deps) {
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
       <!-- Modal Header -->
       <div class="p-6 border-b border-gray-800 flex-shrink-0">
-        <h3 class="text-xl font-bold text-white">Select Correct Release</h3>
+        <h3 class="display-title text-xl">Select correct release</h3>
         <p id="releaseSelectionSubtitle" class="text-sm text-gray-400 mt-1"></p>
       </div>
       
@@ -838,7 +838,7 @@ function createSpotifyComponents(deps) {
       <div id="releaseSelectionContent" class="p-4 overflow-y-auto flex-1">
         <!-- Loading state -->
         <div id="releaseSelectionLoading" class="flex items-center justify-center py-8">
-          <i class="fas fa-spinner fa-spin text-2xl text-gray-500"></i>
+          <i class="fas fa-spinner fa-spin text-2xl text-ornament"></i>
           <span class="ml-3 text-gray-400">Searching MusicBrainz...</span>
         </div>
         <!-- Candidates will be inserted here -->
@@ -863,7 +863,7 @@ function createSpotifyComponents(deps) {
           class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
           disabled
         >
-          Apply Selection
+          Apply selection
         </button>
       </div>
     </div>
@@ -879,10 +879,10 @@ function createSpotifyComponents(deps) {
   <div id="regenerateSummaryModal" class="hidden fixed inset-0 modal-overlay modal-layer flex items-center justify-center p-4 safe-area-modal">
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-sm">
       <div class="p-6 text-center">
-        <div id="regenerateSummaryIcon" class="text-3xl text-gray-500">
+        <div id="regenerateSummaryIcon" class="text-3xl text-faint">
           <i class="fas fa-spinner fa-spin"></i>
         </div>
-        <h3 id="regenerateSummaryHeading" class="text-lg font-semibold text-white mt-3">Regenerating summary</h3>
+        <h3 id="regenerateSummaryHeading" class="display-title text-xl mt-3">Regenerating summary</h3>
         <p id="regenerateSummarySubtitle" class="text-sm text-gray-400 mt-1"></p>
         <p id="regenerateSummaryDetail" class="hidden text-sm text-gray-300 mt-3"></p>
       </div>

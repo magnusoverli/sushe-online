@@ -739,7 +739,7 @@ function showCoverPlaceholder(imgElement) {
     imgElement.parentElement.classList.remove('animate-pulse');
     imgElement.parentElement.innerHTML = `
       <div class="w-20 h-20 bg-gray-700 rounded-lg flex items-center justify-center">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-gray-600">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-ornament">
           <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
           <circle cx="8.5" cy="8.5" r="1.5"></circle>
           <polyline points="21 15 16 10 5 21"></polyline>
@@ -867,7 +867,7 @@ async function displayDirectAlbumResults(releaseGroups, request) {
       <div class="flex-1 min-w-0">
         <div class="font-semibold text-white truncate text-lg" title="${escapeHtmlAttr(rg.title)}">${escapeHtmlAttr(rg.title)}</div>
         <div class="text-sm text-gray-400 mt-1">${escapeHtmlAttr(releaseDate)} • ${escapeHtmlAttr(albumType)}</div>
-        <div class="text-xs text-gray-500 mt-1">${escapeHtmlAttr(artistDisplay)}</div>
+        <div class="text-xs text-faint mt-1">${escapeHtmlAttr(artistDisplay)}</div>
       </div>
     `;
 
@@ -1103,7 +1103,7 @@ function updateSearchMode(mode) {
   }
 
   // Update search button text - responsive based on viewport
-  const buttonText = mode === 'artist' ? 'Search Artists' : 'Search Albums';
+  const buttonText = mode === 'artist' ? 'Search artists' : 'Search albums';
   const isMobile = isMobileViewport();
 
   if (modalElements.searchArtistBtn) {
@@ -1249,8 +1249,8 @@ function populateCountryDropdown() {
 
 function resetCoverPreview() {
   const defaultContent = isMobileViewport()
-    ? '<i class="fas fa-image text-2xl text-gray-600"></i>'
-    : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-gray-600">
+    ? '<i class="fas fa-image text-2xl text-ornament"></i>'
+    : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-ornament">
         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
         <circle cx="8.5" cy="8.5" r="1.5"></circle>
         <polyline points="21 15 16 10 5 21"></polyline>
@@ -1518,7 +1518,7 @@ async function displayArtistResults(artists) {
     artistEl.innerHTML = `
       <div class="artist-image-container shrink-0">
         <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center animate-pulse">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-600">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-ornament">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
           </svg>
@@ -1533,7 +1533,7 @@ async function displayArtistResults(artists) {
         <div class="text-sm text-gray-400 mt-1 artist-country">${escapeHtml(artist.type || 'Artist')}${escapeHtml(countryDisplay)}</div>
       </div>
       <div class="shrink-0">
-        <i class="fas fa-chevron-right text-gray-500"></i>
+        <i class="fas fa-chevron-right text-ornament"></i>
       </div>
     `;
 
@@ -1666,7 +1666,7 @@ async function selectArtist(artist) {
       showToast('No albums or EPs found for this artist', 'error');
       showAlbumResults();
       modalElements.albumList.innerHTML =
-        '<p class="col-span-full text-center text-gray-500">No albums or EPs found.</p>';
+        '<p class="col-span-full text-center text-faint">No albums or EPs found.</p>';
       return;
     }
 
@@ -1891,7 +1891,7 @@ function displayAlbumResultsWithProvider(
       <div class="flex-1 min-w-0">
         <div class="font-semibold text-white truncate text-lg" title="${escapeHtmlAttr(album.title)}">${escapeHtml(album.title)}</div>
         <div class="text-sm text-gray-400 mt-1">${escapeHtml(releaseDate)} • ${escapeHtml(albumType)}</div>
-        <div class="text-xs text-gray-500 mt-1">${escapeHtml(artist.name)}</div>
+        <div class="text-xs text-faint mt-1">${escapeHtml(artist.name)}</div>
       </div>
     `;
 

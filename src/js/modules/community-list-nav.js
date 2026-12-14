@@ -35,7 +35,7 @@ export function renderCommunityRootHtml({
   let content = '';
 
   if (expanded && (status === 'idle' || status === 'loading')) {
-    content = `<div class="px-2.5 py-2 text-sm text-gray-500"><i class="fas fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Loading user lists...</div>`;
+    content = `<div class="px-2.5 py-2 text-sm text-faint"><i class="fas fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Loading user lists...</div>`;
   } else if (expanded && status === 'error') {
     content = `<div class="px-2.5 py-2 text-sm text-red-300">
       <p>Could not load user lists.</p>
@@ -43,7 +43,7 @@ export function renderCommunityRootHtml({
     </div>`;
   } else if (expanded && users.length === 0) {
     content =
-      '<p class="px-2.5 py-2 text-sm text-gray-500">No user lists are available.</p>';
+      '<p class="px-2.5 py-2 text-sm text-faint">No user lists are available.</p>';
   } else if (expanded) {
     content = users
       .map(({ username, lists }, index) => {

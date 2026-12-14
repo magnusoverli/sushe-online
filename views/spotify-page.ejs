@@ -89,24 +89,24 @@
             </svg>
             Log in with Spotify
           </a>
-          <p class="text-3xs text-gray-600 mt-2">Control playback from here</p>
+          <p class="text-3xs text-faint mt-2">Control playback from here</p>
         </div>
         
         <!-- Premium Required State -->
         <div id="miniplayerPremiumRequired" class="text-center py-2 hidden">
-          <p class="text-xs text-gray-500">Premium required for playback</p>
+          <p class="text-xs text-faint">Premium required for playback</p>
         </div>
         
         <!-- Inactive State (connected but not playing) -->
         <div id="miniplayerInactive" class="text-center py-3 hidden">
-          <div class="flex items-center justify-center gap-2 text-gray-500 mb-1">
+          <div class="flex items-center justify-center gap-2 text-faint mb-1">
             <svg class="w-4 h-4 text-[#1DB954]" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
             </svg>
             <span class="text-xs font-medium">Connected</span>
           </div>
-          <p class="text-xs text-gray-500">No active playback</p>
-          <p class="text-3xs text-gray-600 mt-1">Start playing on Spotify</p>
+          <p class="text-xs text-faint">No active playback</p>
+          <p class="text-3xs text-faint mt-1">Start playing on Spotify</p>
         </div>
         
         <!-- Active Player State -->
@@ -160,7 +160,7 @@
           <!-- Current Device Indicator with Device Picker -->
           <div id="miniplayerCurrentDevice" style="margin-top: 6px" class="pt-4 border-t-2 border-gray-700/50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.3)] flex items-center justify-center">
             <div class="relative">
-              <button id="miniplayerDeviceBtn" class="h-5 flex items-center text-[13px] text-gray-500 hover:text-gray-300 transition-colors cursor-pointer" title="Change device">
+              <button id="miniplayerDeviceBtn" class="h-5 flex items-center text-[13px] text-faint hover:text-gray-300 transition-colors cursor-pointer" title="Change device">
                 <i class="fas fa-broadcast-tower mr-1.5 text-green-500"></i>
                 <span id="miniplayerDeviceName">Listening on...</span>
                 <i class="fas fa-chevron-down ml-1.5 text-3xs"></i>
@@ -173,7 +173,7 @@
                 </div>
                 <div id="miniplayerDeviceList" class="max-h-48 overflow-y-auto py-1">
                   <!-- Device items populated dynamically -->
-                  <div class="text-center py-4 text-gray-500 text-xs">
+                  <div class="text-center py-4 text-faint text-xs">
                     <i class="fas fa-spinner fa-spin mr-1"></i> Loading devices...
                   </div>
                 </div>
@@ -200,7 +200,7 @@
             </svg>
             Connect Tidal
           </a>
-          <p class="text-3xs text-gray-600 mt-2">Open albums in Tidal</p>
+          <p class="text-3xs text-faint mt-2">Open albums in Tidal</p>
         </div>
         
         <!-- Connected State -->
@@ -211,7 +211,7 @@
             </svg>
             <span class="text-xs font-medium text-white">Tidal Connected</span>
           </div>
-          <p class="text-xs text-gray-500">Right-click albums to open in Tidal</p>
+          <p class="text-xs text-faint">Right-click albums to open in Tidal</p>
         </div>
       </div>
     </aside>
@@ -220,7 +220,7 @@
       <main class="flex-1 min-h-0 overflow-hidden flex flex-col">
         <div id="albumContainer" class="flex-1 overflow-y-auto flex flex-col min-h-0">
           <!-- Albums will be displayed here -->
-          <div class="text-center text-gray-500 mt-20">
+          <div class="empty-state grain relative text-center text-faint mt-20">
             <p class="text-xl mb-2">No list selected</p>
             <p class="text-sm">Create or import a list to get started</p>
           </div>

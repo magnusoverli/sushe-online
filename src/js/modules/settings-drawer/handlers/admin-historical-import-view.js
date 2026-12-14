@@ -63,7 +63,7 @@ function renderRecordStatus(record) {
     return renderMessageList(record.errors, 'text-sm text-danger');
   }
   if (!record.previewResult) {
-    return '<div class="mt-2 text-xs text-gray-500">Ready for preview</div>';
+    return '<div class="mt-2 text-xs text-faint">Ready for preview</div>';
   }
   const result = record.previewResult;
   return `
@@ -108,7 +108,7 @@ function renderRecord(record, users) {
 
 export function renderHistoricalImportRows(records, users) {
   if (records.length === 0) {
-    return '<p class="text-sm text-gray-500 py-3">No files selected.</p>';
+    return '<p class="text-sm text-faint py-3">No files selected.</p>';
   }
   return records.map((record) => renderRecord(record, users)).join('');
 }

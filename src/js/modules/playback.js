@@ -127,7 +127,7 @@ export function createPlayback(deps = {}) {
     if (primaryService === 'spotify' && hasSpotify) {
       menuItems.push(`
       <div class="border-t border-gray-700 my-1"></div>
-      <div class="px-4 py-1 text-xs text-gray-500 uppercase tracking-wide">Spotify Connect</div>
+      <div class="px-4 py-1 text-xs text-faint uppercase tracking-wide">Spotify Connect</div>
     `);
 
       // Show loading state
@@ -161,8 +161,8 @@ export function createPlayback(deps = {}) {
         menuItems = menuItems.concat(deviceItems);
       } else {
         menuItems.push(`
-          <div class="px-4 py-2 text-sm text-gray-500">No devices available</div>
-          <div class="px-4 py-1 text-xs text-gray-600">Open Spotify on a device</div>
+          <div class="px-4 py-2 text-sm text-faint">No devices available</div>
+          <div class="px-4 py-1 text-xs text-faint">Open Spotify on a device</div>
         `);
       }
     }
@@ -170,7 +170,7 @@ export function createPlayback(deps = {}) {
     // If no services connected
     if (!hasSpotify && !hasTidal && !hasQobuzPreferred) {
       menuItems.push(`
-      <div class="px-4 py-2 text-sm text-gray-500">No music service connected</div>
+      <div class="px-4 py-2 text-sm text-faint">No music service connected</div>
     `);
     }
 

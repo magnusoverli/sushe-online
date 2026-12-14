@@ -1058,7 +1058,7 @@ export function createAlbumDisplay(deps = {}) {
 
           if (cache.releaseDate) {
             cache.releaseDate.textContent = data.releaseDate;
-            cache.releaseDate.className = `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-gray-500'}`;
+            cache.releaseDate.className = `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-faint'}`;
             if (data.yearMismatch) {
               cache.releaseDate.title = data.yearMismatchTooltip;
             } else {
@@ -2146,7 +2146,8 @@ export function createAlbumDisplay(deps = {}) {
 
     if (!albums || albums.length === 0) {
       const emptyDiv = document.createElement('div');
-      emptyDiv.className = 'text-center text-gray-500 mt-20 px-4';
+      emptyDiv.className =
+        'empty-state grain relative text-center text-faint mt-20 px-4';
       emptyDiv.innerHTML = `
         <p class="text-xl mb-2">This list is empty</p>
         <p class="text-sm">Click the + button to add albums${isMobile ? '' : ' or use the Add Album button'}</p>
@@ -2172,7 +2173,7 @@ export function createAlbumDisplay(deps = {}) {
       // Column visibility toggle button + dropdown
       const toggleBtn = document.createElement('button');
       toggleBtn.className =
-        'column-toggle-btn absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-300 transition-colors duration-150 z-20';
+        'column-toggle-btn absolute right-2 top-1/2 -translate-y-1/2 p-1 text-faint hover:text-gray-300 transition-colors duration-150 z-20';
       toggleBtn.title = 'Show/hide columns';
       toggleBtn.innerHTML = '<i class="fas fa-columns text-xs"></i>';
 

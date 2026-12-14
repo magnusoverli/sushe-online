@@ -1,6 +1,6 @@
 <div class="bg-gray-900 border border-gray-800 rounded-lg p-8 shadow-2xl">
   <div class="text-center mb-8">
-    <h1 class="metal-title text-4xl font-bold text-accent mb-2">LOGIN</h1>
+    <h1 class="display-title text-4xl mb-2">Log in</h1>
   </div>
 
   <form method="post" action="/login" class="space-y-6" id="loginForm">
@@ -19,7 +19,7 @@
         autocomplete="email"
         value="<%= req.session.attemptedEmail || '' %>"
       />
-      <p class="text-xs text-gray-500 mt-1 hidden" id="emailError">Please enter a valid email address</p>
+      <p class="text-xs text-faint mt-1 hidden" id="emailError">Please enter a valid email address</p>
     </div>
     <div>
       <label class="form-label" for="password">
@@ -35,7 +35,7 @@
           required
           autocomplete="current-password"
         />
-        <button type="button" id="togglePassword" aria-label="Show password" class="absolute right-1 top-1/2 flex h-10 w-10 items-center justify-center transform -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors">
+        <button type="button" id="togglePassword" aria-label="Show password" class="absolute right-1 top-1/2 flex h-10 w-10 items-center justify-center transform -translate-y-1/2 text-faint hover:text-gray-300 transition-colors">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
             <circle cx="12" cy="12" r="3"/>
@@ -43,7 +43,7 @@
           </svg>
         </button>
       </div>
-      <p class="text-xs text-gray-500 mt-1 hidden" id="passwordError">Password is required</p>
+      <p class="text-xs text-faint mt-1 hidden" id="passwordError">Password is required</p>
     </div>
 
     <div class="flex items-center justify-between">
@@ -59,7 +59,7 @@
       type="submit"
       id="loginButton"
     >
-      <span id="buttonText">Sign In</span>
+      <span id="buttonText">Sign in</span>
       <span id="buttonLoader" class="hidden">
         <i class="fas fa-spinner fa-spin mr-2"></i>Signing in...
       </span>
@@ -94,7 +94,7 @@
   <% } %>
 
   <div class="mt-8 pt-6 border-t border-gray-800">
-    <p class="text-center text-gray-500 text-sm">
+    <p class="text-center text-faint text-sm">
       No account?
       <a href="/register" class="text-accent font-semibold transition duration-200">REGISTER</a>
     </p>

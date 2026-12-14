@@ -22,7 +22,7 @@ function renderTrack(data, secondary, editable) {
     : '';
   return `<div class="flex items-center ${playable ? 'cursor-pointer active:opacity-70' : ''}"${playbackAttrs}>
     <span class="text-[12px] text-green-400 flex min-w-0 w-full">
-      <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-[Georgia,serif]">${secondary ? 'II' : 'I'}:</span><span data-field="${secondary ? 'secondary-' : ''}track-mobile-text" class="truncate flex-1 min-w-0">${escapeHtml(display || '')}</span>${duration ? `<span data-field="${prefix}-track-mobile-duration" class="shrink-0 ml-1 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
+      <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-serif">${secondary ? 'II' : 'I'}:</span><span data-field="${secondary ? 'secondary-' : ''}track-mobile-text" class="truncate flex-1 min-w-0">${escapeHtml(display || '')}</span>${duration ? `<span data-field="${prefix}-track-mobile-duration" class="shrink-0 ml-1 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
     </span>
   </div>`;
 }

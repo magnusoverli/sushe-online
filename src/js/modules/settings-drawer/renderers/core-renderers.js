@@ -50,7 +50,7 @@ export function createSettingsCoreRenderers(deps = {}) {
     return `
       <div class="space-y-6">
         <div class="settings-group">
-          <h3 class="settings-group-title">Account Information</h3>
+          <h3 class="settings-group-title display-title">Account information</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -116,7 +116,7 @@ export function createSettingsCoreRenderers(deps = {}) {
           !isAdmin
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">Admin Access</h3>
+          <h3 class="settings-group-title display-title">Admin access</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -141,7 +141,7 @@ export function createSettingsCoreRenderers(deps = {}) {
     return `
       <div class="space-y-6">
         <div class="settings-group">
-          <h3 class="settings-group-title">Music Services</h3>
+          <h3 class="settings-group-title display-title">Music services</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -185,7 +185,7 @@ export function createSettingsCoreRenderers(deps = {}) {
           </div>
         </div>
         <div class="settings-group">
-          <h3 class="settings-group-title">Preferred Service</h3>
+          <h3 class="settings-group-title display-title">Preferred service</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -211,7 +211,7 @@ export function createSettingsCoreRenderers(deps = {}) {
     return `
       <div class="space-y-6">
         <div class="settings-group">
-          <h3 class="settings-group-title">Appearance</h3>
+          <h3 class="settings-group-title display-title">Appearance</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -256,7 +256,7 @@ export function createSettingsCoreRenderers(deps = {}) {
           </div>
         </div>
         <div class="settings-group">
-          <h3 class="settings-group-title">Grid Columns</h3>
+          <h3 class="settings-group-title display-title">Grid columns</h3>
           <div class="settings-group-content">
             <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
               <div class="settings-row-label">
@@ -287,7 +287,7 @@ export function createSettingsCoreRenderers(deps = {}) {
     return `
       <div class="space-y-6">
         <div class="settings-group">
-          <h3 class="settings-group-title">Statistics</h3>
+          <h3 class="settings-group-title display-title">Statistics</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -313,7 +313,7 @@ export function createSettingsCoreRenderers(deps = {}) {
           data.systemStats
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">System Statistics</h3>
+          <h3 class="settings-group-title display-title">System statistics</h3>
           <div class="settings-group-content">
             <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div class="preferences-stat-card">

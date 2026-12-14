@@ -36,7 +36,7 @@ body {
 
 .metric {
   margin: 5px 0;
-  font-family: monospace;
+  font-family: var(--font-data);
 }
 
 .muted {

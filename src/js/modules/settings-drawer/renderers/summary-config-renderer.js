@@ -14,7 +14,7 @@ export function renderSummaryConfig() {
         <label class="settings-label" for="summaryModelSelect">Summary Model</label>
         <p class="settings-description">
           Model used to write album summaries.
-          <span id="summaryConfigSource" class="text-gray-500"></span>
+          <span id="summaryConfigSource" class="text-faint"></span>
         </p>
       </div>
       <div class="settings-row-control">

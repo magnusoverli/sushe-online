@@ -134,7 +134,7 @@ function createModalDOM() {
     <div class="settings-modal-content duplicate-review-modal-content max-w-5xl w-full">
       <div class="settings-modal-header">
         <div class="flex items-center gap-2">
-          <h3 class="settings-modal-title">Review Duplicate Clusters</h3>
+          <h3 class="settings-modal-title display-title">Review duplicate clusters</h3>
           <span id="duplicateProgress" class="px-2 py-0.5 bg-gray-700 text-gray-300 text-xs lg:text-sm rounded">
             1 / 1
           </span>
@@ -293,7 +293,7 @@ function renderCurrentCluster() {
           <div class="min-w-0 flex-1">
             <div class="text-sm text-white truncate">${escapeHtml(member.album)}</div>
             <div class="text-xs text-gray-400 truncate">${escapeHtml(member.artist)}</div>
-            <div class="text-xs text-gray-500 mt-1">
+            <div class="text-xs text-faint mt-1">
               ${member.trackCount ? `${member.trackCount} tracks` : 'Tracks unknown'}
               • ${member.release_date ? escapeHtml(member.release_date) : 'Date unknown'}
               • ${escapeHtml(formatGenres(member))}
@@ -320,7 +320,7 @@ function renderCurrentCluster() {
       <div class="p-3 rounded border border-gray-700 bg-gray-900/50">
         <div class="text-sm text-gray-200">${cluster.memberCount} variants in this cluster</div>
         <div class="text-xs text-gray-400 mt-1">${confidenceLabel}</div>
-        <div class="text-xs text-gray-500 mt-2">Click a row to choose the album to keep. Checked Merge rows will be retired into it.</div>
+        <div class="text-xs text-faint mt-2">Click a row to choose the album to keep. Checked Merge rows will be retired into it.</div>
       </div>
 
       <div id="clusterPreviewPanel" class="hidden p-3 rounded border border-gray-700 bg-gray-900/50 text-sm text-gray-300"></div>
@@ -599,11 +599,11 @@ function renderComplete() {
     content.innerHTML = `
       <div class="text-center py-12">
         <i class="fas fa-check-circle text-5xl text-green-500 mb-4"></i>
-        <h3 class="text-xl font-bold text-white mb-2">Review Complete</h3>
+        <h3 class="display-title text-xl mb-2">Review complete</h3>
         <p class="text-gray-400 mb-4">
           Resolved ${resolvedCount} of ${currentClusters.length} clusters
         </p>
-        <p class="text-sm text-gray-500">
+        <p class="text-sm text-faint">
           ${currentClusters.length - resolvedCount > 0 ? `${currentClusters.length - resolvedCount} clusters were skipped` : 'All clusters processed!'}
         </p>
       </div>

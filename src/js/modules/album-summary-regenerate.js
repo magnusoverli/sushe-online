@@ -139,7 +139,7 @@ export function createAlbumSummaryRegenerate(deps = {}) {
 
     clearDismissTimer();
 
-    el.icon.className = 'text-3xl text-gray-500';
+    el.icon.className = 'text-3xl text-ornament';
     el.icon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
     el.heading.textContent = 'Regenerating summary';
     // textContent, not innerHTML: artist and album are user-supplied.

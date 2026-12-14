@@ -55,7 +55,7 @@ export function createSettingsModal({
     <div class="settings-modal-backdrop"></div>
     <div class="settings-modal-content"${contentStyle ? ` style="${contentStyle}"` : ''}>
       <div class="settings-modal-header">
-        <h3 class="settings-modal-title" id="${titleId}">${title}</h3>
+        <h3 class="settings-modal-title display-title" id="${titleId}">${title}</h3>
         <button class="settings-modal-close" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>

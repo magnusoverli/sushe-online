@@ -61,7 +61,7 @@ export function buildListMenuConfig({
 }
 
 const EMPTY_LIST_STATE_HTML = `
-  <div class="text-center text-gray-500 mt-20">
+  <div class="empty-state grain relative text-center text-faint mt-20">
     <p class="text-xl mb-2">No list selected</p>
     <p class="text-sm">Create or import a list to get started</p>
   </div>

@@ -24,7 +24,7 @@ export function createMobileCollectionPicker(deps = {}) {
     let collectionsHtml = '';
     if (collections.length === 0) {
       collectionsHtml = `
-        <div class="py-3 px-4 text-gray-500 text-sm">
+        <div class="py-3 px-4 text-faint text-sm">
           <i class="fas fa-info-circle mr-3"></i>No collections available
         </div>
       `;
@@ -58,7 +58,7 @@ export function createMobileCollectionPicker(deps = {}) {
     const { sheet: actionSheet, close } = createActionSheet({
       contentHtml: `
           <h3 class="font-semibold text-white mb-2">Move "${escapeHtml(listName)}"</h3>
-          <p class="text-sm text-gray-500 mb-4">Select a collection</p>
+          <p class="text-sm text-faint mb-4">Select a collection</p>
           
           ${collectionsHtml}
           

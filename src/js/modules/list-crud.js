@@ -150,7 +150,7 @@ export function createListCrud(deps = {}) {
     modal.innerHTML = `
     <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
       <div class="p-6 border-b border-gray-800">
-        <h3 class="text-xl font-bold text-white">Rename Category</h3>
+        <h3 class="display-title text-xl">Rename category</h3>
       </div>
       <div class="p-6">
         <label class="block text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2">

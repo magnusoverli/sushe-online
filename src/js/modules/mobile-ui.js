@@ -228,7 +228,7 @@ export function createMobileUI(deps = {}) {
     button.className =
       'w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-left focus:outline-hidden focus:border-gray-500 transition duration-200 flex items-center justify-between';
     button.innerHTML = `
-      <span class="genre-select-text ${currentValue ? 'text-white' : 'text-gray-500'}">${escapeHtml(currentValue || placeholder)}</span>
+      <span class="genre-select-text ${currentValue ? 'text-white' : 'text-faint'}">${escapeHtml(currentValue || placeholder)}</span>
       <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
       </svg>
@@ -253,7 +253,7 @@ export function createMobileUI(deps = {}) {
       'fixed z-[61] bg-gray-800 border border-gray-700 rounded-lg shadow-2xl flex flex-col overflow-hidden';
     panel.innerHTML = `
       <div class="p-2 border-b border-gray-700 shrink-0">
-        <input type="text" class="genre-search-input w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-md text-white placeholder-gray-500 text-sm focus:outline-hidden focus:border-gray-500" placeholder="Search genres...">
+        <input type="text" class="genre-search-input w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-md text-white placeholder-placeholder text-sm focus:outline-hidden focus:border-gray-500" placeholder="Search genres...">
       </div>
       <div class="genre-options-list flex-1 min-h-0 overflow-y-auto overscroll-contain"></div>
     `;
@@ -272,14 +272,14 @@ export function createMobileUI(deps = {}) {
       if (currentValue) {
         const clearItem = document.createElement('div');
         clearItem.className =
-          'px-4 py-3 text-gray-500 border-b border-gray-700 cursor-pointer active:bg-gray-700 italic';
+          'px-4 py-3 text-faint border-b border-gray-700 cursor-pointer active:bg-gray-700 italic';
         clearItem.textContent = 'Clear selection';
         clearItem.onclick = () => {
           currentValue = '';
           hiddenInput.value = '';
           button.querySelector('.genre-select-text').textContent = placeholder;
           button.querySelector('.genre-select-text').className =
-            'genre-select-text text-gray-500';
+            'genre-select-text text-faint';
           closeDropdown();
         };
         optionsList.appendChild(clearItem);
@@ -327,7 +327,7 @@ export function createMobileUI(deps = {}) {
         if (!separatorAdded && !item.isMatch && matches.length > 0 && term) {
           const separator = document.createElement('div');
           separator.className =
-            'px-4 py-2 text-xs text-gray-600 bg-gray-900 border-t border-gray-700';
+            'px-4 py-2 text-xs text-faint bg-gray-900 border-t border-gray-700';
           separator.textContent = 'Other genres';
           optionsList.appendChild(separator);
           separatorAdded = true;
@@ -336,7 +336,7 @@ export function createMobileUI(deps = {}) {
         const optionItem = document.createElement('div');
         optionItem.className = item.isMatch
           ? 'px-4 py-3 cursor-pointer active:bg-gray-600'
-          : 'px-4 py-3 cursor-pointer active:bg-gray-600 text-gray-600';
+          : 'px-4 py-3 cursor-pointer active:bg-gray-600 text-faint';
 
         // Highlight matching text
         let displayText = escapeHtml(item.genre);
@@ -502,7 +502,7 @@ export function createMobileUI(deps = {}) {
         <button data-close-editor aria-label="Close album editor" class="p-2 -m-2 text-gray-400 hover:text-white">
           <i class="fas fa-times text-xl" aria-hidden="true"></i>
         </button>
-        <h3 class="text-lg font-semibold text-white flex-1 text-center px-4">Edit Album</h3>
+        <h3 class="display-title text-xl flex-1 text-center px-4">Edit album</h3>
         <button id="mobileEditSaveBtn" class="text-accent font-semibold whitespace-nowrap">Save</button>
       </div>
       
@@ -514,7 +514,7 @@ export function createMobileUI(deps = {}) {
             <label class="block text-gray-400 text-sm mb-2">Cover Art</label>
             <div class="flex items-start gap-4">
               <div id="editCoverPreview" class="w-24 h-24 bg-gray-800 rounded-lg flex items-center justify-center border border-gray-700 shrink-0 overflow-hidden">
-                <i class="fas fa-image text-2xl text-gray-600"></i>
+                <i class="fas fa-image text-2xl text-ornament"></i>
               </div>
               <div class="flex-1">
                 <input 
@@ -530,7 +530,7 @@ export function createMobileUI(deps = {}) {
                 >
                   <i class="fas fa-camera mr-2"></i>${album.cover_image ? 'Change Image' : 'Add Image'}
                 </button>
-                <p class="text-xs text-gray-500 mt-1">Max 5MB</p>
+                <p class="text-xs text-faint mt-1">Max 5MB</p>
               </div>
             </div>
           </div>
@@ -569,7 +569,7 @@ export function createMobileUI(deps = {}) {
               class="form-input-lg"
               style="display: block; width: 100%; min-height: 48px; -webkit-appearance: none;"
             >
-            ${!album.release_date ? '<p class="text-xs text-gray-500 mt-1">No date set - defaulting to today</p>' : ''}
+            ${!album.release_date ? '<p class="text-xs text-faint mt-1">No date set - defaulting to today</p>' : ''}
           </div>
           
           <!-- Country - Native Select -->
@@ -636,7 +636,7 @@ export function createMobileUI(deps = {}) {
               <label class="block text-gray-400 text-sm mb-2">Track Selection</label>
               <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-danger hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-accent hover:underline">Get</button></div>
             </div>
-            <div class="text-xs text-gray-500 mb-2">Click once = secondary (<span class="font-[Georgia,serif] font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-[Georgia,serif] font-semibold text-green-400">I</span>)</div>
+            <div class="text-xs text-faint mb-2">Click once = secondary (<span class="font-serif font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-serif font-semibold text-green-400">I</span>)</div>
             <div id="trackPickContainer" data-list-item-id="${escapeHtml(album._id)}">
             ${
               Array.isArray(album.tracks) && album.tracks.length > 0
@@ -649,7 +649,7 @@ export function createMobileUI(deps = {}) {
                     const isPrimary = trackName === (album.primary_track || '');
                     const isSecondary =
                       trackName === (album.secondary_track || '');
-                    const indicator = `<span class="track-pick-indicator inline-block w-4 text-center mr-1 text-2xs font-semibold font-[Georgia,serif] text-green-400">${isPrimary ? 'I' : isSecondary ? 'II' : ''}</span>`;
+                    const indicator = `<span class="track-pick-indicator inline-block w-4 text-center mr-1 text-2xs font-semibold font-serif text-green-400">${isPrimary ? 'I' : isSecondary ? 'II' : ''}</span>`;
                     const bgClass =
                       isPrimary || isSecondary ? 'bg-gray-700/30' : '';
                     return `
@@ -659,7 +659,7 @@ export function createMobileUI(deps = {}) {
                       data-is-secondary="${isSecondary}">
                     ${indicator}
                     <span class="text-gray-300 flex-1 min-w-0 truncate">${escapeHtml(trackName)}</span>
-                    ${trackLength ? `<span class="text-gray-500 text-xs shrink-0">${trackLength}</span>` : ''}
+                    ${trackLength ? `<span class="text-faint text-xs shrink-0">${trackLength}</span>` : ''}
                   </li>`;
                   })
                   .join('')}
@@ -1008,7 +1008,7 @@ export function createMobileUI(deps = {}) {
                       const trackLength = formatTrackTime(getTrackLength(t));
                       const isPrimary = trackName === currentPrimaryTrack;
                       const isSecondary = trackName === currentSecondaryTrack;
-                      const indicator = `<span class="track-pick-indicator inline-block w-4 text-center mr-1 text-2xs font-semibold font-[Georgia,serif] text-green-400">${isPrimary ? 'I' : isSecondary ? 'II' : ''}</span>`;
+                      const indicator = `<span class="track-pick-indicator inline-block w-4 text-center mr-1 text-2xs font-semibold font-serif text-green-400">${isPrimary ? 'I' : isSecondary ? 'II' : ''}</span>`;
                       const bgClass =
                         isPrimary || isSecondary ? 'bg-gray-700/30' : '';
                       return `
@@ -1018,7 +1018,7 @@ export function createMobileUI(deps = {}) {
                       data-is-secondary="${isSecondary}">
                     ${indicator}
                     <span class="text-gray-300 flex-1 min-w-0 truncate">${escapeHtml(trackName)}</span>
-                    ${trackLength ? `<span class="text-gray-500 text-xs shrink-0">${trackLength}</span>` : ''}
+                    ${trackLength ? `<span class="text-faint text-xs shrink-0">${trackLength}</span>` : ''}
                   </li>`;
                     })
                     .join('')}</ul>`

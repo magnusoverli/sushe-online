@@ -115,7 +115,7 @@ function renderWizardContent(container) {
           <i class="fas fa-star mr-2 text-amber-500"></i>
           Choose main list for each year
         </h4>
-        <p class="text-xs text-gray-500 mb-3">Your main list represents your definitive ranking for that year and contributes to the collaborative Album of the Year list.</p>
+        <p class="text-xs text-faint mb-3">Your main list represents your definitive ranking for that year and contributes to the collaborative Album of the Year list.</p>
         <div class="space-y-4">
           ${yearsNeedingMain
             .map(

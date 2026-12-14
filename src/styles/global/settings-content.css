@@ -155,7 +155,7 @@
   border: 1px solid var(--control-edge);
   border-radius: var(--radius-input);
   color: var(--text-strong);
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
   transition: border-color 0.2s ease;
 }
 
@@ -171,7 +171,7 @@
   border: 1px solid var(--control-edge);
   border-radius: var(--radius-input);
   color: var(--text-strong);
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   transition: border-color 0.2s ease;
   min-width: 150px;
@@ -216,7 +216,7 @@
 
 .preferences-rank {
   width: 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-muted);
   text-align: center;
@@ -224,7 +224,7 @@
 
 .preferences-item-name {
   flex: 1;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--text);
   font-weight: 500;
   overflow: hidden;

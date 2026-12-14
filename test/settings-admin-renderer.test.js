@@ -24,7 +24,7 @@ describe('settings admin renderer', () => {
     const html = renderAdminCategory({ hasData: false });
 
     assert.match(html, /Loading admin data/);
-    assert.match(html, /Admin Panel/);
+    assert.match(html, /Admin panel/);
   });
 
   it('renders baseline admin sections with empty data', () => {
@@ -39,16 +39,16 @@ describe('settings admin renderer', () => {
       telegramRecs: { configured: false, recommendationsEnabled: false },
     });
 
-    assert.match(html, /Aggregate Lists/);
+    assert.match(html, /Aggregate lists/);
     assert.match(html, /No main lists found/);
-    assert.match(html, /Pending Events/);
+    assert.match(html, /Pending events/);
     assert.match(html, /No pending events/);
-    assert.match(html, /Telegram Notifications/);
+    assert.match(html, /Telegram notifications/);
     assert.match(html, /Not configured/);
     assert.match(html, /id="configureTelegramBtn"/);
-    assert.match(html, /Database Management/);
-    assert.match(html, /Catalog Cleanup/);
-    assert.match(html, /Historical List Import/);
+    assert.match(html, /Database management/);
+    assert.match(html, /Catalog cleanup/);
+    assert.match(html, /Historical list import/);
     assert.match(html, /id="historicalListImportBtn"/);
   });
 
@@ -102,7 +102,7 @@ describe('settings admin renderer', () => {
     assert.match(html, /aggregate-revoke-confirm/);
     assert.match(html, /Manage Contributors/);
     assert.doesNotMatch(html, /community-list-visibility|Reveal user lists/);
-    assert.match(html, /User Management/);
+    assert.match(html, /User management/);
     assert.ok(
       html.indexOf('Historical List Import') < html.indexOf('User Management')
     );

@@ -111,7 +111,7 @@ export function createTrackSelection(deps = {}) {
     header.className =
       'sticky top-0 bg-gray-900 border-b border-gray-700 px-3 py-2 text-xs text-gray-400';
     header.innerHTML =
-      'Click: select <span class="font-[Georgia,serif] font-semibold text-green-400">II</span> &nbsp;|&nbsp; Click again: promote to <span class="font-[Georgia,serif] font-semibold text-green-400">I</span> &nbsp;|&nbsp; Click <span class="font-[Georgia,serif] font-semibold text-green-400">I</span>: deselect';
+      'Click: select <span class="font-serif font-semibold text-green-400">II</span> &nbsp;|&nbsp; Click again: promote to <span class="font-serif font-semibold text-green-400">I</span> &nbsp;|&nbsp; Click <span class="font-serif font-semibold text-green-400">I</span>: deselect';
     menu.appendChild(header);
 
     // Clear button
@@ -152,7 +152,7 @@ export function createTrackSelection(deps = {}) {
 
       const numMatch = trackName.match(/^(\d+)\.\s*(.*)$/);
       const displayName = numMatch
-        ? `<span class="text-gray-500 font-mono text-xs mr-1">${numMatch[1]}.</span>${escapeHtml(numMatch[2])}`
+        ? `<span class="text-faint font-mono text-xs mr-1">${numMatch[1]}.</span>${escapeHtml(numMatch[2])}`
         : escapeHtml(trackName);
 
       const option = document.createElement('button');
@@ -163,7 +163,7 @@ export function createTrackSelection(deps = {}) {
       option.innerHTML = `
         <span class="track-indicator w-4 text-center shrink-0"></span>
         <span class="truncate flex-1">${displayName}</span>
-        ${formattedLength ? `<span class="text-gray-500 text-xs shrink-0">${formattedLength}</span>` : ''}
+        ${formattedLength ? `<span class="text-faint text-xs shrink-0">${formattedLength}</span>` : ''}
       `;
 
       option.addEventListener('click', async (e) => {
@@ -221,7 +221,7 @@ export function createTrackSelection(deps = {}) {
           resolveTrackTitle(selectedPrimary, findItem()?.tracks || album.tracks)
         ) {
           indicator.innerHTML =
-            '<span class="text-2xs font-semibold font-[Georgia,serif] text-green-400">I</span>';
+            '<span class="text-2xs font-semibold font-serif text-green-400">I</span>';
           opt.classList.add('bg-gray-700/30', 'text-white');
         } else if (
           name ===
@@ -231,7 +231,7 @@ export function createTrackSelection(deps = {}) {
           )
         ) {
           indicator.innerHTML =
-            '<span class="text-2xs font-semibold font-[Georgia,serif] text-green-400">II</span>';
+            '<span class="text-2xs font-semibold font-serif text-green-400">II</span>';
           opt.classList.add('bg-gray-700/30', 'text-white');
         } else {
           indicator.innerHTML = '';

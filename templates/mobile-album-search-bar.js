@@ -27,7 +27,7 @@ const mobileAlbumSearchBarTemplate = () => `
             aria-autocomplete="list"
             class="album-search-mobile-input"
           />
-          <button id="mobileAlbumSearchClear" type="button" aria-label="Clear search" class="absolute right-0 top-1/2 hidden -translate-y-1/2 flex items-center justify-center px-3 text-gray-500 active:text-gray-200 touch-target">
+          <button id="mobileAlbumSearchClear" type="button" aria-label="Clear search" class="absolute right-0 top-1/2 hidden -translate-y-1/2 flex items-center justify-center px-3 text-faint active:text-gray-200 touch-target">
             <i class="fas fa-times"></i>
           </button>
         </div>

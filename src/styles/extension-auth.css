@@ -1,9 +1,10 @@
 /* ============================================================
    Extension authorization page -> public/styles/extension-auth.css
    Standalone page (views/extension-auth.ejs); loads no other page CSS,
-   only the shared design tokens.
+   only the shared design tokens and brand styles.
    ============================================================ */
 @import './shared/tokens.css';
+@import './shared/brand.css';
 
 body {
   margin: 0;
@@ -24,7 +25,6 @@ body {
 h1 {
   font-size: 32px;
   margin: 0 0 16px 0;
-  color: var(--accent-default);
 }
 p {
   font-size: 16px;
@@ -47,7 +47,7 @@ p {
   border-radius: var(--radius-card);
   margin-bottom: 24px;
   word-break: break-all;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-data);
   font-size: 12px;
   color: var(--palette-blue-400);
 }

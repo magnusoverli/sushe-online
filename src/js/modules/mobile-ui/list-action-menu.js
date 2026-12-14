@@ -30,7 +30,7 @@ export function createMobileListActionMenu(deps = {}) {
               <span>
                 <i class="fas fa-download mr-3 text-gray-400"></i>Download List...
               </span>
-              <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-download-chevron></i>
+              <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-download-chevron></i>
             </button>
             
             <div data-download-options class="hidden overflow-hidden transition-all duration-200 ease-out" style="max-height: 0;">

@@ -8,7 +8,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { DEFAULT_ACCENT } = require('../utils/color-utils.js');
+const { DEFAULT_ACCENT, contrastRatio } = require('../utils/color-utils.js');
 const {
   fingerprintCssUrls,
   rewriteFontCss,
@@ -45,12 +45,21 @@ const TOKEN_FAMILIES = [
   'warning',
   'info',
   'accent-default',
+  'font-body',
   'font-display',
+  'font-data',
   'font-icons',
   'icon-scale',
+  'texture',
 ];
 
+// Tailwind's own type scale (--text-sm, --text-sm--line-height, ...) shares
+// the --text- prefix with the text colour roles but comes from Tailwind.
+const TAILWIND_TYPE_SCALE =
+  /^--text-(?:xs|sm|base|lg|[2-9]?xl)(?:--line-height)?$/;
+
 function isDesignToken(name) {
+  if (TAILWIND_TYPE_SCALE.test(name)) return false;
   return TOKEN_FAMILIES.some(
     (family) => name === `--${family}` || name.startsWith(`--${family}-`)
   );
@@ -182,6 +191,32 @@ describe('design tokens', () => {
       [],
       'map the shade in global/tokens.css @theme'
     );
+  });
+
+  it('keeps text off the low-contrast grays (pewter and darker)', () => {
+    // Pewter is 4.1-4.4:1 and gray-600 1.7:1 on the core surfaces. Text
+    // uses text-faint instead; decorative icons use text-ornament.
+    const lowContrast = /\b(?:text|placeholder)-gray-(?:500|600|700)\b/g;
+    const found = markupSources().flatMap((file) =>
+      [...fs.readFileSync(file, 'utf8').matchAll(lowContrast)].map(
+        (match) => `${path.relative(ROOT, file)}: ${match[0]}`
+      )
+    );
+    assert.deepStrictEqual(
+      found,
+      [],
+      'use text-faint (text) or text-ornament (icons)'
+    );
+  });
+
+  it('keeps faint text at 4.5:1 on every core surface', () => {
+    const tokens = fs.readFileSync(SHARED_TOKENS, 'utf8');
+    const value = (name) =>
+      tokens.match(new RegExp(`--palette-${name}:\\s*(#[0-9a-f]{6})`, 'i'))[1];
+    for (const surface of ['obsidian', 'graphite', 'steel']) {
+      const ratio = contrastRatio(value('ash'), value(surface));
+      assert.ok(ratio >= 4.5, `ash on ${surface}: ${ratio.toFixed(2)}:1`);
+    }
   });
 
   it('defines every design token that component CSS references', () => {

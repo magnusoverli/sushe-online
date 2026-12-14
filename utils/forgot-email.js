@@ -34,7 +34,7 @@ If you did not request this, ignore this email and your password will remain unc
   <meta charset="UTF-8">
   <style>
     body {
-      font-family: Arial, sans-serif;
+      font-family: Inter, Arial, sans-serif;
       background-color: ${EMAIL_COLORS.background};
       color: ${EMAIL_COLORS.text};
       margin: 0;
@@ -104,7 +104,7 @@ If you did not request this, ignore this email and your password will remain unc
       background-color: ${EMAIL_COLORS.raised};
       border-radius: 2px;
       word-break: break-all;
-      font-family: monospace;
+      font-family: 'JetBrains Mono', Consolas, monospace;
       font-size: 12px;
       color: ${EMAIL_COLORS.textMuted};
     }
