@@ -1,6 +1,34 @@
 [
   {
     "date": "2026-12-02",
+    "category": "fix",
+    "description": "Fixed header blur on iOS Home Screen without shifting controls.",
+    "hash": "8293419cb152ee8bf3b6cde8d9287f6fed997a30",
+    "commitMessage": "Work around iOS Home Screen header blur without shifting controls\n\n- Add an invisible fixed strip at the top edge in iOS standalone mode.\n- Cover the strip's markup, visibility, and tap behavior with regression checks."
+  },
+  {
+    "date": "2026-12-02",
+    "category": "feature",
+    "description": "Tied albums now share the same podium medal on the aggregate list.",
+    "hash": "454b5e1fda2a13bf425dddea153b505279ea7961",
+    "commitMessage": "Give tied albums the same podium medal"
+  },
+  {
+    "date": "2026-12-02",
+    "category": "ui",
+    "description": "Accent colour is now visually distinct from error red.",
+    "hash": "247a4cd293976a1e6e2b2a2a73f87b0d919cdd79",
+    "commitMessage": "Separate accent colour from error red\n\nAccent theming worked by repainting Tailwind's red text/border classes\nin the user's accent colour with !important overrides, so error\nmessages, warnings and destructive actions showed in the accent colour\ntoo (a user with a blue accent saw blue errors and a blue \"Delete\").\n\n- New theme colours: accent (var(--accent-color)) and danger (#dc2626,\n  the same red as the default accent)\n- Every previously repainted class is now text/border/hover:text-accent\n  (logo, page titles, auth links, setup wizard, checkbox, Save/Get, manual\n  entry link, spinner, decorative stat icons) or ...-danger (error\n  messages and icons, failures, year-mismatch warnings, required-field\n  markers, delete/remove/disqualify/clear/stop-sharing actions)\n- The override partials are gone, including the aggregate/auth-only\n  ones that matched nothing\n\nVisible change only for users whose accent isn't the default red: errors,\nwarnings and destructive actions are now red instead of their accent\ncolour. Accent-coloured elements are unchanged, and default-accent users\nsee no difference.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-02",
+    "category": "fix",
+    "description": "Fixed registration page rendering incorrectly inside the auth layout.",
+    "hash": "528b2bfe885e7b355ff498a809ea3933f29303dc",
+    "commitMessage": "Fix /register rendering the auth layout inside itself\n\nregisterTemplate wrapped its body in htmlTemplate and the route wrapped\nthat again, so the page was a full document nested in another: a second\nbackground and pair of glows drawn inside the content column, the card\nsqueezed 20px narrower and the title wrapping onto two lines.\n\nregisterTemplate now returns just the body, like the other auth pages.\nVisible change: the register card now matches the login page width and\nbackground.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-02",
     "category": "feature",
     "description": "Clearing album selection is now easier with double-click removed.",
     "hash": "e0f6461213b21edd7b0500f9de1f119ac935a121",
