@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "fix",
+    "description": "Fixed icons, menu layout, and track markers on mobile cards.",
+    "hash": "0540275d32dc2bcacd9b586a9ed4586c7e8cab6f",
+    "commitMessage": "Mobile card fixes: filled icons, menu column and track markers\n\n- Mobile cards draw the recommendation and taxonomy icons filled\n  (Tabler's filled thumb-up and tags); desktop cards stay outline\n- The three-dot menu column now really is 30px: its w-[30px] class was\n  glued to a ${...} interpolation, so Tailwind never generated it and\n  the column shrank to the button (21px). The separator moves 9px left,\n  the button centres between it and the edge, and the track lengths\n  move in by the same 9px\n- The I/II track markers share the row icons' box (11.25px, Font\n  Awesome's fixed width at fa-xs), so markers and icons centre on one\n  line and track names start where the other rows' text does\n- Tests: filled icons on mobile only, and no arbitrary-value class glued\n  to an interpolation anywhere in the templates\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "ui",
     "description": "Smaller table text and more consistent dimmed placeholders.",
     "hash": "da7da0a395da70d080375504ff7e66a58da2b6dd",
