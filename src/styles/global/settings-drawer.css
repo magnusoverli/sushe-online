@@ -495,6 +495,7 @@
 
 .settings-button-danger:hover {
   background: var(--danger-hover);
+  box-shadow: none;
 }
 
 /* Settings badges */
