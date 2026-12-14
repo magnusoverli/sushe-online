@@ -8,7 +8,7 @@
 
 export function renderAvailabilityStatsGrid(stats) {
   if (!stats) {
-    return '<div class="text-gray-500 text-sm">Availability stats unavailable.</div>';
+    return '<div class="text-faint text-sm">Availability stats unavailable.</div>';
   }
   return `
     <div class="grid grid-cols-3 gap-2">
@@ -31,7 +31,7 @@ export function renderAvailabilityStatsGrid(stats) {
 export function renderAvailabilityPanel(payload = {}) {
   return `
     <div class="settings-group">
-      <h3 class="settings-group-title">Album Availability</h3>
+      <h3 class="settings-group-title display-title">Album availability</h3>
       <div class="settings-group-content">
         <div id="availabilityStats" class="mb-4">
           ${renderAvailabilityStatsGrid(payload.stats)}

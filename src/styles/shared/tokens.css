@@ -40,9 +40,9 @@
   --palette-gray-800: var(--palette-graphite);
   --palette-gray-900: var(--palette-obsidian);
   --palette-graphite-raised: #1b1e23;
-  /* Empty-field placeholders: the one tone between pewter and silver
-     (5.3:1 on obsidian), so placeholders read as placeholders. */
-  --palette-placeholder: #80868f;
+  /* Faint text and placeholders: the one tone between pewter and silver,
+     >= 4.5:1 on obsidian, graphite and steel (pewter fails as text). */
+  --palette-ash: #8a919c;
 
   /* Status hues, cooled and slightly desaturated. Four steps each:
      400 text on dark, 500 base, 600 fill under porcelain text (>= 4.5:1),
@@ -85,8 +85,10 @@
   --text-strong: var(--palette-porcelain);
   --text: var(--palette-gray-200);
   --text-muted: var(--palette-gray-400);
-  --text-faint: var(--palette-gray-500);
-  --text-placeholder: var(--palette-placeholder);
+  --text-faint: var(--palette-ash);
+  --text-placeholder: var(--palette-ash);
+  /* Decorative icons and placeholder artwork: a non-text cue, not text */
+  --text-ornament: var(--palette-pewter);
 
   /* ---------- Roles: borders and overlays ----------
      Hairlines and tints are translucent white, so they read as a tonal
@@ -137,11 +139,16 @@
   --medal-bronze: var(--palette-orange-500);
 
   /* ---------- Typography ---------- */
+  /* Inter carries the UI; EB Garamond is for short display headlines only;
+     JetBrains Mono sets data (ranks, dates, counts, times). */
   --font-body:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-    'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
-  --font-display: 'Cinzel', serif;
+    'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-display: 'EB Garamond Variable', Georgia, 'Times New Roman', serif;
+  --font-data:
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
   --font-icons: 'tabler-icons-300';
   /* Tabler's glyphs sit a little smaller in their box than Font Awesome's */
   --icon-scale: 1.15;
@@ -164,6 +171,13 @@
   /* Outline for neutral buttons, drawn inside so sizes never change */
   --shadow-control-edge: inset 0 0 0 1px var(--control-edge);
   --shadow-control-edge-hover: inset 0 0 0 1px var(--control-edge-hover);
+
+  /* ---------- Texture ----------
+     A static monochrome grain, drawn by an SVG noise filter (no image
+     files). Texture is an accent: only behind auth pages and empty states,
+     never on functional surfaces. */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.5' intercept='-0.75'/%3E%3CfeFuncG type='linear' slope='2.5' intercept='-0.75'/%3E%3CfeFuncB type='linear' slope='2.5' intercept='-0.75'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --texture-grain-opacity: 0.08;
 
   /* ---------- z-index scale ---------- */
   --z-dropdown: 60;

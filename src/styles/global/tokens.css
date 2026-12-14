@@ -21,6 +21,8 @@
   /* text-white is primary typography: porcelain, not pure white. */
   --color-white: var(--palette-porcelain);
   --color-placeholder: var(--text-placeholder);
+  --color-faint: var(--text-faint);
+  --color-ornament: var(--text-ornament);
 
   /* Status hues: Tailwind's shades in use, mapped onto the four-step
      ramps in shared/tokens.css (purple/violet become slate). A test
@@ -67,6 +69,8 @@
   --color-violet-400: var(--palette-slate-400);
 
   --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-data);
 
   /* --radius backs the bare `rounded` class. */
   --radius: var(--radius-control);

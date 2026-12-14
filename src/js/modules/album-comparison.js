@@ -23,7 +23,7 @@ export function renderComparisonCard({
   coverUrl,
   placeholderSvg,
   label,
-  labelClass = 'text-gray-500',
+  labelClass = 'text-faint',
   borderClass = '',
   extraHtml = '',
 }) {

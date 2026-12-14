@@ -3,5 +3,4 @@
    Loaded by views/aggregate-list-page.ejs after global.css.
    Partials are imported in cascade order.
    ============================================================ */
-@import './shared/brand.css';
 @import './aggregate/page.css';

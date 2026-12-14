@@ -489,7 +489,7 @@ describe('templates utilities', () => {
       const result = templates.registerTemplate(mockReq, mockFlash);
 
       assert.ok(result.includes('type="submit"'));
-      assert.ok(result.includes('Create Account'));
+      assert.ok(result.includes('Create account'));
     });
 
     it('should display error flash message', () => {
@@ -650,7 +650,7 @@ describe('templates utilities', () => {
       const result = templates.resetPasswordTemplate(token, 'csrf-token');
 
       assert.ok(typeof result === 'string');
-      assert.ok(result.includes('Reset Your Password'));
+      assert.ok(result.includes('Reset your password'));
       assert.ok(result.includes('form'));
       assert.ok(result.includes(`action="/reset/${token}"`));
     });
@@ -674,14 +674,14 @@ describe('templates utilities', () => {
       const result = templates.resetPasswordTemplate('token', 'csrf');
 
       assert.ok(result.includes('type="submit"'));
-      assert.ok(result.includes('Reset Password'));
+      assert.ok(result.includes('Reset password'));
     });
 
     it('should work without CSRF token', () => {
       const result = templates.resetPasswordTemplate('token');
 
       assert.ok(typeof result === 'string');
-      assert.ok(result.includes('Reset Your Password'));
+      assert.ok(result.includes('Reset your password'));
     });
   });
 

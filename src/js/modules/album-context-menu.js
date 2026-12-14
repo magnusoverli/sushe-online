@@ -777,7 +777,7 @@ export function createAlbumContextMenu(deps = {}) {
       <label class="release-candidate flex items-center gap-4 p-3 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-700 border-2 ${candidate.isCurrent ? 'border-yellow-500' : 'border-transparent'} transition-colors">
         <input type="radio" name="releaseCandidate" value="${escapeHtml(candidate.id)}" class="hidden" ${candidate.isCurrent ? 'checked' : ''}>
         <div data-candidate-cover class="flex-shrink-0 w-16 h-16 bg-gray-700 rounded overflow-hidden">
-          <div class="w-full h-full flex items-center justify-center text-gray-500"><i class="fas fa-compact-disc text-2xl"></i></div>
+          <div class="w-full h-full flex items-center justify-center text-faint"><i class="fas fa-compact-disc text-2xl"></i></div>
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2">
@@ -785,7 +785,7 @@ export function createAlbumContextMenu(deps = {}) {
             ${candidate.isCurrent ? '<span class="text-xs bg-yellow-500 text-black px-1.5 py-0.5 rounded">Current</span>' : ''}
           </div>
           <div class="text-sm text-gray-400 truncate">${escapeHtml(candidate.artist)}</div>
-          <div class="flex items-center gap-3 mt-1 text-xs text-gray-500">
+          <div class="flex items-center gap-3 mt-1 text-xs text-faint">
             <span class="inline-flex items-center gap-1">
               <i class="fas fa-tag"></i>${escapeHtml(candidate.type)}${candidate.secondaryTypes?.length ? ' + ' + escapeHtml(candidate.secondaryTypes.join(', ')) : ''}
             </span>
@@ -895,7 +895,7 @@ export function createAlbumContextMenu(deps = {}) {
         (year) => `
         <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${escapeHtml(year)}">
           <span>${escapeHtml(year)}</span>
-          <i class="fas fa-chevron-right text-xs ml-3 text-gray-500"></i>
+          <i class="fas fa-chevron-right text-xs ml-3 text-ornament"></i>
         </button>
       `
       )
@@ -906,7 +906,7 @@ export function createAlbumContextMenu(deps = {}) {
     const iconHtml = icon
       ? `<i class="fas ${icon} text-xs text-yellow-500/70 mr-2" aria-hidden="true"></i>`
       : '';
-    return `<div class="px-4 py-2 text-sm text-gray-500 whitespace-nowrap">${iconHtml}${escapeHtml(text)}</div>`;
+    return `<div class="px-4 py-2 text-sm text-faint whitespace-nowrap">${iconHtml}${escapeHtml(text)}</div>`;
   }
 
   /**

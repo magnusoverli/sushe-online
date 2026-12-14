@@ -26,7 +26,7 @@ export function buildAlbumActionMenuHtml({
               <span>
                 <i class="fas fa-play mr-3 text-gray-400"></i>Play Album
               </span>
-              ${showSpotifyConnect ? '<i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-chevron></i>' : ''}
+              ${showSpotifyConnect ? '<i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-chevron></i>' : ''}
             </button>
             
             <!-- Expandable device list (hidden by default) -->
@@ -44,7 +44,7 @@ export function buildAlbumActionMenuHtml({
                     ? `
                 <!-- Spotify Connect devices section -->
                 <div class="mt-1 pt-1 border-t border-gray-800">
-                  <div class="px-3 py-1.5 text-xs text-gray-500 uppercase tracking-wide">Spotify Connect</div>
+                  <div class="px-3 py-1.5 text-xs text-faint uppercase tracking-wide">Spotify Connect</div>
                   <div data-device-list>
                     <div class="px-3 py-2 text-sm text-gray-400">
                       <i class="fas fa-spinner fa-spin mr-2"></i>Loading devices...

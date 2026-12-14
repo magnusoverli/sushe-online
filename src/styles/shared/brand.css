@@ -1,4 +1,35 @@
-/* Display-font page titles. No glow: the cold spectrum is matte. */
-.metal-title {
+/* Serif display headings: page titles, drawer and modal titles, and
+   settings section headings. Short headlines only, never body text.
+   Porcelain, not the accent: the accent is for actions, selection and focus.
+   Component rules may set the size; family, weight and colour come from here. */
+.display-title {
   font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+
+/* Grain: a texture over a backdrop element. The element must be
+   positioned (relative, absolute, ...); the grain sits above its background
+   and below its content. */
+.grain {
+  isolation: isolate;
+}
+
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--texture-grain);
+  opacity: var(--texture-grain-opacity);
+  pointer-events: none;
+}
+
+/* Behind an empty-state message the grain fades out from the centre, so
+   it reads as atmosphere rather than a patch. */
+.empty-state.grain::after {
+  inset: -4rem 0;
+  mask-image: radial-gradient(closest-side, black, transparent);
 }

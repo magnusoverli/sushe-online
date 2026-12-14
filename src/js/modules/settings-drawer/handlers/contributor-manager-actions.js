@@ -23,7 +23,7 @@ export function createSettingsContributorManagerActions(deps = {}) {
       title: '<i class="fas fa-users mr-2"></i>Manage Contributors - ' + year,
       bodyHtml: `
           <div class="text-center py-4">
-            <i class="fas fa-spinner fa-spin text-gray-500"></i>
+            <i class="fas fa-spinner fa-spin text-ornament"></i>
             <p class="text-gray-400 mt-2">Loading eligible users...</p>
           </div>`,
       footerHtml: `
@@ -49,7 +49,7 @@ export function createSettingsContributorManagerActions(deps = {}) {
 
       if (!response.eligibleUsers || response.eligibleUsers.length === 0) {
         body.innerHTML =
-          '<p class="text-gray-500 text-sm text-center py-4">No users have main lists for this year.</p>';
+          '<p class="text-faint text-sm text-center py-4">No users have main lists for this year.</p>';
         saveBtn.disabled = true;
         return { modal, open };
       }
@@ -88,9 +88,9 @@ export function createSettingsContributorManagerActions(deps = {}) {
                    ${isChecked}>
             <div class="flex-1 min-w-0">
               <span class="text-white font-medium">${user.username || 'Unknown'}</span>
-              <span class="text-gray-500 text-sm ml-2">(${user.album_count || 0} albums)</span>
+              <span class="text-faint text-sm ml-2">(${user.album_count || 0} albums)</span>
             </div>
-            <span class="text-xs text-gray-600 truncate max-w-[150px]">${user.list_name || ''}</span>
+            <span class="text-xs text-faint truncate max-w-[150px]">${user.list_name || ''}</span>
           </label>
         `;
       });

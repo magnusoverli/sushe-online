@@ -27,9 +27,9 @@ function renderTrack(data, secondary, editable) {
   const display = data[`${prefix}TrackDisplay`];
   const duration = data[`${prefix}TrackDuration`];
   return `<div class="flex items-center min-w-0${secondary ? ' mt-1' : ''} overflow-hidden w-full">
-    <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-[Georgia,serif] text-green-400" title="${secondary ? 'Secondary' : 'Primary'} track">${secondary ? 'II' : 'I'}:</span>
+    <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-serif text-green-400" title="${secondary ? 'Secondary' : 'Primary'} track">${secondary ? 'II' : 'I'}:</span>
     <span data-field="${prefix}-track-text" class="album-cell-text ${escapeHtml(data[`${prefix}TrackClass`] || 'text-gray-300')} truncate${editable ? ' hover:text-gray-100' : ''}${secondary ? ' text-sm' : ''} flex-1 min-w-0" title="${escapeHtml(data[`${prefix}Track`] || '')}">${escapeHtml(display || '')}</span>
-    ${duration ? `<span data-field="${prefix}-track-duration" class="text-xs text-gray-500 shrink-0 ml-2 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
+    ${duration ? `<span data-field="${prefix}-track-duration" class="text-xs text-faint shrink-0 ml-2 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
   </div>`;
 }
 

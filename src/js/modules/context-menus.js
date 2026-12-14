@@ -423,7 +423,7 @@ export function createContextMenus(deps = {}) {
 
     if (collections.length === 0) {
       html = `
-        <div class="px-4 py-2 text-sm text-gray-500">
+        <div class="px-4 py-2 text-sm text-faint">
           No collections available
         </div>
       `;
@@ -450,7 +450,7 @@ export function createContextMenus(deps = {}) {
             data-group-name="${safeName}"
             ${isCurrentGroup ? 'disabled' : ''}
           >
-            <i class="fas fa-folder mr-2 w-4 text-center text-gray-500"></i>
+            <i class="fas fa-folder mr-2 w-4 text-center text-ornament"></i>
             ${safeName}
             ${checkmark}
           </button>

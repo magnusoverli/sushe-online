@@ -104,7 +104,7 @@ export function createMobileListSelectionActions(deps = {}) {
             <h3 class="font-semibold text-white mb-1">${title}</h3>
             <p class="text-sm text-gray-400 mb-4">${albumDescription}</p>
             
-            <div class="py-8 text-center text-gray-500">
+            <div class="py-8 text-center text-faint">
               No other lists available
             </div>
             
@@ -147,8 +147,8 @@ export function createMobileListSelectionActions(deps = {}) {
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
               <span class="font-medium text-white">${yearLabel}</span>
               <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500">${listsByYear[year].length} list${listsByYear[year].length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-year-chevron="${yearLabel}"></i>
+                <span class="text-xs text-faint">${listsByYear[year].length} list${listsByYear[year].length !== 1 ? 's' : ''}</span>
+                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="${yearLabel}"></i>
               </div>
             </button>
             <div data-year-lists="${yearLabel}" class="${idx === 0 ? '' : 'hidden'} overflow-hidden transition-all duration-200 ease-out" style="${idx === 0 ? '' : 'max-height: 0;'}">
@@ -170,8 +170,8 @@ export function createMobileListSelectionActions(deps = {}) {
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
               <span class="font-medium text-white">Other</span>
               <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500">${listsWithoutYear.length} list${listsWithoutYear.length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-year-chevron="other"></i>
+                <span class="text-xs text-faint">${listsWithoutYear.length} list${listsWithoutYear.length !== 1 ? 's' : ''}</span>
+                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="other"></i>
               </div>
             </button>
             <div data-year-lists="other" class="hidden overflow-hidden transition-all duration-200 ease-out" style="max-height: 0;">

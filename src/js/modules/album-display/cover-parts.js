@@ -7,7 +7,7 @@ const INITIAL_MOBILE_COVER_COUNT = 8;
 export const DISQUALIFIED_COVER_SRC = '/shame-go-t.gif';
 
 const COVER_PLACEHOLDER_SVG = `<div class="album-cover-placeholder rounded-sm bg-gray-800 shadow-lg">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-600">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-ornament">
     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
     <circle cx="8.5" cy="8.5" r="1.5"></circle>
     <polyline points="21 15 16 10 5 21"></polyline>
@@ -116,7 +116,7 @@ export function renderMobileCoverSection(data, index, options = {}) {
   const coverExtraHtml = options.coverExtraHtml || '';
   const placeholderHtml =
     options.placeholderHtml ||
-    '<i class="fas fa-compact-disc text-xl text-gray-600"></i>';
+    '<i class="fas fa-compact-disc text-xl text-ornament"></i>';
   const dateText = options.dateText ?? data.releaseDate;
   const availabilityHtml =
     options.includeAvailability === false
@@ -125,7 +125,7 @@ export function renderMobileCoverSection(data, index, options = {}) {
           variant: 'mobile',
           links: options.includeAvailabilityLinks ? data.availabilityLinks : [],
         });
-  const dateHtml = `<span class="${options.dateClass || `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-gray-500'}`}"
+  const dateHtml = `<span class="${options.dateClass || `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-faint'}`}"
     ${data.yearMismatch ? `title="${escapeHtml(data.yearMismatchTooltip || '')}"` : ''}>${escapeHtml(dateText || '')}</span>`;
   const wrappedDateHtml = options.dateWrapperClass
     ? `<div class="${options.dateWrapperClass}">${dateHtml}</div>`

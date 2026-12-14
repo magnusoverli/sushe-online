@@ -58,7 +58,7 @@ export function renderCommunityList(detail = {}) {
     : [];
 
   if (items.length === 0) {
-    return `<div class="community-list-view text-center text-gray-500 mt-20 px-4">
+    return `<div class="community-list-view empty-state grain relative text-center text-faint mt-20 px-4">
       <p class="text-lg">This user list is empty.</p>
     </div>`;
   }

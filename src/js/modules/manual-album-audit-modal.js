@@ -92,7 +92,7 @@ function createModalDOM() {
       <!-- Header -->
       <div class="p-5 border-b border-gray-800 flex items-center justify-between">
         <div>
-          <h3 class="text-xl font-bold text-white">Manual Album Reconciliation</h3>
+          <h3 class="display-title text-xl">Manual album reconciliation</h3>
           <p class="text-gray-400 text-sm mt-1" id="auditProgress">Loading...</p>
         </div>
         <button id="auditCloseBtn" aria-label="Close album audit" class="text-gray-400 hover:text-white transition-colors">
@@ -248,7 +248,7 @@ function showIntegrityIssues() {
       case 'low':
         return 'text-blue-500 border-blue-800/50 bg-blue-900/20';
       default:
-        return 'text-gray-500 border-gray-800/50 bg-gray-900/20';
+        return 'text-faint border-gray-800/50 bg-gray-900/20';
     }
   };
 
@@ -299,7 +299,7 @@ function showIntegrityIssues() {
               <div class="bg-gray-800/50 p-3 rounded">
                 <div class="text-white font-medium">${escapeHtml(dup.artist)} - ${escapeHtml(dup.album)}</div>
                 <div class="text-xs text-gray-400 mt-1">ID: ${dup.manualId}</div>
-                <div class="text-xs text-gray-500 mt-1">Used in: ${dup.usedIn.map((u) => `${u.username}'s ${u.listName}`).join(', ')}</div>
+                <div class="text-xs text-faint mt-1">Used in: ${dup.usedIn.map((u) => `${u.username}'s ${u.listName}`).join(', ')}</div>
               </div>
             `
               )
@@ -517,7 +517,7 @@ function showCurrentItem() {
         <div class="text-gray-400 text-sm truncate" title="${escapeHtml(album.artist)}">
           ${escapeHtml(album.artist)}
         </div>
-        <div class="text-xs text-gray-500 mt-2 truncate" title="${album.manualId}">
+        <div class="text-xs text-faint mt-2 truncate" title="${album.manualId}">
           ID: ${album.manualId.substring(0, 20)}...
         </div>
       </div>
@@ -542,7 +542,7 @@ function showCurrentItem() {
         <div class="text-gray-400 text-sm truncate" title="${escapeHtml(bestMatch.artist)}">
           ${escapeHtml(bestMatch.artist)}
         </div>
-        <div class="text-xs text-gray-500 mt-2 truncate" title="${bestMatch.albumId}">
+        <div class="text-xs text-faint mt-2 truncate" title="${bestMatch.albumId}">
           ID: ${bestMatch.albumId.substring(0, 20)}...
         </div>
       </div>

@@ -10,14 +10,14 @@ export function createSettingsPreferencesRenderer() {
       return `
         <div class="space-y-6">
           <div class="settings-group">
-            <h3 class="settings-group-title">Music Preferences</h3>
+            <h3 class="settings-group-title display-title">Music preferences</h3>
             <div class="settings-group-content">
               <div class="text-center py-12">
                 <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-                  <i class="fas fa-music text-2xl text-gray-600"></i>
+                  <i class="fas fa-music text-2xl text-ornament"></i>
                 </div>
                 <p class="text-gray-300 font-medium mb-2">No preference data yet</p>
-                <p class="text-sm text-gray-500 mb-6 max-w-md mx-auto">Add albums to your lists or connect Spotify to see your music taste analysis.</p>
+                <p class="text-sm text-faint mb-6 max-w-md mx-auto">Add albums to your lists or connect Spotify to see your music taste analysis.</p>
                 <button id="syncPreferencesBtn" class="settings-button">
                   <i class="fas fa-sync-alt mr-2"></i>
                   Sync Now
@@ -79,7 +79,7 @@ export function createSettingsPreferencesRenderer() {
     return `
       <div class="space-y-6">
         <div class="settings-group">
-          <h3 class="settings-group-title">Music Preferences</h3>
+          <h3 class="settings-group-title display-title">Music preferences</h3>
           <div class="settings-group-content">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-gray-800">
               <div class="text-sm text-gray-400">
@@ -129,14 +129,14 @@ export function createSettingsPreferencesRenderer() {
           topGenres.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">Top Genres</h3>
+          <h3 class="settings-group-title display-title">Top genres</h3>
           <div class="settings-group-content">
             <div class="space-y-2">
               ${topGenres
                 .map(
                   (genre, idx) => `
                 <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                  <div class="w-6 text-sm font-medium text-gray-500">${idx + 1}</div>
+                  <div class="w-6 text-sm font-medium text-faint">${idx + 1}</div>
                   <div class="flex-1 text-sm text-gray-200 truncate font-medium">${genre.name || genre}</div>
                   ${genre.sources ? `<div class="flex gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">${getSourceIcons(genre.sources)}</div>` : ''}
                 </div>
@@ -154,14 +154,14 @@ export function createSettingsPreferencesRenderer() {
           topArtists.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">Top Artists</h3>
+          <h3 class="settings-group-title display-title">Top artists</h3>
           <div class="settings-group-content">
             <div class="space-y-2">
               ${topArtists
                 .map(
                   (artist, idx) => `
                 <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                  <div class="w-6 text-sm font-medium text-gray-500">${idx + 1}</div>
+                  <div class="w-6 text-sm font-medium text-faint">${idx + 1}</div>
                   <div class="flex-1 text-sm text-gray-200 truncate font-medium">${artist.name || artist}</div>
                   ${artist.sources ? `<div class="flex gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">${getSourceIcons(artist.sources)}</div>` : ''}
                 </div>
@@ -179,7 +179,7 @@ export function createSettingsPreferencesRenderer() {
           topCountries.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">Top Countries</h3>
+          <h3 class="settings-group-title display-title">Top countries</h3>
           <div class="settings-group-content">
             <div class="space-y-2">
               ${topCountries
@@ -191,12 +191,12 @@ export function createSettingsPreferencesRenderer() {
                       : 0;
                   return `
                   <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                    <div class="w-6 text-sm font-medium text-gray-500">${idx + 1}</div>
+                    <div class="w-6 text-sm font-medium text-faint">${idx + 1}</div>
                     <div class="w-28 lg:w-36 text-sm text-gray-200 truncate font-medium">${country.name || country}</div>
                     <div class="flex-1 h-2.5 bg-gray-800 rounded-full overflow-hidden">
                       <div class="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full transition-all duration-500 ease-out" style="width: ${percentage}%"></div>
                     </div>
-                    <div class="w-14 text-right text-xs text-gray-500 tabular-nums">${count} artist${count !== 1 ? 's' : ''}</div>
+                    <div class="w-14 text-right text-xs text-faint tabular-nums">${count} artist${count !== 1 ? 's' : ''}</div>
                   </div>
                 `;
                 })
@@ -212,14 +212,14 @@ export function createSettingsPreferencesRenderer() {
           genreAffinity.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">Genre Affinity</h3>
+          <h3 class="settings-group-title display-title">Genre affinity</h3>
           <div class="settings-group-content">
             <div class="space-y-2">
               ${genreAffinity
                 .map(
                   (genre, idx) => `
                 <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                  <div class="w-6 text-sm font-medium text-gray-500">${idx + 1}</div>
+                  <div class="w-6 text-sm font-medium text-faint">${idx + 1}</div>
                   <div class="flex-1 text-sm text-gray-200 truncate font-medium">${genre.name || genre}</div>
                   ${genre.sources ? `<div class="flex gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">${getSourceIcons(genre.sources)}</div>` : ''}
                 </div>
@@ -237,14 +237,14 @@ export function createSettingsPreferencesRenderer() {
           artistAffinity.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">Artist Affinity</h3>
+          <h3 class="settings-group-title display-title">Artist affinity</h3>
           <div class="settings-group-content">
             <div class="space-y-2">
               ${artistAffinity
                 .map(
                   (artist, idx) => `
                 <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                  <div class="w-6 text-sm font-medium text-gray-500">${idx + 1}</div>
+                  <div class="w-6 text-sm font-medium text-faint">${idx + 1}</div>
                   <div class="flex-1 text-sm text-gray-200 truncate font-medium">${artist.name || artist}</div>
                   ${artist.sources ? `<div class="flex gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">${getSourceIcons(artist.sources)}</div>` : ''}
                 </div>
@@ -285,11 +285,11 @@ export function createSettingsPreferencesRenderer() {
 
           const renderSpotifyArtist = (artist, rank, country = null) => {
             const countryDisplay = country
-              ? `<span class="text-gray-500 text-xs" title="${country}">· ${country}</span>`
+              ? `<span class="text-faint text-xs" title="${country}">· ${country}</span>`
               : '';
             return `
               <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                <div class="w-6 text-sm font-medium text-gray-500">${rank}</div>
+                <div class="w-6 text-sm font-medium text-faint">${rank}</div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
                     <span class="text-sm text-gray-200 truncate font-medium" title="${artist.name || artist}">${artist.name || artist}</span>
@@ -303,11 +303,11 @@ export function createSettingsPreferencesRenderer() {
           const renderSpotifyTrack = (track, rank) => {
             return `
               <div class="flex items-center gap-3 py-2 group hover:bg-gray-800/30 rounded-lg px-2 -mx-2 transition-colors">
-                <div class="w-6 text-sm font-medium text-gray-500">${rank}</div>
+                <div class="w-6 text-sm font-medium text-faint">${rank}</div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
                     <span class="text-sm text-gray-200 truncate font-medium" title="${track.name}">${track.name}</span>
-                    <span class="text-gray-500 text-xs truncate" title="${track.artist}">· ${track.artist}</span>
+                    <span class="text-faint text-xs truncate" title="${track.artist}">· ${track.artist}</span>
                   </div>
                 </div>
               </div>
@@ -316,7 +316,7 @@ export function createSettingsPreferencesRenderer() {
 
           return `
         <div class="settings-group">
-          <h3 class="settings-group-title">Spotify</h3>
+          <h3 class="settings-group-title display-title">Spotify</h3>
           <div class="settings-group-content">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
               <div class="text-sm text-gray-400">

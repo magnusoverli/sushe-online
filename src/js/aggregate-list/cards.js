@@ -23,14 +23,14 @@ export function formatPosition(pos) {
 function coverHtml(album) {
   return album.coverImage
     ? `<img src="${escapeHtml(album.coverImage)}" alt="${escapeHtml(album.album)}" width="64" height="64" loading="lazy" decoding="async" class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm object-cover">`
-    : '<div class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm bg-gray-700 flex items-center justify-center"><i class="fas fa-compact-disc text-gray-500 text-xl"></i></div>';
+    : '<div class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm bg-gray-700 flex items-center justify-center"><i class="fas fa-compact-disc text-ornament text-xl"></i></div>';
 }
 
 function votersHtml(album) {
   return album.voters
     .map(
       (v) =>
-        `<span class="voter-chip"><span class="text-gray-300">${escapeHtml(v.username)}</span><span class="text-gray-500 ml-0.5">#${v.position}</span></span>`
+        `<span class="voter-chip"><span class="text-gray-300">${escapeHtml(v.username)}</span><span class="text-faint ml-0.5">#${v.position}</span></span>`
     )
     .join('');
 }
@@ -90,14 +90,14 @@ export function placeholderCardHtml(rank, delayMs) {
     '<div class="flex items-center gap-4">' +
     `<div class="position-badge ${medalClass(rank)} text-gray-200 shrink-0">${rank}</div>` +
     '<div class="w-16 h-16 lg:w-20 lg:h-20 rounded-sm bg-gray-700/50 flex items-center justify-center shrink-0">' +
-    '<i class="fas fa-question text-gray-600 text-2xl"></i>' +
+    '<i class="fas fa-question text-ornament text-2xl"></i>' +
     '</div>' +
     '<div class="flex-1 min-w-0">' +
     '<div class="h-5 bg-gray-700/50 rounded-sm w-2/3 mb-2"></div>' +
     '<div class="h-4 bg-gray-700/30 rounded-sm w-1/2"></div>' +
     '</div>' +
     '<div class="shrink-0">' +
-    '<i class="fas fa-lock text-gray-600"></i>' +
+    '<i class="fas fa-lock text-ornament"></i>' +
     '</div>' +
     '</div>' +
     '</div>'

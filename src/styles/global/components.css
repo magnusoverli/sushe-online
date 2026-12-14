@@ -26,9 +26,10 @@
     @apply block text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2;
   }
 
-  /* Auth submit button: the page's primary action, so accent-filled. */
+  /* Auth submit button: the page's primary action, so accent-filled.
+     Sentence case at medium weight, like the manifesto's buttons. */
   .btn-submit {
-    @apply w-full font-bold py-3 px-4 rounded-sm transition duration-200 uppercase tracking-wider;
+    @apply w-full font-medium py-3 px-4 rounded-sm transition duration-200;
     color: var(--accent-text, var(--accent-default-text));
     background-color: var(--accent-color, var(--accent-default));
   }
@@ -55,7 +56,7 @@
   /* Canonical primary (confirm) button — accent-themed. One identity for the
      affirmative action across every modal footer. */
   .btn-primary {
-    @apply px-4 py-2 rounded-sm transition duration-200 font-semibold;
+    @apply px-4 py-2 rounded-sm transition duration-200 font-medium;
     color: var(--accent-text, var(--accent-default-text));
     background-color: var(--accent-color, var(--accent-default));
   }

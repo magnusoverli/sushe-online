@@ -43,7 +43,7 @@ export function createMobileCategoryMenu(deps = {}) {
           </button>
           `
               : `
-          <div class="py-3 px-4 text-gray-500 text-sm">
+          <div class="py-3 px-4 text-faint text-sm">
             <i class="fas fa-info-circle mr-3"></i>Year groups are removed automatically when empty
           </div>
           `

@@ -92,7 +92,7 @@ function formatCommitMessage(msg) {
       htmlParts.push('<br>');
     } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
       htmlParts.push(
-        `<div class="flex gap-1.5 pl-1"><span class="text-gray-600 select-none">&bull;</span><span>${trimmed.slice(2)}</span></div>`
+        `<div class="flex gap-1.5 pl-1"><span class="text-faint select-none">&bull;</span><span>${trimmed.slice(2)}</span></div>`
       );
     } else {
       htmlParts.push(`<div>${trimmed}</div>`);
@@ -115,7 +115,7 @@ function renderEntry(entry, idx) {
   const hasDetail = entry.commitMessage && entry.commitMessage.includes('\n\n');
   const cursorClass = hasDetail ? 'cursor-pointer hover:text-white' : '';
   const chevron = hasDetail
-    ? `<i class="fas fa-chevron-right text-gray-600 text-[0.5rem] mt-1.5 ml-auto shrink-0 transition-transform duration-150" data-chevron="${idx}"></i>`
+    ? `<i class="fas fa-chevron-right text-ornament text-[0.5rem] mt-1.5 ml-auto shrink-0 transition-transform duration-150" data-chevron="${idx}"></i>`
     : '';
 
   const detailHtml = hasDetail
@@ -188,16 +188,16 @@ function renderContent() {
           .map(renderGroup)
           .join('<div class="border-t border-gray-800/50"></div>')
       : `<div class="text-center py-8">
-           <i class="fas fa-clipboard-list text-2xl text-gray-600 mb-2"></i>
-           <p class="text-gray-500 text-sm">No updates yet</p>
+           <i class="fas fa-clipboard-list text-2xl text-ornament mb-2"></i>
+           <p class="text-faint text-sm">No updates yet</p>
          </div>`;
 
   return `
     <!-- Header -->
     <div class="p-5 pb-4 border-b border-gray-800/50 shrink-0">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-white">What's New</h3>
-        <button id="aboutModalClose" aria-label="Close About" class="p-2 -m-2 text-gray-500 hover:text-gray-300 transition">
+        <h3 class="display-title text-xl">What's new</h3>
+        <button id="aboutModalClose" aria-label="Close About" class="p-2 -m-2 text-faint hover:text-gray-300 transition">
           <i class="fas fa-times text-lg" aria-hidden="true"></i>
         </button>
       </div>
@@ -211,7 +211,7 @@ function renderContent() {
       ${
         hasMore
           ? `<div class="px-4 pb-4">
-               <button id="aboutShowMore" class="w-full py-2 text-sm text-gray-500 hover:text-gray-300 transition flex items-center justify-center gap-2 border border-gray-800 rounded-md hover:border-gray-700">
+               <button id="aboutShowMore" class="w-full py-2 text-sm text-faint hover:text-gray-300 transition flex items-center justify-center gap-2 border border-gray-800 rounded-md hover:border-gray-700">
                  <span>Show older</span>
                  <i class="fas fa-chevron-down text-xs"></i>
                </button>

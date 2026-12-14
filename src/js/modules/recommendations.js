@@ -17,6 +17,7 @@ import {
 } from './album-display/render-parts.js';
 import { createAlbumDisplayShared } from './album-display-shared.js';
 import { getCurrentUser } from './app-state.js';
+import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
 
 const { loadCoverImages: initializeRecommendationCovers } =
   createAlbumDisplayShared({
@@ -146,10 +147,10 @@ export function createRecommendations(deps = {}) {
       }),
       genre1: rec.genre_1 || '',
       genre1Display: rec.genre_1 || 'No genre',
-      genre1Class: rec.genre_1 ? 'text-gray-400' : 'text-gray-600 italic',
+      genre1Class: rec.genre_1 ? 'text-gray-400' : EMPTY_FIELD_CLASS,
       genre2: rec.genre_2 || '',
       genre2Display: rec.genre_2 || 'No genre',
-      genre2Class: rec.genre_2 ? 'text-gray-400' : 'text-gray-600 italic',
+      genre2Class: rec.genre_2 ? 'text-gray-400' : EMPTY_FIELD_CLASS,
       coverThumbUrl: coverUrl,
       coverImageUrl: coverUrl,
       availability: [],
@@ -652,7 +653,7 @@ export function createRecommendations(deps = {}) {
           coverClass:
             'mobile-album-cover relative w-20 h-20 flex items-center justify-center bg-gray-800 rounded-lg',
           coverExtraHtml: inUserListsBadgeHtml,
-          dateClass: 'text-xs whitespace-nowrap text-gray-500',
+          dateClass: 'text-xs whitespace-nowrap text-faint',
           dateText: formattedDate,
           dateWrapperClass: 'flex-1 flex items-center mt-1',
           imageClassName:
@@ -660,7 +661,7 @@ export function createRecommendations(deps = {}) {
           includeAvailability: false,
           loadMode: 'lazy',
           placeholderHtml:
-            '<div class="w-[75px] h-[75px] rounded-lg bg-gray-800 flex items-center justify-center"><i class="fas fa-compact-disc text-xl text-gray-600"></i></div>',
+            '<div class="w-[75px] h-[75px] rounded-lg bg-gray-800 flex items-center justify-center"><i class="fas fa-compact-disc text-xl text-ornament"></i></div>',
           wrapperClass:
             'shrink-0 w-[88px] flex flex-col items-center pt-2 pl-1',
         })}
@@ -679,11 +680,11 @@ export function createRecommendations(deps = {}) {
             iconClass: 'fas fa-user fa-xs mr-2 shrink-0',
             spanClass: 'truncate flex-1 min-w-0',
             textClass:
-              'text-[13px] text-gray-500 flex items-center min-w-0 w-full',
+              'text-[13px] text-faint flex items-center min-w-0 w-full',
             wrapperClass: 'flex items-center min-w-0',
           })}
           ${renderMobileGenreRow(albumData, {
-            emptyHtml: '<span class="text-gray-600 italic">No genre</span>',
+            emptyHtml: `<span class="${EMPTY_FIELD_CLASS}">No genre</span>`,
             emptyText: 'No genre',
             iconClass: 'fas fa-tag fa-xs mr-2 shrink-0',
             separator: ', ',
@@ -707,7 +708,7 @@ export function createRecommendations(deps = {}) {
               </button>
             </div>`
               : `<div class="flex items-center">
-              <span class="text-[13px] text-gray-600 italic">
+              <span class="text-[13px] text-faint italic">
                 <i class="fas fa-comment-alt fa-xs mr-1"></i>No reason provided
               </span>
             </div>`
@@ -970,7 +971,7 @@ export function createRecommendations(deps = {}) {
             <h3 class="font-semibold text-white mb-1">Add to List</h3>
             <p class="text-sm text-gray-400 mb-4">${escapeHtml(rec.album)} by ${escapeHtml(rec.artist)}</p>
             
-            <div class="py-8 text-center text-gray-500">
+            <div class="py-8 text-center text-faint">
               No lists available
             </div>
             
@@ -989,8 +990,8 @@ export function createRecommendations(deps = {}) {
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
               <span class="font-medium text-white">${yr}</span>
               <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500">${lby[yr].length} list${lby[yr].length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-year-chevron="${yr}"></i>
+                <span class="text-xs text-faint">${lby[yr].length} list${lby[yr].length !== 1 ? 's' : ''}</span>
+                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="${yr}"></i>
               </div>
             </button>
             <div data-year-lists="${yr}" class="${idx === 0 ? '' : 'hidden'} overflow-hidden transition-all duration-200 ease-out" style="${idx === 0 ? '' : 'max-height: 0;'}">
@@ -1020,8 +1021,8 @@ export function createRecommendations(deps = {}) {
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
               <span class="font-medium text-white">Other</span>
               <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500">${listsWithoutYear.length} list${listsWithoutYear.length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-gray-500 text-xs transition-transform duration-200" data-year-chevron="other"></i>
+                <span class="text-xs text-faint">${listsWithoutYear.length} list${listsWithoutYear.length !== 1 ? 's' : ''}</span>
+                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="other"></i>
               </div>
             </button>
             <div data-year-lists="other" class="hidden overflow-hidden transition-all duration-200 ease-out" style="max-height: 0;">
@@ -1159,7 +1160,7 @@ export function createRecommendations(deps = {}) {
 
       if (recommendations.length === 0) {
         const emptyDiv = document.createElement('div');
-        emptyDiv.className = 'text-center text-gray-500 mt-20 px-4';
+        emptyDiv.className = 'text-center text-faint mt-20 px-4';
         emptyDiv.innerHTML = `
           <i class="fas fa-thumbs-up text-4xl mb-4 block opacity-50"></i>
           <p class="text-xl mb-2">No recommendations yet for ${year}</p>
@@ -1195,7 +1196,7 @@ export function createRecommendations(deps = {}) {
 
       if (recommendations.length === 0) {
         const emptyDiv = document.createElement('div');
-        emptyDiv.className = 'py-12 text-center text-gray-500';
+        emptyDiv.className = 'py-12 text-center text-faint';
         emptyDiv.innerHTML = `
           <i class="fas fa-thumbs-up text-4xl mb-4 block opacity-50"></i>
           <p>No recommendations yet for ${year}</p>
@@ -1239,7 +1240,7 @@ export function createRecommendations(deps = {}) {
             ${renderDesktopGenreCell(albumData, 1, {
               cellClass: 'genre-1-cell flex items-center min-w-0',
               emptyText: 'No genre',
-              emptyTextClass: 'text-gray-600 italic',
+              emptyTextClass: EMPTY_FIELD_CLASS,
               includeTitle: true,
               interactive: false,
               textClass: 'text-gray-400',
@@ -1247,7 +1248,7 @@ export function createRecommendations(deps = {}) {
             ${renderDesktopGenreCell(albumData, 2, {
               cellClass: 'genre-2-cell flex items-center min-w-0',
               emptyText: 'No genre',
-              emptyTextClass: 'text-gray-600 italic',
+              emptyTextClass: EMPTY_FIELD_CLASS,
               includeTitle: true,
               interactive: false,
               textClass: 'text-gray-400',
@@ -1255,7 +1256,7 @@ export function createRecommendations(deps = {}) {
             <div class="recommended-by-cell flex items-center min-w-0">
               <span class="album-cell-text text-blue-400 truncate flex-1 min-w-0" title="${escapeHtml(rec.recommended_by)}">${escapeHtml(rec.recommended_by)}</span>
               <span class="ml-1 shrink-0">
-                <button class="view-reasoning-btn text-gray-500 hover:text-blue-400 p-1 transition-colors shrink-0" 
+                <button class="view-reasoning-btn text-faint hover:text-blue-400 p-1 transition-colors shrink-0" 
                         aria-label="View reasoning"
                         data-rec-index="${index}">
                   <i class="fas fa-comment-alt text-xs"></i>
@@ -1263,7 +1264,7 @@ export function createRecommendations(deps = {}) {
               </span>
             </div>
             <div class="date-added-cell flex items-center min-w-0">
-              <span class="album-cell-text text-gray-500 truncate" title="${formattedDate}">${formattedDate}</span>
+              <span class="album-cell-text text-faint truncate" title="${formattedDate}">${formattedDate}</span>
             </div>
           `;
           initializeRecommendationCovers(row);
@@ -1450,14 +1451,14 @@ export function createRecommendations(deps = {}) {
 
     if (sortedYears.length === 0) {
       submenu.innerHTML =
-        '<div class="px-4 py-2 text-sm text-gray-500">No lists available</div>';
+        '<div class="px-4 py-2 text-sm text-faint">No lists available</div>';
     } else {
       submenu.innerHTML = sortedYears
         .map(
           (year) => `
           <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-add-year="${year}">
             <span>${year}</span>
-            <i class="fas fa-chevron-right text-xs ml-3 text-gray-500"></i>
+            <i class="fas fa-chevron-right text-xs ml-3 text-ornament"></i>
           </button>
         `
         )

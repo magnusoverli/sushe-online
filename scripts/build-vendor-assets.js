@@ -15,7 +15,6 @@ const FONT_SOURCES = [
     css: ['wght.css', 'wght-italic.css'],
   },
   { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'] },
-  { pkg: '@fontsource/cinzel', css: ['400.css', '600.css'] },
 ];
 
 const FONT_URL_RE = /url\(\.\/files\/([^)]+)\)/g;

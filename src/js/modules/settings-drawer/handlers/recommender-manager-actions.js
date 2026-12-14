@@ -25,7 +25,7 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
         year,
       bodyHtml: `
           <div class="text-center py-4">
-            <i class="fas fa-spinner fa-spin text-gray-500"></i>
+            <i class="fas fa-spinner fa-spin text-ornament"></i>
             <p class="text-gray-400 mt-2">Loading users...</p>
           </div>`,
       footerHtml: `
@@ -51,7 +51,7 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
 
       if (!response.users || response.users.length === 0) {
         body.innerHTML =
-          '<p class="text-gray-500 text-sm text-center py-4">No approved users found.</p>';
+          '<p class="text-faint text-sm text-center py-4">No approved users found.</p>';
         saveBtn.disabled = true;
         return { modal, open };
       }
@@ -98,7 +98,7 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
             <div class="flex-1 min-w-0">
               <span class="text-white font-medium">${user.username || 'Unknown'}</span>
             </div>
-            <span class="text-xs text-gray-600 truncate max-w-[150px]">${user.email || ''}</span>
+            <span class="text-xs text-faint truncate max-w-[150px]">${user.email || ''}</span>
           </label>
         `;
       });

@@ -11,7 +11,7 @@ import { createModal } from './modal-factory.js';
 import { showCoverImage } from './cover-preview.js';
 
 function renderReasoningCover(container, albumId, alternateUrl, sizeClasses) {
-  container.innerHTML = '<i class="fas fa-compact-disc text-gray-500"></i>';
+  container.innerHTML = '<i class="fas fa-compact-disc text-ornament"></i>';
   const url = albumId
     ? `/api/albums/${encodeURIComponent(albumId)}/cover`
     : alternateUrl;

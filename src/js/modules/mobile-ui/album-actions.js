@@ -207,8 +207,8 @@ export function createMobileAlbumActions(deps = {}) {
         playOptions.style.maxHeight = playOptions.scrollHeight + 'px';
       } else {
         deviceList.innerHTML = `
-            <div class="px-3 py-2 text-sm text-gray-500">No devices found</div>
-            <div class="px-3 py-1 text-xs text-gray-600">Open Spotify on a device</div>
+            <div class="px-3 py-2 text-sm text-faint">No devices found</div>
+            <div class="px-3 py-1 text-xs text-faint">Open Spotify on a device</div>
           `;
         playOptions.style.maxHeight = playOptions.scrollHeight + 'px';
       }

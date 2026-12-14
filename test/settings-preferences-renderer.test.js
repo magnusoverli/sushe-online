@@ -44,9 +44,9 @@ describe('settings preferences renderer', () => {
       },
     });
 
-    assert.match(html, /Top Genres/);
-    assert.match(html, /Top Artists/);
-    assert.match(html, /Top Countries/);
+    assert.match(html, /Top genres/);
+    assert.match(html, /Top artists/);
+    assert.match(html, /Top countries/);
     assert.match(html, /Spotify/);
     assert.doesNotMatch(html, /Last\.fm/);
     assert.match(html, /id="spotifyRangeButtons"/);

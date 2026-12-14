@@ -15,11 +15,11 @@ export function createSettingsAdminRenderer() {
       return `
         <div class="space-y-6">
           <div class="settings-group">
-            <h3 class="settings-group-title">Admin Panel</h3>
+            <h3 class="settings-group-title display-title">Admin panel</h3>
             <div class="settings-group-content">
               <div class="text-center py-12">
                 <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-800 flex items-center justify-center">
-                  <i class="fas fa-spinner fa-spin text-2xl text-gray-600"></i>
+                  <i class="fas fa-spinner fa-spin text-2xl text-ornament"></i>
                 </div>
                 <p class="text-gray-300 font-medium mb-2">Loading admin data...</p>
               </div>
@@ -64,7 +64,7 @@ export function createSettingsAdminRenderer() {
           </div>
         </div>
       `
-      : '<div class="text-gray-500 text-sm">Summary stats unavailable.</div>';
+      : '<div class="text-faint text-sm">Summary stats unavailable.</div>';
 
     const imageStatsHtml = imageStatsPayload.stats
       ? `
@@ -82,11 +82,11 @@ export function createSettingsAdminRenderer() {
             <div class="text-xs text-gray-400 uppercase">Without Image</div>
           </div>
         </div>
-        <div class="text-xs text-gray-500 mt-2">
+        <div class="text-xs text-faint mt-2">
           Avg size: ${imageStatsPayload.stats.avgSizeKb || 0} KB | Min: ${imageStatsPayload.stats.minSizeKb || 0} KB | Max: ${imageStatsPayload.stats.maxSizeKb || 0} KB
         </div>
       `
-      : '<div class="text-gray-500 text-sm">Image stats unavailable.</div>';
+      : '<div class="text-faint text-sm">Image stats unavailable.</div>';
 
     const cleanupPreview = data.catalogCleanupPreview || {
       minAgeDays: 90,
@@ -137,9 +137,9 @@ export function createSettingsAdminRenderer() {
           aggregateLists.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">
+          <h3 class="settings-group-title display-title">
             <i class="fas fa-trophy mr-2 text-yellow-500"></i>
-            Aggregate Lists
+            Aggregate lists
           </h3>
           <div class="settings-group-content">
             <div class="space-y-4">
@@ -316,9 +316,9 @@ export function createSettingsAdminRenderer() {
         `
             : `
         <div class="settings-group">
-          <h3 class="settings-group-title">
+          <h3 class="settings-group-title display-title">
             <i class="fas fa-trophy mr-2 text-yellow-500"></i>
-            Aggregate Lists
+            Aggregate lists
           </h3>
           <div class="settings-group-content">
             <p class="text-gray-400 text-sm">No main lists found. Users need to mark their lists as "main" for a specific year.</p>
@@ -329,7 +329,7 @@ export function createSettingsAdminRenderer() {
 
         <!-- Album Summaries -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Album Summaries</h3>
+          <h3 class="settings-group-title display-title">Album summaries</h3>
           <div class="settings-group-content">
             <div id="albumSummaryStats" class="mb-4">
               ${summaryStatsHtml}
@@ -357,7 +357,7 @@ export function createSettingsAdminRenderer() {
 
         <!-- Album Images -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Album Images</h3>
+          <h3 class="settings-group-title display-title">Album images</h3>
           <div class="settings-group-content">
             <div id="albumImageStats" class="mb-4">
               ${imageStatsHtml}
@@ -392,7 +392,7 @@ export function createSettingsAdminRenderer() {
 
         <!-- Catalog Cleanup -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Catalog Cleanup</h3>
+          <h3 class="settings-group-title display-title">Catalog cleanup</h3>
           <div class="settings-group-content">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 mb-3">
               <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
@@ -432,13 +432,13 @@ export function createSettingsAdminRenderer() {
 
         <!-- Duplicate Album Scanner -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Duplicate Album Scanner</h3>
+          <h3 class="settings-group-title display-title">Duplicate album scanner</h3>
           <div class="settings-group-content">
             <div class="space-y-3">
               <div>
                 <label class="settings-label">Scan for Duplicates</label>
                 <p class="settings-description">Find and review albums that may be duplicates based on fuzzy matching</p>
-                <p class="text-xs text-gray-500 mt-1">Lower values = more matches (more false positives). All matches require human review.</p>
+                <p class="text-xs text-faint mt-1">Lower values = more matches (more false positives). All matches require human review.</p>
               </div>
               <div class="flex items-center gap-3 flex-wrap">
                 <div class="flex items-center gap-2">
@@ -457,7 +457,7 @@ export function createSettingsAdminRenderer() {
               <div>
                 <label class="settings-label">Manual Album Reconciliation</label>
                 <p class="settings-description">Review manually-added albums that may match existing canonical albums</p>
-                <p class="text-xs text-gray-500 mt-1">Lower values = more matches (more false positives). All matches require human review.</p>
+                <p class="text-xs text-faint mt-1">Lower values = more matches (more false positives). All matches require human review.</p>
               </div>
               <div class="flex items-center gap-3 flex-wrap">
                 <div class="flex items-center gap-2">
@@ -477,7 +477,7 @@ export function createSettingsAdminRenderer() {
 
         <!-- Historical List Import -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Historical List Import</h3>
+          <h3 class="settings-group-title display-title">Historical list import</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -496,7 +496,7 @@ export function createSettingsAdminRenderer() {
           users.length > 0
             ? `
         <div class="settings-group">
-          <h3 class="settings-group-title">User Management</h3>
+          <h3 class="settings-group-title display-title">User management</h3>
           <div class="settings-group-content">
             <div class="space-y-2">
               ${users
@@ -512,7 +512,7 @@ export function createSettingsAdminRenderer() {
                             ? '<span class="px-2 py-0.5 bg-yellow-900/50 text-yellow-400 text-xs rounded-sm border border-yellow-600/30">Admin</span>'
                             : ''
                         }
-                        ${isCurrentUser ? '<span class="text-xs text-gray-500">(You)</span>' : ''}
+                        ${isCurrentUser ? '<span class="text-xs text-faint">(You)</span>' : ''}
                       </div>
                       <p class="settings-description wrap-break-word">
                         ${user.listCount || 0} lists • ${user.email || 'No email'}
@@ -546,13 +546,13 @@ export function createSettingsAdminRenderer() {
 
         <!-- Admin Events Dashboard -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Pending Events</h3>
+          <h3 class="settings-group-title display-title">Pending events</h3>
           <div class="settings-group-content">
             ${
               events.pending.length === 0
                 ? `
               <div class="text-center py-8">
-                <i class="fas fa-check-circle text-3xl text-gray-600 mb-2"></i>
+                <i class="fas fa-check-circle text-3xl text-ornament mb-2"></i>
                 <p class="text-gray-400">No pending events</p>
               </div>
             `
@@ -571,7 +571,7 @@ export function createSettingsAdminRenderer() {
                           </span>
                         </div>
                         <p class="text-sm text-gray-400">${event.description || ''}</p>
-                        <p class="text-xs text-gray-500 mt-1">${formatRelativeTime(event.created_at)}</p>
+                        <p class="text-xs text-faint mt-1">${formatRelativeTime(event.created_at)}</p>
                       </div>
                     </div>
                     ${
@@ -607,7 +607,7 @@ export function createSettingsAdminRenderer() {
 
         <!-- Telegram Notifications -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Telegram Notifications</h3>
+          <h3 class="settings-group-title display-title">Telegram notifications</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">
@@ -661,7 +661,7 @@ export function createSettingsAdminRenderer() {
 
         <!-- Database Management -->
         <div class="settings-group">
-          <h3 class="settings-group-title">Database Management</h3>
+          <h3 class="settings-group-title display-title">Database management</h3>
           <div class="settings-group-content">
             <div class="settings-row">
               <div class="settings-row-label">

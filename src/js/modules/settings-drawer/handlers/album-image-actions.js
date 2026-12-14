@@ -32,7 +32,7 @@ export function createSettingsAlbumImageActions(deps = {}) {
           <div class="text-xs text-gray-400 uppercase">Without Image</div>
         </div>
       </div>
-      <div class="text-xs text-gray-500 mt-2">
+      <div class="text-xs text-faint mt-2">
         Avg size: ${stats.avgSizeKb || 0} KB | Min: ${stats.minSizeKb || 0} KB | Max: ${stats.maxSizeKb || 0} KB
       </div>
     `;

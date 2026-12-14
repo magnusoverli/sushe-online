@@ -109,8 +109,8 @@ describe('settings core renderers', () => {
       systemStats: null,
     });
 
-    assert.match(withStats, /System Statistics/);
+    assert.match(withStats, /System statistics/);
 
-    assert.doesNotMatch(withoutSystemStats, /System Statistics/);
+    assert.doesNotMatch(withoutSystemStats, /System statistics/);
   });
 });

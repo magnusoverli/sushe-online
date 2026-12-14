@@ -136,7 +136,7 @@ function createModalDOM() {
     <div class="bg-gray-900 border border-gray-700 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
       <!-- Header -->
       <div class="p-5 border-b border-gray-800">
-        <h3 class="text-xl font-bold text-white">Similar Album Found</h3>
+        <h3 class="display-title text-xl">Similar album found</h3>
         <p class="text-gray-400 text-sm mt-1">Is this the same album?</p>
       </div>
       

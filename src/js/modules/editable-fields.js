@@ -150,9 +150,7 @@ export function createEditableFields(deps = {}) {
 
       // Show placeholder if empty
       const displayValue = valueToDisplay || 'Country';
-      const displayClass = valueToDisplay
-        ? 'text-gray-300'
-        : 'text-gray-500 italic';
+      const displayClass = valueToDisplay ? 'text-gray-300' : EMPTY_FIELD_CLASS;
 
       countryDiv.innerHTML = `<span class="text-sm ${displayClass} truncate cursor-pointer hover:text-gray-100">${escapeHtmlAttr(displayValue)}</span>`;
 
@@ -397,9 +395,7 @@ export function createEditableFields(deps = {}) {
       if (genreField === 'genre_1') {
         // For Genre 1: show placeholder if empty
         displayValue = valueToDisplay || 'Genre 1';
-        displayClass = valueToDisplay
-          ? 'text-gray-300'
-          : 'text-gray-500 italic';
+        displayClass = valueToDisplay ? 'text-gray-300' : EMPTY_FIELD_CLASS;
       } else {
         // For Genre 2: show placeholder if empty, but treat 'Genre 2' and '-' as empty
         if (
@@ -408,7 +404,7 @@ export function createEditableFields(deps = {}) {
           valueToDisplay === '-'
         ) {
           displayValue = 'Genre 2';
-          displayClass = 'text-gray-500 italic';
+          displayClass = EMPTY_FIELD_CLASS;
         } else {
           displayValue = valueToDisplay;
           displayClass = 'text-gray-400';
@@ -519,7 +515,7 @@ export function createEditableFields(deps = {}) {
       if (currentGenre || input.value) {
         const clearOption = document.createElement('div');
         clearOption.className =
-          'px-2 py-1.5 text-sm cursor-pointer text-gray-500 hover:bg-gray-700 hover:text-gray-300 border-b border-gray-700 italic';
+          'px-2 py-1.5 text-sm cursor-pointer text-faint hover:bg-gray-700 hover:text-gray-300 border-b border-gray-700 italic';
         clearOption.textContent = 'Clear selection';
         clearOption.dataset.value = '';
         clearOption.dataset.index = '0';
@@ -569,7 +565,7 @@ export function createEditableFields(deps = {}) {
         if (!separatorAdded && !item.isMatch && matches.length > 0 && term) {
           const separator = document.createElement('div');
           separator.className =
-            'px-2 py-1 text-xs text-gray-600 bg-gray-900 border-t border-gray-700';
+            'px-2 py-1 text-xs text-faint bg-gray-900 border-t border-gray-700';
           separator.textContent = 'Other genres';
           dropdown.appendChild(separator);
           separatorAdded = true;
@@ -600,7 +596,7 @@ export function createEditableFields(deps = {}) {
             'px-2 py-1.5 text-sm cursor-pointer text-gray-300 hover:bg-gray-700';
         } else {
           option.className =
-            'px-2 py-1.5 text-sm cursor-pointer text-gray-600 hover:bg-gray-700 hover:text-gray-400';
+            'px-2 py-1.5 text-sm cursor-pointer text-faint hover:bg-gray-700 hover:text-gray-400';
         }
 
         // Mark current selection

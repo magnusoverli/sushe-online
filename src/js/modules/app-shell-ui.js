@@ -10,9 +10,9 @@ export function createAppShellUi(deps = {}) {
   function showLoadingSpinner(container) {
     container.replaceChildren();
     const spinner = doc.createElement('div');
-    spinner.className = 'text-center text-gray-500 mt-20 px-4';
+    spinner.className = 'text-center text-faint mt-20 px-4';
     spinner.innerHTML = `
-      <i class="fas fa-spinner fa-spin text-4xl text-gray-600"></i>
+      <i class="fas fa-spinner fa-spin text-4xl text-ornament"></i>
       <p class="text-sm mt-4">Loading...</p>
     `;
     container.appendChild(spinner);
