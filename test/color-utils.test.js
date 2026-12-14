@@ -1,8 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const {
+  accentCssVarMap,
+  accentTextColor,
   adjustColor,
   colorWithOpacity,
+  contrastRatio,
   DEFAULT_ACCENT,
   generateAccentCssVars,
 } = require('../utils/color-utils.js');
@@ -123,8 +126,48 @@ test('colorWithOpacity should handle decimal opacity values', () => {
 // DEFAULT_ACCENT tests
 // =============================================================================
 
-test('DEFAULT_ACCENT should be the standard red', () => {
-  assert.strictEqual(DEFAULT_ACCENT, '#dc2626');
+test('DEFAULT_ACCENT should be glacial silver', () => {
+  assert.strictEqual(DEFAULT_ACCENT, '#c0d0e0');
+});
+
+// =============================================================================
+// contrastRatio / accentTextColor tests
+// =============================================================================
+
+test('contrastRatio matches the WCAG extremes and is symmetric', () => {
+  assert.strictEqual(contrastRatio('#000000', '#ffffff'), 21);
+  assert.strictEqual(contrastRatio('#123456', '#123456'), 1);
+  assert.strictEqual(
+    contrastRatio('#c0d0e0', '#0c0d0f'),
+    contrastRatio('#0c0d0f', '#c0d0e0')
+  );
+});
+
+test('accentTextColor puts dark text on light accents', () => {
+  assert.strictEqual(accentTextColor('#c0d0e0'), '#0c0d0f');
+  assert.strictEqual(accentTextColor('#fbbf24'), '#0c0d0f');
+});
+
+test('accentTextColor puts light text on dark accents', () => {
+  assert.strictEqual(accentTextColor('#1d4ed8'), '#e9e8e5');
+  assert.strictEqual(accentTextColor('#7c3aed'), '#e9e8e5');
+});
+
+test('accentTextColor always clears 4.5:1 for typical accents', () => {
+  for (const accent of ['#c0d0e0', '#dc2626', '#1db954', '#f59e0b']) {
+    assert.ok(contrastRatio(accentTextColor(accent), accent) >= 4.5, accent);
+  }
+});
+
+test('accentCssVarMap derives the full accent set from one colour', () => {
+  const vars = accentCssVarMap('#c0d0e0');
+  assert.strictEqual(vars['--accent-color'], '#c0d0e0');
+  assert.strictEqual(vars['--accent-hover'], adjustColor('#c0d0e0', -30));
+  assert.strictEqual(vars['--accent-text'], '#0c0d0f');
+  assert.strictEqual(vars['--accent-subtle'], 'rgba(192, 208, 224, 0.2)');
+  assert.ok(
+    !('--accent-subtle' in accentCssVarMap('#c0d0e0', { includeSubtle: false }))
+  );
 });
 
 // =============================================================================
@@ -137,37 +180,37 @@ test('generateAccentCssVars should include all 8 vars by default', () => {
   assert.ok(result.includes('--accent-hover:'));
   assert.ok(result.includes('--accent-light:'));
   assert.ok(result.includes('--accent-dark:'));
+  assert.ok(result.includes('--accent-text:'));
   assert.ok(result.includes('--accent-shadow:'));
-  assert.ok(result.includes('--accent-glow:'));
   assert.ok(result.includes('--accent-subtle:'));
   assert.ok(result.includes('--accent-subtle-strong:'));
 });
 
 test('generateAccentCssVars should use default accent when no user', () => {
   const result = generateAccentCssVars();
-  assert.ok(result.includes('#dc2626'));
+  assert.ok(result.includes('#c0d0e0'));
 });
 
 test('generateAccentCssVars should use user accent color', () => {
   const result = generateAccentCssVars({ accentColor: '#1DB954' });
   assert.ok(result.includes('#1DB954'));
-  assert.ok(!result.includes('#dc2626'));
+  assert.ok(!result.includes('#c0d0e0'));
 });
 
 test('generateAccentCssVars should omit subtle vars when includeSubtle=false', () => {
   const result = generateAccentCssVars(null, { includeSubtle: false });
   assert.ok(result.includes('--accent-color:'));
-  assert.ok(result.includes('--accent-glow:'));
+  assert.ok(result.includes('--accent-text:'));
   assert.ok(!result.includes('--accent-subtle:'));
   assert.ok(!result.includes('--accent-subtle-strong:'));
 });
 
 test('generateAccentCssVars should handle null user gracefully', () => {
   const result = generateAccentCssVars(null);
-  assert.ok(result.includes('#dc2626'));
+  assert.ok(result.includes('#c0d0e0'));
 });
 
 test('generateAccentCssVars should handle user without accentColor', () => {
   const result = generateAccentCssVars({ name: 'test' });
-  assert.ok(result.includes('#dc2626'));
+  assert.ok(result.includes('#c0d0e0'));
 });

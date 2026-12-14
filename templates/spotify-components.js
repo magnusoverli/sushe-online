@@ -423,7 +423,7 @@ function createSpotifyComponents(deps) {
               >
               <button 
                 id="searchArtistBtn" 
-                class="bg-gray-700 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-semibold whitespace-nowrap"
+                class="btn-primary px-6 py-3 rounded-lg whitespace-nowrap"
               >
                 <i class="fas fa-search mr-2"></i>Search
               </button>
@@ -727,13 +727,13 @@ function createSpotifyComponents(deps) {
       title: 'Choose Service',
       body: `
       <div class="space-y-3">
-        <button id="serviceSpotifyBtn" class="w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
+        <button id="serviceSpotifyBtn" class="control-edge w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
           <i class="fab fa-spotify mr-2"></i>Spotify
         </button>
-        <button id="serviceTidalBtn" class="w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
+        <button id="serviceTidalBtn" class="control-edge w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
           <i class="fas fa-wave-square mr-2"></i>Tidal
         </button>
-        <button id="serviceQobuzBtn" class="w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
+        <button id="serviceQobuzBtn" class="control-edge w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
           <i class="fas fa-compact-disc mr-2"></i>Qobuz
         </button>
       </div>

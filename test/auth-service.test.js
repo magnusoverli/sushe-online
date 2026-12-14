@@ -61,7 +61,7 @@ describe('auth-service constants', () => {
   });
 
   it('should export USER_DEFAULTS with expected shape', () => {
-    assert.strictEqual(USER_DEFAULTS.accentColor, '#dc2626');
+    assert.strictEqual(USER_DEFAULTS.accentColor, '#c0d0e0');
     assert.strictEqual(USER_DEFAULTS.timeFormat, '24h');
     assert.strictEqual(USER_DEFAULTS.dateFormat, 'MM/DD/YYYY');
     assert.strictEqual(USER_DEFAULTS.approvalStatus, 'pending');
@@ -283,7 +283,7 @@ describe('authService.registerUser', () => {
         call.arguments[0].includes('INSERT INTO users')
       )
     );
-    assert.strictEqual(user.accentColor, '#dc2626');
+    assert.strictEqual(user.accentColor, '#c0d0e0');
     assert.strictEqual(user.timeFormat, '24h');
     assert.strictEqual(user.dateFormat, 'MM/DD/YYYY');
     assert.strictEqual(user.approvalStatus, 'pending');

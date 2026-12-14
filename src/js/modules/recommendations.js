@@ -378,7 +378,7 @@ export function createRecommendations(deps = {}) {
       headerText: `${rec.album} - ${rec.artist}`,
       contentHtml: tooltipHtml,
       iconClass: 'fas fa-list',
-      iconColor: '#10b981',
+      iconColor: 'var(--palette-green-400)',
     });
   }
 

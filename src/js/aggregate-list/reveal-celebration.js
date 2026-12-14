@@ -4,20 +4,10 @@
  */
 import { playFireworkSound, playNote } from './reveal-audio.js';
 import { triggerConfettiBurst } from './reveal-effects.js';
+import { CELEBRATION_COLORS, GOLD_COLORS } from './reveal-palette.js';
 
 const randomItem = (items) => items[Math.floor(Math.random() * items.length)];
 
-const CELEBRATION_COLORS = [
-  '#fbbf24',
-  '#f59e0b',
-  '#dc2626',
-  '#22c55e',
-  '#3b82f6',
-  '#a855f7',
-  '#ec4899',
-  '#14b8a6',
-];
-const GOLD_COLORS = ['#fbbf24', '#f59e0b', '#fcd34d', '#fef3c7'];
 const EXPLOSION_SOUND_DELAY_MS = 600;
 
 /** Firework explosion particles (plus a second ring for big bursts). */

@@ -11,7 +11,9 @@ const path = require('node:path');
 const { DEFAULT_ACCENT } = require('../utils/color-utils.js');
 const {
   rewriteFontCss,
+  rewriteIconFontCss,
   FONT_SOURCES,
+  ICON_FONT,
 } = require('../scripts/build-vendor-assets.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -19,6 +21,7 @@ const STYLES = path.join(ROOT, 'src', 'styles');
 const SHARED_TOKENS = path.join(STYLES, 'shared', 'tokens.css');
 const THEME_TOKENS = path.join(STYLES, 'global', 'tokens.css');
 const TOKEN_FILES = new Set([SHARED_TOKENS, THEME_TOKENS]);
+const ICONS = path.join(STYLES, 'global', 'icons.css');
 
 // Token families that must be defined in a token file when referenced.
 // Runtime-injected variables (--accent-color, --progress, ...) are not here.
@@ -42,6 +45,8 @@ const TOKEN_FAMILIES = [
   'info',
   'accent-default',
   'font-display',
+  'font-icons',
+  'icon-scale',
 ];
 
 function isDesignToken(name) {
@@ -50,12 +55,25 @@ function isDesignToken(name) {
   );
 }
 
-function cssFiles(dir) {
+function filesUnder(dir, extensions) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return cssFiles(full);
-    return entry.name.endsWith('.css') ? [full] : [];
+    if (entry.isDirectory()) return filesUnder(full, extensions);
+    return extensions.some((ext) => entry.name.endsWith(ext)) ? [full] : [];
   });
+}
+
+function cssFiles(dir) {
+  return filesUnder(dir, ['.css']);
+}
+
+// Markup and scripts that carry Tailwind classes.
+function markupSources() {
+  return [
+    ...filesUnder(path.join(ROOT, 'views'), ['.ejs']),
+    ...filesUnder(path.join(ROOT, 'templates'), ['.js']),
+    ...filesUnder(path.join(ROOT, 'src', 'js'), ['.js']),
+  ];
 }
 
 function withoutComments(css) {
@@ -145,6 +163,26 @@ describe('design tokens', () => {
     assert.deepStrictEqual(markup, [], 'backdrop-blur-* utility in markup');
   });
 
+  it('maps every Tailwind colour shade the markup uses onto the palette', () => {
+    const theme = fs.readFileSync(THEME_TOKENS, 'utf8');
+    const utility =
+      /\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|divide|decoration|shadow)-((?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|zinc|neutral|stone)-\d{2,3})\b/g;
+    const unmapped = new Set();
+    for (const file of markupSources()) {
+      const source = fs.readFileSync(file, 'utf8');
+      for (const match of source.matchAll(utility)) {
+        if (!theme.includes(`--color-${match[1]}:`)) {
+          unmapped.add(`${path.relative(ROOT, file)}: ${match[1]}`);
+        }
+      }
+    }
+    assert.deepStrictEqual(
+      [...unmapped],
+      [],
+      'map the shade in global/tokens.css @theme'
+    );
+  });
+
   it('defines every design token that component CSS references', () => {
     const defined = definedTokens();
     const missing = componentStyles().flatMap(({ rel, css }) =>
@@ -197,5 +235,84 @@ describe('self-hosted fonts', () => {
     for (const view of views) {
       assert.doesNotMatch(view, /fonts\.(googleapis|gstatic)\.com/);
     }
+  });
+});
+
+describe('icons', () => {
+  // Brand marks stay on Font Awesome's brand font.
+  const BRAND_ICONS = new Set([
+    'apple',
+    'bandcamp',
+    'soundcloud',
+    'spotify',
+    'telegram',
+    'youtube',
+  ]);
+  // Built from a template literal (fa-${locked ? 'unlock' : 'lock'}).
+  const DYNAMIC_ICONS = ['lock', 'unlock'];
+  const MODIFIER =
+    /^(?:solid|regular|brands|classic|fw|xs|sm|lg|xl|\dx|spin|pulse|beat|bounce|fade|flip|shake|border|inverse)$/;
+
+  function usedIcons() {
+    const names = new Set(DYNAMIC_ICONS);
+    for (const file of markupSources()) {
+      const source = fs.readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/\bfa-([a-z0-9-]+)\b/g)) {
+        if (!MODIFIER.test(match[1]) && !BRAND_ICONS.has(match[1])) {
+          names.add(match[1]);
+        }
+      }
+    }
+    return names;
+  }
+
+  function mappedIcons() {
+    const css = fs.readFileSync(ICONS, 'utf8');
+    return new Map(
+      [
+        ...css.matchAll(
+          /&\.fa-([a-z0-9-]+)\s*{\s*--fa:\s*'\\([0-9a-f]+)';\s*\/\*\s*([a-z0-9-]+)\s*\*\//g
+        ),
+      ].map(([, name, codepoint, tabler]) => [name, { codepoint, tabler }])
+    );
+  }
+
+  it('maps every icon the markup uses onto a Tabler glyph', () => {
+    const mapped = mappedIcons();
+    const missing = [...usedIcons()].filter((name) => !mapped.has(name));
+    assert.deepStrictEqual(missing, [], 'add the icon to global/icons.css');
+  });
+
+  it('leaves brand icons on Font Awesome', () => {
+    const mapped = mappedIcons();
+    const remapped = [...BRAND_ICONS].filter((name) => mapped.has(name));
+    assert.deepStrictEqual(remapped, []);
+  });
+
+  it('uses the codepoint of the Tabler icon each entry names', () => {
+    const root = path.dirname(require.resolve(`${ICON_FONT.pkg}/package.json`));
+    const tabler = fs.readFileSync(path.join(root, ICON_FONT.css), 'utf8');
+    const wrong = [...mappedIcons()]
+      .filter(
+        ([, { codepoint, tabler: name }]) =>
+          !tabler.includes(`.ti-${name}:before {\n  content: "\\${codepoint}";`)
+      )
+      .map(([name, { tabler: glyph }]) => `fa-${name} -> ${glyph}`);
+    assert.deepStrictEqual(wrong, []);
+  });
+
+  it('keeps only the icon font faces, pointing at the shared files folder', () => {
+    const css = `@font-face {
+  font-family: "tabler-icons-300";
+  src: url("./fonts/tabler-icons-300.core.woff2?h9d27cf7e") format("woff2");
+}
+.ti-folder:before {
+  content: "\\eaad";
+}`;
+    const result = rewriteIconFontCss(css);
+
+    assert.deepStrictEqual(result.files, ['tabler-icons-300.core.woff2']);
+    assert.match(result.css, /url\(files\/tabler-icons-300\.core\.woff2\)/);
+    assert.doesNotMatch(result.css, /\.ti-folder/);
   });
 });

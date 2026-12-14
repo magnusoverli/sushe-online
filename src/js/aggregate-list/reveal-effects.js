@@ -4,17 +4,15 @@
  * confetti bursts (also used by the #1 celebration).
  */
 
-const randomItem = (items) => items[Math.floor(Math.random() * items.length)];
+import {
+  BRONZE_COLORS,
+  DEFAULT_EMBER_COLORS,
+  EMBER_COLORS,
+  PULSE_COLORS,
+  SILVER_COLORS,
+} from './reveal-palette.js';
 
-// Ember colours get more golden for top positions (intensity 1 = #1).
-const EMBER_COLORS = {
-  5: ['#7c3aed', '#8b5cf6'], // purple
-  4: ['#8b5cf6', '#a78bfa'], // lighter purple
-  3: ['#d97706', '#f59e0b'], // bronze/orange
-  2: ['#9ca3af', '#d1d5db', '#e5e7eb'], // silver
-  1: ['#f59e0b', '#fbbf24', '#fcd34d', '#fef3c7'], // gold
-};
-const DEFAULT_EMBER_COLORS = ['#f97316'];
+const randomItem = (items) => items[Math.floor(Math.random() * items.length)];
 
 /** Random point on the overlay's edge, in percent. */
 function randomEdgePosition() {
@@ -61,18 +59,15 @@ export function spawnEmbers(overlay, intensity) {
 }
 
 const POSITION_EFFECTS = {
-  5: { color: 'rgba(124, 58, 237, 0.15)', duration: 400 }, // subtle purple
-  4: { color: 'rgba(139, 92, 246, 0.25)', duration: 500 }, // purple
-  3: { color: 'rgba(217, 119, 6, 0.35)', duration: 600 }, // bronze
-  2: { color: 'rgba(209, 213, 219, 0.4)', duration: 700 }, // silver
+  5: { color: PULSE_COLORS[5], duration: 400 },
+  4: { color: PULSE_COLORS[4], duration: 500 },
+  3: { color: PULSE_COLORS[3], duration: 600 },
+  2: { color: PULSE_COLORS[2], duration: 700 },
 };
 
 /** Mini firework burst in the middle of the screen (ranks 3 and 2). */
 function triggerMiniBurst(rank) {
-  const colors =
-    rank === 2
-      ? ['#9ca3af', '#d1d5db', '#e5e7eb']
-      : ['#d97706', '#f59e0b', '#fbbf24'];
+  const colors = rank === 2 ? SILVER_COLORS : BRONZE_COLORS;
 
   const burst = document.createElement('div');
   burst.style.cssText =

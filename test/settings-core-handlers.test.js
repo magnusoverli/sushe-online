@@ -140,9 +140,17 @@ describe('settings core handlers', () => {
       sync: 0,
     };
 
+    const redSwatch = createElement({
+      attributes: { 'data-accent-swatch': '#dc2626' },
+    });
+    const accentSwatches = createElement({
+      querySelectorAll: () => [redSwatch],
+    });
+
     const handlers = createSettingsCoreHandlers({
       doc: createDocument({
         accentColor,
+        accentSwatches,
         timeFormatSelect: timeFormat,
         dateFormatSelect: dateFormat,
         columnVisibilityToggles,
@@ -165,13 +173,15 @@ describe('settings core handlers', () => {
     handlers.attachStatsHandlers();
 
     accentColor.listeners.change({ target: { value: '#123456' } });
+    redSwatch.listeners.click();
     timeFormat.listeners.change({ target: { value: '12h' } });
     dateFormat.listeners.change({ target: { value: 'DD/MM/YYYY' } });
     checkbox.listeners.change();
     syncPreferencesBtn.listeners.click();
     spotifyBtn.listeners.click();
 
-    assert.deepStrictEqual(calls.accent, ['#123456']);
+    assert.deepStrictEqual(calls.accent, ['#123456', '#dc2626']);
+    assert.strictEqual(accentColor.value, '#dc2626');
     assert.deepStrictEqual(calls.time, ['12h']);
     assert.deepStrictEqual(calls.date, ['DD/MM/YYYY']);
     assert.deepStrictEqual(calls.columns, ['artist']);

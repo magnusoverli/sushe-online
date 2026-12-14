@@ -6,6 +6,7 @@ import {
   renderDesktopArtistCell,
   renderDesktopGenreCell,
 } from './render-parts.js';
+import { EMPTY_FIELD_CLASS } from './empty-field.js';
 
 /**
  * Parts of an editable desktop row whose own click opens an editor, picker or
@@ -37,7 +38,7 @@ export function renderDesktopTracks(data, editable = false) {
     data.primaryTrack && data.primaryTrackDisplay
       ? renderTrack(data, false, editable)
       : editable
-        ? '<div class="flex items-center min-w-0"><span data-field="primary-track-text" class="album-cell-text text-gray-800 italic hover:text-gray-100">Select Track</span></div>'
+        ? `<div class="flex items-center min-w-0"><span data-field="primary-track-text" class="album-cell-text ${EMPTY_FIELD_CLASS} hover:text-gray-100">Select Track</span></div>`
         : '';
   return (
     primary + (data.secondaryTrack ? renderTrack(data, true, editable) : '')
@@ -48,7 +49,7 @@ function renderComment(value, secondary, editable) {
   const cellClass = secondary ? 'comment-2' : 'comment';
   const textClass = value
     ? `text-gray-300${editable ? ' hover:text-gray-100' : ''}`
-    : `text-transparent${editable ? ' hover:text-gray-600' : ''} italic`;
+    : `${EMPTY_FIELD_CLASS}${editable ? ' hover:text-gray-100' : ''}`;
   return `<div class="flex items-center ${cellClass}-cell relative${secondary ? '' : ' border-l border-gray-700'} pl-2 self-stretch">
     <span class="album-cell-text ${textClass} line-clamp-2${editable ? ' cursor-pointer' : ''} ${cellClass}-text">${escapeHtml(value || (editable ? (secondary ? 'Comment 2' : 'Comment') : ''))}</span>
   </div>`;

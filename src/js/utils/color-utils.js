@@ -6,4 +6,4 @@
  */
 import * as colorUtils from '../../../utils/color-utils.js';
 
-export const { adjustColor, colorWithOpacity, DEFAULT_ACCENT } = colorUtils;
+export const { accentCssVarMap, DEFAULT_ACCENT } = colorUtils;

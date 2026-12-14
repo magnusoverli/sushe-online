@@ -1,5 +1,6 @@
 import { getCurrentUser } from '../../app-state.js';
 import { DEFAULT_ACCENT } from '../../../utils/color-utils.js';
+import { renderAccentSwatches } from '../accent-swatches.js';
 /**
  * Core settings drawer renderers.
  *
@@ -217,12 +218,14 @@ export function createSettingsCoreRenderers(deps = {}) {
                 <label class="settings-label" for="accentColor">Accent Color</label>
                 <p class="settings-description">Choose your preferred accent color</p>
               </div>
-              <div class="settings-row-control">
+              <div class="settings-row-control settings-accent-control">
+                ${renderAccentSwatches(data.accentColor || DEFAULT_ACCENT)}
                 <input
                   type="color"
                   id="accentColor"
                   value="${data.accentColor || DEFAULT_ACCENT}"
                   class="settings-color-input"
+                  aria-label="Custom accent color"
                 />
               </div>
             </div>

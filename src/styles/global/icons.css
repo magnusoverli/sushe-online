@@ -1,0 +1,457 @@
+/* ============================================================
+   Icons
+   The markup keeps Font Awesome's class names; this maps the solid
+   and regular sets onto Tabler's outline icons (stroke 1.5). Brand
+   icons (.fab) stay on Font Awesome. Font Awesome's own stylesheet
+   still draws each glyph from --fa, --fa-family and --fa-style.
+
+   Every icon class the markup uses needs an entry here; the design
+   token tests fail on one that is missing. The comment names the
+   Tabler icon each codepoint belongs to.
+   ============================================================ */
+:is(.fas, .far, .fa-solid, .fa-regular):not(.fab, .fa-brands) {
+  --fa-family: var(--font-icons);
+  --fa-style: 400;
+
+  /* Scaled rather than resized so no line box or layout changes */
+  &::before {
+    display: inline-block;
+    transform: scale(var(--icon-scale));
+  }
+
+  &.fa-arrow-left {
+    --fa: '\ea19'; /* arrow-left */
+  }
+
+  &.fa-arrow-right {
+    --fa: '\ea1f'; /* arrow-right */
+  }
+
+  &.fa-ban {
+    --fa: '\ea2e'; /* ban */
+  }
+
+  &.fa-bars {
+    --fa: '\ec42'; /* menu-2 */
+  }
+
+  &.fa-book-open {
+    --fa: '\ea39'; /* book */
+  }
+
+  &.fa-broadcast-tower {
+    --fa: '\f1e9'; /* broadcast */
+  }
+
+  &.fa-calendar {
+    --fa: '\ea53'; /* calendar */
+  }
+
+  &.fa-calendar-alt {
+    --fa: '\ea52'; /* calendar-event */
+  }
+
+  &.fa-camera {
+    --fa: '\ea54'; /* camera */
+  }
+
+  &.fa-car {
+    --fa: '\ebbb'; /* car */
+  }
+
+  &.fa-chart-bar {
+    --fa: '\ea59'; /* chart-bar */
+  }
+
+  &.fa-check {
+    --fa: '\ea5e'; /* check */
+  }
+
+  &.fa-check-circle {
+    --fa: '\ea67'; /* circle-check */
+  }
+
+  &.fa-chevron-down {
+    --fa: '\ea5f'; /* chevron-down */
+  }
+
+  &.fa-chevron-left {
+    --fa: '\ea60'; /* chevron-left */
+  }
+
+  &.fa-chevron-right {
+    --fa: '\ea61'; /* chevron-right */
+  }
+
+  &.fa-chromecast {
+    --fa: '\ea56'; /* cast */
+  }
+
+  &.fa-circle {
+    --fa: '\ea6b'; /* circle */
+  }
+
+  &.fa-circle-check {
+    --fa: '\ea67'; /* circle-check */
+  }
+
+  &.fa-circle-exclamation {
+    --fa: '\ea05'; /* alert-circle */
+  }
+
+  &.fa-circle-minus {
+    --fa: '\ea68'; /* circle-minus */
+  }
+
+  &.fa-circle-question {
+    --fa: '\f91d'; /* help-circle */
+  }
+
+  &.fa-clipboard-list {
+    --fa: '\ea6d'; /* clipboard-list */
+  }
+
+  &.fa-clock {
+    --fa: '\ea70'; /* clock */
+  }
+
+  &.fa-code-branch {
+    --fa: '\eab2'; /* git-branch */
+  }
+
+  &.fa-columns {
+    --fa: '\f6d6'; /* columns-3 */
+  }
+
+  &.fa-comment-alt {
+    --fa: '\eaef'; /* message */
+  }
+
+  &.fa-compact-disc {
+    --fa: '\ea90'; /* disc */
+  }
+
+  &.fa-compress-arrows-alt {
+    --fa: '\ea29'; /* arrows-minimize */
+  }
+
+  &.fa-copy {
+    --fa: '\ea7a'; /* copy */
+  }
+
+  &.fa-database {
+    --fa: '\ea88'; /* database */
+  }
+
+  &.fa-download {
+    --fa: '\ea96'; /* download */
+  }
+
+  &.fa-edit {
+    --fa: '\ea98'; /* edit */
+  }
+
+  &.fa-ellipsis-v {
+    --fa: '\ea94'; /* dots-vertical */
+  }
+
+  &.fa-exclamation-circle {
+    --fa: '\ea05'; /* alert-circle */
+  }
+
+  &.fa-exclamation-triangle {
+    --fa: '\ea06'; /* alert-triangle */
+  }
+
+  &.fa-external-link-alt {
+    --fa: '\ea99'; /* external-link */
+  }
+
+  &.fa-eye {
+    --fa: '\ea9a'; /* eye */
+  }
+
+  &.fa-file-code {
+    --fa: '\ebd0'; /* file-code */
+  }
+
+  &.fa-file-csv {
+    --fa: '\f03e'; /* file-spreadsheet */
+  }
+
+  &.fa-file-import {
+    --fa: '\edea'; /* file-import */
+  }
+
+  &.fa-file-pdf {
+    --fa: '\fb10'; /* file-type-pdf */
+  }
+
+  &.fa-fire {
+    --fa: '\ec2c'; /* flame */
+  }
+
+  &.fa-folder {
+    --fa: '\eaad'; /* folder */
+  }
+
+  &.fa-folder-open {
+    --fa: '\faf7'; /* folder-open */
+  }
+
+  &.fa-folder-plus {
+    --fa: '\eaab'; /* folder-plus */
+  }
+
+  &.fa-forward {
+    --fa: '\ed4b'; /* player-track-next */
+  }
+
+  &.fa-gamepad {
+    --fa: '\f1d2'; /* device-gamepad-2 */
+  }
+
+  &.fa-gauge-high {
+    --fa: '\eab1'; /* gauge */
+  }
+
+  &.fa-globe {
+    --fa: '\eb54'; /* world */
+  }
+
+  &.fa-hand-paper {
+    --fa: '\ec2e'; /* hand-stop */
+  }
+
+  &.fa-headphones {
+    --fa: '\eabd'; /* headphones */
+  }
+
+  &.fa-image {
+    --fa: '\eb0a'; /* photo */
+  }
+
+  &.fa-info-circle {
+    --fa: '\eac5'; /* info-circle */
+  }
+
+  &.fa-laptop {
+    --fa: '\eb64'; /* device-laptop */
+  }
+
+  &.fa-layer-group {
+    --fa: '\eef7'; /* stack-2 */
+  }
+
+  &.fa-link {
+    --fa: '\eade'; /* link */
+  }
+
+  &.fa-list {
+    --fa: '\eb6b'; /* list */
+  }
+
+  &.fa-list-check {
+    --fa: '\eb6a'; /* list-check */
+  }
+
+  &.fa-list-ul {
+    --fa: '\eb6b'; /* list */
+  }
+
+  &.fa-lock {
+    --fa: '\eae2'; /* lock */
+  }
+
+  &.fa-magic {
+    --fa: '\ebcb'; /* wand */
+  }
+
+  &.fa-mobile-alt {
+    --fa: '\ea8a'; /* device-mobile */
+  }
+
+  &.fa-music {
+    --fa: '\eafc'; /* music */
+  }
+
+  &.fa-not-equal {
+    --fa: '\ee86'; /* equal-not */
+  }
+
+  &.fa-paintbrush {
+    --fa: '\ebb8'; /* brush */
+  }
+
+  &.fa-paper-plane {
+    --fa: '\eb1e'; /* send */
+  }
+
+  &.fa-pause {
+    --fa: '\ed45'; /* player-pause */
+  }
+
+  &.fa-play {
+    --fa: '\ed46'; /* player-play */
+  }
+
+  &.fa-plus {
+    --fa: '\eb0b'; /* plus */
+  }
+
+  &.fa-podcast {
+    --fa: '\ef2c'; /* microphone-2 */
+  }
+
+  &.fa-question {
+    --fa: '\ec9d'; /* question-mark */
+  }
+
+  &.fa-redo {
+    --fa: '\eb78'; /* arrow-forward-up */
+  }
+
+  &.fa-satellite-dish {
+    --fa: '\eed3'; /* satellite */
+  }
+
+  &.fa-save {
+    --fa: '\eb62'; /* device-floppy */
+  }
+
+  &.fa-search {
+    --fa: '\eb1c'; /* search */
+  }
+
+  &.fa-shield-alt {
+    --fa: '\eb24'; /* shield */
+  }
+
+  &.fa-shield-halved {
+    --fa: '\f358'; /* shield-half */
+  }
+
+  &.fa-sign-out-alt {
+    --fa: '\eba8'; /* logout */
+  }
+
+  &.fa-sliders-h {
+    --fa: '\ec38'; /* adjustments-horizontal */
+  }
+
+  &.fa-spinner {
+    --fa: '\f226'; /* loader-2 */
+  }
+
+  &.fa-square-plus {
+    --fa: '\eb2a'; /* square-plus */
+  }
+
+  &.fa-star {
+    --fa: '\eb2e'; /* star */
+  }
+
+  &.fa-star-half-alt {
+    --fa: '\ed19'; /* star-half */
+  }
+
+  &.fa-step-backward {
+    --fa: '\ed48'; /* player-skip-back */
+  }
+
+  &.fa-step-forward {
+    --fa: '\ed49'; /* player-skip-forward */
+  }
+
+  &.fa-sync-alt {
+    --fa: '\eb13'; /* refresh */
+  }
+
+  &.fa-tablet-alt {
+    --fa: '\ea8c'; /* device-tablet */
+  }
+
+  &.fa-tag {
+    --fa: '\10096'; /* tag */
+  }
+
+  &.fa-tags {
+    --fa: '\ef86'; /* tags */
+  }
+
+  &.fa-thumbs-up {
+    --fa: '\eb3c'; /* thumb-up */
+  }
+
+  &.fa-times {
+    --fa: '\eb55'; /* x */
+  }
+
+  &.fa-trash {
+    --fa: '\eb41'; /* trash */
+  }
+
+  &.fa-trash-alt {
+    --fa: '\eb41'; /* trash */
+  }
+
+  &.fa-trophy {
+    --fa: '\eb45'; /* trophy */
+  }
+
+  &.fa-tv {
+    --fa: '\ea8d'; /* device-tv */
+  }
+
+  &.fa-undo {
+    --fa: '\eb77'; /* arrow-back-up */
+  }
+
+  &.fa-unlock {
+    --fa: '\eae1'; /* lock-open */
+  }
+
+  &.fa-upload {
+    --fa: '\eb47'; /* upload */
+  }
+
+  &.fa-user {
+    --fa: '\eb4d'; /* user */
+  }
+
+  &.fa-user-check {
+    --fa: '\eb49'; /* user-check */
+  }
+
+  &.fa-user-friends {
+    --fa: '\ebf2'; /* users */
+  }
+
+  &.fa-users {
+    --fa: '\ebf2'; /* users */
+  }
+
+  &.fa-volume-down {
+    --fa: '\eb4f'; /* volume-2 */
+  }
+
+  &.fa-volume-mute {
+    --fa: '\eb50'; /* volume-3 */
+  }
+
+  &.fa-volume-up {
+    --fa: '\eb51'; /* volume */
+  }
+
+  &.fa-wand-magic-sparkles {
+    --fa: '\ebcb'; /* wand */
+  }
+
+  &.fa-wave-square {
+    --fa: '\ecd5'; /* wave-square */
+  }
+
+  &.fa-wrench {
+    --fa: '\eb40'; /* tool */
+  }
+}

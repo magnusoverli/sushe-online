@@ -18,7 +18,53 @@
   --color-gray-800: var(--palette-gray-800);
   --color-gray-900: var(--palette-gray-900);
   --color-black: var(--palette-black);
-  --color-white: var(--palette-white);
+  /* text-white is primary typography: porcelain, not pure white. */
+  --color-white: var(--palette-porcelain);
+  --color-placeholder: var(--text-placeholder);
+
+  /* Status hues: Tailwind's shades in use, mapped onto the four-step
+     ramps in shared/tokens.css (purple/violet become slate). A test
+     keeps every shade the markup uses mapped here. */
+  --color-red-300: var(--palette-red-400);
+  --color-red-400: var(--palette-red-400);
+  --color-red-500: var(--palette-red-500);
+  --color-red-600: var(--palette-red-600);
+  --color-red-700: var(--palette-red-600);
+  --color-red-800: var(--palette-red-900);
+  --color-red-900: var(--palette-red-900);
+  --color-red-950: var(--palette-red-900);
+  --color-orange-400: var(--palette-orange-400);
+  --color-orange-500: var(--palette-orange-500);
+  --color-orange-600: var(--palette-orange-600);
+  --color-orange-900: var(--palette-orange-900);
+  --color-yellow-200: var(--palette-amber-400);
+  --color-yellow-300: var(--palette-amber-400);
+  --color-yellow-400: var(--palette-amber-400);
+  --color-yellow-500: var(--palette-amber-500);
+  --color-yellow-600: var(--palette-amber-600);
+  --color-yellow-700: var(--palette-amber-600);
+  --color-yellow-800: var(--palette-amber-900);
+  --color-yellow-900: var(--palette-amber-900);
+  --color-amber-500: var(--palette-amber-500);
+  --color-green-400: var(--palette-green-400);
+  --color-green-500: var(--palette-green-500);
+  --color-green-600: var(--palette-green-600);
+  --color-green-700: var(--palette-green-600);
+  --color-green-800: var(--palette-green-900);
+  --color-green-900: var(--palette-green-900);
+  --color-emerald-400: var(--palette-green-400);
+  --color-blue-300: var(--palette-blue-400);
+  --color-blue-400: var(--palette-blue-400);
+  --color-blue-500: var(--palette-blue-500);
+  --color-blue-600: var(--palette-blue-600);
+  --color-blue-700: var(--palette-blue-600);
+  --color-blue-800: var(--palette-blue-900);
+  --color-blue-900: var(--palette-blue-900);
+  --color-purple-300: var(--palette-slate-400);
+  --color-purple-400: var(--palette-slate-400);
+  --color-purple-500: var(--palette-slate-500);
+  --color-purple-600: var(--palette-slate-600);
+  --color-violet-400: var(--palette-slate-400);
 
   --font-sans: var(--font-body);
 

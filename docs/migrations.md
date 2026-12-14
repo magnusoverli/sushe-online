@@ -42,7 +42,7 @@ Split into two releases:
    and mark it `irreversible: true`.
 
 During the N→N+1 window, the app tolerates both shapes. This is the only
-pattern that keeps *any* past deployment upgradable without data loss.
+pattern that keeps _any_ past deployment upgradable without data loss.
 
 ### Version numbering
 
@@ -59,7 +59,9 @@ explicitly:
 
 ```js
 module.exports = {
-  up: async (pool) => { /* ... */ },
+  up: async (pool) => {
+    /* ... */
+  },
   down: async () => {
     // Optional — used only as documentation; the runner refuses to call it.
   },

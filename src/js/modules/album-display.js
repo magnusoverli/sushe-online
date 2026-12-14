@@ -60,6 +60,7 @@ import {
   renderSummaryBadge,
 } from './album-display/render-parts.js';
 import { createAlbumIdentity } from '../utils/album-identity.js';
+import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
 
 // Feature flag for incremental updates (can be disabled if issues arise)
 const ENABLE_INCREMENTAL_UPDATES = true;
@@ -261,13 +262,13 @@ export function createAlbumDisplay(deps = {}) {
       yearMismatchTooltip,
       country,
       countryDisplay: country || 'Country',
-      countryClass: country ? 'text-gray-300' : 'text-gray-800 italic',
+      countryClass: country ? 'text-gray-300' : EMPTY_FIELD_CLASS,
       genre1,
       genre1Display: genre1 || 'Genre 1',
-      genre1Class: genre1 ? 'text-gray-300' : 'text-gray-800 italic',
+      genre1Class: genre1 ? 'text-gray-300' : EMPTY_FIELD_CLASS,
       genre2,
       genre2Display: genre2 || 'Genre 2',
-      genre2Class: genre2 ? 'text-gray-300' : 'text-gray-800 italic',
+      genre2Class: genre2 ? 'text-gray-300' : EMPTY_FIELD_CLASS,
       comment,
       comment2,
       primaryTrack,
@@ -1029,7 +1030,7 @@ export function createAlbumDisplay(deps = {}) {
         if (!isMobile) {
           if (cache.artist) {
             cache.artist.textContent = data.artist;
-            cache.artist.className = `text-sm ${data.artist ? 'text-gray-200' : 'text-gray-800 italic'} truncate cursor-pointer hover:text-gray-100`;
+            cache.artist.className = `text-sm ${data.artist ? 'text-gray-200' : EMPTY_FIELD_CLASS} truncate cursor-pointer hover:text-gray-100`;
           }
         } else {
           if (cache.artistText) {
@@ -1098,7 +1099,7 @@ export function createAlbumDisplay(deps = {}) {
           // Update comment using cached span
           if (cache.commentSpan) {
             cache.commentSpan.textContent = data.comment || 'Comment';
-            cache.commentSpan.className = `text-sm ${data.comment ? 'text-gray-300' : 'text-gray-800 italic'} line-clamp-2 cursor-pointer hover:text-gray-100 comment-text`;
+            cache.commentSpan.className = `text-sm ${data.comment ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-text`;
 
             if (data.comment) {
               cache.commentSpan.setAttribute('data-comment', data.comment);
@@ -1110,7 +1111,7 @@ export function createAlbumDisplay(deps = {}) {
           // Update comment 2 using cached span
           if (cache.comment2Span) {
             cache.comment2Span.textContent = data.comment2 || 'Comment 2';
-            cache.comment2Span.className = `text-sm ${data.comment2 ? 'text-gray-300' : 'text-gray-800 italic'} line-clamp-2 cursor-pointer hover:text-gray-100 comment-2-text`;
+            cache.comment2Span.className = `text-sm ${data.comment2 ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-2-text`;
 
             if (data.comment2) {
               cache.comment2Span.setAttribute('data-comment', data.comment2);
@@ -1392,7 +1393,6 @@ export function createAlbumDisplay(deps = {}) {
         if (positionEl.classList.contains('mobile-position-badge')) {
           const c = getPositionBadgeColor(position);
           positionEl.style.borderColor = c.border;
-          positionEl.style.boxShadow = `0 0 ${c.size} ${c.shadow}`;
         }
       }
     }
@@ -1544,7 +1544,7 @@ export function createAlbumDisplay(deps = {}) {
     showAlbumTooltip(badge, {
       className: 'recommendation-tooltip',
       iconClass: 'fas fa-thumbs-up',
-      contentHtml: `Recommended by <strong style="color: #bfdbfe;">${escapeHtml(recommendedBy)}</strong>${dateDisplay ? ` on ${dateDisplay}` : ''}`,
+      contentHtml: `Recommended by <strong class="text-blue-300">${escapeHtml(recommendedBy)}</strong>${dateDisplay ? ` on ${dateDisplay}` : ''}`,
     });
   }
 

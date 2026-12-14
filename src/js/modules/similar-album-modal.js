@@ -153,7 +153,7 @@ function createModalDOM() {
         <button id="similarAlbumDifferent" class="flex-1 px-4 py-3 bg-blue-700 hover:bg-blue-600 text-white rounded font-semibold transition-colors">
           No, Different Album
         </button>
-        <button id="similarAlbumCancel" class="px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors">
+        <button id="similarAlbumCancel" class="control-edge px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors">
           Cancel
         </button>
       </div>

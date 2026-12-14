@@ -1,0 +1,68 @@
+/* ============================================================
+   Health monitor page -> public/styles/health.css
+   Standalone diagnostics page (views/health.ejs); loads only the shared
+   design tokens.
+   ============================================================ */
+@import './shared/tokens.css';
+
+body {
+  margin: 20px;
+  font-family: var(--font-body);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.status {
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: var(--radius-input);
+  font-weight: 600;
+}
+
+/* Status is told by text and symbol too, never by colour alone. */
+.healthy {
+  background: var(--palette-green-900);
+  color: var(--palette-green-400);
+}
+
+.unhealthy,
+.metric-error {
+  color: var(--palette-red-400);
+}
+
+.unhealthy {
+  background: var(--palette-red-900);
+}
+
+.metric {
+  margin: 5px 0;
+  font-family: monospace;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.hint {
+  font-size: 14px;
+}
+
+.timestamp {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+details {
+  margin-top: 20px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.details-body {
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
