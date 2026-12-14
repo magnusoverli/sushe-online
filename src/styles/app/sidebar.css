@@ -28,6 +28,12 @@
   flex-shrink: 0;
 }
 
+/* Sidebar and mobile drawer action buttons: neutral tint, brighter on use */
+.sidebar-action-btn,
+.mobile-action-btn {
+  background-color: var(--tint);
+}
+
 /* Sidebar action buttons base transition */
 .sidebar .sidebar-action-btn {
   transition:
@@ -38,20 +44,12 @@
 }
 
 .sidebar .sidebar-action-btn:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--palette-green-400) 35%,
-    transparent
-  ) !important;
+  background-color: var(--tint-active);
 }
 
 /* Mobile drawer action buttons */
 .mobile-action-btn:active {
-  background-color: color-mix(
-    in srgb,
-    var(--palette-green-400) 35%,
-    transparent
-  ) !important;
+  background-color: var(--tint-active);
   transform: scale(0.92);
 }
 

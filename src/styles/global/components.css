@@ -5,23 +5,20 @@
      ============================================ */
 
   /* Text inputs. Use these instead of spelling the utilities out:
-     - .form-input        auth pages (focus border #6b7280)
-     - .form-input-modal  modal fields (focus border gray-500)
-     - .form-input-lg     mobile sheets and the add-album form (rounded-lg) */
+     - .form-input        auth pages
+     - .form-input-modal  modal fields
+     - .form-input-lg     mobile sheets and the add-album form (rounded-lg)
+     Edge and focus colours come from global/controls.css. */
   .form-input {
-    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden transition duration-200;
-  }
-
-  .form-input:focus {
-    border-color: var(--border-focus);
+    @apply w-full px-4 py-3 bg-gray-800 border rounded-sm text-white placeholder-placeholder focus:outline-hidden transition duration-200;
   }
 
   .form-input-modal {
-    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200;
+    @apply w-full px-4 py-3 bg-gray-800 border rounded-sm text-white placeholder-placeholder focus:outline-hidden transition duration-200;
   }
 
   .form-input-lg {
-    @apply w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-hidden focus:border-gray-500 transition duration-200;
+    @apply w-full px-4 py-3 bg-gray-800 border rounded-lg text-white placeholder-placeholder focus:outline-hidden transition duration-200;
   }
 
   /* Form label - used across auth pages and modals (~17 occurrences) */
@@ -29,20 +26,37 @@
     @apply block text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2;
   }
 
-  /* Auth submit button (~3 occurrences) */
+  /* Auth submit button: the page's primary action, so accent-filled. */
   .btn-submit {
-    @apply w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-sm transition duration-200 transform hover:scale-105 uppercase tracking-wider;
+    @apply w-full font-bold py-3 px-4 rounded-sm transition duration-200 uppercase tracking-wider;
+    color: var(--accent-text, var(--accent-default-text));
+    background-color: var(--accent-color, var(--accent-default));
+  }
+  .btn-submit:hover {
+    background-color: var(--accent-hover, var(--accent-default-hover));
+  }
+
+  /* Outlined control edge for neutral buttons (the manifesto's default
+     button). An inset shadow, so the button's size never changes. */
+  .control-edge,
+  .btn-modal-cancel {
+    box-shadow: var(--shadow-control-edge);
+  }
+  .control-edge:hover,
+  .btn-modal-cancel:hover {
+    box-shadow: var(--shadow-control-edge-hover);
   }
 
   /* Modal cancel button (~5 occurrences) */
   .btn-modal-cancel {
-    @apply px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200;
+    @apply px-4 py-2 bg-transparent hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200;
   }
 
   /* Canonical primary (confirm) button — accent-themed. One identity for the
      affirmative action across every modal footer. */
   .btn-primary {
-    @apply px-4 py-2 text-white rounded-sm transition duration-200 font-semibold;
+    @apply px-4 py-2 rounded-sm transition duration-200 font-semibold;
+    color: var(--accent-text, var(--accent-default-text));
     background-color: var(--accent-color, var(--accent-default));
   }
   .btn-primary:hover {
@@ -68,10 +82,10 @@
 
   /* Inline grid-cell editors (country/genre inputs, comment textareas) */
   .inline-edit-input {
-    @apply w-full bg-gray-800 text-gray-300 text-sm p-1 rounded-sm border border-gray-700 focus:outline-hidden focus:border-gray-500;
+    @apply w-full bg-gray-800 text-gray-300 text-sm p-1 rounded-sm border focus:outline-hidden;
   }
   .inline-edit-textarea {
-    @apply w-full bg-gray-800 text-gray-300 text-sm p-2 rounded-sm border border-gray-700 focus:outline-hidden focus:border-gray-500 resize-none;
+    @apply w-full bg-gray-800 text-gray-300 text-sm p-2 rounded-sm border focus:outline-hidden resize-none;
   }
 
   .emoji-autocomplete-panel {
@@ -161,5 +175,23 @@
     50% {
       box-shadow: 0 0 0 8px transparent;
     }
+  }
+
+  /* App chrome surfaces: a faint tonal shift, never a heavy gradient.
+     chrome-bar runs left to right (header), chrome-panel top to bottom
+     (sidebar, mobile drawer). */
+  .chrome-bar {
+    background: linear-gradient(
+      90deg,
+      var(--palette-graphite-raised) 20%,
+      var(--surface-1) 100%
+    );
+  }
+  .chrome-panel {
+    background: linear-gradient(
+      to bottom,
+      var(--palette-graphite-raised) 10%,
+      var(--surface-1) 70%
+    );
   }
 }

@@ -11,6 +11,7 @@ import { escapeHtmlAttr } from '../utils/html-utils.js';
 import { patchAlbumCopies, patchListItem } from './app-state.js';
 import { markListUnsaved } from './unsaved-lists.js';
 import { liveAlbumPatches } from './realtime-album-patches.js';
+import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
 
 /**
  * Factory function to create the editable fields module with injected dependencies
@@ -822,7 +823,7 @@ export function createEditableFields(deps = {}) {
     function restoreDisplay() {
       teardownCommentEditor();
       const value = findItem(currentList, originalItem)?.[field] || '';
-      const displayClass = value ? 'text-gray-300' : 'text-gray-800 italic';
+      const displayClass = value ? 'text-gray-300' : EMPTY_FIELD_CLASS;
       commentDiv.innerHTML = `<span class="text-sm ${displayClass} line-clamp-2 cursor-pointer hover:text-gray-100 ${textClass}">${escapeHtmlAttr(value || placeholder)}</span>`;
       commentDiv.onclick = () => {
         if (getCurrentList() !== currentList) return;

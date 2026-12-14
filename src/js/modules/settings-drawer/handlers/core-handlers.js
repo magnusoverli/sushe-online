@@ -193,6 +193,17 @@ export function createSettingsCoreHandlers(deps = {}) {
       });
     }
 
+    const accentSwatches = doc.getElementById('accentSwatches');
+    accentSwatches
+      ?.querySelectorAll('[data-accent-swatch]')
+      .forEach((swatch) => {
+        swatch.addEventListener('click', () => {
+          const color = swatch.getAttribute('data-accent-swatch');
+          if (accentColorInput) accentColorInput.value = color;
+          handleAccentColorChange(color);
+        });
+      });
+
     const timeFormatSelect = doc.getElementById('timeFormatSelect');
     if (timeFormatSelect) {
       timeFormatSelect.addEventListener('change', (e) => {

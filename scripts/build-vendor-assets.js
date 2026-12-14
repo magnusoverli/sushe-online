@@ -19,6 +19,19 @@ const FONT_SOURCES = [
 
 const FONT_URL_RE = /url\(\.\/files\/([^)]+)\)/g;
 
+// Tabler's outline icon font (stroke 1.5). Only its @font-face rules are
+// kept: the icon codepoints live in src/styles/global/icons.css, which maps
+// the Font Awesome classes in the markup onto these glyphs.
+const ICON_FONT = {
+  pkg: '@tabler/icons-webfont',
+  css: 'dist/tabler-icons-300.css',
+  fonts: 'dist/fonts',
+};
+
+const FONT_FACE_RE = /@font-face\s*{[^}]*}/g;
+// Tabler quotes its URLs and appends a cache-busting query, which is dropped.
+const ICON_URL_RE = /url\("\.\/fonts\/([^"?]+)[^"]*"\)/g;
+
 function packageRoot(pkg) {
   return path.dirname(require.resolve(`${pkg}/package.json`));
 }
@@ -35,6 +48,23 @@ function rewriteFontCss(css) {
     return `url(files/${file})`;
   });
   return { css: rewritten, files };
+}
+
+/**
+ * Keep only the @font-face rules of the icon font's stylesheet, pointing
+ * their URLs at the shared files/ folder.
+ * @param {string} css
+ * @returns {{ css: string, files: string[] }}
+ */
+function rewriteIconFontCss(css) {
+  const files = [];
+  const faces = (css.match(FONT_FACE_RE) || []).map((face) =>
+    face.replace(ICON_URL_RE, (_match, file) => {
+      files.push(file);
+      return `url(files/${file})`;
+    })
+  );
+  return { css: faces.join('\n'), files };
 }
 
 function copyFontAwesome() {
@@ -77,6 +107,18 @@ function buildFonts() {
       sheets.push(`/* ${pkg}/${sheet} */\n${result.css.trim()}`);
     }
   }
+
+  const iconRoot = packageRoot(ICON_FONT.pkg);
+  const icons = rewriteIconFontCss(
+    fs.readFileSync(path.join(iconRoot, ICON_FONT.css), 'utf8')
+  );
+  for (const file of icons.files) {
+    fs.copyFileSync(
+      path.join(iconRoot, ICON_FONT.fonts, file),
+      path.join(filesRoot, file)
+    );
+  }
+  sheets.push(`/* ${ICON_FONT.pkg}/${ICON_FONT.css} */\n${icons.css}`);
   fs.writeFileSync(
     path.join(outputRoot, 'fonts.css'),
     `${sheets.join('\n\n')}\n`
@@ -88,4 +130,9 @@ if (require.main === module) {
   buildFonts();
 }
 
-module.exports = { rewriteFontCss, FONT_SOURCES };
+module.exports = {
+  rewriteFontCss,
+  rewriteIconFontCss,
+  FONT_SOURCES,
+  ICON_FONT,
+};

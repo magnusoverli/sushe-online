@@ -1,0 +1,63 @@
+/* ============================================================
+   Controls, focus, links and motion: the manifesto's quality rules.
+   Unlayered on purpose: these beat Tailwind's utility layer, so ad-hoc
+   border-gray-* classes on fields can't bring back edges that are too
+   faint to find. :where() keeps specificity at zero, so any named
+   component rule can still refine them.
+   ============================================================ */
+
+/* Field edges at >= 3:1 (pewter is 4.4:1 on obsidian). Only the colour
+   changes; a field without a border keeps none, so nothing moves. */
+:where(
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='hidden']
+  ),
+  select,
+  textarea
+) {
+  border-color: var(--control-edge);
+}
+
+:where(
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='hidden']
+  ),
+  select,
+  textarea
+):focus {
+  border-color: var(--accent-color, var(--accent-default));
+}
+
+/* Keyboard focus: an accent ring with a gap, as in the manifesto. */
+:where(:focus-visible) {
+  outline: 2px solid var(--accent-color, var(--accent-default));
+  outline-offset: 2px;
+}
+
+/* Links inside running text are underlined, so they never depend on
+   colour alone. */
+:where(p, li) a:not([role='button']) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+/* Reduced motion: no animation or transition beyond a state change. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

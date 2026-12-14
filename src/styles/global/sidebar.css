@@ -100,11 +100,11 @@
 .group-section.collection-group {
   background-color: color-mix(
     in srgb,
-    var(--palette-violet-500) 5%,
+    var(--palette-slate-500) 5%,
     transparent
   ); /* purple-500 at 5% */
   border: 1px solid
-    color-mix(in srgb, var(--palette-violet-500) 50%, transparent); /* purple-500 at 50% opacity */
+    color-mix(in srgb, var(--palette-slate-500) 50%, transparent); /* purple-500 at 50% opacity */
   border-radius: var(--radius-control);
 }
 
@@ -163,7 +163,7 @@
   .group-section.collection-group .group-header-btn:hover {
     background-color: color-mix(
       in srgb,
-      var(--palette-violet-500) 15%,
+      var(--palette-slate-500) 15%,
       transparent
     ); /* purple-500 at 15% opacity */
   }
@@ -179,7 +179,7 @@
   .group-section.collection-group .sidebar-list-btn:hover::before {
     background-color: color-mix(
       in srgb,
-      var(--palette-violet-500) 15%,
+      var(--palette-slate-500) 15%,
       transparent
     ); /* purple-500 at 15% opacity */
   }
@@ -214,7 +214,7 @@
 .group-section.collection-group .group-header-btn:active {
   background-color: color-mix(
     in srgb,
-    var(--palette-violet-500) 15%,
+    var(--palette-slate-500) 15%,
     transparent
   );
   transition: background-color 0ms;
@@ -232,7 +232,7 @@
 .group-section.collection-group .sidebar-list-btn:active::before {
   background-color: color-mix(
     in srgb,
-    var(--palette-violet-500) 15%,
+    var(--palette-slate-500) 15%,
     transparent
   );
   transition: background-color 0ms;

@@ -415,7 +415,7 @@ describe('templates utilities', () => {
           '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
         )
       );
-      assert.ok(result.includes('<meta name="theme-color" content="#000000">'));
+      assert.ok(result.includes('<meta name="theme-color" content="#0c0d0f">'));
       assert.ok(!result.includes('black-translucent'));
     });
   });
@@ -744,7 +744,7 @@ describe('templates utilities', () => {
       const user = { username: 'test' };
       const result = templates.spotifyTemplate(user);
 
-      assert.ok(result.includes('#dc2626')); // Default red color
+      assert.ok(result.includes('--accent-color: #c0d0e0;')); // Glacial silver
     });
 
     it('should include sidebar', () => {

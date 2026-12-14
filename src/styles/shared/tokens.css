@@ -15,40 +15,62 @@
    token when it changes.
    ============================================================ */
 :root {
-  /* ---------- Palette ---------- */
+  /* ---------- Palette ----------
+     The cold spectrum (High-Tech Gothic Minimalism): obsidian, graphite and
+     blackened steel surfaces; porcelain and silver text; pewter for ornament
+     and non-text cues only (4.43:1, too low for text). */
   --palette-black: #000;
   --palette-white: #fff;
+  --palette-obsidian: #0c0d0f;
+  --palette-graphite: #15171b;
+  --palette-steel: #24272d;
+  --palette-pewter: #727984;
+  --palette-silver: #adb3be;
+  --palette-porcelain: #e9e8e5;
+  --palette-glacial: #c0d0e0;
 
-  --palette-gray-100: #f4f4f4;
-  --palette-gray-200: #e7e8e8;
-  --palette-gray-300: #ced2d8;
-  --palette-gray-400: #a4abb6;
-  --palette-gray-500: #6e7582;
-  --palette-gray-600: #454c57;
-  --palette-gray-700: #2d343f;
-  --palette-gray-800: #1a2029;
-  --palette-gray-900: #0f131b;
-  --palette-navy: #272c3a;
+  /* Gray ramp (also behind Tailwind's gray-* utilities) */
+  --palette-gray-100: #f3f2ef;
+  --palette-gray-200: var(--palette-porcelain);
+  --palette-gray-300: #d0d2d6;
+  --palette-gray-400: var(--palette-silver);
+  --palette-gray-500: var(--palette-pewter);
+  --palette-gray-600: #3a3f47;
+  --palette-gray-700: var(--palette-steel);
+  --palette-gray-800: var(--palette-graphite);
+  --palette-gray-900: var(--palette-obsidian);
+  --palette-graphite-raised: #1b1e23;
+  /* Empty-field placeholders: the one tone between pewter and silver
+     (5.3:1 on obsidian), so placeholders read as placeholders. */
+  --palette-placeholder: #80868f;
 
-  --palette-red-400: #f87171;
-  --palette-red-600: #dc2626;
-  --palette-red-700: #b91c1c;
-  --palette-orange: #f97316;
-  --palette-amber-300: #fcd34d;
-  --palette-amber-400: #fbbf24;
-  --palette-amber-500: #f59e0b;
-  --palette-amber-600: #d97706;
-  --palette-amber-700: #b45309;
-  --palette-green-400: #4ade80;
-  --palette-green-500: #22c55e;
-  --palette-green-600: #16a34a;
-  --palette-blue-400: #60a5fa;
-  --palette-blue-500: #3b82f6;
-  --palette-blue-600: #2563eb;
-  --palette-blue-700: #1d4ed8;
-  --palette-violet-400: #a78bfa;
-  --palette-violet-500: #8b5cf6;
-  --palette-violet-600: #7c3aed;
+  /* Status hues, cooled and slightly desaturated. Four steps each:
+     400 text on dark, 500 base, 600 fill under porcelain text (>= 4.5:1),
+     900 dark tint. Tailwind's shades map onto these (global/tokens.css). */
+  --palette-red-400: #e88b8b;
+  --palette-red-500: #d96464;
+  --palette-red-600: #b23b3b;
+  --palette-red-900: #3d1a1c;
+  --palette-orange-400: #e8a06a;
+  --palette-orange-500: #d9823f;
+  --palette-orange-600: #9c5323;
+  --palette-orange-900: #3b2416;
+  --palette-amber-400: #e5c46b;
+  --palette-amber-500: #d4a845;
+  --palette-amber-600: #81601e;
+  --palette-amber-900: #3a2e14;
+  --palette-green-400: #7fd3a0;
+  --palette-green-500: #4fb47d;
+  --palette-green-600: #2c744f;
+  --palette-green-900: #15301f;
+  --palette-blue-400: #8db5e2;
+  --palette-blue-500: #6493c9;
+  --palette-blue-600: #3f69a0;
+  --palette-blue-900: #1c2a40;
+  /* Slate replaces purple/violet (the manifesto rules out purple). */
+  --palette-slate-400: #a9b3c7;
+  --palette-slate-500: #8592aa;
+  --palette-slate-600: #5c677e;
 
   /* Third-party brand colour (not part of the design palette) */
   --palette-spotify: #1db954;
@@ -60,10 +82,11 @@
   --surface-raised: var(--palette-gray-700);
 
   /* ---------- Roles: text ---------- */
-  --text-strong: var(--palette-white);
+  --text-strong: var(--palette-porcelain);
   --text: var(--palette-gray-200);
   --text-muted: var(--palette-gray-400);
   --text-faint: var(--palette-gray-500);
+  --text-placeholder: var(--palette-placeholder);
 
   /* ---------- Roles: borders and overlays ----------
      Hairlines and tints are translucent white, so they read as a tonal
@@ -75,12 +98,15 @@
   --tint-active: color-mix(in srgb, var(--palette-white) 10%, transparent);
   --scrim: rgba(0, 0, 0, 0.6);
   --border-subtle: var(--palette-gray-800);
-  --border-focus: var(--palette-gray-500);
 
-  /* ---------- Roles: controls ---------- */
+  /* ---------- Roles: controls ----------
+     control-edge outlines buttons and fields: pewter clears the 3:1 the
+     manifesto asks for on every core surface (steel on graphite is 1.2:1). */
+  --control-edge: var(--palette-pewter);
+  --control-edge-hover: var(--palette-silver);
   --control-track: var(--palette-gray-700);
   --control-thumb: var(--palette-gray-200);
-  --control-thumb-hover: var(--palette-white);
+  --control-thumb-hover: var(--palette-gray-100);
   --scrollbar-track: var(--palette-gray-900);
   --scrollbar-thumb: var(--palette-gray-600);
   --scrollbar-thumb-hover: var(--palette-gray-500);
@@ -88,23 +114,27 @@
   /* ---------- Roles: status ----------
      danger stays red whatever the user's accent colour is. */
   --danger: var(--palette-red-600);
-  --danger-hover: var(--palette-red-700);
-  --success: var(--palette-green-600);
-  --warning: var(--palette-amber-600);
-  --info: var(--palette-blue-600);
+  --danger-hover: var(--palette-red-500);
+  --success: var(--palette-green-500);
+  --warning: var(--palette-amber-500);
+  --info: var(--palette-blue-500);
 
   /* ---------- Roles: accent ----------
      The signed-in user's accent arrives as --accent-* variables injected
      into each page's <head>. --accent-default is the fallback where no user
      accent exists (standalone pages, CSS fallbacks). It must equal
      DEFAULT_ACCENT in utils/color-utils.js (enforced by a test). */
-  --accent-default: #dc2626;
-  --accent-default-hover: #b91c1c;
+  --accent-default: #c0d0e0;
+  --accent-default-hover: #a2b2c2;
+  /* Text on the default accent; a user's accent brings its own
+     --accent-text (dark or light, whichever contrasts more). */
+  --accent-default-text: var(--palette-obsidian);
 
-  /* Rank medals (gold / silver / bronze) */
+  /* Rank medals (gold / silver / bronze). Silver is neutral so it stays
+     distinct from the blue-tinted glacial accent. */
   --medal-gold: var(--palette-amber-400);
-  --medal-silver: var(--palette-gray-400);
-  --medal-bronze: var(--palette-amber-700);
+  --medal-silver: var(--palette-gray-300);
+  --medal-bronze: var(--palette-orange-500);
 
   /* ---------- Typography ---------- */
   --font-body:
@@ -112,6 +142,9 @@
     'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
     'Segoe UI Symbol', 'Noto Color Emoji';
   --font-display: 'Cinzel', serif;
+  --font-icons: 'tabler-icons-300';
+  /* Tabler's glyphs sit a little smaller in their box than Font Awesome's */
+  --icon-scale: 1.15;
 
   /* ---------- Radii ----------
      50% circles are shape, not style, and stay literal. */
@@ -128,6 +161,9 @@
   --shadow-lift: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-edge: 1px 0 0 0 var(--hairline);
   --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  /* Outline for neutral buttons, drawn inside so sizes never change */
+  --shadow-control-edge: inset 0 0 0 1px var(--control-edge);
+  --shadow-control-edge-hover: inset 0 0 0 1px var(--control-edge-hover);
 
   /* ---------- z-index scale ---------- */
   --z-dropdown: 60;

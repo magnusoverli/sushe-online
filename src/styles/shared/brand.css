@@ -1,5 +1,4 @@
-/* Display-font page titles with an accent-coloured glow. */
+/* Display-font page titles. No glow: the cold spectrum is matte. */
 .metal-title {
   font-family: var(--font-display);
-  text-shadow: 0 0 20px var(--accent-glow);
 }

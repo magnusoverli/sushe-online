@@ -12,6 +12,7 @@ const logger = require('../utils/logger');
 const { healthCheck } = require('../db/retry-wrapper');
 const { getMetrics, getContentType } = require('../utils/metrics');
 const MigrationManager = require('../db/migrations');
+const { asset } = require('../templates');
 
 /**
  * Register health check and metrics routes.
@@ -119,7 +120,7 @@ function registerHealthRoutes(app, pool, options = {}) {
 
   // Health monitoring UI page
   app.get('/health', (req, res) => {
-    res.render('health');
+    res.render('health', { asset });
   });
 
   // General health check API endpoint

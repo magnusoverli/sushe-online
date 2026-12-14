@@ -85,7 +85,7 @@
 }
 
 .summary-tooltip.recommendation-tooltip .summary-tooltip-link:hover {
-  background: var(--palette-blue-700); /* blue-700 */
+  background: var(--palette-blue-600); /* blue-700 */
 }
 
 .view-reasoning-btn {

@@ -4,7 +4,7 @@
   top: calc(5rem + env(safe-area-inset-top, 0px));
   right: 1rem;
   background-color: var(--surface-2);
-  color: white;
+  color: var(--text-strong);
   padding: 1rem 1.5rem;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-medium);

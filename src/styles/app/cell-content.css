@@ -43,7 +43,7 @@
 
 .search-mode-btn.active {
   background-color: var(--palette-gray-700);
-  color: white;
+  color: var(--text-strong);
 }
 
 .search-mode-btn:not(.active) {

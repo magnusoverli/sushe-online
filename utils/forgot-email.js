@@ -1,8 +1,24 @@
 // forgot-email.js
-const { DEFAULT_ACCENT, colorWithOpacity } = require('./color-utils');
+const {
+  DEFAULT_ACCENT,
+  accentTextColor,
+  adjustColor,
+} = require('./color-utils');
+
+// Email clients don't support CSS variables, so the design palette
+// (src/styles/shared/tokens.css) is repeated here as plain values.
+const EMAIL_COLORS = {
+  background: '#0c0d0f', // obsidian
+  surface: '#15171b', // graphite
+  raised: '#24272d', // blackened steel
+  text: '#e9e8e5', // porcelain
+  textMuted: '#adb3be', // silver
+  accent: DEFAULT_ACCENT,
+  accentHover: adjustColor(DEFAULT_ACCENT, -30),
+  accentText: accentTextColor(DEFAULT_ACCENT),
+};
 
 const composeForgotPasswordEmail = (userEmail, resetUrl) => {
-  // Email content with black metal theme
   const textContent = `A password reset has been requested for your account.
 
 Click here to reset your password: ${resetUrl}
@@ -19,28 +35,27 @@ If you did not request this, ignore this email and your password will remain unc
   <style>
     body {
       font-family: Arial, sans-serif;
-      background-color: #000000;
-      color: #e5e7eb;
+      background-color: ${EMAIL_COLORS.background};
+      color: ${EMAIL_COLORS.text};
       margin: 0;
       padding: 0;
     }
     .container {
       max-width: 600px;
       margin: 0 auto;
-      background-color: #111827;
-      border: 1px solid #1f2937;
+      background-color: ${EMAIL_COLORS.surface};
+      border: 1px solid ${EMAIL_COLORS.raised};
     }
     .header {
-      background-color: #1f2937;
+      background-color: ${EMAIL_COLORS.surface};
       padding: 30px;
       text-align: center;
-      border-bottom: 1px solid #374151;
+      border-bottom: 1px solid ${EMAIL_COLORS.raised};
     }
     .title {
       font-size: 28px;
-      color: ${DEFAULT_ACCENT};
+      color: ${EMAIL_COLORS.accent};
       font-weight: bold;
-      text-shadow: 0 0 20px ${colorWithOpacity(DEFAULT_ACCENT, 0.5)};
       margin: 0;
       letter-spacing: 2px;
     }
@@ -58,40 +73,40 @@ If you did not request this, ignore this email and your password will remain unc
     }
     .reset-button {
       display: inline-block;
-      background-color: ${DEFAULT_ACCENT};
-      color: #ffffff;
+      background-color: ${EMAIL_COLORS.accent};
+      color: ${EMAIL_COLORS.accentText};
       padding: 15px 40px;
       text-decoration: none;
       font-weight: bold;
       text-transform: uppercase;
       letter-spacing: 1px;
-      border-radius: 4px;
+      border-radius: 2px;
       transition: background-color 0.3s;
     }
     .reset-button:hover {
-      background-color: #b91c1c;
+      background-color: ${EMAIL_COLORS.accentHover};
     }
     .footer {
       padding: 20px 30px;
       text-align: center;
       font-size: 14px;
-      color: #6b7280;
-      border-top: 1px solid #1f2937;
+      color: ${EMAIL_COLORS.textMuted};
+      border-top: 1px solid ${EMAIL_COLORS.raised};
     }
     .signature {
       margin-top: 30px;
       font-style: italic;
-      color: #9ca3af;
+      color: ${EMAIL_COLORS.textMuted};
     }
     .url-fallback {
       margin-top: 20px;
       padding: 15px;
-      background-color: #1f2937;
-      border-radius: 4px;
+      background-color: ${EMAIL_COLORS.raised};
+      border-radius: 2px;
       word-break: break-all;
       font-family: monospace;
       font-size: 12px;
-      color: #6b7280;
+      color: ${EMAIL_COLORS.textMuted};
     }
   </style>
 </head>
@@ -99,7 +114,7 @@ If you did not request this, ignore this email and your password will remain unc
   <div class="container">
     <div class="header">
       <h1 class="title">SuShe Online</h1>
-      <p style="color: #9ca3af; margin: 10px 0 0 0;">Password Reset Request</p>
+      <p style="color: ${EMAIL_COLORS.textMuted}; margin: 10px 0 0 0;">Password Reset Request</p>
     </div>
     
     <div class="content">
@@ -112,20 +127,20 @@ If you did not request this, ignore this email and your password will remain unc
         <a href="${resetUrl}" class="reset-button">Reset Password</a>
       </div>
       
-      <p style="color: #6b7280; font-size: 14px;">
+      <p style="color: ${EMAIL_COLORS.textMuted}; font-size: 14px;">
         If you did not request this password reset, please ignore this email 
         and your password will remain unchanged.
       </p>
       
-      <p style="color: #6b7280; font-size: 14px;">
+      <p style="color: ${EMAIL_COLORS.textMuted}; font-size: 14px;">
         This link will expire in 1 hour for security reasons.
       </p>
       
       <div class="url-fallback">
-        <p style="margin: 0 0 5px 0; color: #9ca3af; font-size: 12px;">
+        <p style="margin: 0 0 5px 0; color: ${EMAIL_COLORS.textMuted}; font-size: 12px;">
           Or copy and paste this URL into your browser:
         </p>
-        <p style="margin: 0; color: #60a5fa;">${resetUrl}</p>
+        <p style="margin: 0; color: ${EMAIL_COLORS.accent};">${resetUrl}</p>
       </div>
       
       <div class="signature">

@@ -27,4 +27,5 @@
 @import './global/album-badges.css';
 @import './global/summary-tooltip.css';
 @import './global/cover-preview.css';
-
+@import './global/controls.css';
+@import './global/icons.css';

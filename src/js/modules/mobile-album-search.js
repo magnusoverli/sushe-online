@@ -174,7 +174,7 @@ export function createMobileAlbumSearch(deps = {}) {
         <i class="fas fa-check album-search-required-icon"></i><span>Artist &amp; album title</span>
       </div>
       ${rows}
-      <button type="button" data-action="cancel" class="mt-4 w-full py-3 rounded-lg bg-gray-800 text-gray-200 font-medium touch-target">Done</button>`;
+      <button type="button" data-action="cancel" class="control-edge mt-4 w-full py-3 rounded-lg bg-gray-800 text-gray-200 font-medium touch-target">Done</button>`;
 
     filterSheet = createActionSheet({
       contentHtml,

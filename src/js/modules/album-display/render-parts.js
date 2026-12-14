@@ -2,6 +2,7 @@ import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { renderAvailabilityBadges } from './availability-badges.js';
 import { getPositionBadgeColor } from './position-badge.js';
 import { renderTaxonomyTrigger } from './taxonomy-details.js';
+import { EMPTY_FIELD_CLASS } from './empty-field.js';
 export {
   getDisplayCoverSources,
   getCoverLoadMode,
@@ -109,7 +110,7 @@ export function renderDesktopArtistCell(data, options = {}) {
   const hasArtist = Boolean(data.artist);
   const textClass = hasArtist
     ? options.textClass || 'text-gray-200'
-    : options.emptyTextClass || 'text-gray-800 italic';
+    : options.emptyTextClass || EMPTY_FIELD_CLASS;
   const interactiveClass =
     options.interactive === false ? '' : ' cursor-pointer hover:text-gray-100';
   const titleAttr = options.includeTitle
@@ -129,7 +130,7 @@ export function renderDesktopGenreCell(data, slot, options = {}) {
   const text = value ? display : emptyText;
   const textClass = value
     ? options.textClass || defaultClass || 'text-gray-300'
-    : options.emptyTextClass || defaultClass || 'text-gray-800 italic';
+    : options.emptyTextClass || defaultClass || EMPTY_FIELD_CLASS;
   const interactiveClass =
     options.interactive === false ? '' : ' cursor-pointer hover:text-gray-100';
   const titleAttr = options.includeTitle
@@ -150,9 +151,8 @@ export function renderMobilePositionBadge(position) {
       width: 19px; height: 19px;
       display: flex; align-items: center; justify-content: center;
       border: 1px solid ${color.border}; border-radius: 50%;
-      background: rgba(17, 24, 39, 0.7);
-      box-shadow: 0 0 ${color.size} ${color.shadow};
-      color: white; font-size: 10px; font-weight: 500; line-height: 1;
+      background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+      color: var(--text-strong); font-size: 10px; font-weight: 500; line-height: 1;
       font-variant-numeric: tabular-nums; pointer-events: none;"
     data-position-element="true">
     <span style="display: block; line-height: 1">${position}</span>

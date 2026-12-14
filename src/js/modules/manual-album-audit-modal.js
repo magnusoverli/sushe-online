@@ -131,7 +131,7 @@ function createModalDOM() {
           <i class="fas fa-not-equal"></i>
           Different Albums
         </button>
-        <button id="auditSkipBtn" class="px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors flex items-center justify-center gap-2">
+        <button id="auditSkipBtn" class="control-edge px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors flex items-center justify-center gap-2">
           <i class="fas fa-forward"></i>
           Skip
         </button>
@@ -371,7 +371,7 @@ function showIntegrityIssues() {
 
   footerEl.classList.remove('hidden');
   footerEl.innerHTML = `
-    <button id="auditCloseIntegrityBtn" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded transition-colors">
+    <button id="auditCloseIntegrityBtn" class="control-edge px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded transition-colors">
       Close
     </button>
     ${

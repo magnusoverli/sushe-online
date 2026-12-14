@@ -4,6 +4,7 @@ import {
   extractYearFromDate,
 } from '../../utils/date-utils.js';
 import { findTrackIndex } from '../../utils/track-reference.js';
+import { EMPTY_FIELD_CLASS } from './empty-field.js';
 
 function formatTrackPickDuration(duration) {
   if (typeof duration !== 'string') return '';
@@ -25,7 +26,7 @@ export function processTrackPick(trackIdentifier, tracks, deps = {}) {
   const { getTrackName, getTrackLength, formatTrackTime } = deps;
 
   if (!trackIdentifier) {
-    return { display: '', class: 'text-gray-800 italic', duration: '' };
+    return { display: '', class: EMPTY_FIELD_CLASS, duration: '' };
   }
 
   if (Array.isArray(tracks)) {
@@ -92,16 +93,16 @@ export function createAlbumDataProcessor(deps = {}) {
 
     const country = album.country || '';
     const countryDisplay = country || 'Country';
-    const countryClass = country ? 'text-gray-300' : 'text-gray-800 italic';
+    const countryClass = country ? 'text-gray-300' : EMPTY_FIELD_CLASS;
 
     const genre1 = album.genre_1 || '';
     const genre1Display = genre1 || 'Genre 1';
-    const genre1Class = genre1 ? 'text-gray-300' : 'text-gray-800 italic';
+    const genre1Class = genre1 ? 'text-gray-300' : EMPTY_FIELD_CLASS;
 
     let genre2 = album.genre_2 || '';
     if (genre2 === 'Genre 2' || genre2 === '-') genre2 = '';
     const genre2Display = genre2 || 'Genre 2';
-    const genre2Class = genre2 ? 'text-gray-300' : 'text-gray-800 italic';
+    const genre2Class = genre2 ? 'text-gray-300' : EMPTY_FIELD_CLASS;
 
     let comment = album.comments || '';
     if (comment === 'Comment') comment = '';
@@ -167,13 +168,13 @@ export function createAlbumDataProcessor(deps = {}) {
       primaryTrackDisplay: primaryData.display,
       primaryTrackClass: primaryData.display
         ? primaryData.class
-        : 'text-gray-800 italic',
+        : EMPTY_FIELD_CLASS,
       primaryTrackDuration: primaryData.duration,
       secondaryTrack,
       secondaryTrackDisplay: secondaryData.display,
       secondaryTrackClass: secondaryData.display
         ? secondaryData.class
-        : 'text-gray-800 italic',
+        : EMPTY_FIELD_CLASS,
       secondaryTrackDuration: secondaryData.duration,
       hasSecondaryTrack: !!secondaryTrack,
       summary,

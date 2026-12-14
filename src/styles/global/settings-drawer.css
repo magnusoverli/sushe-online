@@ -95,7 +95,7 @@
 .settings-drawer-title {
   font-size: 1.5rem;
   font-weight: 600;
-  color: white;
+  color: var(--text-strong);
   margin: 0;
   min-width: 0; /* Allow flex shrinking */
   overflow: hidden;
@@ -123,7 +123,7 @@
 }
 
 .settings-drawer-close:hover {
-  color: white;
+  color: var(--text-strong);
   background: var(--tint-active);
 }
 
@@ -199,12 +199,12 @@
 }
 
 .settings-nav-item:hover {
-  color: white;
+  color: var(--text-strong);
   background: var(--tint);
 }
 
 .settings-nav-item.active {
-  color: white;
+  color: var(--text-strong);
   background: var(--tint-active);
   border-left-color: var(--accent-color);
 }
@@ -451,7 +451,7 @@
   display: block;
   font-size: 0.9375rem;
   font-weight: 500;
-  color: white;
+  color: var(--text-strong);
   margin-bottom: 0.25rem;
 }
 
@@ -470,9 +470,10 @@
 /* Settings buttons */
 .settings-button {
   padding: 0.5rem 1rem;
-  background: var(--surface-raised);
-  color: white;
+  background: transparent;
+  color: var(--text-strong);
   border: none;
+  box-shadow: var(--shadow-control-edge);
   border-radius: var(--radius-input);
   font-size: 0.875rem;
   font-weight: 500;
@@ -483,15 +484,13 @@
 }
 
 .settings-button:hover {
-  background: var(--palette-gray-600); /* bg-gray-600 */
-}
-
-.settings-button:active {
-  transform: scale(0.95);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-control-edge-hover);
 }
 
 .settings-button-danger {
   background: var(--danger);
+  box-shadow: none;
 }
 
 .settings-button-danger:hover {

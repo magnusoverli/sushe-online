@@ -5,7 +5,8 @@
  * and visual formatting updates.
  */
 
-import { adjustColor, colorWithOpacity } from '../../../utils/color-utils.js';
+import { accentCssVarMap } from '../../../utils/color-utils.js';
+import { syncAccentSwatches } from '../accent-swatches.js';
 import { updateUserPreferences } from '../../state-events.js';
 import { updateCurrentUser } from '../../app-state.js';
 import { createKeyedTaskQueue } from '../../../utils/keyed-task-queue.js';
@@ -160,22 +161,13 @@ export function createSettingsPreferenceActions(deps = {}) {
         body: JSON.stringify({ accentColor: color }),
       });
 
-      // Refresh the FULL derived accent set (not just --accent-color) using the
-      // same formulas as the server's generateAccentCssVars, so accent-derived
-      // styles (button hover, focus rings, glows) update live instead of going
-      // stale until the next page load.
+      // Refresh the full derived accent set with the server's formulas
+      // (shared accentCssVarMap), so accent-derived styles update live.
       const rootStyle = doc.documentElement.style;
-      rootStyle.setProperty('--accent-color', color);
-      rootStyle.setProperty('--accent-hover', adjustColor(color, -30));
-      rootStyle.setProperty('--accent-light', adjustColor(color, 40));
-      rootStyle.setProperty('--accent-dark', adjustColor(color, -50));
-      rootStyle.setProperty('--accent-shadow', colorWithOpacity(color, 0.4));
-      rootStyle.setProperty('--accent-glow', colorWithOpacity(color, 0.5));
-      rootStyle.setProperty('--accent-subtle', colorWithOpacity(color, 0.2));
-      rootStyle.setProperty(
-        '--accent-subtle-strong',
-        colorWithOpacity(color, 0.3)
-      );
+      for (const [name, value] of Object.entries(accentCssVarMap(color))) {
+        rootStyle.setProperty(name, value);
+      }
+      syncAccentSwatches(doc.getElementById('accentSwatches'), color);
 
       showToast('Accent color updated', 'success');
 
@@ -191,6 +183,10 @@ export function createSettingsPreferenceActions(deps = {}) {
       const input = doc.getElementById('accentColor');
       if (input && categoryData.visual) {
         input.value = categoryData.visual.accentColor;
+        syncAccentSwatches(
+          doc.getElementById('accentSwatches'),
+          categoryData.visual.accentColor
+        );
       }
     }
   }
