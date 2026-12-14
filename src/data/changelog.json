@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-14",
+    "category": "ui",
+    "description": "Removed the star icon from the monthly list rank column header.",
+    "hash": "820a314cb39aeb3750dab81b545dcbf5c2f3a779",
+    "commitMessage": "Remove the star from the monthly list rank column header"
+  },
+  {
+    "date": "2026-12-14",
     "category": "feature",
     "description": "Albums are now grouped by release month within year sections.",
     "hash": "31292dc075e6682fc754dd53f9840322a9b2f1a2",
