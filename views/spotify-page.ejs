@@ -18,7 +18,7 @@
   <% for (const preloadHref of viteModulePreloads('src/js/main.js')) { %>
   <link rel="modulepreload" href="<%= preloadHref %>">
   <% } %>
-  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="<%= asset('/vendor/fontawesome/css/all.min.css') %>">
   <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
   <link href="<%= asset('/styles/app.css') %>" rel="stylesheet">

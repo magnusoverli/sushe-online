@@ -395,7 +395,7 @@ describe('templates utilities', () => {
     it('should load self-hosted fonts with a link instead of invalid CSS import', () => {
       const result = templates.htmlTemplate('<div>Content</div>');
 
-      assert.ok(result.includes('/vendor/fonts/fonts.css'));
+      assert.match(result, /\/vendor\/fonts\/fonts-[a-f0-9]{12}\.css/);
       assert.ok(!result.includes('fonts.googleapis.com'));
       assert.ok(!result.includes('@import url('));
     });

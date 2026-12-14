@@ -2,6 +2,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const HASH_LENGTH = 12;
+
 // Built stylesheets (src/styles/<name>.css -> public/styles/<name>.css).
 const STYLE_ENTRY_NAMES = [
   'global',
@@ -10,12 +12,51 @@ const STYLE_ENTRY_NAMES = [
   'aggregate',
   'extension-auth',
 ];
-const STYLE_ASSET_PATHS = STYLE_ENTRY_NAMES.map(
-  (name) => `/styles/${name}.css`
-);
-const HASHED_STYLE_RE = new RegExp(
-  `^/styles/(${STYLE_ENTRY_NAMES.join('|')})-([a-f0-9]{12})\\.css$`
-);
+// Vendor stylesheets copied by scripts/build-vendor-assets.js. Static files
+// are cached immutably, so these need content-hashed URLs too: a deploy that
+// changes them must not leave browsers on a stale copy.
+const VENDOR_STYLE_PATHS = [
+  '/vendor/fonts/fonts.css',
+  '/vendor/fontawesome/css/all.min.css',
+];
+const STYLE_ASSET_PATHS = [
+  ...STYLE_ENTRY_NAMES.map((name) => `/styles/${name}.css`),
+  ...VENDOR_STYLE_PATHS,
+];
+
+/**
+ * Short content hash used in fingerprinted asset URLs.
+ * @param {string|Buffer} content
+ * @returns {string}
+ */
+function contentHash(content) {
+  return crypto
+    .createHash('sha256')
+    .update(content)
+    .digest('hex')
+    .slice(0, HASH_LENGTH);
+}
+
+/**
+ * @param {string} assetPath - e.g. /vendor/fonts/fonts.css
+ * @param {string} hash
+ * @returns {string} e.g. /vendor/fonts/fonts-0123456789ab.css
+ */
+function hashedStylePath(assetPath, hash) {
+  return assetPath.replace(/\.css$/, `-${hash}.css`);
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Hashed URL pattern -> canonical file, one per stylesheet.
+const HASHED_STYLE_ROUTES = STYLE_ASSET_PATHS.map((assetPath) => ({
+  assetPath,
+  pattern: new RegExp(
+    `^${escapeRegExp(assetPath.slice(0, -'.css'.length))}-[a-f0-9]{${HASH_LENGTH}}\\.css$`
+  ),
+}));
 
 /**
  * Build a map of canonical style asset path -> content-hashed path.
@@ -33,11 +74,9 @@ function createStyleAssetManifest({ publicDir, fsModule = fs } = {}) {
     const filePath = path.join(root, assetPath.slice(1));
 
     try {
-      const content = fsModule.readFileSync(filePath);
-      const hash = crypto.createHash('sha256').update(content).digest('hex');
-      manifest[assetPath] = assetPath.replace(
-        '.css',
-        `-${hash.slice(0, 12)}.css`
+      manifest[assetPath] = hashedStylePath(
+        assetPath,
+        contentHash(fsModule.readFileSync(filePath))
       );
     } catch (_error) {
       // Fall back to query-string versioning if the build artifact is absent.
@@ -86,19 +125,22 @@ function createHashedStyleMiddleware({ publicDir } = {}) {
   const root = publicDir || path.join(__dirname, '..', 'public');
 
   return (req, res, next) => {
-    const match = req.path.match(HASHED_STYLE_RE);
-    if (!match) {
+    const route = HASHED_STYLE_ROUTES.find(({ pattern }) =>
+      pattern.test(req.path)
+    );
+    if (!route) {
       next();
       return;
     }
 
-    res.sendFile(path.join(root, 'styles', `${match[1]}.css`), (error) => {
+    res.sendFile(path.join(root, route.assetPath.slice(1)), (error) => {
       if (error) next();
     });
   };
 }
 
 module.exports = {
+  contentHash,
   createHashedStyleMiddleware,
   createStyleAssetManifest,
   createStyleAssetResolver,

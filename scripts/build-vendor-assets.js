@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { contentHash } = require('../utils/static-assets');
 
 const VENDOR_ROOT = path.join(__dirname, '..', 'public', 'vendor');
 
@@ -31,6 +32,28 @@ const ICON_FONT = {
 const FONT_FACE_RE = /@font-face\s*{[^}]*}/g;
 // Tabler quotes its URLs and appends a cache-busting query, which is dropped.
 const ICON_URL_RE = /url\("\.\/fonts\/([^"?]+)[^"]*"\)/g;
+
+// Relative url() references (not data: or absolute URLs) in a stylesheet.
+const RELATIVE_URL_RE = /url\((?!data:|[a-z]+:\/\/|\/)([^)'"?#]+)\)/g;
+
+/**
+ * Append a content hash to each relative url() in a stylesheet, so font
+ * files (cached immutably like all static files) get a new URL whenever
+ * their content changes.
+ * @param {string} css
+ * @param {(ref: string) => Buffer} readReferenced - reads a url() target
+ * @returns {string}
+ */
+function fingerprintCssUrls(css, readReferenced) {
+  return css.replace(
+    RELATIVE_URL_RE,
+    (_match, ref) => `url(${ref}?v=${contentHash(readReferenced(ref))})`
+  );
+}
+
+function readRelativeTo(dir) {
+  return (ref) => fs.readFileSync(path.join(dir, ref));
+}
 
 function packageRoot(pkg) {
   return path.dirname(require.resolve(`${pkg}/package.json`));
@@ -71,16 +94,21 @@ function copyFontAwesome() {
   const sourceRoot = packageRoot('@fortawesome/fontawesome-free');
   const outputRoot = path.join(VENDOR_ROOT, 'fontawesome');
 
+  const cssRoot = path.join(outputRoot, 'css');
+
   fs.rmSync(outputRoot, { force: true, recursive: true });
-  fs.mkdirSync(path.join(outputRoot, 'css'), { recursive: true });
-  fs.copyFileSync(
-    path.join(sourceRoot, 'css', 'all.min.css'),
-    path.join(outputRoot, 'css', 'all.min.css')
-  );
+  fs.mkdirSync(cssRoot, { recursive: true });
   fs.cpSync(
     path.join(sourceRoot, 'webfonts'),
     path.join(outputRoot, 'webfonts'),
     { recursive: true }
+  );
+  fs.writeFileSync(
+    path.join(cssRoot, 'all.min.css'),
+    fingerprintCssUrls(
+      fs.readFileSync(path.join(sourceRoot, 'css', 'all.min.css'), 'utf8'),
+      readRelativeTo(cssRoot)
+    )
   );
 }
 
@@ -121,7 +149,7 @@ function buildFonts() {
   sheets.push(`/* ${ICON_FONT.pkg}/${ICON_FONT.css} */\n${icons.css}`);
   fs.writeFileSync(
     path.join(outputRoot, 'fonts.css'),
-    `${sheets.join('\n\n')}\n`
+    `${fingerprintCssUrls(sheets.join('\n\n'), readRelativeTo(outputRoot))}\n`
   );
 }
 
@@ -131,6 +159,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  fingerprintCssUrls,
   rewriteFontCss,
   rewriteIconFontCss,
   FONT_SOURCES,
