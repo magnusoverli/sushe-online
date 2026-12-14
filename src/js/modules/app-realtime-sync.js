@@ -119,6 +119,16 @@ export function createAppRealtimeSync(deps = {}) {
     );
     if (Object.keys(acceptedPatch).length === 0) return;
     patchLoadedAlbumCopies(data.albumId, acceptedPatch);
+    // Unloaded lists only have a month-availability flag, not the album IDs
+    // needed to update it locally when a release date changes.
+    if (
+      Object.hasOwn(acceptedPatch, 'release_date') &&
+      Object.values(getLists()).some(
+        (list) => list.year && list.count && !list._data
+      )
+    ) {
+      return refreshGroupsAndLists();
+    }
   }
 
   async function handleAlbumTaxonomyUpdated(data) {

@@ -1,4 +1,8 @@
-import { createReleaseLoader, monthName } from './release-months.js';
+import {
+  createReleaseLoader,
+  hasReleaseMonth,
+  monthName,
+} from './release-months.js';
 import { stateEvents } from './state-events.js';
 import { onViewportChange } from '../utils/viewport.js';
 
@@ -40,10 +44,6 @@ export function createReleaseMonthView(deps) {
     if (panel.dataset.signature === signature) return;
     panel.dataset.signature = signature;
     panel.replaceChildren();
-    if (!months.size) {
-      panel.textContent = `No releases dated ${year} with a known month.`;
-      return;
-    }
     for (const [month, items] of months) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -78,7 +78,10 @@ export function createReleaseMonthView(deps) {
       const months = await loadMonths(groupId, year);
       if (generations.get(groupId) !== generation) return;
       if (expanded.has(groupId)) {
-        panels().forEach((panel) => renderMonths(panel, groupId, year, months));
+        panels().forEach((panel) => {
+          if (months.size) renderMonths(panel, groupId, year, months);
+          else panel.parentElement.remove();
+        });
       }
       if (active?.groupId !== groupId) return;
       const entries = months.get(active.month);
@@ -108,7 +111,19 @@ export function createReleaseMonthView(deps) {
     }
   }
 
-  function refreshOpenMonths() {
+  function refreshSections() {
+    // Loaded albums take precedence over the server hint after local edits.
+    const lists = Object.values(getLists());
+    document.querySelectorAll('[data-release-year]').forEach((parent) => {
+      const year = Number(parent.dataset.releaseYear);
+      const groupId = parent.closest('.group-section').dataset.groupId;
+      const visible = lists.some(
+        (list) => list.groupId === groupId && hasReleaseMonth(list, year)
+      );
+      const toggle = parent.querySelector('[data-months-year]');
+      if (visible && !toggle) appendSection(parent, groupId, year);
+      if (!visible && toggle) toggle.parentElement.remove();
+    });
     const open = new Map(expanded);
     if (active) open.set(active.groupId, active.year);
     for (const [groupId, year] of open) refresh(groupId, year);
@@ -145,15 +160,14 @@ export function createReleaseMonthView(deps) {
 
   stateEvents.subscribe(
     ['library', 'albums', 'lists', 'preference:dateFormat'],
-    refreshOpenMonths
+    refreshSections
   );
   onViewportChange(() => {
     if (active) refresh(active.groupId, active.year);
   });
 
   return {
-    appendSection,
-    refreshOpenMonths,
+    refreshSections,
     clearSelection,
     updateActiveState,
     getActive: () => active,

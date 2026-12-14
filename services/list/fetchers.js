@@ -2,6 +2,7 @@ const { mapListRowToItem } = require('./item-mapper');
 const { mapSingleListRowsToResponse } = require('./single-list-mapper');
 const { ensureDb } = require('../../db/postgres');
 const { AVAILABILITY_SERVICES } = require('../availability/platforms');
+const { releaseDay } = require('../../utils/release-date.mjs');
 
 // eslint-disable-next-line max-lines-per-function -- List fetchers keep related read-path SQL together for shared mapping behavior
 function createListFetchers(deps = {}) {
@@ -123,10 +124,13 @@ function createListFetchers(deps = {}) {
               l.created_at,
               l.updated_at,
               COUNT(li._id) AS item_count,
+              g.year AS group_year,
+              array_agg(a.release_date) FILTER (WHERE a.release_date IS NOT NULL) AS release_dates,
               g._id AS group_external_id
        FROM lists l
        LEFT JOIN list_items li ON li.list_id = l._id
        LEFT JOIN list_groups g ON l.group_id = g.id
+       LEFT JOIN albums a ON g.year IS NOT NULL AND a.album_id = li.album_id
        WHERE l.user_id = $1
        GROUP BY l.id, g.id
        ORDER BY l.sort_order, l.name`,
@@ -141,6 +145,9 @@ function createListFetchers(deps = {}) {
         year: row.year || null,
         isMain: row.is_main || false,
         count: parseInt(row.item_count, 10) || 0,
+        hasReleaseMonth: (row.release_dates || []).some((date) =>
+          releaseDay(date, row.group_year)
+        ),
         groupId: row.group_external_id || null,
         sortOrder: row.sort_order || 0,
         updatedAt: row.updated_at,

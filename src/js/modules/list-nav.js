@@ -626,6 +626,7 @@ export function createListNav(deps = {}) {
     listsContainer.className = `group-lists sidebar-nested ${isExpanded ? '' : 'collapsed'}`;
     if (isYearGroup) {
       listsContainer.classList.add('year-lists');
+      listsContainer.dataset.releaseYear = year;
     }
 
     groupLists.forEach(({ _id: listId }) => {
@@ -639,9 +640,6 @@ export function createListNav(deps = {}) {
       if (hasRecs) {
         const recommendationsLi = createRecommendationsButton(year, isMobile);
         listsContainer.appendChild(recommendationsLi);
-      }
-      if (groupLists.some(({ meta }) => meta?.count > 0)) {
-        releaseMonths?.appendSection(listsContainer, _id, year);
       }
     }
 
@@ -840,7 +838,7 @@ export function createListNav(deps = {}) {
 
     if (nav) renderListItems(nav, false);
     if (mobileNav) renderListItems(mobileNav, true);
-    releaseMonths?.refreshOpenMonths();
+    releaseMonths?.refreshSections();
 
     // Initialize drag-and-drop for both desktop and mobile
     if (nav && apiCall) {

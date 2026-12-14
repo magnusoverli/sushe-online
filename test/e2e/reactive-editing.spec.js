@@ -49,6 +49,54 @@ test.describe('Live album editing', () => {
     return sessionApi(page);
   }
 
+  test('By Month appears only while a year has a release with a known month', async ({
+    page,
+  }) => {
+    const api = await signIn(page);
+    const created = await api.post('/api/lists', {
+      data: {
+        name: 'Partial dates',
+        year: 2025,
+        data: [
+          { artist: id, album: 'Year only', release_date: '2025' },
+          { artist: id, album: 'Different year', release_date: '2024-03-01' },
+        ],
+      },
+    });
+    expect(created.status()).toBe(201);
+    const listId = (await created.json())._id;
+    const [item] = await (
+      await page.request.get(`/api/lists/${listId}`)
+    ).json();
+    const setDate = async (release_date) => {
+      const result = await api.patch('/api/albums/batch-update', {
+        data: { updates: [{ albumId: item.album_id, release_date }] },
+      });
+      expect(result.ok()).toBe(true);
+    };
+
+    const connected = page.waitForResponse('**/api/lists');
+    await page.reload();
+    await connected;
+    const source = page.locator(`#listNav [data-list-id="${listId}"]`);
+    const toggles = page.locator('[data-months-year="2025"]');
+    await expect(source).toBeVisible();
+    await expect(toggles).toHaveCount(0);
+    await setDate('2025-04-17');
+    await expect(toggles).toHaveCount(2);
+    await page.locator('#listNav [data-months-year="2025"]').click();
+    await expect(
+      page.locator('#listNav [data-release-month="2025-4"]')
+    ).toBeVisible();
+    await source.click();
+    await expect(page.locator('.album-rows-container .album-row')).toHaveCount(
+      2
+    );
+    await setDate('2025');
+    await expect(toggles).toHaveCount(0);
+    await expect(source).toBeVisible();
+  });
+
   test('release months use regular read-only rows and cards, outside the extension list catalog', async ({
     page,
   }, testInfo) => {

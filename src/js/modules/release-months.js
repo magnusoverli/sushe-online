@@ -1,5 +1,5 @@
 import { createAlbumIdentity } from '../utils/album-identity.js';
-import { normalizeDateForInput } from '../utils/date-utils.js';
+import { releaseDay } from '../../../utils/release-date.mjs';
 import { liveAlbumPatches } from './realtime-album-patches.js';
 
 const monthFormatter = new Intl.DateTimeFormat('en', {
@@ -11,20 +11,10 @@ export function monthName(month) {
   return monthFormatter.format(Date.UTC(2000, month - 1));
 }
 
-// Never let a year-only date become January, or an invalid day roll over.
-function releaseDay(value, year, format) {
-  const date = String(value || '').trim();
-  const partial = date.match(/^(\d{1,2})\/(\d{4})$/);
-  const input = partial ? `${partial[2]}-${partial[1].padStart(2, '0')}` : date;
-  if (!/^(?:\d{4}-\d\d(?:-\d\d)?|\d{1,2}[/-]\d{1,2}[/-]\d{4})$/.test(input))
-    return null;
-  const iso = normalizeDateForInput(input, format);
-  if (!iso.startsWith(`${year}-`)) return null;
-  const parsed = new Date(iso);
-  return Number.isFinite(parsed.getTime()) &&
-    parsed.toISOString().startsWith(iso)
-    ? iso
-    : null;
+export function hasReleaseMonth(list, year) {
+  return Array.isArray(list._data)
+    ? list._data.some((album) => releaseDay(album.release_date, year))
+    : list.hasReleaseMonth === true;
 }
 
 export function groupReleases(year, sources, format) {

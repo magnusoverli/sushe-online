@@ -1,4 +1,5 @@
 import { getCurrentUser } from '../modules/app-state.js';
+import { normalizeCalendarDate } from '../../../utils/release-date.mjs';
 /**
  * Date Utilities Module
  *
@@ -74,43 +75,8 @@ export function normalizeDateForInput(dateStr, userFormat = null) {
     return `${dateStr}-01-01`;
   }
 
-  // Year-month
-  if (/^\d{4}-\d{2}$/.test(dateStr)) {
-    return `${dateStr}-01`;
-  }
-
-  // ISO already
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return dateStr;
-  }
-
-  // Formats like DD/MM/YYYY or MM/DD/YYYY or with dashes
-  const parts = dateStr.split(/[/-]/);
-  if (
-    parts.length === 3 &&
-    /^\d{1,2}$/.test(parts[0]) &&
-    /^\d{1,2}$/.test(parts[1]) &&
-    /^\d{4}$/.test(parts[2])
-  ) {
-    const first = parseInt(parts[0], 10);
-    const second = parseInt(parts[1], 10);
-    const year = parts[2];
-    let day, month;
-    if (first > 12) {
-      day = first;
-      month = second;
-    } else if (second > 12) {
-      month = first;
-      day = second;
-    } else if (format === 'DD/MM/YYYY') {
-      day = first;
-      month = second;
-    } else {
-      month = first;
-      day = second;
-    }
-    return `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-  }
+  const calendarDate = normalizeCalendarDate(dateStr, format);
+  if (calendarDate) return calendarDate;
 
   const d = new Date(dateStr);
   if (!isNaN(d.getTime())) {
