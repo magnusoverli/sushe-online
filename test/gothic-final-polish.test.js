@@ -101,6 +101,26 @@ describe('album action sheet (Gothic)', () => {
     assert.ok(!html.includes('g-sheet-head'));
   });
 
+  it('shows the same cover as the card', async () => {
+    const { buildGothicActionHeadHtml } =
+      await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
+    const shamed = buildGothicActionHeadHtml({
+      album: 'X',
+      artist: 'Y',
+      is_disqualified: true,
+      cover_thumb_url: '/covers/1.jpg',
+    });
+    assert.ok(shamed.includes('src="/shame-go-t.gif"'));
+    const inline = buildGothicActionHeadHtml({
+      album: 'X',
+      artist: 'Y',
+      cover_image: 'AAAA',
+      cover_image_format: 'JPEG',
+      cover_thumb_url: '/covers/1.jpg',
+    });
+    assert.ok(inline.includes('src="data:image/JPEG;base64,AAAA"'));
+  });
+
   it('escapes the head text', async () => {
     const { buildGothicActionHeadHtml } =
       await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
@@ -125,5 +145,23 @@ describe('mobile search chips (Gothic)', () => {
       await import('../src/js/modules/mobile-album-search-results.js');
     assert.match(resultCountHtml(1), />1 result</);
     assert.match(resultCountHtml(3), />3 results</);
+  });
+});
+
+describe('year lock refresh', () => {
+  it('tells the sidebar whenever locks change', async () => {
+    const { createYearLockStatusRefresh } =
+      await import('../src/js/modules/year-lock-status-refresh.js');
+    let notified = 0;
+    const { refreshLockedYearStatus } = createYearLockStatusRefresh({
+      doc: {},
+      win: {},
+      invalidateLockedYearsCache() {},
+      getListMetadata: () => null,
+      getCurrentListId: () => null,
+      onLocksChanged: () => notified++,
+    });
+    await refreshLockedYearStatus(2024);
+    assert.strictEqual(notified, 1);
   });
 });

@@ -1,5 +1,6 @@
 import { escapeHtml, escapeHtmlAttr } from '../../utils/html-utils.js';
 import { formatReleaseDate } from '../../utils/date-utils.js';
+import { getDisplayCoverSources } from '../album-display/cover-parts.js';
 
 const CLASSIC_LABELS = {
   edit: 'Edit Details',
@@ -29,18 +30,20 @@ export function getAlbumActionLabels(gothic) {
 }
 
 /**
- * Thumbnail source for the sheet head, from the raw album record.
- * @param {Object} album
+ * Thumbnail source for the sheet head: the same cover the card shows
+ * (shame cover when disqualified, inline image before URLs).
+ * @param {Object} album - Raw album record
  * @returns {string}
  */
 function getAlbumThumbSrc(album) {
-  if (album.cover_thumb_url || album.cover_image_url) {
-    return album.cover_thumb_url || album.cover_image_url;
-  }
-  if (album.cover_image) {
-    return `data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}`;
-  }
-  return '';
+  const { src } = getDisplayCoverSources({
+    isDisqualified: album.is_disqualified === true,
+    coverImage: album.cover_image || '',
+    imageFormat: album.cover_image_format || 'PNG',
+    coverThumbUrl: album.cover_thumb_url || album.cover_image_url || '',
+    coverImageUrl: album.cover_image_url || '',
+  });
+  return src || '';
 }
 
 /**

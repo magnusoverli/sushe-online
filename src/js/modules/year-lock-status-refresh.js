@@ -15,10 +15,13 @@ export function createYearLockStatusRefresh(deps = {}) {
     getSortingModule,
     showYearLockUI,
     clearYearLockUI,
+    onLocksChanged = () => {},
   } = deps;
 
   async function refreshLockedYearStatus(year = null) {
     invalidateLockedYearsCache();
+    // Sidebar lock glyphs follow every lock change, whichever list is open.
+    onLocksChanged();
 
     const currentMeta = getListMetadata(getCurrentListId());
     const currentYear = currentMeta?.year;
