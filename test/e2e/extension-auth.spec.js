@@ -927,3 +927,48 @@ test('badges reject conflicting RYM IDs even when canonical URL and names match'
     await fixture.close();
   }
 });
+
+test('the popup never scrolls: older years fold away and the rest is summarised', async ({
+  browserName: _browserName,
+}, testInfo) => {
+  const lists = {};
+  for (let i = 0; i < 40; i++)
+    lists[`list-${i}`] = {
+      name: `List ${i}`,
+      count: i,
+      year: 2026 - Math.floor(i / 3),
+      isMain: i % 3 === 0,
+    };
+  let many = false;
+  const fixture = await startExtension(testInfo, {
+    listService: {
+      getAllLists: async (userId) =>
+        many ? lists : { [`${userId}-list`]: { name: 'Main list', count: 0 } },
+    },
+  });
+  try {
+    const popup = await fixture.context.newPage();
+    await popup.setViewportSize({ width: 340, height: 600 });
+    await popup.goto(new URL('popup.html', fixture.worker.url()).href);
+    await expect(popup.locator('#status')).toContainText('1 list loaded');
+    many = true;
+    await popup.locator('#refreshBtn').click();
+    await expect(popup.locator('#status')).toContainText('40 lists loaded');
+    await popup.evaluate(() => document.fonts.ready);
+    await expect(popup.locator('.list-more')).toContainText(
+      'more lists in SuShe Online'
+    );
+    const fits = () => popup.evaluate(() => document.body.scrollHeight <= 600);
+    expect(await fits()).toBe(true);
+    // Only the newest year is open; opening another closes it and still fits.
+    await expect(popup.locator('.list-group.is-open')).toHaveCount(1);
+    await popup.locator('.list-year', { hasText: '2025' }).click();
+    await expect(popup.locator('.list-group.is-open .list-year')).toContainText(
+      '2025'
+    );
+    expect(await fits()).toBe(true);
+    await popup.screenshot({ path: testInfo.outputPath('popup-fits.png') });
+  } finally {
+    await fixture.close();
+  }
+});

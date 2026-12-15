@@ -369,22 +369,16 @@ body {
 
 /* ---------- Popup ---------- */
 
-/* Chrome caps popups at 600px tall. The popup is one column: logo and
-   buttons stay put and only the list area scrolls, so the popup itself
-   never scrolls on top of it. */
+/* Chrome caps popups at 600px tall. The popup never scrolls: years fold
+   away and popup.js hides what still does not fit (see fitToPopup). */
+html:has(body.popup),
 body.popup {
-  display: flex;
-  flex-direction: column;
-  width: 340px;
-  min-height: 200px;
-  max-height: 600px;
   overflow: hidden;
 }
 
-.popup-head,
-.popup-rule,
-.popup-foot {
-  flex: none;
+body.popup {
+  width: 340px;
+  min-height: 200px;
 }
 
 .popup-head {
@@ -404,26 +398,9 @@ body.popup {
 
 .popup-body {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 14px;
-  min-height: 0;
   padding: 16px;
-}
-
-.popup-body > * {
-  flex: none;
-}
-
-#lists {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-#lists[hidden] {
-  display: none;
 }
 
 /* With the lists on show, the right-click hint lives in Settings. */
@@ -451,28 +428,71 @@ body.popup {
   color: var(--g-ink-muted);
 }
 
-.lists-scroll {
-  flex: 0 1 auto;
-  min-height: 0;
-  margin-right: -8px;
-  padding-right: 8px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--g-edge) transparent;
+.list-group + .list-group {
+  margin-top: 2px;
 }
 
-.list-group + .list-group {
-  margin-top: 6px;
+.is-open + .list-group,
+.list-group + .is-open {
+  margin-top: 8px;
 }
 
 .list-year {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
   margin: 0;
   padding: 8px 0 4px;
+  border: 0;
+  background: none;
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: 0.04em;
+  color: var(--g-ink-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.list-year:hover,
+.is-open > .list-year {
+  color: var(--g-ink-strong);
+}
+
+.is-open > .list-year {
+  cursor: default;
+}
+
+.list-year-count {
+  font-family: var(--font-data);
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--g-ornament);
+}
+
+.is-open > .list-year .list-year-count {
+  visibility: hidden;
+}
+
+.list-more {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--g-ink-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-more:hover {
   color: var(--g-ink-strong);
 }
 
