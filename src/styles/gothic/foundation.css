@@ -36,6 +36,14 @@ html[data-ui='gothic'] {
   --g-accent: var(--accent-color, var(--accent-default));
   --g-accent-hover: var(--accent-hover, var(--accent-default-hover));
   --g-accent-ink: var(--accent-text, var(--accent-default-text));
+  /* Quiet accent: a tinted square with a soft accent edge (add buttons). */
+  --g-accent-quiet-bg: color-mix(in srgb, var(--g-accent) 16%, var(--g-ground));
+  --g-accent-quiet-bg-hover: color-mix(
+    in srgb,
+    var(--g-accent) 26%,
+    var(--g-ground)
+  );
+  --g-accent-quiet-edge: color-mix(in srgb, var(--g-accent) 55%, transparent);
 
   --g-radius: 0;
 

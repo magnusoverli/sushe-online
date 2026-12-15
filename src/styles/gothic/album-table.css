@@ -9,7 +9,7 @@
   }
 
   html[data-ui='gothic'] #albumContainer {
-    padding: 56px 40px 72px 12px;
+    padding: 28px 40px 72px 12px;
     scrollbar-width: thin;
   }
 
@@ -37,7 +37,7 @@
 
   html[data-ui='gothic'] .g-list-head-title {
     margin: 0;
-    font-size: 46px;
+    font-size: 40px;
     font-weight: 400;
     line-height: 1.05;
   }
@@ -55,7 +55,20 @@
   }
 
   html[data-ui='gothic'] .g-list-head-rule {
-    margin: 28px 0 8px;
+    margin: 18px 0 4px;
+  }
+
+  /* "Add album": the same quiet accent square as the mobile add button. */
+  html[data-ui='gothic'] .g-list-head-add {
+    border: 1px solid var(--g-accent-quiet-edge);
+    background: var(--g-accent-quiet-bg);
+    color: var(--g-accent);
+  }
+
+  html[data-ui='gothic'] .g-list-head-add:hover {
+    border-color: var(--g-accent-quiet-edge);
+    background: var(--g-accent-quiet-bg-hover);
+    color: var(--g-accent);
   }
 
   /* The head's "Add album" button replaces the floating one on desktop. */

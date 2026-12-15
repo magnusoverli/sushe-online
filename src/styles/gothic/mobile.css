@@ -238,9 +238,9 @@
 
   /* ---------- Add button: a quiet square in the accent's tint ---------- */
   html[data-ui='gothic'] #addAlbumFAB {
-    border: 1px solid color-mix(in srgb, var(--g-accent) 55%, transparent);
+    border: 1px solid var(--g-accent-quiet-edge);
     border-radius: 0;
-    background: color-mix(in srgb, var(--g-accent) 16%, var(--g-ground));
+    background: var(--g-accent-quiet-bg);
     color: var(--g-accent);
     box-shadow: 0 6px 18px
       color-mix(in srgb, var(--palette-obsidian) 70%, transparent);
@@ -248,7 +248,7 @@
 
   html[data-ui='gothic'] #addAlbumFAB:hover,
   html[data-ui='gothic'] #addAlbumFAB:active {
-    background: color-mix(in srgb, var(--g-accent) 26%, var(--g-ground));
+    background: var(--g-accent-quiet-bg-hover);
   }
 
   /* ---------- Lists drawer ---------- */
