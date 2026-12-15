@@ -351,6 +351,7 @@ html[data-ui='gothic'] .sidebar-group-header .sidebar-label {
   flex: 0 1 auto;
   font-family: var(--font-display-gothic);
   font-size: 22px;
+  font-weight: 500;
   line-height: 1.2;
   color: var(--g-ink-strong);
 }
@@ -766,6 +767,7 @@ html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
 html[data-ui='gothic'] .community-root .sidebar-group-header .sidebar-label {
   font-family: var(--font-body);
   font-size: 13px;
+  font-weight: 400;
   color: var(--g-ink);
 }
 

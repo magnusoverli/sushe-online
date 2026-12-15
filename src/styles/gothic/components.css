@@ -12,10 +12,10 @@ html[data-ui='gothic'] .g-icon-cutout {
 html[data-ui='gothic'] .g-eyebrow {
   font-family: var(--font-body);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: var(--g-tracking-label);
   text-transform: uppercase;
-  color: var(--g-ornament);
+  color: var(--g-ink-muted);
 }
 
 /* Buttons: square, hairline-framed, sentence case. */
@@ -32,6 +32,7 @@ html[data-ui='gothic'] .g-btn {
   color: var(--g-ink);
   font-family: var(--font-body);
   font-size: 13px;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -54,7 +55,6 @@ html[data-ui='gothic'] .g-btn-outline {
 html[data-ui='gothic'] .g-btn-quiet {
   border-color: var(--hairline-strong);
   color: var(--g-ink);
-  font-size: 12px;
 }
 
 html[data-ui='gothic'] .g-btn-primary {

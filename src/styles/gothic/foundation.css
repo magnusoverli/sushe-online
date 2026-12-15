@@ -8,9 +8,11 @@ html[data-ui='gothic'] {
   --g-raised: var(--palette-graphite-raised);
   --g-edge: var(--palette-steel);
 
-  /* Text: porcelain for titles, silver for body, ash and pewter below. */
+  /* Text: ivory for album titles and artists, porcelain for titles,
+     lifted silver for body, ash and pewter below. */
+  --g-ink-bright: var(--palette-ivory);
   --g-ink-strong: var(--palette-porcelain);
-  --g-ink: var(--palette-silver);
+  --g-ink: var(--palette-silver-lit);
   --g-ink-muted: var(--palette-ash);
   --g-ornament: var(--palette-pewter);
 

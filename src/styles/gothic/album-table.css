@@ -42,7 +42,7 @@
   html[data-ui='gothic'] .g-list-head-title {
     margin: 0;
     font-size: 40px;
-    font-weight: 400;
+    font-weight: 500;
     line-height: 1.05;
   }
 
@@ -184,7 +184,7 @@
   html[data-ui='gothic'] .album-row .album-name {
     font-size: 15px;
     font-weight: 500;
-    color: var(--g-ink-strong);
+    color: var(--g-ink-bright);
   }
 
   html[data-ui='gothic'] .album-row .release-date-display {
@@ -295,13 +295,19 @@
   }
 
   /* Text cells */
-  html[data-ui='gothic'] .album-row .artist-cell .album-cell-text {
-    color: var(--g-ink-strong);
+  /* :not(.text-empty-field): an unset value keeps the dim italic
+     placeholder look, like "Select Track" and "Comment". */
+  html[data-ui='gothic']
+    .album-row
+    .artist-cell
+    .album-cell-text:not(.text-empty-field) {
+    color: var(--g-ink-bright);
   }
 
-  html[data-ui='gothic'] .album-row .country-cell .album-cell-text,
-  html[data-ui='gothic'] .album-row .genre-1-cell .album-cell-text,
-  html[data-ui='gothic'] .album-row .genre-2-cell .album-cell-text {
+  html[data-ui='gothic']
+    .album-row
+    :is(.country-cell, .genre-1-cell, .genre-2-cell)
+    .album-cell-text:not(.text-empty-field) {
     color: var(--g-ink);
   }
 
