@@ -23,12 +23,21 @@
     flex-shrink: 0;
   }
 
+  /* The info line spans the top; the title and the buttons share the row
+     under it, centred on each other. */
   html[data-ui='gothic'] .g-list-head-row {
-    display: flex;
-    /* The buttons centre on the info line and title together. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 24px;
+    column-gap: 24px;
+  }
+
+  html[data-ui='gothic'] .g-list-head-text {
+    display: contents;
+  }
+
+  html[data-ui='gothic'] .g-list-head-eyebrow {
+    grid-column: 1 / -1;
   }
 
   html[data-ui='gothic'] .g-list-head-eyebrow {
