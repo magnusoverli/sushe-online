@@ -22,8 +22,36 @@
     position: sticky;
     top: 0;
     padding-top: env(safe-area-inset-top, 0px);
-    border-bottom: 1px solid var(--hairline);
+    border-bottom: 0;
     background: var(--g-ground);
+  }
+
+  /* The sidebar's thorned spine laid on its side along the top of the
+     list: a hairline with a pair of thorns and a gem every 360px, the gem
+     centred on screen. Line and gem are separate layers, as on desktop. */
+  html[data-ui='gothic'] .g-header::before,
+  html[data-ui='gothic'] .g-header::after {
+    --g-rail-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h360M30 7l-8-6M44 7l-8 6M316 7l8-6M330 7l-8 6'/%3E%3C/svg%3E");
+    --g-rail-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' fill='none' stroke='black'%3E%3Cpath d='M166 7l14-4 14 4-14 4z'/%3E%3C/svg%3E");
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -7px;
+    height: 14px;
+    pointer-events: none;
+  }
+
+  html[data-ui='gothic'] .g-header::before {
+    background: var(--g-ornament);
+    -webkit-mask: var(--g-rail-line) center / 360px 14px repeat-x;
+    mask: var(--g-rail-line) center / 360px 14px repeat-x;
+  }
+
+  html[data-ui='gothic'] .g-header::after {
+    background: var(--g-ink);
+    -webkit-mask: var(--g-rail-gem) center / 360px 14px repeat-x;
+    mask: var(--g-rail-gem) center / 360px 14px repeat-x;
   }
 
   html[data-ui='gothic'] .g-header-row {

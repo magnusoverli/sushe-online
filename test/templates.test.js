@@ -433,13 +433,8 @@ describe('templates utilities', () => {
     it('should use an opaque iOS PWA status bar', () => {
       const result = templates.htmlTemplate('<div>Content</div>');
 
-      assert.ok(
-        result.includes(
-          '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
-        )
-      );
+      assert.ok(!result.includes('apple-mobile-web-app-status-bar-style'));
       assert.ok(result.includes('<meta name="theme-color" content="#0c0d0f">'));
-      assert.ok(!result.includes('black-translucent'));
     });
   });
 
@@ -921,12 +916,7 @@ describe('templates utilities', () => {
       const user = { username: 'test' };
       const result = templates.spotifyTemplate(user);
 
-      assert.ok(
-        result.includes(
-          '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
-        )
-      );
-      assert.ok(!result.includes('black-translucent'));
+      assert.ok(!result.includes('apple-mobile-web-app-status-bar-style'));
     });
 
     it('renders an empty decorative status bar strip outside the app grid', () => {

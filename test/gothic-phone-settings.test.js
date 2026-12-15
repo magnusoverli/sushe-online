@@ -208,17 +208,18 @@ describe('createSettingsPhoneNav', () => {
 describe('installed iOS app status bar', () => {
   const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
-  it('never lets pages run under the status bar', () => {
-    // black / black-translucent let the page run under the status bar, and
-    // iOS 26 then blurs the top of the header instead of tinting the bar.
+  it('leaves the status bar to iOS', () => {
+    // black / black-translucent let the page run under the status bar, so
+    // iOS 26 blurs the top of the header; "default" paints it black. With no
+    // tag, iOS fills the bar with the colour of the fixed strip at the top.
     for (const view of [
       'views/layout.ejs',
       'views/layout-gothic.ejs',
       'views/spotify-page.ejs',
     ]) {
-      assert.match(
+      assert.doesNotMatch(
         read(view),
-        /apple-mobile-web-app-status-bar-style" content="default"/,
+        /apple-mobile-web-app-status-bar-style/,
         view
       );
     }
