@@ -44,7 +44,10 @@ ${mobileNavButtons(activeSection)}
         <a href="/" class="g-header-logo hidden lg:flex" aria-label="SuShe Online home">${gothicLogo()}</a>
       </div>
 
-      ${MOBILE_LIST_NAME}
+      <div class="g-mobile-title lg:hidden">
+        <span class="g-mobile-logo" aria-hidden="true">S·U·S·H·E</span>
+        ${MOBILE_LIST_NAME}
+      </div>
 
       <div class="g-header-center hidden lg:flex items-center min-w-0">
         ${activeSection === 'home' ? albumSearchField() : ''}

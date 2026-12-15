@@ -153,3 +153,36 @@ describe('Gothic Precision AOTY page', () => {
     }
   });
 });
+
+describe('Gothic Precision mobile chrome', () => {
+  const gothic = templates.spotifyTemplate({
+    username: 'u',
+    uiVariant: 'gothic',
+  });
+  const classic = templates.spotifyTemplate({
+    username: 'u',
+    uiVariant: 'classic',
+  });
+
+  it('puts the logo over the list name in the mobile header', () => {
+    assert.match(gothic, /class="g-mobile-title lg:hidden"/);
+    assert.strictEqual(count(gothic, 'mobileCurrentListName'), 1);
+  });
+
+  it('keeps the drawer actions and close button in both looks', () => {
+    for (const html of [gothic, classic]) {
+      for (const action of [
+        'create-list',
+        'create-collection',
+        'import-list',
+      ]) {
+        assert.ok(
+          html.includes(`data-app-action="${action}" data-close-mobile-menu`)
+        );
+      }
+      assert.ok(html.includes('aria-label="Close menu"'));
+    }
+    assert.ok(gothic.includes('g-drawer-actions'));
+    assert.ok(!classic.includes('g-drawer'));
+  });
+});

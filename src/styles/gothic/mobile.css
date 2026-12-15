@@ -1,0 +1,291 @@
+/* Gothic Precision on phones and small tablets (below 1024px): the header
+   with the spaced logo over the list name, compact album cards without
+   row icons, the lists drawer, action sheets and the square add button.
+   The card markup is shared with the classic interface
+   (src/js/modules/album-display/mobile-layout.js); only styles change. */
+@media (max-width: 1023px) {
+  /* ---------- Header ---------- */
+  html[data-ui='gothic'] .g-header {
+    border-bottom: 1px solid var(--hairline);
+    background: var(--g-ground);
+  }
+
+  html[data-ui='gothic'] .g-header-row {
+    height: 56px;
+  }
+
+  html[data-ui='gothic'] .g-mobile-title {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    max-width: 55%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  html[data-ui='gothic'] .g-mobile-logo {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.32em;
+    margin-right: -0.32em;
+    color: var(--g-ink-strong);
+  }
+
+  /* The list name sits under the logo instead of in the middle. */
+  html[data-ui='gothic'] .g-mobile-title #mobileCurrentListName {
+    position: static;
+    max-width: 100%;
+    transform: none;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--g-ink-muted);
+  }
+
+  html[data-ui='gothic'] header.mobile-search-active .g-mobile-title {
+    opacity: 0;
+  }
+
+  html[data-ui='gothic'] .mobile-header-left > button,
+  html[data-ui='gothic'] .mobile-header-left > a {
+    color: var(--g-ink);
+  }
+
+  /* ---------- Album cards ---------- */
+  html[data-ui='gothic'] .mobile-album-list {
+    background: var(--g-ground);
+  }
+
+  html[data-ui='gothic'] .mobile-album-list .album-card-wrapper,
+  html[data-ui='gothic'] .mobile-album-list .album-card {
+    height: 124px;
+  }
+
+  html[data-ui='gothic'] .mobile-album-list .album-card {
+    background: var(--g-ground);
+  }
+
+  /* The info column: top-aligned rows, the empty ones left out. */
+  html[data-ui='gothic'] .mobile-album-list .album-card .h-\[130px\] {
+    height: 100%;
+    justify-content: flex-start;
+    gap: 1px;
+    padding-top: 9px;
+    padding-left: 6px;
+  }
+
+  html[data-ui='gothic']
+    .mobile-album-list
+    .album-card
+    div:has(> span > [data-field='secondary-track-mobile-text']:empty) {
+    display: none;
+  }
+
+  /* No row icons: the type and position say what each line is. */
+  html[data-ui='gothic']
+    .mobile-album-list
+    .album-card
+    :is(.fa-compact-disc, .fa-user, .fa-globe, .fa-music).fa-xs {
+    display: none;
+  }
+
+  /* Rank: a square mono box before the title, in place of the circle at
+     the card's corner. The medal colour stays on its border. */
+  html[data-ui='gothic'] .mobile-album-list .mobile-position-badge {
+    top: 10px !important;
+    right: auto !important;
+    left: 94px !important;
+    width: auto !important;
+    min-width: 24px;
+    height: 17px !important;
+    padding: 0 4px;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--g-ink) !important;
+    font-family: var(--font-data);
+    font-size: 10px !important;
+  }
+
+  html[data-ui='gothic']
+    .mobile-album-list
+    .album-card:has(.mobile-position-badge)
+    [data-mobile-title-row] {
+    padding-left: 30px;
+  }
+
+  html[data-ui='gothic'] .mobile-album-list [data-mobile-title-row] h3 {
+    color: var(--g-ink-strong);
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    line-height: 20px;
+  }
+
+  html[data-ui='gothic'] .mobile-album-list [data-field='artist-mobile-text'] {
+    color: var(--g-ink);
+  }
+
+  html[data-ui='gothic'] .mobile-album-list .album-card .text-\[12px\] {
+    color: var(--g-ink-muted);
+  }
+
+  /* Tracks: silver names, ornament numerals, mono durations. */
+  html[data-ui='gothic'] .mobile-album-list [data-track-play-btn] > span {
+    color: var(--g-ink);
+  }
+
+  html[data-ui='gothic']
+    .mobile-album-list
+    [data-track-play-btn]
+    > span
+    > span:first-child {
+    color: var(--g-ornament);
+    font-family: var(--font-data);
+    font-weight: 400;
+  }
+
+  html[data-ui='gothic']
+    .mobile-album-list
+    [data-field$='-track-mobile-duration'] {
+    color: var(--g-ornament);
+    font-family: var(--font-data);
+    font-size: 11px;
+  }
+
+  html[data-ui='gothic']
+    .mobile-album-list
+    [data-field='track-mobile-text']:empty::after {
+    content: 'No track';
+    color: var(--text-empty-field);
+  }
+
+  /* Cover column: the release date in mono under the cover; amber when the
+     year is off, as on desktop. */
+  html[data-ui='gothic'] .mobile-album-list .release-date-display {
+    color: var(--g-ink-muted);
+    font-family: var(--font-data);
+    font-size: 10px;
+  }
+
+  html[data-ui='gothic'] .mobile-album-list .release-date-display.text-danger {
+    color: var(--g-amber);
+  }
+
+  /* Badge stack (summary, recommendation, taxonomy): monochrome. */
+  html[data-ui='gothic'] .mobile-album-list [data-mobile-album-badges] i {
+    color: var(--g-ornament);
+  }
+
+  /* The menu column keeps its full-height hairline. */
+  html[data-ui='gothic'] .mobile-album-list .album-card .border-l {
+    border-color: var(--hairline);
+  }
+
+  html[data-ui='gothic'] .mobile-album-list [data-album-menu-btn] {
+    color: var(--g-ink-muted);
+  }
+
+  /* ---------- Add button: an accent square ---------- */
+  html[data-ui='gothic'] #addAlbumFAB {
+    border: 0;
+    border-radius: 0;
+    background: var(--g-accent);
+    color: var(--g-accent-ink);
+    box-shadow: var(--shadow-lift);
+  }
+
+  html[data-ui='gothic'] #addAlbumFAB:hover {
+    background: var(--g-accent-hover);
+  }
+
+  /* ---------- Lists drawer ---------- */
+  html[data-ui='gothic'] #mobileMenuDrawer {
+    border-right: 1px solid var(--hairline-strong);
+    background: var(--g-ground);
+  }
+
+  html[data-ui='gothic'] .g-drawer-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 14px 12px 12px 20px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] .g-drawer-logo {
+    align-items: flex-start;
+  }
+
+  html[data-ui='gothic'] .g-drawer-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] .g-drawer-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 58px;
+    border: 1px solid var(--hairline-strong);
+    background: transparent;
+    color: var(--g-ink);
+    font-size: 12px;
+  }
+
+  html[data-ui='gothic'] .g-drawer-action:active {
+    background: var(--tint-active);
+  }
+
+  /* ---------- Action sheets ---------- */
+  html[data-ui='gothic'] [data-sheet-panel] {
+    border-top: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    background: var(--g-panel);
+  }
+
+  /* The sheet's title (album name) in the display serif. */
+  html[data-ui='gothic'] [data-sheet-panel] > .p-4 > h3:first-of-type {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] [data-sheet-panel] > .p-4 > button:not(.text-danger),
+  html[data-ui='gothic'] [data-sheet-panel] .play-section > button {
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] [data-sheet-panel] .text-danger {
+    color: var(--palette-red-400);
+  }
+
+  html[data-ui='gothic'] [data-sheet-panel] [data-action='cancel'] {
+    border: 1px solid var(--hairline-strong);
+    background: transparent;
+  }
+
+  /* Text-only actions, as in the mock: the leading icons go. */
+  html[data-ui='gothic'] [data-sheet-panel] button > i.mr-3,
+  html[data-ui='gothic'] [data-sheet-panel] button > span > i.mr-3 {
+    display: none;
+  }
+
+  html[data-ui='gothic'] [data-sheet-panel] .border-t {
+    border-color: var(--hairline);
+  }
+
+  html[data-ui='gothic'] [data-sheet-panel] .bg-gray-600 {
+    background: var(--g-edge);
+  }
+}
