@@ -5,7 +5,17 @@
    (src/js/modules/album-display/mobile-layout.js); only styles change. */
 @media (max-width: 1023px) {
   /* ---------- Header ---------- */
+  /* The header owns the status-bar strip: Safari 26 blurs whatever sits
+     under its top edge unless a solid sticky header touches the top, in
+     which case it tints the bar with the header's colour instead. */
+  html[data-ui='gothic'] .app-layout {
+    padding-top: 0;
+  }
+
   html[data-ui='gothic'] .g-header {
+    position: sticky;
+    top: 0;
+    padding-top: env(safe-area-inset-top, 0px);
     border-bottom: 1px solid var(--hairline);
     background: var(--g-ground);
   }
@@ -104,12 +114,12 @@
     display: none;
   }
 
-  /* Rank: a square mono box before the title, in place of the circle at
-     the card's corner. The medal colour stays on its border. */
+  /* Rank: a square mono box in the card's top-right corner, above the
+     menu column. The medal colour stays on its border. */
   html[data-ui='gothic'] .mobile-album-list .mobile-position-badge {
     top: 10px !important;
-    right: auto !important;
-    left: 94px !important;
+    right: 3px !important;
+    left: auto !important;
     width: auto !important;
     min-width: 24px;
     height: 17px !important;
@@ -119,13 +129,6 @@
     color: var(--g-ink) !important;
     font-family: var(--font-data);
     font-size: 10px !important;
-  }
-
-  html[data-ui='gothic']
-    .mobile-album-list
-    .album-card:has(.mobile-position-badge)
-    [data-mobile-title-row] {
-    padding-left: 30px;
   }
 
   html[data-ui='gothic'] .mobile-album-list [data-mobile-title-row] h3 {
@@ -227,17 +230,19 @@
     color: var(--g-ink-muted);
   }
 
-  /* ---------- Add button: an accent square ---------- */
+  /* ---------- Add button: a quiet square in the accent's tint ---------- */
   html[data-ui='gothic'] #addAlbumFAB {
-    border: 0;
+    border: 1px solid color-mix(in srgb, var(--g-accent) 55%, transparent);
     border-radius: 0;
-    background: var(--g-accent);
-    color: var(--g-accent-ink);
-    box-shadow: var(--shadow-lift);
+    background: color-mix(in srgb, var(--g-accent) 16%, var(--g-ground));
+    color: var(--g-accent);
+    box-shadow: 0 6px 18px
+      color-mix(in srgb, var(--palette-obsidian) 70%, transparent);
   }
 
-  html[data-ui='gothic'] #addAlbumFAB:hover {
-    background: var(--g-accent-hover);
+  html[data-ui='gothic'] #addAlbumFAB:hover,
+  html[data-ui='gothic'] #addAlbumFAB:active {
+    background: color-mix(in srgb, var(--g-accent) 26%, var(--g-ground));
   }
 
   /* ---------- Lists drawer ---------- */
@@ -246,16 +251,22 @@
     background: var(--g-ground);
   }
 
+  /* The logo sits centred in the drawer; the close button floats right. */
   html[data-ui='gothic'] .g-drawer-head {
+    position: relative;
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
-    padding: 14px 12px 12px 20px;
+    justify-content: center;
+    padding: 14px 12px 12px;
     border-bottom: 1px solid var(--hairline);
   }
 
-  html[data-ui='gothic'] .g-drawer-logo {
-    align-items: flex-start;
+  html[data-ui='gothic']
+    .g-drawer-head
+    > [data-app-action='toggle-mobile-menu'] {
+    position: absolute;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    right: 12px;
   }
 
   html[data-ui='gothic'] .g-drawer-actions {

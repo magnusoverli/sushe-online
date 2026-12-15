@@ -325,17 +325,27 @@ html[data-ui='gothic'] .sidebar-menu-trigger:hover {
   color: var(--g-ink-strong);
 }
 
-/* Main-list marker: a glacial diamond instead of the star. */
-html[data-ui='gothic'] .sidebar-list-btn .fa-star {
-  width: 8px;
-  height: 8px;
-  margin: 0 4px 0 8px;
-  background: var(--g-accent);
-  transform: rotate(45deg) scaleY(1.3);
+/* Main-list marker: an amber hexagon split by its three diagonals, in
+   place of the star wherever the star marks the main list (sidebar, drawer,
+   list menus, rank badges). */
+html[data-ui='gothic'] i.fa-star {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background: var(--g-amber);
+  -webkit-mask: var(--g-main-mark) center / contain no-repeat;
+  mask: var(--g-main-mark) center / contain no-repeat;
 }
 
-html[data-ui='gothic'] .sidebar-list-btn .fa-star::before {
+html[data-ui='gothic'] i.fa-star::before {
   content: none;
+}
+
+html[data-ui='gothic'] .sidebar-list-btn .fa-star {
+  width: 13px;
+  height: 13px;
+  margin: 0 4px 0 8px;
 }
 
 html[data-ui='gothic'] .recommendations-btn i {
