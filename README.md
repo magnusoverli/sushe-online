@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/magnusoverli/sushe-online/actions/workflows/docker-build.yml"><img src="https://img.shields.io/github/actions/workflow/status/magnusoverli/sushe-online/docker-build.yml?branch=main&style=for-the-badge&logo=github-actions&logoColor=white&label=CI" alt="CI Status" /></a>
   <a href="https://github.com/magnusoverli/sushe-online/pkgs/container/sushe-online"><img src="https://img.shields.io/badge/ghcr.io-container-blue?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" /></a>
-  <img src="https://img.shields.io/badge/node-24+-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/node-26+-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
@@ -34,27 +34,43 @@
 
 ## 📖 About
 
-SuShe Online is a web application for music enthusiasts who want to create, organize, and manage their album lists. Discover albums, track your collection, create playlists, and sync them to Spotify or Tidal.
+SuShe Online is a web application for music enthusiasts who want to create, organize, and manage their album lists. Rank your albums of the year, pick a track from each, add notes and genres, and sync the result as a playlist to Spotify or Tidal. Together with friends, every main list for a year feeds a shared album-of-the-year list.
 
-**Built with:** Node.js 24 • Express 5 • PostgreSQL 18 • Tailwind CSS
+The interface is **Gothic Precision**: near-black graphite, a serif display face, hairline rules and thorned ornaments. The original interface is still there as **Classic**, one setting away.
+
+**Built with:** Node.js 26 • Express 5 • PostgreSQL 19 • Tailwind CSS 4 • Vite
 
 ---
 
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="screenshots/desktop_screenshot.png" alt="Desktop View" width="100%" />
+  <img src="screenshots/gothic-desktop.png" alt="Gothic Precision on desktop: a ranked album list with covers, track picks and comments" width="100%" />
 </p>
 
 <p align="center">
-  <em>Dark aesthetic with Spotify-inspired design — manage your album collection with rich metadata</em>
+  <em>Gothic Precision: a ranked list with cover art, track picks, genres and notes</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/gothic-mobile-list.png" alt="Gothic Precision on a phone: the album list" width="300" />
+  &nbsp;&nbsp;
+  <img src="screenshots/gothic-mobile-drawer.png" alt="Gothic Precision on a phone: the list drawer" width="300" />
+</p>
+
+<p align="center">
+  <em>The same lists on a phone, with drag-to-reorder and a drawer for every list</em>
 </p>
 
 <details>
-<summary><strong>📱 Mobile View</strong></summary>
+<summary><strong>Prefer the classic look?</strong></summary>
 
 <p align="center">
-  <img src="screenshots/mobile_nosidebar_screenshot.png" alt="Mobile View" width="350" />
+  <img src="screenshots/classic-desktop.png" alt="The Classic interface on desktop" width="100%" />
+</p>
+
+<p align="center">
+  <em>Classic is one switch away: Settings → Visual → Interface</em>
 </p>
 
 </details>
@@ -69,11 +85,12 @@ SuShe Online is a web application for music enthusiasts who want to create, orga
 
 ### 🎵 Collection Management
 
-- Create unlimited lists by year, genre, mood, or any theme
-- Rich metadata from MusicBrainz and Deezer (cover art, release dates, artists)
-- Drag & drop reordering
-- Track selection for playlist creation
-- Personal notes, ratings, and genre tags
+- Create unlimited lists by year, genre, mood, or any theme, grouped by year
+- Mark one list per year as your main list; lock a year when it's final
+- Rich metadata from MusicBrainz, Cover Art Archive, Deezer and iTunes
+- Drag & drop reordering on desktop and phone
+- Pick one or two tracks per album, add notes and genres
+- Import historical lists; export lists as JSON or PDF
 - Duplicate detection
 
 </td>
@@ -83,8 +100,9 @@ SuShe Online is a web application for music enthusiasts who want to create, orga
 
 - Sync playlists to **Spotify** and **Tidal**
 - Smart track matching across services
-- Real-time progress tracking
-- Choose your preferred platform per-playlist
+- Open any album in Spotify, Tidal, Qobuz and more (availability via Odesli)
+- Spotify playback controls in the app
+- Share a list's track picks as a listening-room link
 
 </td>
 </tr>
@@ -103,11 +121,32 @@ SuShe Online is a web application for music enthusiasts who want to create, orga
 
 ### 🔒 Security & Performance
 
-- Production-grade: rate limiting, CSRF, CSP headers
+- Rate limiting, CSRF protection, secure sessions
 - PostgreSQL with connection pooling
 - Session management with Passport.js
 - Gzip compression
 - Docker-ready deployment
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### 🏆 Shared Album of the Year
+
+- Every member's main list for a year feeds a combined **AOTY** list
+- Recommend albums to the group for a year
+- Browse other members' lists under **User lists**
+
+</td>
+<td width="50%">
+
+### 🧭 Context for Every Album
+
+- Short AI-written album summaries (Claude, with web search)
+- Genre taxonomy captured from RateYourMusic via the extension
+- Two interfaces: **Gothic Precision** (default) or **Classic**, per user
+- Accent colour of your choice
 
 </td>
 </tr>
@@ -120,7 +159,7 @@ SuShe Online is a web application for music enthusiasts who want to create, orga
 ### Prerequisites
 
 - **Docker & Docker Compose** (recommended)
-- OR Node.js 24+ and PostgreSQL 18+
+- OR Node.js 26+ and PostgreSQL 19+
 
 ### Deploy with Docker
 
@@ -421,20 +460,16 @@ In PowerShell, set `$env:PLAYWRIGHT_SKIP_SERVER = '1'` before running `npm run t
 
 SuShe Online implements production-grade security:
 
-| Feature              | Implementation                        |
-| -------------------- | ------------------------------------- |
-| **Rate Limiting**    | Prevents brute force attacks          |
-| **CSRF Protection**  | Cross-site request forgery prevention |
-| **XSS Prevention**   | Content Security Policy headers       |
-| **SQL Injection**    | Parameterized queries                 |
-| **Secure Sessions**  | HTTPOnly cookies with encryption      |
-| **Password Hashing** | bcrypt with proper salting            |
-| **Security Headers** | HSTS, CSP, X-Frame-Options            |
-| **Input Validation** | Server-side validation on all inputs  |
-
-### Whitelisted Services
-
-CSP allows connections to: Spotify, Tidal, Deezer, MusicBrainz, Google Fonts, Wikimedia Commons, RestCountries API.
+| Feature              | Implementation                           |
+| -------------------- | ---------------------------------------- |
+| **Rate Limiting**    | Prevents brute force attacks             |
+| **CSRF Protection**  | Cross-site request forgery prevention    |
+| **XSS Prevention**   | Escaped output; optional report-only CSP |
+| **SQL Injection**    | Parameterized queries                    |
+| **Secure Sessions**  | HTTPOnly cookies with encryption         |
+| **Password Hashing** | bcrypt with proper salting               |
+| **Security Headers** | Helmet defaults, optional HSTS           |
+| **Input Validation** | Server-side validation on all inputs     |
 
 ---
 
@@ -506,7 +541,7 @@ Contributions are welcome!
 - Format with Prettier (`npm run format`)
 - Follow ESLint rules (`npm run lint`)
 - Write tests for new features
-- Keep the dark aesthetic 🤘
+- Keep the Gothic Precision look (and Classic working) 🤘
 
 ---
 
@@ -522,7 +557,7 @@ Contributions are welcome!
   <img src="https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white" />
 </p>
 
-**Data Sources:** MusicBrainz • Deezer • Spotify API • Tidal API
+**Data Sources:** MusicBrainz • Cover Art Archive • Deezer • iTunes • Spotify API • Tidal API • Odesli • RateYourMusic (via the extension)
 
 ---
 
