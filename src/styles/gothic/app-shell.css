@@ -50,8 +50,11 @@ html[data-ui='gothic'] .g-header-actions {
     height: var(--g-header-height);
   }
 
+  /* The logo centres between the sidebar spine's line (4px offset + 7px
+     into its 14px track) and the sidebar's right edge. */
   html[data-ui='gothic'] .g-header-brand {
-    padding-left: 40px;
+    justify-content: center;
+    padding-left: 11px;
   }
 
   html[data-ui='gothic'] .g-header-logo {
