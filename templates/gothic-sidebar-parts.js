@@ -8,10 +8,9 @@
 const { gothicIcon } = require('./gothic-icons');
 const { gothicLogo } = require('./gothic-ornaments');
 
-const SPINE = `<svg class="g-spine" aria-hidden="true" focusable="false" width="14" height="380" viewBox="0 0 14 380">
-        <path class="g-spine-line" d="M7 0V380M7 30L1 22M7 44L13 36M7 330L1 322M7 346L13 338"/>
-        <path class="g-spine-gem" d="M7 120L11 134L7 148L3 134Z"/>
-      </svg>`;
+// The thorned spine runs the full height of the sidebar; its line, thorns
+// and gem repeat as mask tiles (src/styles/gothic/app-shell.css).
+const SPINE = `<div class="g-spine" aria-hidden="true"><span class="g-spine-line"></span><span class="g-spine-gems"></span></div>`;
 
 const gothicSidebarHead = () => `
       ${SPINE}

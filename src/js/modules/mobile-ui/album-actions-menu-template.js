@@ -1,12 +1,12 @@
 import { escapeHtml, escapeHtmlAttr } from '../../utils/html-utils.js';
 import { formatReleaseDate } from '../../utils/date-utils.js';
+import { getDisplayCoverSources } from '../album-display/cover-parts.js';
 
 const CLASSIC_LABELS = {
   edit: 'Edit Details',
   play: 'Play Album',
   move: 'Move to List...',
   copy: 'Copy to List...',
-  regenerate: 'Regenerate Summary',
   remove: 'Remove from List',
 };
 
@@ -16,7 +16,6 @@ const GOTHIC_LABELS = {
   play: 'Play album',
   move: 'Move to list',
   copy: 'Copy to list',
-  regenerate: 'Regenerate summary',
   remove: 'Remove from list',
 };
 
@@ -29,18 +28,20 @@ export function getAlbumActionLabels(gothic) {
 }
 
 /**
- * Thumbnail source for the sheet head, from the raw album record.
- * @param {Object} album
+ * Thumbnail source for the sheet head: the same cover the card shows
+ * (shame cover when disqualified, inline image before URLs).
+ * @param {Object} album - Raw album record
  * @returns {string}
  */
 function getAlbumThumbSrc(album) {
-  if (album.cover_thumb_url || album.cover_image_url) {
-    return album.cover_thumb_url || album.cover_image_url;
-  }
-  if (album.cover_image) {
-    return `data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}`;
-  }
-  return '';
+  const { src } = getDisplayCoverSources({
+    isDisqualified: album.is_disqualified === true,
+    coverImage: album.cover_image || '',
+    imageFormat: album.cover_image_format || 'PNG',
+    coverThumbUrl: album.cover_thumb_url || album.cover_image_url || '',
+    coverImageUrl: album.cover_image_url || '',
+  });
+  return src || '';
 }
 
 /**
@@ -162,13 +163,13 @@ ${head}
 
 
           ${
-            isAdmin
+            isAdmin && !gothic
               ? `
           <!-- Admin-only -->
           <div class="border-t border-gray-700 my-2"></div>
           <button data-action="regenerate-summary"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>${L.regenerate}
+            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>Regenerate Summary
           </button>
           <div class="border-t border-gray-700 my-2"></div>
           `

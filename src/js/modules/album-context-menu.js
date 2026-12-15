@@ -15,6 +15,7 @@
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
+import { isGothicUi } from '../utils/ui-variant.js';
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { createModal } from './modal-factory.js';
 import {
@@ -310,7 +311,8 @@ export function createAlbumContextMenu(deps = {}) {
     toggleOption('playAlbumOption', true);
     toggleOption('adminMenuDivider', isAdmin);
     toggleOption('reidentifyAlbumOption', isAdmin);
-    toggleOption('regenerateSummaryOption', isAdmin);
+    // Gothic Precision leaves summary regeneration out of the album menu.
+    toggleOption('regenerateSummaryOption', isAdmin && !isGothicUi());
 
     toggleOption(
       'disqualifyAlbumOption',

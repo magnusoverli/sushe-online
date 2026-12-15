@@ -896,9 +896,14 @@ export function createListNav(deps = {}) {
 
   /**
    * Gothic only: flag locked year sections once the locked years are known.
-   * @param {Array<HTMLElement|null>} containers - Sidebar containers
+   * @param {Array<HTMLElement|null>} [containers] - Sidebar containers
    */
-  function refreshYearLockMarks(containers) {
+  function refreshYearLockMarks(
+    containers = [
+      document.getElementById('listNav'),
+      document.getElementById('mobileListNav'),
+    ]
+  ) {
     if (!isGothicUi() || typeof getLockedYears !== 'function') return;
     Promise.resolve(getLockedYears())
       .then((years) => {
@@ -1312,6 +1317,7 @@ export function createListNav(deps = {}) {
     updateListNavActiveState,
     collapseGroupsForActiveList,
     refreshCommunityLists,
+    refreshYearLockMarks,
     createGroupHeaderHTML,
     createListButtonHTML,
     createRecommendationsButtonHTML,

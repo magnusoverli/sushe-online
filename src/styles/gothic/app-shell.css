@@ -157,7 +157,10 @@ html[data-ui='gothic'] .g-lock-indicator span {
     background: var(--g-ground);
     box-shadow: none;
     border-right: 1px solid var(--hairline) !important;
-    padding: 28px 16px 24px 20px;
+    padding: 28px 6px 24px 20px;
+    transition:
+      width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+      padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   html[data-ui='gothic'] .sidebar nav {
@@ -165,24 +168,56 @@ html[data-ui='gothic'] .g-lock-indicator span {
   }
 }
 
+/* The thorned spine: a hairline down the sidebar's left margin with a
+   pair of thorns and a gem every 360px. Two mask tiles repeat down the
+   full height, the line and thorns in ornament grey, the gem in ink.
+   Expanding the sidebar draws it downwards; collapsing retracts it. */
 html[data-ui='gothic'] .g-spine {
+  --g-spine-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='360' fill='none' stroke='black'%3E%3Cpath d='M7 0v360M7 30 1 22M7 44l6-8'/%3E%3C/svg%3E");
+  --g-spine-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='360' fill='none' stroke='black'%3E%3Cpath d='M7 166l4 14-4 14-4-14z'/%3E%3C/svg%3E");
   position: absolute;
-  left: 4px;
   top: 40px;
+  /* Ends level with the top of "Create list": the sidebar's 24px bottom
+     padding plus the action stack (44px button, 8px gap, 40px row). */
+  bottom: calc(24px + 92px);
+  left: 4px;
+  width: 14px;
   pointer-events: none;
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.3s ease;
+}
+
+/* Siblings, so the gem is not cut by the line's mask. */
+html[data-ui='gothic'] .g-spine-line,
+html[data-ui='gothic'] .g-spine-gems {
+  position: absolute;
+  inset: 0;
 }
 
 html[data-ui='gothic'] .g-spine-line {
-  fill: none;
-  stroke: var(--g-ornament);
+  background: var(--g-ornament);
+  -webkit-mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
+  mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
 }
 
-html[data-ui='gothic'] .g-spine-gem {
-  fill: none;
-  stroke: var(--g-ink);
+html[data-ui='gothic'] .g-spine-gems {
+  background: var(--g-ink);
+  -webkit-mask: var(--g-spine-gem) 0 0 / 14px 360px repeat-y;
+  mask: var(--g-spine-gem) 0 0 / 14px 360px repeat-y;
+}
+
+html[data-ui='gothic'] .sidebar.collapsed .g-spine {
+  clip-path: inset(0 0 100% 0);
+  opacity: 0;
+  transition:
+    clip-path 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.2s ease;
 }
 
 html[data-ui='gothic'] .g-sidebar-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -212,10 +247,23 @@ html[data-ui='gothic'] .sidebar.collapsed {
   padding-right: 8px;
 }
 
+/* Title and actions fade with the width change instead of popping. */
+html[data-ui='gothic'] .g-sidebar-title,
+html[data-ui='gothic'] .g-sidebar-actions {
+  transition:
+    opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title,
-html[data-ui='gothic'] .sidebar.collapsed .g-spine,
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-actions {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Out of the flow while it fades, so the toggle centres in the narrow rail. */
+html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title {
+  position: absolute;
 }
 
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-head {
@@ -325,17 +373,27 @@ html[data-ui='gothic'] .sidebar-menu-trigger:hover {
   color: var(--g-ink-strong);
 }
 
-/* Main-list marker: a glacial diamond instead of the star. */
-html[data-ui='gothic'] .sidebar-list-btn .fa-star {
-  width: 8px;
-  height: 8px;
-  margin: 0 4px 0 8px;
-  background: var(--g-accent);
-  transform: rotate(45deg) scaleY(1.3);
+/* Main-list marker: an amber hexagon split by its three diagonals, in
+   place of the star wherever the star marks the main list (sidebar, drawer,
+   list menus, rank badges). */
+html[data-ui='gothic'] i.fa-star {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background: var(--g-amber);
+  -webkit-mask: var(--g-main-mark) center / contain no-repeat;
+  mask: var(--g-main-mark) center / contain no-repeat;
 }
 
-html[data-ui='gothic'] .sidebar-list-btn .fa-star::before {
+html[data-ui='gothic'] i.fa-star::before {
   content: none;
+}
+
+html[data-ui='gothic'] .sidebar-list-btn .fa-star {
+  width: 13px;
+  height: 13px;
+  margin: 0 4px 0 8px;
 }
 
 html[data-ui='gothic'] .recommendations-btn i {
@@ -354,6 +412,7 @@ html[data-ui='gothic'] .g-sidebar-actions {
   flex-direction: column;
   gap: 8px;
   padding-top: 16px;
+  padding-right: 10px;
   background: none;
   border: 0;
 }

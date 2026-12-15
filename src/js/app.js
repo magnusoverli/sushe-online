@@ -988,6 +988,7 @@ const { refreshLockedYearStatus } = createYearLockStatusRefresh({
   getSortingModule,
   showYearLockUI,
   clearYearLockUI,
+  onLocksChanged: () => getListNavModule().refreshYearLockMarks(),
 });
 
 // Debounced save function (factory from utils/save-optimizer.js)
