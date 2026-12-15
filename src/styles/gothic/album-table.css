@@ -10,7 +10,11 @@
 
   html[data-ui='gothic'] #albumContainer {
     padding: 28px 40px 72px 12px;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+  }
+
+  html[data-ui='gothic'] #albumContainer::-webkit-scrollbar {
+    display: none;
   }
 
   /* ---------- List head ---------- */
@@ -82,7 +86,9 @@
 
   /* ---------- Header row ---------- */
   /* !important: the classic desktop padding in album-rows.css is too. */
+  /* The header scrolls away with the list instead of sticking. */
   html[data-ui='gothic'] #albumContainer > .album-header {
+    position: static;
     padding-top: 14px !important;
     padding-bottom: 10px !important;
     background: var(--g-ground);
