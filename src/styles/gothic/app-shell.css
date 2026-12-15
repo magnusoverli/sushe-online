@@ -217,6 +217,7 @@ html[data-ui='gothic'] .sidebar.collapsed .g-spine {
 }
 
 html[data-ui='gothic'] .g-sidebar-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -258,6 +259,11 @@ html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title,
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-actions {
   opacity: 0;
   visibility: hidden;
+}
+
+/* Out of the flow while it fades, so the toggle centres in the narrow rail. */
+html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title {
+  position: absolute;
 }
 
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-head {
