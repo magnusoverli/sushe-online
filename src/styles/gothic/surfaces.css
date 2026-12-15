@@ -450,6 +450,7 @@ html[data-ui='gothic'] .g-settings-back {
   }
 
   html[data-ui='gothic'] .settings-group-content {
+    gap: 0;
     padding: 0;
     border: 0;
     background: none;
@@ -479,6 +480,7 @@ html[data-ui='gothic'] .g-settings-back {
   html[data-ui='gothic']
     .settings-group-content
     > .settings-row:not(:last-child) {
+    margin-bottom: 0;
     padding-bottom: 14px;
   }
 
@@ -488,6 +490,9 @@ html[data-ui='gothic'] .g-settings-back {
   }
 
   html[data-ui='gothic'] .settings-row-control {
+    width: auto;
+    max-width: 100%;
+    margin-top: 0;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 6px;
