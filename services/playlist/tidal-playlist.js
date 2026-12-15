@@ -15,6 +15,7 @@ const { matchTrackByNumber } = require('../../utils/track-matching');
 const {
   buildTidalSearchUrl,
   readTidalSearchIds,
+  withIncludedAttributes,
 } = require('../../utils/tidal-search');
 
 /**
@@ -100,7 +101,7 @@ function createTidalPlaylistService(deps) {
           if (tidalAlbumId) {
             // Get album tracks
             const tracksResp = await fetch(
-              `https://openapi.tidal.com/v2/albums/${tidalAlbumId}/relationships/items?countryCode=${countryCode}`,
+              `https://openapi.tidal.com/v2/albums/${tidalAlbumId}/relationships/items?countryCode=${countryCode}&include=items`,
               { headers }
             );
 
@@ -108,7 +109,7 @@ function createTidalPlaylistService(deps) {
               const tracksData = await tracksResp.json();
               albumData = {
                 id: tidalAlbumId,
-                tracks: tracksData.data || [],
+                tracks: withIncludedAttributes(tracksData),
               };
               albumCache.set(cacheKey, albumData);
             }

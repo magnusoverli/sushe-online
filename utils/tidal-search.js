@@ -47,4 +47,31 @@ function readTidalSearchIds(body, type) {
   return hits.map((hit) => hit?.id).filter(Boolean);
 }
 
-module.exports = { TIDAL_API_BASE, buildTidalSearchUrl, readTidalSearchIds };
+/**
+ * A relationship list (`/albums/{id}/relationships/items?include=items`)
+ * holds bare identifiers ({ id, type, meta }); the titles are on the
+ * matching `included` resources. Join them so callers can match by title.
+ *
+ * @param {Object} body - parsed JSON:API response
+ * @returns {Array<Object>} identifiers with `attributes` added when known
+ */
+function withIncludedAttributes(body) {
+  const refs = Array.isArray(body?.data) ? body.data : [];
+  const included = new Map(
+    (Array.isArray(body?.included) ? body.included : []).map((r) => [
+      `${r?.type}:${r?.id}`,
+      r,
+    ])
+  );
+  return refs.map((ref) => {
+    const full = included.get(`${ref?.type}:${ref?.id}`);
+    return full?.attributes ? { ...ref, attributes: full.attributes } : ref;
+  });
+}
+
+module.exports = {
+  TIDAL_API_BASE,
+  buildTidalSearchUrl,
+  readTidalSearchIds,
+  withIncludedAttributes,
+};
