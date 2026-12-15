@@ -19,10 +19,10 @@ describe('ui-variant utils', () => {
     assert.strictEqual(isUiVariant(undefined), false);
   });
 
-  it('falls back to classic for anything unknown', () => {
-    assert.strictEqual(normalizeUiVariant('gothic'), 'gothic');
-    assert.strictEqual(normalizeUiVariant('neon'), 'classic');
-    assert.strictEqual(normalizeUiVariant(null), 'classic');
+  it('falls back to gothic for anything unknown', () => {
+    assert.strictEqual(normalizeUiVariant('classic'), 'classic');
+    assert.strictEqual(normalizeUiVariant('neon'), 'gothic');
+    assert.strictEqual(normalizeUiVariant(null), 'gothic');
   });
 
   it('reads one cookie out of a Cookie header', () => {
@@ -35,16 +35,16 @@ describe('ui-variant utils', () => {
   });
 
   it("prefers the signed-in user's setting over the device cookie", () => {
-    const cookieHeader = `${UI_VARIANT_COOKIE}=gothic`;
+    const cookieHeader = `${UI_VARIANT_COOKIE}=classic`;
     assert.strictEqual(
-      resolveUiVariant({ user: { uiVariant: 'classic' }, cookieHeader }),
-      'classic'
+      resolveUiVariant({ user: { uiVariant: 'gothic' }, cookieHeader }),
+      'gothic'
     );
-    assert.strictEqual(resolveUiVariant({ cookieHeader }), 'gothic');
-    assert.strictEqual(resolveUiVariant({}), 'classic');
+    assert.strictEqual(resolveUiVariant({ cookieHeader }), 'classic');
+    assert.strictEqual(resolveUiVariant({}), 'gothic');
     assert.strictEqual(
       resolveUiVariant({ cookieHeader: `${UI_VARIANT_COOKIE}=bogus` }),
-      'classic'
+      'gothic'
     );
   });
 
@@ -118,10 +118,10 @@ describe('ui-variant middleware', () => {
     // The session user is still on req here: ensureAuthAPI swaps it for
     // the token's user only later, at the route.
     const { res, cookies } = run(middleware, {
-      user: { uiVariant: 'gothic' },
+      user: { uiVariant: 'classic' },
       headers: { authorization: 'Bearer abc' },
     });
-    assert.strictEqual(res.locals.uiVariant, 'classic');
+    assert.strictEqual(res.locals.uiVariant, 'gothic');
     assert.strictEqual(cookies.length, 0);
   });
 

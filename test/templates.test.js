@@ -382,17 +382,24 @@ describe('templates utilities', () => {
       assert.ok(result.length > 0);
     });
 
-    it('should render the classic layout unless asked for Gothic Precision', () => {
-      for (const variant of [undefined, 'classic', 'bogus']) {
+    it('should render Gothic Precision unless asked for the classic layout', () => {
+      for (const variant of [undefined, 'gothic', 'bogus']) {
         const result = templates.htmlTemplate(
           '<p>Body</p>',
           'T',
           null,
           variant
         );
-        assert.ok(!result.includes('data-ui="gothic"'));
-        assert.ok(!result.includes('/styles/gothic'));
+        assert.ok(result.includes('data-ui="gothic"'), String(variant));
       }
+      const classic = templates.htmlTemplate(
+        '<p>Body</p>',
+        'T',
+        null,
+        'classic'
+      );
+      assert.ok(!classic.includes('data-ui="gothic"'));
+      assert.ok(!classic.includes('/styles/gothic'));
     });
 
     it('should render the Gothic Precision layout around the same body', () => {
@@ -423,8 +430,13 @@ describe('templates utilities', () => {
       assert.ok(!result.includes('@import url('));
     });
 
-    it('should allow auth pages to scroll on short mobile screens', () => {
-      const result = templates.htmlTemplate('<div>Content</div>');
+    it('should allow classic auth pages to scroll on short mobile screens', () => {
+      const result = templates.htmlTemplate(
+        '<div>Content</div>',
+        'T',
+        null,
+        'classic'
+      );
 
       assert.ok(result.includes('overflow-y-auto'));
       assert.ok(!result.includes('relative overflow-hidden'));

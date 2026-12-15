@@ -73,8 +73,8 @@ describe('settings core renderers', () => {
     assert.match(html, /value="12h" selected/);
     assert.match(html, /value="DD\/MM\/YYYY" selected/);
     assert.match(html, /id="uiVariantSelect"/);
-    assert.match(html, /value="classic" selected>Classic/);
-    assert.match(html, />Gothic Precision</);
+    assert.match(html, /value="gothic" selected>Gothic Precision/);
+    assert.match(html, />Classic</);
 
     const artistSegmentStart = html.indexOf('data-settings-column-id="artist"');
     const yearSegmentStart = html.indexOf('data-settings-column-id="year"');
@@ -127,5 +127,17 @@ describe('settings core renderers', () => {
 
     assert.match(html, /value="gothic" selected>Gothic Precision/);
     assert.doesNotMatch(html, /value="classic" selected/);
+  });
+
+  it('marks Classic selected for users who switched back', () => {
+    const { renderVisualCategory } = createSettingsCoreRenderers({
+      getToggleableColumns: () => [],
+      isColumnVisible: () => true,
+    });
+
+    const html = renderVisualCategory({ uiVariant: 'classic' });
+
+    assert.match(html, /value="classic" selected>Classic/);
+    assert.doesNotMatch(html, /value="gothic" selected/);
   });
 });
