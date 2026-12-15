@@ -27,6 +27,8 @@ function showStatus(message, type = 'info') {
   status.className = `status ${type}`;
   status.textContent = message;
   byId('status').replaceChildren(status);
+  // A taller status line must not push the footer past the popup's height.
+  refitLists();
 }
 
 function showError(message) {
@@ -161,13 +163,15 @@ function renderLists(groups) {
     fragment.appendChild(group);
   }
   byId('listItems').replaceChildren(fragment);
-  if (!byId('lists').hidden) fitToPopup();
+  refitLists();
+}
+
+function refitLists() {
+  if (lastGroups && !byId('lists').hidden) fitToPopup();
 }
 
 // Bundled fonts can arrive after the first render and change row heights.
-document.fonts?.ready.then(() => {
-  if (lastGroups && !byId('lists').hidden) fitToPopup();
-});
+document.fonts?.ready.then(refitLists);
 
 // The active tab's SuShe Online origin, if it is one.
 async function findOpenInstance() {
@@ -232,13 +236,13 @@ function renderState(response) {
   }
 
   byId('listCount').textContent = String(response.count);
-  byId('lists').hidden = false;
-  renderLists(response.lists);
   const cacheNotice = response.stale ? ' (cached)' : '';
   showStatus(
     `Signed in · ${plural(response.count, 'list')} loaded${cacheNotice}`,
     response.stale ? 'warning' : 'success'
   );
+  byId('lists').hidden = false;
+  renderLists(response.lists);
 }
 
 async function loadLists() {

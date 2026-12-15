@@ -967,6 +967,16 @@ test('the popup never scrolls: older years fold away and the rest is summarised'
       '2025'
     );
     expect(await fits()).toBe(true);
+    // A long error after the lists render folds more away instead of
+    // pushing the footer out of view.
+    await popup.evaluate(() =>
+      // eslint-disable-next-line no-undef
+      showError(
+        'Could not reach SuShe Online. Check your connection and the server address in the options, then try refreshing again.'
+      )
+    );
+    expect(await fits()).toBe(true);
+    await expect(popup.locator('#refreshBtn')).toBeInViewport();
     await popup.screenshot({ path: testInfo.outputPath('popup-fits.png') });
   } finally {
     await fixture.close();
