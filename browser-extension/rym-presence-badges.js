@@ -16,6 +16,8 @@
   const badgeLinkMainAttribute = 'data-sushe-list-main';
   const badgeLinkYearAttribute = 'data-sushe-list-year';
   const badgeApiBaseAttribute = 'data-sushe-api-base';
+  // Any of the album's lists is a main list (drives the amber styling).
+  const badgeInMainAttribute = 'data-sushe-in-main';
   const albumAttribute = 'data-sushe-presence-key';
   const platformRowAttribute = 'data-sushe-presence-platform-row';
   const maxAlbumsPerScan = 100;
@@ -57,7 +59,7 @@
         background: #c0d0e0;
         transform: rotate(45deg);
       }
-      .sushe-presence-badge[data-sushe-list-main='true']:not(.sushe-presence-badge--platform)::before {
+      .sushe-presence-badge[data-sushe-in-main='true']:not(.sushe-presence-badge--platform)::before {
         background: #d4a845;
       }
       .sushe-presence-badge--platform {
@@ -73,7 +75,7 @@
         vertical-align: middle;
         transition: border-color 0.15s ease;
       }
-      .sushe-presence-badge--platform[data-sushe-list-main='true'] {
+      .sushe-presence-badge--platform[data-sushe-in-main='true'] {
         border-color: #d4a845;
       }
       .sushe-presence-badge--platform:hover {
@@ -364,6 +366,11 @@
     );
 
     badge.setAttribute(badgeListsAttribute, listNames.join('\n'));
+    const inMain =
+      (!options.replaceExisting &&
+        badge.getAttribute(badgeInMainAttribute) === 'true') ||
+      (matches || []).some((match) => match.isMain);
+    badge.setAttribute(badgeInMainAttribute, String(inMain));
     const listLabel = listNames.join(', ');
     badge.title =
       variant === 'platform' ? `In SuShe: ${listLabel}` : `In: ${listLabel}`;
