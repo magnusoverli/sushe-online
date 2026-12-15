@@ -1,0 +1,13 @@
+/* ============================================================
+   Gothic Precision interface -> public/styles/gothic.css
+   The opt-in interface (Settings > Appearance > Interface). Loaded only
+   on pages rendered for it, after the classic page bundles, and every rule
+   is scoped to html[data-ui='gothic'] so it can never leak into the
+   classic interface. Colours, fonts and radii come from the shared design
+   tokens; the user's accent still drives actions and focus.
+
+   Partials are imported in cascade order: foundation first, then pages.
+   ============================================================ */
+@import './gothic/foundation.css';
+@import './gothic/ornaments.css';
+@import './gothic/auth.css';

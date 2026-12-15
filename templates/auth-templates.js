@@ -1,5 +1,6 @@
 /**
  * Auth page bodies (views/*.ejs); routes render them into views/layout.ejs
+ * (or views/layout-gothic.ejs for the Gothic Precision interface)
  * with htmlTemplate.
  */
 const { compileView } = require('./compile-view');

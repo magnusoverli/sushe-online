@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<% const gothicUi = user && user.uiVariant === 'gothic'; %>
+<html lang="en"<% if (gothicUi) { %> data-ui="gothic"<% } %>>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -22,6 +23,9 @@
   <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
   <link href="<%= asset('/styles/app.css') %>" rel="stylesheet">
+  <% if (gothicUi) { %>
+  <link href="<%= asset('/styles/gothic.css') %>" rel="stylesheet">
+  <% } %>
   <style>
     :root {
       <%- generateAccentCssVars(user) %>

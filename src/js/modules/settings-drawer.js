@@ -137,6 +137,7 @@ export function createSettingsDrawer(deps = {}) {
     handleAccentColorChange,
     handleTimeFormatChange,
     handleDateFormatChange,
+    handleUiVariantChange,
   } = createSettingsPreferenceActions({
     categoryData,
     showConfirmation,
@@ -170,6 +171,7 @@ export function createSettingsDrawer(deps = {}) {
     handleAccentColorChange,
     handleTimeFormatChange,
     handleDateFormatChange,
+    handleUiVariantChange,
     toggleColumnVisibility,
     handleSyncPreferences,
     handleSetTimeRange,

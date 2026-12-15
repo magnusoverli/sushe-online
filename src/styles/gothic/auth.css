@@ -1,0 +1,136 @@
+/* Gothic Precision sign-in pages: login, register, forgot and reset
+   password. Same page bodies as the classic interface (views/*.ejs); the
+   layout (views/layout-gothic.ejs) adds the logo and a thorned rule. */
+html[data-ui='gothic'] .g-auth-body {
+  position: relative;
+  min-height: 100vh;
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--g-ink);
+  background-color: var(--g-ground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Obsidian ground with a faint graphite glow behind the card, and grain. */
+html[data-ui='gothic'] .g-auth-backdrop {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 60% 50% at 50% 42%,
+      var(--g-panel),
+      transparent 70%
+    ),
+    var(--g-ground);
+}
+
+html[data-ui='gothic'] .g-auth-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 26rem;
+  padding: 56px 16px;
+}
+
+html[data-ui='gothic'] .g-auth-logo .g-logo-word {
+  font-size: 34px;
+}
+
+html[data-ui='gothic'] .g-auth-rule {
+  margin: 24px 0 28px;
+}
+
+/* The card: graphite, sharp, a hairline frame and no glow. */
+html[data-ui='gothic'] .auth-card {
+  background: var(--g-panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--g-radius);
+  box-shadow: none;
+  padding: 36px 32px 32px;
+}
+
+html[data-ui='gothic'] .auth-card .display-title {
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+html[data-ui='gothic'] .auth-card .form-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  color: var(--g-ink-muted);
+}
+
+/* Fields: obsidian wells with a steel edge; the accent marks focus. */
+html[data-ui='gothic'] .auth-card .form-input {
+  background: var(--g-ground);
+  border: 1px solid var(--g-edge);
+  border-radius: var(--g-radius);
+  color: var(--g-ink-strong);
+  font-size: 15px;
+}
+
+html[data-ui='gothic'] .auth-card .form-input:hover {
+  border-color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .auth-card .form-input:focus {
+  border-color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .auth-card .form-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+html[data-ui='gothic'] .auth-card .app-checkbox {
+  border-radius: var(--g-radius);
+}
+
+/* Primary action: accent-filled and square, set in tracked capitals. */
+html[data-ui='gothic'] .auth-card .btn-submit {
+  border-radius: var(--g-radius);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  background-color: var(--g-accent);
+  color: var(--g-accent-ink);
+}
+
+html[data-ui='gothic'] .auth-card .btn-submit:hover {
+  background-color: var(--g-accent-hover);
+}
+
+html[data-ui='gothic'] .auth-card .flash-message {
+  border-radius: var(--g-radius);
+}
+
+/* Footer of the card: a hairline and quiet text. */
+html[data-ui='gothic'] .auth-card-foot {
+  border-top-color: var(--hairline);
+}
+
+html[data-ui='gothic'] .auth-card-foot a {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  html[data-ui='gothic'] .auth-card {
+    padding: 28px 20px 24px;
+  }
+
+  html[data-ui='gothic'] .g-auth-shell {
+    padding: 32px 12px;
+  }
+}

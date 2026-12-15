@@ -123,6 +123,25 @@ describe('userService.validateSetting', () => {
     assert.strictEqual(service.validateSetting('accentColor', '').valid, false);
   });
 
+  // uiVariant
+  it('should accept the classic and Gothic Precision interfaces', () => {
+    assert.deepStrictEqual(service.validateSetting('uiVariant', 'gothic'), {
+      valid: true,
+      value: 'gothic',
+    });
+    assert.strictEqual(
+      service.validateSetting('uiVariant', 'classic').valid,
+      true
+    );
+  });
+
+  it('should reject unknown interfaces', () => {
+    const result = service.validateSetting('uiVariant', 'neon');
+    assert.strictEqual(result.valid, false);
+    assert.strictEqual(result.error, 'Invalid interface');
+    assert.strictEqual(service.validateSetting('uiVariant', '').valid, false);
+  });
+
   // timeFormat
   it('should accept valid time formats', () => {
     assert.strictEqual(

@@ -1,0 +1,56 @@
+/* Ornaments: the spaced logo, its thorn and the thorned rule
+   (markup in templates/gothic-ornaments.js). */
+html[data-ui='gothic'] .g-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-weight: 400;
+}
+
+html[data-ui='gothic'] .g-logo-word {
+  font-family: var(--font-display-gothic);
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  /* Trailing tracking would push the word off centre. */
+  margin-right: -0.22em;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-thorn-line {
+  fill: none;
+  stroke: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-thorn-gem {
+  fill: none;
+  stroke: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-rule {
+  display: flex;
+  align-items: center;
+}
+
+html[data-ui='gothic'] .g-rule-line {
+  flex: 1;
+  height: 1px;
+  background: var(--hairline-strong);
+}
+
+html[data-ui='gothic'] .g-rule-thorns {
+  flex: none;
+  display: block;
+}
+
+html[data-ui='gothic'] .g-rule-thorn {
+  fill: none;
+  stroke: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-rule-gem {
+  fill: none;
+  stroke: var(--g-ink);
+}
