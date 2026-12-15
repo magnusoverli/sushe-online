@@ -27,14 +27,14 @@ describe('sanitizeUser', () => {
     assert.strictEqual(sanitizeUser(undefined), null);
   });
 
-  it('should pass the interface variant through, defaulting to classic', () => {
+  it('should pass the interface variant through, defaulting to gothic', () => {
     assert.strictEqual(
-      sanitizeUser({ _id: 'u1', uiVariant: 'gothic' }).uiVariant,
-      'gothic'
+      sanitizeUser({ _id: 'u1', uiVariant: 'classic' }).uiVariant,
+      'classic'
     );
     assert.strictEqual(
       sanitizeUser({ _id: 'u1', uiVariant: 'bogus' }).uiVariant,
-      'classic'
+      'gothic'
     );
   });
 
@@ -66,7 +66,7 @@ describe('sanitizeUser', () => {
     assert.strictEqual(sanitized.timeFormat, '12h');
     assert.strictEqual(sanitized.dateFormat, 'DD/MM/YYYY');
     assert.strictEqual(sanitized.musicService, 'spotify');
-    assert.strictEqual(sanitized.uiVariant, 'classic');
+    assert.strictEqual(sanitized.uiVariant, 'gothic');
 
     // Should NOT include sensitive fields
     assert.strictEqual(sanitized.hash, undefined);

@@ -62,7 +62,7 @@ const USER_SELECT_COLUMNS = `
  * @property {Date|null} list_setup_dismissed_until TIMESTAMPTZ.
  * @property {string|null} approval_status VARCHAR(20).
  * @property {Object|null} column_visibility JSONB.
- * @property {string} [ui_variant] 'classic' or 'gothic' (093_add_ui_variant).
+ * @property {string} [ui_variant] 'gothic' (default since 094) or 'classic'.
  */
 
 /**

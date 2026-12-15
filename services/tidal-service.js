@@ -17,6 +17,10 @@ const {
 } = require('../utils/track-matching');
 const { generateQueryForms } = require('../utils/entity-matching');
 const { runInBatches } = require('../utils/batch');
+const {
+  buildTidalSearchUrl,
+  readTidalSearchIds,
+} = require('../utils/tidal-search');
 
 /**
  * @param {Object} [deps]
@@ -108,9 +112,7 @@ function createTidalService(deps = {}) {
    */
   async function findAlbumId(artist, album, accessToken, countryCode) {
     for (const query of generateQueryForms(`${album} ${artist}`)) {
-      const searchPath = encodeURIComponent(query).replace(/'/g, '%27');
-      const params = new URLSearchParams({ countryCode });
-      const url = `https://openapi.tidal.com/v2/searchResults/${searchPath}/relationships/albums?${params.toString()}`;
+      const url = buildTidalSearchUrl(query, 'albums', countryCode);
 
       logger.debug('Tidal search URL:', url);
 
@@ -121,8 +123,7 @@ function createTidalService(deps = {}) {
         throw new Error(`Tidal API error ${resp.status}`);
       }
 
-      const data = await resp.json();
-      const albumId = data?.data?.[0]?.id;
+      const [albumId] = readTidalSearchIds(await resp.json(), 'albums');
       if (albumId) return albumId;
     }
     return null;
@@ -219,21 +220,15 @@ function createTidalService(deps = {}) {
     }
 
     // Step 5: Fallback direct track search
-    const trackSearchPath = encodeURIComponent(
-      `${searchName} ${artist}`
-    ).replace(/'/g, '%27');
     const fallbackResp = await fetch(
-      `https://openapi.tidal.com/v2/searchResults/${trackSearchPath}/relationships/tracks?countryCode=${countryCode}&limit=1`,
+      buildTidalSearchUrl(`${searchName} ${artist}`, 'tracks', countryCode),
       { headers }
     );
     if (fallbackResp.ok) {
-      const fallbackData = await fallbackResp.json();
-      if (fallbackData.data && fallbackData.data.length > 0) {
-        logger.info(
-          'Tidal track matched by fallback search:',
-          fallbackData.data[0].id
-        );
-        return { id: fallbackData.data[0].id };
+      const [trackId] = readTidalSearchIds(await fallbackResp.json(), 'tracks');
+      if (trackId) {
+        logger.info('Tidal track matched by fallback search:', trackId);
+        return { id: trackId };
       }
     }
 

@@ -232,12 +232,12 @@ export function createSettingsCoreRenderers(deps = {}) {
             <div class="settings-row">
               <div class="settings-row-label">
                 <label class="settings-label" for="uiVariantSelect">Interface</label>
-                <p class="settings-description">Classic, or the new Gothic Precision interface. The page reloads to switch.</p>
+                <p class="settings-description">Gothic Precision, or the classic interface. The page reloads to switch.</p>
               </div>
               <div class="settings-row-control">
                 <select id="uiVariantSelect" class="settings-select">
-                  <option value="classic" ${data.uiVariant === 'gothic' ? '' : 'selected'}>Classic</option>
-                  <option value="gothic" ${data.uiVariant === 'gothic' ? 'selected' : ''}>Gothic Precision</option>
+                  <option value="gothic" ${data.uiVariant === 'classic' ? '' : 'selected'}>Gothic Precision</option>
+                  <option value="classic" ${data.uiVariant === 'classic' ? 'selected' : ''}>Classic</option>
                 </select>
               </div>
             </div>

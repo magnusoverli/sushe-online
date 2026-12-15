@@ -85,8 +85,12 @@ describe('tidal-playlist-service', () => {
       }),
       // album search (no match)
       createFetchResponse({ jsonData: { data: [] } }),
-      // fallback track search
-      createFetchResponse({ jsonData: { data: [{ id: 't1' }] } }),
+      // fallback track search (one search-result resource, hits in order)
+      createFetchResponse({
+        jsonData: {
+          data: [{ relationships: { tracks: { data: [{ id: 't1' }] } } }],
+        },
+      }),
       // clear playlist items (fails)
       createFetchResponse({ ok: false, status: 500, textData: 'clear failed' }),
     ];

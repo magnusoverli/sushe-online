@@ -1,6 +1,6 @@
 /**
- * Interface variant: the classic interface or the opt-in Gothic Precision
- * interface. Each user picks one in Settings (users.ui_variant). Pages a
+ * Interface variant: Gothic Precision (the default) or the classic
+ * interface. Each user can switch in Settings (users.ui_variant). Pages a
  * signed-out visitor sees (login, register, password reset) follow the
  * variant last used on that device, remembered in a cookie.
  *
@@ -17,7 +17,7 @@ const UI_VARIANTS = Object.freeze({
 /** @type {readonly string[]} */
 const ALLOWED_UI_VARIANTS = Object.freeze(Object.values(UI_VARIANTS));
 
-const DEFAULT_UI_VARIANT = UI_VARIANTS.CLASSIC;
+const DEFAULT_UI_VARIANT = UI_VARIANTS.GOTHIC;
 
 /** Cookie that remembers the device's last interface for signed-out pages. */
 const UI_VARIANT_COOKIE = 'sushe_ui';
