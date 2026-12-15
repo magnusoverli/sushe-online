@@ -140,8 +140,29 @@ function createHashedStyleMiddleware({ publicDir } = {}) {
   };
 }
 
+// Files with fixed names that change in place (icons, the web manifest, the
+// social image). Pages reference them through asset() with a version query,
+// but iOS and crawlers also fetch the bare URLs, so they must not be cached
+// for a year like hashed build output.
+const MUTABLE_STATIC_PATTERN =
+  /^\/(?:icons\/.*|favicon\.png|og-image\.png|manifest\.json)$/;
+const MUTABLE_STATIC_CACHE_CONTROL = 'public, max-age=86400';
+
+/**
+ * Cache-Control override for a static file, or null to keep the immutable
+ * default.
+ * @param {string} urlPath - request path, e.g. /icons/ios/180.png
+ * @returns {string|null}
+ */
+function staticCacheControl(urlPath) {
+  return MUTABLE_STATIC_PATTERN.test(urlPath)
+    ? MUTABLE_STATIC_CACHE_CONTROL
+    : null;
+}
+
 module.exports = {
   contentHash,
+  staticCacheControl,
   createHashedStyleMiddleware,
   createStyleAssetManifest,
   createStyleAssetResolver,

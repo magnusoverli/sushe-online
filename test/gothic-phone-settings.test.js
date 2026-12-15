@@ -256,7 +256,7 @@ describe('installed iOS app status bar', () => {
     ]) {
       assert.match(
         read(view),
-        /<link rel="apple-touch-icon" href="\/icons\/ios\/180\.png">/,
+        /<link rel="apple-touch-icon" href="<%= asset\('\/icons\/ios\/180\.png'\) %>">/,
         view
       );
     }
