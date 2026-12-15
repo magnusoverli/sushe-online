@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "ui",
+    "description": "Polished desktop and mobile layouts for a smoother experience.",
+    "hash": "bf4511ccf11064b26e1313ad3fea0ed669a6f45f",
+    "commitMessage": "Gothic Precision: final polish for desktop and mobile (#411)\n\n- desktop: smaller #N track numbers sitting closer to the numerals, both numerals in the accent\n- summary / recommendation / taxonomy icons fixed to amber / blue / green on desktop and mobile\n- № rank header, narrower rank column and a tighter gap to the sidebar\n- empty fields a touch dimmer\n- sidebar and drawer year groups show their list count and a lock once the year is locked\n- mobile cards drop the genre line, II: gets its colon, badge stack compacted to clear the tracks\n- album action sheet: cover, title and \"artist · date\" head with sentence-case actions\n- mobile search: inline field chips and an \"N results\" eyebrow\n- classic interface unchanged; tests for the new helpers\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "fix",
     "description": "Submenus now stay on the correct side when near screen edges.",
     "hash": "fae8635975654b02ea0d5c064b5c584ae94bb8bc",
