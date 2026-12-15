@@ -86,7 +86,9 @@
   html[data-ui='gothic'] .g-mobile-title #mobileCurrentListName {
     position: static;
     max-width: 100%;
+    /* Tailwind's -translate-x-1/2 sets the translate property. */
     transform: none;
+    translate: none;
     font-size: 11px;
     font-weight: 400;
     color: var(--g-ink-muted);

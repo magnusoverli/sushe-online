@@ -152,3 +152,16 @@
 .comment-2-text[data-comment]:not([data-comment='']):hover::after {
   opacity: 1;
 }
+
+/* Fixed layer that holds the touch-drag ghost outside the scrolling list
+   (see drag-ghost-layer.js). It keeps the list's classes for styling. */
+.sortable-ghost-layer {
+  position: fixed !important;
+  inset: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  overflow: visible;
+  pointer-events: none;
+  z-index: var(--z-drag);
+}

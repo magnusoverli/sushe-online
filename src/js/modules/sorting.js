@@ -9,6 +9,7 @@
 
 import { loadSortable as defaultLoadSortable } from './sortable-loader.js';
 import { stateEvents } from './state-events.js';
+import { createDragGhostLayer } from './drag-ghost-layer.js';
 
 /**
  * Factory function to create the sorting module with injected dependencies
@@ -100,8 +101,10 @@ export function createSorting(deps = {}) {
 
     let draggedItem = null;
     let cleanupTouch = () => {};
+    const ghostLayer = createDragGhostLayer();
     token.cleanup = () => {
       cleanupTouch();
+      ghostLayer.drop();
       if (!draggedItem) return;
       if (isMobile) draggedItem.classList.remove('dragging-mobile');
       else document.body.classList.remove('desktop-dragging');
@@ -122,6 +125,8 @@ export function createSorting(deps = {}) {
         touchStartThreshold: 10, // Allow 10px movement before cancelling drag
         forceFallback: true,
         fallbackTolerance: 5,
+        // Keep the ghost out of the scroller: see drag-ghost-layer.js
+        fallbackOnBody: true,
       }),
 
       // Filter to prevent dragging on interactive elements
@@ -146,6 +151,7 @@ export function createSorting(deps = {}) {
         } else {
           // Mobile-specific feedback
           evt.item.classList.add('dragging-mobile');
+          ghostLayer.lift(Sortable.ghost, sortableContainer);
 
           // Haptic feedback when drag actually starts
           if (navigator.vibrate) {
@@ -161,6 +167,7 @@ export function createSorting(deps = {}) {
           document.body.classList.remove('desktop-dragging');
         } else {
           evt.item.classList.remove('dragging-mobile');
+          ghostLayer.drop();
         }
 
         const oldIndex = evt.oldIndex;
