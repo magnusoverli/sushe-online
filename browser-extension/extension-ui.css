@@ -369,9 +369,22 @@ body {
 
 /* ---------- Popup ---------- */
 
+/* Chrome caps popups at 600px tall. The popup is one column: logo and
+   buttons stay put and only the list area scrolls, so the popup itself
+   never scrolls on top of it. */
 body.popup {
+  display: flex;
+  flex-direction: column;
   width: 340px;
   min-height: 200px;
+  max-height: 600px;
+  overflow: hidden;
+}
+
+.popup-head,
+.popup-rule,
+.popup-foot {
+  flex: none;
 }
 
 .popup-head {
@@ -391,9 +404,31 @@ body.popup {
 
 .popup-body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 14px;
+  min-height: 0;
   padding: 16px;
+}
+
+.popup-body > * {
+  flex: none;
+}
+
+#lists {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#lists[hidden] {
+  display: none;
+}
+
+/* With the lists on show, the right-click hint lives in Settings. */
+.popup-body:has(#lists:not([hidden])) .popup-hint {
+  display: none;
 }
 
 .popup-setup {
@@ -417,7 +452,8 @@ body.popup {
 }
 
 .lists-scroll {
-  max-height: 300px;
+  flex: 0 1 auto;
+  min-height: 0;
   margin-right: -8px;
   padding-right: 8px;
   overflow-y: auto;
