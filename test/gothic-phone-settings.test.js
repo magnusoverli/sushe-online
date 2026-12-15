@@ -77,7 +77,7 @@ function fakeDom() {
       classes: new Set(),
       classList: {
         add: (c) => el.classes.add(c),
-        remove: (c) => el.classes.delete(c),
+        remove: (...cs) => cs.forEach((c) => el.classes.delete(c)),
         contains: (c) => el.classes.has(c),
       },
       setAttribute: (k, v) => (el.attrs[k] = v),
@@ -129,17 +129,18 @@ function fakeDom() {
 }
 
 describe('createSettingsPhoneNav', () => {
-  const setup = async (active = true) => {
+  const setup = async (initial = true) => {
     const { createSettingsPhoneNav } = await loadNav();
     const dom = fakeDom();
     const opened = [];
+    const state = { active: initial };
     const nav = createSettingsPhoneNav({
       doc: dom.doc,
-      isActive: () => active,
+      isActive: () => state.active,
       getCurrentUser: () => ({ username: 'u' }),
       openCategory: (id) => opened.push(id),
     });
-    return { nav, opened, ...dom };
+    return { nav, opened, state, ...dom };
   };
 
   it('does nothing outside Gothic on a phone', async () => {
@@ -186,6 +187,17 @@ describe('createSettingsPhoneNav', () => {
     assert.strictEqual(title.textContent, 'Settings');
   });
 
+  it('drops the drill-down once the viewport widens', async () => {
+    const { nav, drawer, title, state } = await setup();
+    nav.showHome();
+    nav.openSection('visual');
+    state.active = false;
+    nav.showHome();
+    assert.ok(!drawer.classes.has('g-settings-in-section'));
+    assert.ok(!drawer.classes.has('g-settings-at-home'));
+    assert.strictEqual(title.textContent, 'Settings');
+  });
+
   it('ignores unknown sections', async () => {
     const { nav, opened } = await setup();
     nav.openSection('nope');
@@ -196,17 +208,18 @@ describe('createSettingsPhoneNav', () => {
 describe('installed iOS app status bar', () => {
   const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
-  it('never lets pages run under the status bar', () => {
-    // black / black-translucent let the page run under the status bar, and
-    // iOS 26 then blurs the top of the header instead of tinting the bar.
+  it('leaves the status bar to iOS', () => {
+    // black / black-translucent let the page run under the status bar, so
+    // iOS 26 blurs the top of the header; "default" paints it black. With no
+    // tag, iOS fills the bar with the colour of the fixed strip at the top.
     for (const view of [
       'views/layout.ejs',
       'views/layout-gothic.ejs',
       'views/spotify-page.ejs',
     ]) {
-      assert.match(
+      assert.doesNotMatch(
         read(view),
-        /apple-mobile-web-app-status-bar-style" content="default"/,
+        /apple-mobile-web-app-status-bar-style/,
         view
       );
     }
@@ -217,5 +230,28 @@ describe('installed iOS app status bar', () => {
       read('src/styles/gothic/app-shell.css'),
       /html\[data-ui='gothic'\] \.ios-status-bar-edge \{\s*background-color: var\(--g-ground\);/
     );
+  });
+
+  it('gives iOS a square, opaque touch icon', () => {
+    for (const view of [
+      'views/layout.ejs',
+      'views/layout-gothic.ejs',
+      'views/spotify-page.ejs',
+      'views/aggregate-list-page.ejs',
+    ]) {
+      assert.match(
+        read(view),
+        /<link rel="apple-touch-icon" href="\/icons\/ios\/180\.png">/,
+        view
+      );
+    }
+    // PNG header: width and height at bytes 16-23, colour type at 25
+    // (2 = RGB, no alpha, so iOS has nothing to letterbox).
+    const png = fs.readFileSync(
+      path.join(__dirname, '..', 'public/icons/ios/180.png')
+    );
+    assert.strictEqual(png.readUInt32BE(16), 180);
+    assert.strictEqual(png.readUInt32BE(20), 180);
+    assert.strictEqual(png[25], 2);
   });
 });

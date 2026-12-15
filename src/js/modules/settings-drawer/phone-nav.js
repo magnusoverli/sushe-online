@@ -141,8 +141,22 @@ export function createSettingsPhoneNav(deps) {
     if (title) title.textContent = text;
   }
 
+  /** Back to the plain tabbed drawer (desktop, or a widened phone). */
+  function clearDrillDown() {
+    const root = drawer();
+    if (!root?.classList.contains('g-settings-in-section')) {
+      root?.classList.remove('g-settings-at-home');
+      return;
+    }
+    root.classList.remove('g-settings-in-section', 'g-settings-at-home');
+    setTitle('Settings');
+  }
+
   function showHome() {
-    if (!isActive()) return;
+    if (!isActive()) {
+      clearDrillDown();
+      return;
+    }
     const root = ensureChrome();
     if (!root) return;
     const home = root.querySelector('#settingsHome');

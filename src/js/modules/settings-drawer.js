@@ -377,8 +377,9 @@ export function createSettingsDrawer(deps = {}) {
         await switchCategory(categoryId);
         return;
       }
-      await ensureCategoryDataLoaded(categoryId);
-      renderCategoryContent(categoryId);
+      // A pending load renders the section itself (or its error) when done.
+      if (categoryData[categoryId]) renderCategoryContent(categoryId);
+      else await ensureCategoryDataLoaded(categoryId);
     },
   });
 
