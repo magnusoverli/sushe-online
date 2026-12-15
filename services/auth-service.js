@@ -398,6 +398,37 @@ function createAuthService(deps = {}) {
   }
 
   /**
+   * Slide a live extension token's expiry forward to a full term, so an
+   * extension in regular use never has to authorize again. Revoked, expired
+   * or password-invalidated tokens are left alone.
+   *
+   * @param {string} token
+   * @param {string} userId
+   * @returns {Promise<{ expiresAt: string }|null>} null when not extendable
+   */
+  async function extendExtensionToken(token, userId) {
+    const expiresAt = new Date(Date.now() + EXTENSION_TOKEN_EXPIRY_MS);
+    const result = await db.raw(
+      `UPDATE extension_tokens t
+       SET expires_at = GREATEST(t.expires_at, $4)
+       FROM users u
+       WHERE t.token_lookup = $1 AND t.token_hash = $2 AND t.user_id = $3
+         AND t.is_revoked = FALSE AND t.expires_at > NOW()
+         AND u._id = t.user_id AND u.auth_version = t.auth_version
+       RETURNING t.expires_at`,
+      [
+        extensionTokenLookup(token),
+        hashExtensionToken(token),
+        userId,
+        expiresAt,
+      ],
+      { name: 'extension-tokens-extend' }
+    );
+    const row = result.rows?.[0];
+    return row ? { expiresAt: new Date(row.expires_at).toISOString() } : null;
+  }
+
+  /**
    * Revoke an extension token owned by a specific user.
    *
    * @param {Object|null} _unusedPoolArg - Ignored positional slot kept for call-site arity
@@ -463,6 +494,7 @@ function createAuthService(deps = {}) {
     finalizeAdminCodeUsage,
     getSessionMaxAge,
     createExtensionToken,
+    extendExtensionToken,
     revokeExtensionToken,
     revokeAllExtensionTokens,
     listExtensionTokens,

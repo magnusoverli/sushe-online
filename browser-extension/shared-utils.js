@@ -319,6 +319,34 @@
     return createNotification(options);
   }
 
+  const INSTANCE_PROBE_TIMEOUT_MS = 3000;
+
+  /**
+   * The SuShe Online origin a page belongs to, or null. A SuShe instance is
+   * recognised by its web app manifest (short_name "SuShe"); only origins the
+   * extension accepts as an instance URL are probed.
+   */
+  async function detectSusheOrigin(pageUrl, fetchApi = fetchApiWithTimeout) {
+    let origin;
+    try {
+      origin = normalizeApiUrl(new URL(pageUrl).origin);
+    } catch {
+      return null;
+    }
+    try {
+      const response = await fetchApi(
+        `${origin}/manifest.json`,
+        { headers: { Accept: 'application/json' } },
+        INSTANCE_PROBE_TIMEOUT_MS
+      );
+      if (!response.ok) return null;
+      const manifest = await response.json();
+      return manifest?.short_name === 'SuShe' ? origin : null;
+    } catch {
+      return null;
+    }
+  }
+
   // Export to globalThis for use by other scripts
   globalThis.SharedUtils = {
     createSerialQueue,
@@ -326,6 +354,7 @@
     groupLists,
     buildAlbumUrl,
     normalizeApiUrl,
+    detectSusheOrigin,
     sendCheckedMessage,
     fetchWithTimeout,
     fetchApiWithTimeout,

@@ -2,12 +2,15 @@
   const PENDING_KEY = 'pendingExtensionLogin';
   const LOGIN_TTL_MS = 10 * 60 * 1000;
   const VALIDATION_TIMEOUT_MS = 10000;
+  // Long enough to read the success message on the authorization page.
+  const CLOSE_AFTER_SUCCESS_MS = 1200;
 
   function createLoginFlow({
     chrome,
     getApiBase,
     fetch = globalThis.SharedUtils.fetchApiWithTimeout,
     saveAuth,
+    setTimer = (callback, ms) => setTimeout(callback, ms),
   }) {
     const serialize = globalThis.SharedUtils.createSerialQueue();
     function loginUrl() {
@@ -17,12 +20,27 @@
       );
     }
 
+    // The tab the user was on, to return to once authorization succeeds.
+    async function activeTabId() {
+      try {
+        const [tab] = await chrome.tabs.query({
+          active: true,
+          lastFocusedWindow: true,
+        });
+        return Number.isInteger(tab?.id) ? tab.id : null;
+      } catch {
+        return null;
+      }
+    }
+
     async function begin() {
       const url = loginUrl();
+      const returnTabId = await activeTabId();
       const tab = await chrome.tabs.create({ url: 'about:blank' });
       await chrome.storage.session.set({
         [PENDING_KEY]: {
           tabId: tab.id,
+          returnTabId,
           origin: url.origin,
           expiresAt: Date.now() + LOGIN_TTL_MS,
         },
@@ -36,24 +54,66 @@
       return { success: true };
     }
 
+    async function readPending() {
+      return (await chrome.storage.session.get(PENDING_KEY))[PENDING_KEY];
+    }
+
+    // The login this extension started in exactly this tab, page and server.
+    function matchesPending(pending, sender) {
+      let url;
+      try {
+        url = new URL(sender?.url || 'about:blank');
+      } catch {
+        return false;
+      }
+      return (
+        !!pending &&
+        pending.expiresAt > Date.now() &&
+        pending.tabId === sender.tab?.id &&
+        sender.frameId === 0 &&
+        url.origin === pending.origin &&
+        url.origin === loginUrl().origin &&
+        url.pathname === '/extension/auth'
+      );
+    }
+
+    /** Lets the authorization page skip its button for our own login tab. */
+    async function isPending(sender) {
+      try {
+        return { pending: matchesPending(await readPending(), sender) };
+      } catch {
+        return { pending: false };
+      }
+    }
+
+    // Close the authorization tab and return the user to where they were.
+    // Best effort: the user may already have closed or moved either tab.
+    function finish(pending) {
+      const ignore = (task) =>
+        Promise.resolve()
+          .then(task)
+          .catch(() => {});
+      try {
+        setTimer(async () => {
+          if (Number.isInteger(pending.returnTabId))
+            await ignore(() =>
+              chrome.tabs.update(pending.returnTabId, { active: true })
+            );
+          await ignore(() => chrome.tabs.remove(pending.tabId));
+        }, CLOSE_AFTER_SUCCESS_MS);
+      } catch {
+        // No timer: the page's own success message still stands.
+      }
+    }
+
     async function complete(message, sender) {
-      const pending = (await chrome.storage.session.get(PENDING_KEY))[
-        PENDING_KEY
-      ];
-      const url = new URL(sender.url || 'about:blank');
-      if (
-        !pending ||
-        pending.expiresAt <= Date.now() ||
-        pending.tabId !== sender.tab?.id ||
-        sender.frameId !== 0 ||
-        url.origin !== pending.origin ||
-        url.origin !== loginUrl().origin ||
-        url.pathname !== '/extension/auth'
-      ) {
+      const pending = await readPending();
+      if (!matchesPending(pending, sender)) {
         throw new Error(
           'No matching login request. Start login again from the extension.'
         );
       }
+      const url = new URL(sender.url);
       if (
         typeof message.token !== 'string' ||
         !/^[A-Za-z0-9_-]{43}$/.test(message.token)
@@ -88,9 +148,11 @@
           [keys.TOKEN_EXPIRES_AT]: expiresAt,
         });
       await chrome.storage.session.remove(PENDING_KEY);
+      finish(pending);
       return { success: true };
     }
     return {
+      isPending: (sender) => isPending(sender),
       begin: () => serialize(begin),
       cancel: () => serialize(() => chrome.storage.session.remove(PENDING_KEY)),
       complete: (message, sender) => serialize(() => complete(message, sender)),

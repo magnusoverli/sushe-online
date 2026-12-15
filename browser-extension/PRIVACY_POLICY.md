@@ -12,9 +12,9 @@ The extension contains no developer analytics or advertising integration. Its po
 
 ## Authentication and local storage
 
-The extension stores a bearer access token, its expiry, your configured server URL, list metadata, last-used-list information, an album presence index, and cache/account bookkeeping in Chrome's local extension storage. A pending login's tab, origin, and expiry are stored temporarily in Chrome session storage. RYM detail observations are cached in the page's extension context.
+The extension stores a bearer access token, its expiry, your configured server URL, list metadata, last-used-list information, an album presence index, and cache/account bookkeeping in Chrome's local extension storage. A pending login's tab, the tab to return to afterwards, origin, and expiry are stored temporarily in Chrome session storage, along with the time of the last token renewal attempt. RYM detail observations are cached in the page's extension context.
 
-Your website session is used on the SuShe authorization page to issue a token. Subsequent extension API requests explicitly omit website cookies and use that bearer token. The extension does not store your password. A bearer token is a credential and should be treated as confidential.
+Your website session is used on the SuShe authorization page to issue a token. Subsequent extension API requests explicitly omit website cookies and use that bearer token. The extension does not store your password. A bearer token is a credential and should be treated as confidential. When the token is within 30 days of expiry, the extension asks the configured instance to extend it; the token itself does not change.
 
 Lists normally refresh after one minute and presence indexes after five minutes; visible pages also periodically validate badges. These intervals indicate freshness, not automatic deletion. Cached entries may remain during outages or while the extension is inactive. Logout, token expiry detected by the extension, or an account/server change clears account-specific credentials or caches as appropriate. Logout removes the local token but does not itself revoke it on the server. Configuration and the fact that the extension has previously authenticated may remain until uninstall or storage removal.
 
@@ -30,8 +30,8 @@ Lists normally refresh after one minute and presence indexes after five minutes;
 | Localhost/127.0.0.1 HTTP access | Connect to local development instances.                                      |
 | HTTPS host access               | Support user-configured SuShe origins and their authorization pages.         |
 
-An authorization listener is installed on matching `/extension/auth` pages. The worker accepts token completion only from the pending top-level tab at the configured origin. Broad HTTPS permission supports configurable instances; it is not used to scan arbitrary websites. The extension does not request the `cookies` permission.
+An authorization listener is installed on matching `/extension/auth` pages. The worker accepts token completion only from the pending top-level tab at the configured origin. Broad HTTPS permission supports configurable instances; it is not used to scan arbitrary websites. Only while no instance is configured, opening the popup reads the active tab's address and requests that site's `/manifest.json` (without cookies) to recognise an open SuShe instance and suggest its address; nothing is stored unless you connect. The extension does not request the `cookies` permission.
 
 ## Your controls
 
-Use extension Settings to change the instance or log out. Revoke issued tokens through your SuShe instance's account settings when server-side revocation is needed. Uninstalling the extension removes its local storage; this does not delete albums already saved to your server. Contact your SuShe instance administrator for server-side data questions, and use the project's issue tracker for extension issues without posting tokens or passwords.
+Use extension Settings to change the instance or log out. When server-side revocation is needed, change your password on your SuShe instance: that revokes every issued extension token. Uninstalling the extension removes its local storage; this does not delete albums already saved to your server. Contact your SuShe instance administrator for server-side data questions, and use the project's issue tracker for extension issues without posting tokens or passwords.

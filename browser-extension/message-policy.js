@@ -30,7 +30,10 @@
     } catch {
       return false;
     }
-    if (message.action === ACTIONS.COMPLETE_LOGIN) {
+    if (
+      message.action === ACTIONS.COMPLETE_LOGIN ||
+      message.action === ACTIONS.CHECK_LOGIN_PENDING
+    ) {
       // The login flow additionally checks the pending tab, origin and expiry.
       return (
         Number.isInteger(sender.tab?.id) && url.pathname === '/extension/auth'

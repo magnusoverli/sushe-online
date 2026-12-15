@@ -61,10 +61,14 @@ function createTestApp() {
   // Passport shims (in the real app these are provided by passport middleware)
   app.use((req, _res, next) => {
     req.isAuthenticated = () => !!req.session.userId;
+    // Like passport >= 0.6: logging in starts a fresh session.
     req.logIn = (user, cb) => {
-      req.session.userId = user._id;
-      req.user = user;
-      cb();
+      req.session.regenerate((err) => {
+        if (err) return cb(err);
+        req.session.userId = user._id;
+        req.user = user;
+        cb();
+      });
     };
     req.logout = (cb) => {
       delete req.session.userId;
@@ -205,5 +209,27 @@ describe('Remember me (session cookie lifetime)', () => {
     // Expect ~24 hours
     assert.ok(maxAgeSeconds > 20 * 60 * 60);
     assert.ok(maxAgeSeconds < 36 * 60 * 60);
+  });
+
+  it('returns to extension authorization after signing in from it', async () => {
+    const { app } = createTestApp();
+    const agent = request.agent(app);
+
+    const start = await agent.get('/extension/auth');
+    assert.strictEqual(start.headers.location, '/login');
+
+    const res = await agent.post('/login').send({
+      email: 'test@example.com',
+      password: 'password123',
+    });
+    assert.strictEqual(res.status, 302);
+    assert.strictEqual(res.headers.location, '/extension/auth');
+
+    // The flag is single use.
+    const again = await agent.post('/login').send({
+      email: 'test@example.com',
+      password: 'password123',
+    });
+    assert.strictEqual(again.headers.location, '/');
   });
 });

@@ -7,13 +7,23 @@
     presence,
     navigation,
     login,
+    renewal,
     getAuthStatusResponse,
     performLogout,
     createContextMenus,
   }) {
     const { ACTIONS: A } = globalThis.ExtensionConstants;
+    function renewInBackground() {
+      if (state.get().authToken)
+        void renewal
+          ?.maybeRenew()
+          .catch((error) =>
+            console.warn('Token renewal failed:', error.message)
+          );
+    }
     async function popupState() {
       let result = { fromCache: true };
+      renewInBackground();
       if (state.get().authToken) {
         if (!state.get().listsLastFetched) result = await lists.refresh();
         else if (lists.response().stale)
@@ -28,6 +38,7 @@
     const handlers = {
       [A.START_LOGIN]: () => login.begin(),
       [A.COMPLETE_LOGIN]: (message, sender) => login.complete(message, sender),
+      [A.CHECK_LOGIN_PENDING]: (_message, sender) => login.isPending(sender),
       [A.LOGOUT]: () => performLogout(),
       [A.GET_API_URL]: () => ({ apiUrl: state.get().apiUrl }),
       [A.GET_POPUP_STATE]: popupState,
@@ -35,7 +46,10 @@
         const result = await lists.refresh(true);
         return { ...result, success: !result.error };
       },
-      [A.RYM_PAGE_LOADED]: () => (state.get().authToken ? lists.refresh() : {}),
+      [A.RYM_PAGE_LOADED]: () => {
+        renewInBackground();
+        return state.get().authToken ? lists.refresh() : {};
+      },
       [A.UPDATE_API_URL]: async (message) => {
         const apiUrl = globalThis.SharedUtils.normalizeApiUrl(message.apiUrl);
         if (apiUrl !== state.get().apiUrl) {

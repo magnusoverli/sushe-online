@@ -39,6 +39,7 @@
   const ACTIONS = {
     START_LOGIN: 'startExtensionLogin',
     COMPLETE_LOGIN: 'completeExtensionLogin',
+    CHECK_LOGIN_PENDING: 'checkExtensionLoginPending',
     EXTRACT_ALBUM_IDENTITY: 'extractAlbumIdentity',
     REFRESH_LISTS: 'refreshLists',
     UPDATE_API_URL: 'updateApiUrl',
@@ -57,6 +58,7 @@
     LIST_ALBUM_PRESENCE: '/api/lists/presence',
     ALBUM_BATCH_UPDATE: '/api/albums/batch-update',
     MUSICBRAINZ_PROXY: '/api/proxy/musicbrainz',
+    EXTEND_TOKEN: '/api/auth/extension-token/extend',
   };
 
   const NOTIFICATIONS = {

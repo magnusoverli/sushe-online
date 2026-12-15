@@ -26,6 +26,20 @@ async function expireToken(worker) {
     .toBe(true);
 }
 
+// Hold token creation so a test can change extension state while the
+// authorization page (which starts by itself for extension logins) waits.
+async function holdTokenCreation(context, apiBase) {
+  let release;
+  const released = new Promise((resolve) => {
+    release = resolve;
+  });
+  await context.route(`${apiBase}/api/auth/extension-token`, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+
 function rymDetailHtml({
   artist = 'Artist',
   album = 'Album',
@@ -114,10 +128,13 @@ async function startExtension(
       await options.locator('#loginBtn').click();
       const authPage = await authPagePromise;
       await authPage.waitForURL(`${apiBase}/extension/auth`);
-      await authPage.locator('#authorizeBtn').click();
+      // The extension opened this tab, so the page authorizes by itself
+      // and the extension closes it afterwards.
+      const closed = authPage.waitForEvent('close');
       await expect(authPage.locator('#status')).toContainText(
         'Extension authorized!'
       );
+      await closed;
       await expect(options.locator('#authStatus')).toContainText('Logged in');
       await expect
         .poll(() =>
@@ -408,15 +425,17 @@ test('logout cancels pending login and the authorization page displays rejection
     const page = await fixture.context.newPage();
     await page.goto(new URL('options.html', fixture.worker.url()).href);
     await page.locator('#apiUrl').fill(fixture.apiBase);
+    const release = await holdTokenCreation(fixture.context, fixture.apiBase);
     const authPagePromise = fixture.context.waitForEvent('page');
     await page.locator('#loginBtn').click();
     const authPage = await authPagePromise;
     await authPage.waitForURL(`${fixture.apiBase}/extension/auth`);
+    await expect(authPage.locator('#authorizeBtn')).toBeDisabled();
     const result = await page.evaluate(() =>
       chrome.runtime.sendMessage({ action: 'logout' })
     );
     expect(result.success).toBe(true);
-    await authPage.locator('#authorizeBtn').click();
+    release();
     await expect(authPage.locator('#status')).toContainText(
       'No matching login request'
     );
@@ -579,6 +598,7 @@ test('expiry of the previous token does not cancel a replacement authorization i
     const options = await fixture.context.newPage();
     await options.goto(new URL('options.html', fixture.worker.url()).href);
     await expect(options.locator('#authStatus')).toContainText('Logged in');
+    const release = await holdTokenCreation(fixture.context, fixture.apiBase);
     const authPagePromise = fixture.context.waitForEvent('page');
     expect(
       (
@@ -589,8 +609,9 @@ test('expiry of the previous token does not cancel a replacement authorization i
     ).toBe(true);
     const authPage = await authPagePromise;
     await authPage.waitForURL(`${fixture.apiBase}/extension/auth`);
+    await expect(authPage.locator('#authorizeBtn')).toBeDisabled();
     await expireToken(fixture.worker);
-    await authPage.locator('#authorizeBtn').click();
+    release();
     await expect(authPage.locator('#status')).toContainText(
       'Extension authorized!'
     );

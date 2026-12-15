@@ -180,6 +180,9 @@ module.exports = (app, deps) => {
         return res.redirect('/login');
       }
 
+      // req.logIn regenerates the session (passport >= 0.6), dropping its
+      // fields, so read the extension sign-in flag first.
+      const returnToExtensionAuth = !!req.session.extensionAuth;
       await /** @type {Promise<void>} */ (
         new Promise((resolve, reject) => {
           req.logIn(user, (err) => {
@@ -207,7 +210,7 @@ module.exports = (app, deps) => {
         logger.error('Session save error', { error: err.message });
       }
 
-      if (req.session.extensionAuth) {
+      if (returnToExtensionAuth) {
         delete req.session.extensionAuth;
         return res.redirect('/extension/auth');
       }
@@ -320,6 +323,11 @@ module.exports = (app, deps) => {
   );
 
   app.get('/api/auth/validate-token', extensionTokenHandlers.validateToken);
+
+  app.post(
+    '/api/auth/extension-token/extend',
+    extensionTokenHandlers.extendExtensionToken
+  );
 
   app.delete(
     '/api/auth/extension-token',

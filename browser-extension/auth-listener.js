@@ -23,3 +23,18 @@ window.addEventListener('sushe-auth-complete', async (event) => {
     new CustomEvent('sushe-auth-result', { detail: result })
   );
 });
+
+// Tell the page when this tab is the extension's own login, so the user's
+// "Connect and sign in" counts as consent and the page authorizes by itself.
+(async () => {
+  try {
+    const response = await chrome.runtime.sendMessage({
+      action: globalThis.ExtensionConstants.ACTIONS.CHECK_LOGIN_PENDING,
+    });
+    if (!response?.success || !response.pending) return;
+    document.documentElement.dataset.susheExtensionLogin = 'pending';
+    window.dispatchEvent(new CustomEvent('sushe-auth-pending'));
+  } catch {
+    // Without an answer the page keeps its Authorize button.
+  }
+})();

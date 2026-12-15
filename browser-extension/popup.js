@@ -2,8 +2,12 @@
 // Renders background-owned extension state.
 
 const { ACTIONS, STORAGE_KEYS } = globalThis.ExtensionConstants;
-const { normalizeApiUrl, sendCheckedMessage, sortListYears } =
-  globalThis.SharedUtils;
+const {
+  detectSusheOrigin,
+  normalizeApiUrl,
+  sendCheckedMessage,
+  sortListYears,
+} = globalThis.SharedUtils;
 const WATCHED_KEYS = [
   STORAGE_KEYS.AUTH_TOKEN,
   STORAGE_KEYS.API_URL,
@@ -13,6 +17,8 @@ const WATCHED_KEYS = [
 ];
 let stateRequest = 0;
 let currentApiUrl = null;
+let suggestionChecked = false;
+let suggestedOrigin = null;
 
 const byId = (id) => document.getElementById(id);
 
@@ -87,16 +93,43 @@ function renderLists(groups) {
   byId('listItems').replaceChildren(fragment);
 }
 
+// The active tab's SuShe Online origin, if it is one.
+async function findOpenInstance() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.url ? detectSusheOrigin(tab.url) : null;
+}
+
+async function suggestApiUrl() {
+  if (suggestionChecked) return;
+  suggestionChecked = true;
+  const origin = await findOpenInstance().catch(() => null);
+  const input = byId('setupUrl');
+  if (!origin || input.value) return;
+  input.value = origin;
+  suggestedOrigin = origin;
+  showSuggestion();
+}
+
+function showSuggestion() {
+  showStatus(
+    'Found SuShe Online in your current tab. Connect to sign in with it.',
+    'info'
+  );
+}
+
 function renderState(response) {
   const auth = response.auth || {};
   currentApiUrl = auth.apiUrl || null;
 
   if (!currentApiUrl) {
     showMode('setup');
-    showStatus(
-      'Not configured. Enter the address of your SuShe Online instance to get started.',
-      'warning'
-    );
+    if (suggestedOrigin) showSuggestion();
+    else
+      showStatus(
+        'Not configured. Enter the address of your SuShe Online instance to get started.',
+        'warning'
+      );
+    void suggestApiUrl();
     return;
   }
 
