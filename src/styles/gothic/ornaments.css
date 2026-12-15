@@ -16,7 +16,7 @@ html[data-ui='gothic'] .g-logo-word {
   letter-spacing: 0.22em;
   /* Trailing tracking would push the word off centre. */
   margin-right: -0.22em;
-  color: var(--g-ink-strong);
+  color: var(--g-ink-bright);
 }
 
 html[data-ui='gothic'] .g-thorn-line {

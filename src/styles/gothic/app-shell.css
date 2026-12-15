@@ -763,10 +763,11 @@ html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
   background: var(--tint-active);
 }
 
-/* "User lists" stays a quiet sans heading under a hairline. */
+/* "User lists" is a quiet sans heading under a hairline, set like the
+   "By Month" sub-group. */
 html[data-ui='gothic'] .community-root .sidebar-group-header .sidebar-label {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--g-ink);
 }
