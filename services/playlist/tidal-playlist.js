@@ -12,6 +12,10 @@ const {
 } = require('./playlist-helpers');
 const { findTidalPlaylist } = require('./bound-playlist');
 const { matchTrackByNumber } = require('../../utils/track-matching');
+const {
+  buildTidalSearchUrl,
+  readTidalSearchIds,
+} = require('../../utils/tidal-search');
 
 /**
  * Create Tidal playlist service
@@ -84,18 +88,19 @@ function createTidalPlaylistService(deps) {
       if (!albumData) {
         const albumQuery = `${item.artist} ${item.album}`;
         const albumSearchResp = await fetch(
-          `https://openapi.tidal.com/v2/searchresults/albums?query=${encodeURIComponent(albumQuery)}&countryCode=${countryCode}&limit=1`,
+          buildTidalSearchUrl(albumQuery, 'albums', countryCode),
           { headers }
         );
 
         if (albumSearchResp.ok) {
-          const searchData = await albumSearchResp.json();
-          if (searchData.data && searchData.data.length > 0) {
-            const tidalAlbumId = searchData.data[0].id;
-
+          const [tidalAlbumId] = readTidalSearchIds(
+            await albumSearchResp.json(),
+            'albums'
+          );
+          if (tidalAlbumId) {
             // Get album tracks
             const tracksResp = await fetch(
-              `https://openapi.tidal.com/v2/albums/${tidalAlbumId}/items?countryCode=${countryCode}`,
+              `https://openapi.tidal.com/v2/albums/${tidalAlbumId}/relationships/items?countryCode=${countryCode}`,
               { headers }
             );
 
@@ -142,15 +147,13 @@ function createTidalPlaylistService(deps) {
     try {
       const query = `${trackPick} ${item.album} ${item.artist}`;
       const searchResp = await fetch(
-        `https://openapi.tidal.com/v2/searchresults/tracks?query=${encodeURIComponent(query)}&countryCode=${countryCode}&limit=1`,
+        buildTidalSearchUrl(query, 'tracks', countryCode),
         { headers }
       );
 
       if (searchResp.ok) {
-        const searchData = await searchResp.json();
-        if (searchData.data && searchData.data.length > 0) {
-          return searchData.data[0].id;
-        }
+        const [trackId] = readTidalSearchIds(await searchResp.json(), 'tracks');
+        if (trackId) return trackId;
       }
     } catch (err) {
       logger.debug('Tidal track search failed:', err);
