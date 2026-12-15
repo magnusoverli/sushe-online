@@ -21,6 +21,7 @@ const PACKAGE_FILES = [
   'auth-listener.js',
   'auth-state.js',
   'login-flow.js',
+  'token-renewal.js',
   'shared-utils.js',
   'extension-state.js',
   'list-cache-service.js',

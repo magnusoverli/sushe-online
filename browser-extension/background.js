@@ -8,6 +8,7 @@ importScripts(
   'auth-state.js',
   'extension-state.js',
   'login-flow.js',
+  'token-renewal.js',
   'context-menu-service.js',
   'list-cache-service.js',
   'album-presence-service.js',
@@ -65,6 +66,7 @@ const login = globalThis.ExtensionLoginFlow.createLoginFlow({
     run(() => lists.refresh());
   },
 });
+const renewal = globalThis.TokenRenewal.createTokenRenewal({ chrome, state });
 const albumAdd = globalThis.AlbumAddService.createAlbumAddService({
   chrome,
   showNotification,
@@ -256,6 +258,7 @@ globalThis.BackgroundMessages.install({
   presence,
   navigation,
   login,
+  renewal,
   getAuthStatusResponse,
   performLogout,
   createContextMenus,

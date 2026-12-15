@@ -5,6 +5,7 @@
  */
 import { csrfHeaders } from './modules/csrf-headers.js';
 import { readPageData } from './modules/page-data.js';
+import { setupAuthorization } from './modules/extension-auth-trigger.js';
 
 const EXTENSION_RESPONSE_TIMEOUT_MS = 15000;
 const CLOSE_AFTER_SUCCESS_MS = 2000;
@@ -69,7 +70,8 @@ async function generateToken(csrfToken) {
     await connectExtension(data);
     btn.textContent = 'Authorization Complete';
     status.innerHTML =
-      '<div class="success">✓ Extension authorized! You can close this window.</div>';
+      '<div class="success">✓ Extension authorized! Taking you back…</div>';
+    // The extension closes its own login tab; this covers older versions.
     setTimeout(() => window.close(), CLOSE_AFTER_SUCCESS_MS);
   } catch (error) {
     console.error('Error generating token:', error);
@@ -81,6 +83,4 @@ async function generateToken(csrfToken) {
 }
 
 const { csrfToken } = readPageData();
-document
-  .getElementById('authorizeBtn')
-  ?.addEventListener('click', () => generateToken(csrfToken));
+setupAuthorization(() => generateToken(csrfToken));

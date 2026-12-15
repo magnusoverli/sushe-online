@@ -174,6 +174,25 @@
       );
     }
 
+    /**
+     * Record a later expiry for the current token (a server-side renewal).
+     * The token, and so the account and its caches, stay the same.
+     */
+    function extendExpiry(scope, expiresAt) {
+      return write(async () => {
+        if (
+          !scope.isCurrent() ||
+          !Number.isFinite(expiresAt) ||
+          expiresAt <= (state.tokenExpiresAt ?? Infinity)
+        )
+          return false;
+        // Update memory first so the storage event is not seen as a change.
+        state.tokenExpiresAt = expiresAt;
+        await chrome.storage.local.set({ [K.TOKEN_EXPIRES_AT]: expiresAt });
+        return true;
+      });
+    }
+
     async function setApiUrl(apiUrl) {
       await ensureLoaded();
       if (state.apiUrl === apiUrl) return;
@@ -215,6 +234,7 @@
       persist,
       logout,
       setAuth,
+      extendExpiry,
       setApiUrl,
       storageChanged,
     };

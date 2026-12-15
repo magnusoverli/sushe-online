@@ -828,3 +828,70 @@ describe('Extension Token Lifecycle', () => {
     assert.strictEqual(revokeResponse.status, 200);
   });
 });
+
+describe('POST /api/auth/extension-token/extend', () => {
+  const extendedAt = '2027-03-15T12:00:00.000Z';
+  const extendingPool = (rows) =>
+    mock.fn((sql) =>
+      sql.includes('UPDATE extension_tokens')
+        ? Promise.resolve({ rows, rowCount: rows.length })
+        : Promise.resolve({ rows: [], rowCount: 0 })
+    );
+
+  it('slides a valid bearer token to a new expiry', async () => {
+    const poolQuery = extendingPool([{ expires_at: new Date(extendedAt) }]);
+    const { app } = createTestApp({ poolQuery });
+
+    const response = await request(app)
+      .post('/api/auth/extension-token/extend')
+      .set('Authorization', 'Bearer valid-token');
+
+    assert.strictEqual(response.status, 200);
+    assert.deepStrictEqual(response.body, { expiresAt: extendedAt });
+    const [sql, params] = poolQuery.mock.calls.find(({ arguments: [text] }) =>
+      text.includes('UPDATE extension_tokens')
+    ).arguments;
+    // Only live, unrevoked tokens of the current password are extended.
+    assert.ok(sql.includes('is_revoked = FALSE'));
+    assert.ok(sql.includes('u.auth_version = t.auth_version'));
+    assert.ok(sql.includes('GREATEST(t.expires_at, $4)'));
+    assert.strictEqual(params[2], 'user-123');
+  });
+
+  it('rejects requests without a bearer token, even with a session', async () => {
+    const poolQuery = extendingPool([{ expires_at: new Date(extendedAt) }]);
+    const { app } = createTestApp({ poolQuery });
+
+    const response = await request(app).post(
+      '/api/auth/extension-token/extend'
+    );
+
+    assert.strictEqual(response.status, 401);
+    assert.ok(
+      !poolQuery.mock.calls.some(({ arguments: [sql] }) =>
+        sql.includes('UPDATE extension_tokens')
+      )
+    );
+  });
+
+  it('rejects invalid tokens', async () => {
+    const { app } = createTestApp({ poolQuery: extendingPool([]) });
+
+    const response = await request(app)
+      .post('/api/auth/extension-token/extend')
+      .set('Authorization', 'Bearer expired-token');
+
+    assert.strictEqual(response.status, 401);
+  });
+
+  it('rejects a token the database no longer extends', async () => {
+    const { app } = createTestApp({ poolQuery: extendingPool([]) });
+
+    const response = await request(app)
+      .post('/api/auth/extension-token/extend')
+      .set('Authorization', 'Bearer valid-token');
+
+    assert.strictEqual(response.status, 401);
+    assert.strictEqual(response.body.error, 'Invalid or expired token');
+  });
+});

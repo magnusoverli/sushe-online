@@ -2,8 +2,12 @@
 // Renders background-owned extension state.
 
 const { ACTIONS, STORAGE_KEYS } = globalThis.ExtensionConstants;
-const { normalizeApiUrl, sendCheckedMessage, sortListYears } =
-  globalThis.SharedUtils;
+const {
+  detectSusheOrigin,
+  normalizeApiUrl,
+  sendCheckedMessage,
+  sortListYears,
+} = globalThis.SharedUtils;
 const WATCHED_KEYS = [
   STORAGE_KEYS.AUTH_TOKEN,
   STORAGE_KEYS.API_URL,
@@ -13,6 +17,8 @@ const WATCHED_KEYS = [
 ];
 let stateRequest = 0;
 let currentApiUrl = null;
+let suggestionChecked = false;
+let suggestedOrigin = null;
 
 const byId = (id) => document.getElementById(id);
 
@@ -21,6 +27,8 @@ function showStatus(message, type = 'info') {
   status.className = `status ${type}`;
   status.textContent = message;
   byId('status').replaceChildren(status);
+  // A taller status line must not push the footer past the popup's height.
+  refitLists();
 }
 
 function showError(message) {
@@ -71,20 +79,122 @@ function renderListRow(list) {
   return item;
 }
 
+// Chrome never makes a popup taller than this; the popup must fit inside.
+const POPUP_MAX_HEIGHT = 600;
+let expandedYear = null;
+let lastGroups = null;
+
+function renderYearGroup(year, lists, expanded) {
+  const group = document.createElement('div');
+  group.className = expanded ? 'list-group is-open' : 'list-group';
+  const heading = document.createElement('button');
+  heading.type = 'button';
+  heading.className = 'list-year';
+  heading.setAttribute('aria-expanded', String(expanded));
+  const label = document.createElement('span');
+  label.textContent = year;
+  const count = document.createElement('span');
+  count.className = 'list-year-count';
+  count.textContent = plural(lists.length, 'list');
+  heading.append(label, count);
+  heading.addEventListener('click', () => {
+    expandedYear = year;
+    renderLists(lastGroups);
+  });
+  group.appendChild(heading);
+  if (expanded)
+    for (const list of lists) group.appendChild(renderListRow(list));
+  return group;
+}
+
+function renderMore(hiddenLists) {
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'list-more';
+  more.textContent = `${plural(hiddenLists, 'more list')} in SuShe Online`;
+  more.addEventListener('click', openSushe);
+  return more;
+}
+
+/**
+ * Hide what does not fit, oldest first: whole collapsed years, then the open
+ * year's last rows (never its main list). A note says how many are hidden.
+ */
+function fitToPopup() {
+  const container = byId('listItems');
+  container.querySelector('.list-more')?.remove();
+  for (const element of container.querySelectorAll('[hidden]'))
+    element.hidden = false;
+  const overflows = () => document.body.scrollHeight > POPUP_MAX_HEIGHT;
+  if (!overflows()) return;
+  const groups = [...container.querySelectorAll('.list-group')];
+  const collapsed = groups.filter((g) => !g.classList.contains('is-open'));
+  const open = groups.find((g) => g.classList.contains('is-open'));
+  const rows = open
+    ? [...open.querySelectorAll('.list-item:not(.is-main)')].reverse()
+    : [];
+  const candidates = [
+    ...collapsed.reverse().map((group) => ({
+      element: group,
+      count: lastGroups[group.dataset.year].length,
+    })),
+    ...rows.map((row) => ({ element: row, count: 1 })),
+  ];
+  let hidden = 0;
+  const more = renderMore(0);
+  container.appendChild(more);
+  for (const candidate of candidates) {
+    if (!overflows()) break;
+    candidate.element.hidden = true;
+    hidden += candidate.count;
+    more.textContent = `${plural(hidden, 'more list')} in SuShe Online`;
+  }
+}
+
 function renderLists(groups) {
+  lastGroups = groups;
   const fragment = document.createDocumentFragment();
   // Numeric years descending, then 'Uncategorized' at the end.
-  for (const year of sortListYears(groups)) {
-    const group = document.createElement('div');
-    group.className = 'list-group';
-    const heading = document.createElement('h3');
-    heading.className = 'list-year';
-    heading.textContent = year;
-    group.appendChild(heading);
-    for (const list of groups[year]) group.appendChild(renderListRow(list));
+  const years = sortListYears(groups);
+  if (!years.includes(expandedYear)) expandedYear = years[0] ?? null;
+  for (const year of years) {
+    const group = renderYearGroup(year, groups[year], year === expandedYear);
+    group.dataset.year = year;
     fragment.appendChild(group);
   }
   byId('listItems').replaceChildren(fragment);
+  refitLists();
+}
+
+function refitLists() {
+  if (lastGroups && !byId('lists').hidden) fitToPopup();
+}
+
+// Bundled fonts can arrive after the first render and change row heights.
+document.fonts?.ready.then(refitLists);
+
+// The active tab's SuShe Online origin, if it is one.
+async function findOpenInstance() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.url ? detectSusheOrigin(tab.url) : null;
+}
+
+async function suggestApiUrl() {
+  if (suggestionChecked) return;
+  suggestionChecked = true;
+  const origin = await findOpenInstance().catch(() => null);
+  const input = byId('setupUrl');
+  if (!origin || input.value) return;
+  input.value = origin;
+  suggestedOrigin = origin;
+  showSuggestion();
+}
+
+function showSuggestion() {
+  showStatus(
+    'Found SuShe Online in your current tab. Connect to sign in with it.',
+    'info'
+  );
 }
 
 function renderState(response) {
@@ -93,10 +203,13 @@ function renderState(response) {
 
   if (!currentApiUrl) {
     showMode('setup');
-    showStatus(
-      'Not configured. Enter the address of your SuShe Online instance to get started.',
-      'warning'
-    );
+    if (suggestedOrigin) showSuggestion();
+    else
+      showStatus(
+        'Not configured. Enter the address of your SuShe Online instance to get started.',
+        'warning'
+      );
+    void suggestApiUrl();
     return;
   }
 
@@ -122,14 +235,14 @@ function renderState(response) {
     return;
   }
 
-  renderLists(response.lists);
   byId('listCount').textContent = String(response.count);
-  byId('lists').hidden = false;
   const cacheNotice = response.stale ? ' (cached)' : '';
   showStatus(
     `Signed in · ${plural(response.count, 'list')} loaded${cacheNotice}`,
     response.stale ? 'warning' : 'success'
   );
+  byId('lists').hidden = false;
+  renderLists(response.lists);
 }
 
 async function loadLists() {

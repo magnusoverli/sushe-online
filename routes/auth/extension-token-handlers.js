@@ -1,3 +1,13 @@
+const BEARER_PREFIX = 'Bearer ';
+
+/** The raw extension token from an `Authorization: Bearer` header, or null. */
+function bearerToken(req) {
+  const header = req.get('Authorization');
+  return header && header.startsWith(BEARER_PREFIX)
+    ? header.substring(BEARER_PREFIX.length)
+    : null;
+}
+
 function createExtensionTokenHandlers(deps = {}) {
   const {
     asyncHandler,
@@ -44,12 +54,11 @@ function createExtensionTokenHandlers(deps = {}) {
   }, 'generating extension token');
 
   const validateToken = asyncHandler(async (req, res) => {
-    const authHeader = req.get('Authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const token = bearerToken(req);
+    if (!token) {
       return res.status(401).json({ error: 'No token provided' });
     }
 
-    const token = authHeader.substring(7);
     const userId = await validateExtensionToken(token, db);
 
     if (!userId) {
@@ -63,6 +72,21 @@ function createExtensionTokenHandlers(deps = {}) {
 
     res.json({ valid: true, user: sanitizeUser(user) });
   }, 'validating extension token');
+
+  // Bearer-only: a website session must not mint or extend extension access.
+  const extendExtensionToken = asyncHandler(async (req, res) => {
+    const token = bearerToken(req);
+    const userId = token ? await validateExtensionToken(token, db) : null;
+    const result = userId
+      ? await authService.extendExtensionToken(token, userId)
+      : null;
+    if (!result) {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+
+    logger.info('Extension token extended', { userId });
+    res.json(result);
+  }, 'extending extension token');
 
   const revokeExtensionToken = asyncHandler(async (req, res) => {
     const { token } = req.body;
@@ -107,6 +131,7 @@ function createExtensionTokenHandlers(deps = {}) {
   return {
     cleanupTokens,
     createExtensionToken,
+    extendExtensionToken,
     listExtensionTokens,
     revokeExtensionToken,
     showExtensionAuthPage,

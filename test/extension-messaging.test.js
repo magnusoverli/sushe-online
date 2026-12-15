@@ -6,6 +6,8 @@ const vm = require('node:vm');
 
 function harness(overrides = {}) {
   const session = {};
+  const tabCalls = [];
+  const timers = [];
   const local = {};
   const runtime = {
     id: 'extension-id',
@@ -14,7 +16,16 @@ function harness(overrides = {}) {
   };
   const chrome = {
     runtime,
-    tabs: { create: async () => ({ id: 42 }), update: async () => {} },
+    tabs: {
+      create: async () => ({ id: 42 }),
+      update: async (...args) => {
+        tabCalls.push(['update', ...args]);
+      },
+      query: async () => [{ id: 7 }],
+      remove: async (...args) => {
+        tabCalls.push(['remove', ...args]);
+      },
+    },
     storage: {
       session: {
         get: async () => ({ ...session }),
@@ -46,9 +57,10 @@ function harness(overrides = {}) {
     chrome,
     getApiBase: () => 'https://sushe.test',
     fetch: async () => ({ ok: true, json: async () => ({ valid: true }) }),
+    setTimer: (callback) => timers.push(callback),
     ...overrides,
   });
-  return { context, chrome, runtime, flow, session, local };
+  return { context, chrome, runtime, flow, session, local, tabCalls, timers };
 }
 
 test('extension controls accept their own top-level pages with or without tabs', () => {
@@ -226,6 +238,7 @@ test('failed tab navigation clears pending login and can be retried', async () =
   assert.deepEqual(session, {});
   chrome.tabs.update = async () => {};
   await flow.begin();
+  assert.equal(session.pendingExtensionLogin.returnTabId, 7);
   assert.equal(session.pendingExtensionLogin.tabId, 42);
 });
 
@@ -259,4 +272,107 @@ test('login validation uses the configured origin, bearer-only auth and a timeou
   assert.equal(request[1].headers.Authorization, `Bearer ${completion.token}`);
   assert.equal(request[2], 10000);
   assert.equal(local.authToken, completion.token);
+});
+
+test('the authorization page learns only about the login this extension opened in that tab', async () => {
+  const { flow, context, runtime } = harness();
+  assert.equal((await flow.isPending(authSender)).pending, false);
+  await flow.begin();
+  assert.equal((await flow.isPending(authSender)).pending, true);
+  for (const sender of [
+    { ...authSender, tab: { id: 43 } },
+    { ...authSender, frameId: 1 },
+    { ...authSender, url: 'https://evil.test/extension/auth' },
+    { ...authSender, url: 'https://sushe.test/login' },
+    { ...authSender, url: 'not a URL' },
+  ])
+    assert.equal((await flow.isPending(sender)).pending, false);
+  const { ACTIONS } = context.ExtensionConstants;
+  const allowed = (sender) =>
+    context.ExtensionMessagePolicy.isAllowedMessage(
+      { action: ACTIONS.CHECK_LOGIN_PENDING },
+      { id: runtime.id, ...sender },
+      runtime
+    );
+  assert.equal(allowed(authSender), true);
+  assert.equal(
+    allowed({ ...authSender, url: 'https://rateyourmusic.com/' }),
+    false
+  );
+  assert.equal(
+    allowed({ url: runtime.getURL('popup.html'), frameId: 0 }),
+    false
+  );
+});
+
+test('a completed login closes its tab and returns to the tab it started from', async () => {
+  const { flow, tabCalls, timers } = harness();
+  await flow.begin();
+  tabCalls.length = 0;
+  await flow.complete(completion, authSender);
+  assert.equal(timers.length, 1);
+  assert.deepEqual(tabCalls, []);
+  await timers[0]();
+  assert.deepEqual(JSON.parse(JSON.stringify(tabCalls)), [
+    ['update', 7, { active: true }],
+    ['remove', 42],
+  ]);
+});
+
+test('closing the login tab is best effort and never fails the login', async () => {
+  const { flow, chrome, timers, local } = harness();
+  chrome.tabs.query = async () => {
+    throw new Error('No window');
+  };
+  await flow.begin();
+  chrome.tabs.remove = async () => {
+    throw new Error('Tab already closed');
+  };
+  await flow.complete(completion, authSender);
+  await timers[0]();
+  assert.equal(local.authToken, completion.token);
+});
+
+test('an open SuShe tab is recognised by its web app manifest', async () => {
+  const detect = harness().context.SharedUtils.detectSusheOrigin;
+  const probes = [];
+  const serve =
+    (manifest, ok = true) =>
+    async (url, options, timeout) => {
+      probes.push({ url, options, timeout });
+      return { ok, json: async () => manifest };
+    };
+  assert.equal(
+    await detect(
+      'https://sushe.test/list/2025?x=1',
+      serve({ short_name: 'SuShe' })
+    ),
+    'https://sushe.test'
+  );
+  assert.equal(probes[0].url, 'https://sushe.test/manifest.json');
+  assert.equal(probes[0].timeout, 3000);
+  assert.equal(
+    await detect('http://localhost:3000/', serve({ short_name: 'SuShe' })),
+    'http://localhost:3000'
+  );
+  assert.equal(
+    await detect('https://other.test/', serve({ short_name: 'Other' })),
+    null
+  );
+  assert.equal(
+    await detect('https://sushe.test/', serve({ short_name: 'SuShe' }, false)),
+    null
+  );
+  const failing = async () => {
+    throw new Error('offline');
+  };
+  assert.equal(await detect('https://sushe.test/', failing), null);
+  probes.length = 0;
+  for (const url of [
+    'chrome://extensions/',
+    'http://insecure.test/',
+    'not a URL',
+  ])
+    assert.equal(await detect(url, serve({ short_name: 'SuShe' })), null);
+  assert.equal(probes.length, 0);
 });

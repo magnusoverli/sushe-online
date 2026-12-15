@@ -290,3 +290,100 @@ test('an addition during a forced list refresh requires a newer count snapshot',
   assert.equal(calls, 2);
   assert.equal(lists.find('list').count, 1);
 });
+
+test('a renewed expiry keeps the account, its scopes and its caches', async () => {
+  const { state, storage } = harness();
+  await state.ensureLoaded();
+  const scope = state.capture();
+  await state.persist(scope, {
+    userLists: [{ _id: 'kept' }],
+    listsLastFetched: Date.now(),
+  });
+  const later = Date.now() + 90 * 86400000;
+  assert.equal(await state.extendExpiry(scope, later), true);
+  assert.equal(storage.tokenExpiresAt, later);
+  assert.equal(storage.authToken, 'old');
+  assert.equal(scope.isCurrent(), true);
+  // The storage event for our own write is not an account change.
+  assert.equal(await state.storageChanged({ tokenExpiresAt: {} }), false);
+  await state.ensureLoaded(true);
+  assert.equal(state.get().userLists.length, 1);
+  // Never shortens, and never touches a newer account.
+  assert.equal(await state.extendExpiry(scope, Date.now() + 1000), false);
+  await state.setAuth('new', Date.now() + 600000);
+  assert.equal(await state.extendExpiry(scope, later + 1), false);
+  assert.notEqual(storage.tokenExpiresAt, later + 1);
+});
+
+function renewalHarness({ expiresInDays, response }) {
+  const { state, storage, context } = harness();
+  storage.tokenExpiresAt = Date.now() + expiresInDays * 86400000;
+  const session = {};
+  const chrome = {
+    storage: {
+      session: {
+        get: async () => ({ ...session }),
+        set: async (data) => Object.assign(session, data),
+      },
+    },
+  };
+  const requests = [];
+  context.Response = globalThis.Response;
+  context.fetch = async (url, options) => {
+    requests.push({ url, options });
+    return new globalThis.Response(JSON.stringify(response.body), {
+      status: response.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(__dirname, '../browser-extension/token-renewal.js'),
+      'utf8'
+    ),
+    context
+  );
+  const renewal = context.TokenRenewal.createTokenRenewal({ chrome, state });
+  return { renewal, storage, requests, state };
+}
+
+test('tokens near expiry are extended once, with the bearer token only', async () => {
+  const extended = new Date(Date.now() + 90 * 86400000);
+  const { renewal, storage, requests, state } = renewalHarness({
+    expiresInDays: 10,
+    response: { status: 200, body: { expiresAt: extended.toISOString() } },
+  });
+  assert.equal(await renewal.maybeRenew(), true);
+  assert.equal(requests.length, 1);
+  assert.equal(
+    requests[0].url,
+    'https://old.test/api/auth/extension-token/extend'
+  );
+  assert.equal(requests[0].options.method, 'POST');
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer old');
+  assert.equal(requests[0].options.credentials, 'omit');
+  assert.equal(storage.tokenExpiresAt, extended.getTime());
+  assert.equal(state.get().authToken, 'old');
+  // Not due any more, and attempts are spaced out.
+  assert.equal(await renewal.maybeRenew(), false);
+  assert.equal(requests.length, 1);
+});
+
+test('tokens far from expiry, and failed renewals, leave sign-in untouched', async () => {
+  const fresh = renewalHarness({
+    expiresInDays: 60,
+    response: { status: 200, body: {} },
+  });
+  assert.equal(await fresh.renewal.maybeRenew(), false);
+  assert.equal(fresh.requests.length, 0);
+
+  const before = Date.now() + 5 * 86400000;
+  const rejected = renewalHarness({
+    expiresInDays: 5,
+    response: { status: 404, body: {} },
+  });
+  rejected.storage.tokenExpiresAt = before;
+  assert.equal(await rejected.renewal.maybeRenew(), false);
+  assert.equal(rejected.storage.tokenExpiresAt, before);
+  assert.equal(rejected.state.get().authToken, 'old');
+});
