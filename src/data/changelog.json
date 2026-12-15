@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "fix",
+    "description": "Drag ghost now stays under your finger on mobile.",
+    "hash": "1f15c5dc0f4c51aa3f42e5aa6a7bca1e22e7519e",
+    "commitMessage": "Keep the drag ghost under the finger, centre the mobile list name, and tidy the desktop list (#420)\n\n- Mobile drag: the ghost now lives in a fixed layer outside the scrolling list, so autoscroll no longer drags it away from the finger or scrolls past the end\n- Mobile header: the list name is truly centred (Tailwind's translate property was still shifting it)\n- Desktop: the column header scrolls away with the list, and the list scrollbar is hidden\n- Desktop: the sidebar spine runs from the header rule down to the footer\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "ui",
     "description": "Gothic Precision is now the default interface for all users.",
     "hash": "930775697f64d11e0aa049e1cbca934b27177f80",
