@@ -180,8 +180,15 @@ export function createSettingsPhoneNav(deps) {
     openCategory(id);
   }
 
+  /** Crossing the phone breakpoint: drop or set up the drill-down. */
+  function syncToViewport() {
+    if (!isActive()) clearDrillDown();
+    else if (drawer()?.classList.contains('open')) showHome();
+  }
+
   return {
     showHome,
+    syncToViewport,
     openSection,
     isInSection: () =>
       Boolean(drawer()?.classList.contains('g-settings-in-section')),
