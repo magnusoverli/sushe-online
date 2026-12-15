@@ -41,15 +41,18 @@
     } catch (e) {}
   </script>
 </head>
-<body class="bg-gray-900 text-gray-200">
+<body class="bg-gray-900 text-gray-200<% if (gothicUi) { %> g-app<% } %>">
   <div class="ios-status-bar-edge" aria-hidden="true"></div>
   <div class="app-layout">
-    <%- headerComponent(user, 'home') %>
+    <%- gothicUi ? gothicHeaderComponent(user, 'home') : headerComponent(user, 'home') %>
     
     <!-- Main Content Area -->
     <div class="main-content">
     <!-- Sidebar (responsive) -->
     <aside id="sidebar" class="sidebar chrome-panel border-r border-gray-800 flex flex-col transition-all duration-300">
+      <% if (gothicUi) { %>
+      <%- gothicSidebarHead() %>
+      <% } else { %>
       <!-- Sidebar Toggle Button -->
       <div class="flex items-center px-2" style="padding-top: 2px">
         <button 
@@ -61,12 +64,17 @@
         </button>
       </div>
       
+      <% } %>
+
       <nav class="flex-1 min-h-0 overflow-y-auto p-2">
         <ul id="listNav" class="space-y-px pr-1">
           <!-- Lists will be populated here -->
         </ul>
       </nav>
       
+      <% if (gothicUi) { %>
+      <%- gothicSidebarActions() %>
+      <% } else { %>
       <!-- Sidebar action buttons -->
       <div class="sidebar-actions-container shrink-0 border-t border-gray-800 py-1 pr-2 flex justify-evenly" style="background: var(--tint)">
         <button id="createListBtn" class="sidebar-action-btn w-8 h-8 text-gray-300 rounded-sm text-sm transition duration-200 flex items-center justify-center" title="Create List">
@@ -79,8 +87,10 @@
           <i class="fas fa-file-import" style="font-size: 25px"></i>
         </button>
       </div>
+      <% } %>
       <input type="file" id="fileInput" accept=".json" style="display: none;">
       
+      <% if (!gothicUi) { %>
       <!-- Spotify Miniplayer (Desktop only) -->
       <div id="spotifyMiniplayer" class="spotify-miniplayer shrink-0 border-t border-gray-800 p-3 pt-2 hidden">
         <!-- Not Connected State -->
@@ -192,6 +202,8 @@
         </div>
       </div>
       
+      <% } %>
+
       <!-- Tidal Widget (Desktop only) -->
       <div id="tidalWidget" class="tidal-widget shrink-0 border-t border-gray-800 p-3 hidden">
         <!-- Not Connected State -->
@@ -231,6 +243,9 @@
         </div>
       </main>
     </div>
+    <% if (gothicUi) { %>
+    <%- gothicPlayerComponent() %>
+    <% } %>
     
     <!-- Mobile Menu Drawer -->
     <div id="mobileMenu" class="mobile-only fixed inset-0 z-50 pointer-events-none" style="visibility: hidden;">

@@ -15,12 +15,14 @@ import { apiCall } from './api-client.js';
 import { updateUserPreferences } from './state-events.js';
 import { createKeyedTaskQueue } from '../utils/keyed-task-queue.js';
 import { showToast } from './toast.js';
+import { isGothicUi } from '../utils/ui-variant.js';
 
 // ── Column Definitions ──────────────────────────────────────────────────────
 
 /**
  * Ordered definition of all desktop album grid columns.
- * Each entry describes the column's identity, display label, CSS grid width,
+ * Each entry describes the column's identity, display label, CSS grid width
+ * (gothicWidth: the Gothic Precision interface's wider rank and track),
  * CSS class used on header/row cells, and whether the user can hide it.
  */
 const COLUMN_DEFINITIONS = [
@@ -28,6 +30,7 @@ const COLUMN_DEFINITIONS = [
     id: 'position',
     label: '',
     width: '7px',
+    gothicWidth: '40px',
     cellClass: 'position-cell',
     alwaysVisible: true,
   },
@@ -35,6 +38,7 @@ const COLUMN_DEFINITIONS = [
     id: 'cover',
     label: '',
     width: '75px',
+    gothicWidth: '64px',
     cellClass: 'cover-cell',
     alwaysVisible: true,
   },
@@ -42,6 +46,7 @@ const COLUMN_DEFINITIONS = [
     id: 'album',
     label: 'Album',
     width: '0.65fr',
+    gothicWidth: '0.95fr',
     cellClass: 'album-cell',
     alwaysVisible: true,
   },
@@ -49,6 +54,7 @@ const COLUMN_DEFINITIONS = [
     id: 'artist',
     label: 'Artist',
     width: '0.55fr',
+    gothicWidth: '0.6fr',
     cellClass: 'artist-cell',
     alwaysVisible: true,
   },
@@ -56,6 +62,7 @@ const COLUMN_DEFINITIONS = [
     id: 'country',
     label: 'Country',
     width: '0.45fr',
+    gothicWidth: '0.45fr',
     cellClass: 'country-cell',
     alwaysVisible: false,
   },
@@ -63,6 +70,7 @@ const COLUMN_DEFINITIONS = [
     id: 'genre_1',
     label: 'Genre 1',
     width: '0.55fr',
+    gothicWidth: '0.55fr',
     cellClass: 'genre-1-cell',
     alwaysVisible: false,
   },
@@ -70,6 +78,7 @@ const COLUMN_DEFINITIONS = [
     id: 'genre_2',
     label: 'Genre 2',
     width: '0.55fr',
+    gothicWidth: '0.55fr',
     cellClass: 'genre-2-cell',
     alwaysVisible: false,
   },
@@ -77,6 +86,7 @@ const COLUMN_DEFINITIONS = [
     id: 'track',
     label: 'Track',
     width: '0.7fr',
+    gothicWidth: '1fr',
     cellClass: 'track-cell',
     alwaysVisible: false,
   },
@@ -84,6 +94,7 @@ const COLUMN_DEFINITIONS = [
     id: 'comment',
     label: 'Comment',
     width: '0.75fr',
+    gothicWidth: '0.75fr',
     cellClass: 'comment-cell',
     alwaysVisible: false,
   },
@@ -91,6 +102,7 @@ const COLUMN_DEFINITIONS = [
     id: 'comment_2',
     label: 'Comment 2',
     width: '0.75fr',
+    gothicWidth: '0.65fr',
     cellClass: 'comment-2-cell',
     alwaysVisible: false,
   },
@@ -171,7 +183,8 @@ function getToggleableColumns() {
  */
 function computeGridTemplate(visibleCols) {
   const cols = visibleCols || getVisibleColumns();
-  return cols.map((c) => c.width).join(' ');
+  const gothic = isGothicUi();
+  return cols.map((c) => (gothic && c.gothicWidth) || c.width).join(' ');
 }
 
 /**

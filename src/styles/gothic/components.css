@@ -1,0 +1,117 @@
+/* Shared Gothic Precision controls: buttons, the hexagon icon button,
+   eyebrow labels and popover panels. */
+html[data-ui='gothic'] .g-icon {
+  display: block;
+  flex: none;
+}
+
+html[data-ui='gothic'] .g-icon-cutout {
+  fill: var(--g-ground);
+}
+
+html[data-ui='gothic'] .g-eyebrow {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ornament);
+}
+
+/* Buttons: square, hairline-framed, sentence case. */
+html[data-ui='gothic'] .g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--g-radius);
+  background: transparent;
+  color: var(--g-ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+html[data-ui='gothic'] .g-btn:hover {
+  border-color: var(--g-ink);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-btn-outline {
+  border-color: var(--g-ornament);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-btn-quiet {
+  border-color: var(--hairline-strong);
+  color: var(--g-ink);
+  font-size: 12px;
+}
+
+html[data-ui='gothic'] .g-btn-primary {
+  border-color: var(--g-accent);
+  background: var(--g-accent);
+  color: var(--g-accent-ink);
+  font-weight: 500;
+}
+
+html[data-ui='gothic'] .g-btn-primary:hover {
+  border-color: var(--g-accent-hover);
+  background: var(--g-accent-hover);
+  color: var(--g-accent-ink);
+}
+
+html[data-ui='gothic'] .g-btn-block {
+  width: 100%;
+  height: 44px;
+}
+
+/* Hexagon icon button (About, Settings): the hexagon is the icon. */
+html[data-ui='gothic'] .g-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--g-ink);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+html[data-ui='gothic'] .g-icon-btn:hover {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-icon-btn .g-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Popover panels: graphite, sharp, a hairline frame. */
+html[data-ui='gothic'] .g-popover {
+  background: var(--g-panel);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--g-radius);
+  box-shadow: var(--shadow-high);
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-popover-head {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ink-muted);
+}

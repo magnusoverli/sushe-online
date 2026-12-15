@@ -1,0 +1,132 @@
+/**
+ * Gothic Precision chrome: the header, sidebar parts and footer player keep
+ * every hook the shared scripts read, and the classic page stays classic.
+ */
+const { describe, it } = require('node:test');
+const assert = require('node:assert');
+const templates = require('../templates.js');
+const { gothicIcon, GOTHIC_ICON_NAMES } = require('../templates/gothic-icons');
+const {
+  gothicHeaderComponent,
+} = require('../templates/gothic-header-component');
+const {
+  gothicPlayerComponent,
+} = require('../templates/gothic-player-component');
+
+const count = (html, id) =>
+  (html.match(new RegExp(`id="${id}"`, 'g')) || []).length;
+
+// IDs the shared scripts look up (spotify-player.js, album-search.js,
+// app-startup-ui.js, list-crud.js, year-lock.js, ...).
+const SHARED_IDS = [
+  'albumSearchInput',
+  'albumSearchClear',
+  'albumSearchOptionsBtn',
+  'albumSearchContainer',
+  'headerLockIndicator',
+  'aboutButton',
+  'newSettingsButton',
+  'mobileCurrentListName',
+  'mobileAlbumSearchBtn',
+  'sidebarToggle',
+  'createListBtn',
+  'createCollectionBtn',
+  'importBtn',
+  'spotifyMiniplayer',
+  'miniplayerNotConnected',
+  'miniplayerPremiumRequired',
+  'miniplayerInactive',
+  'miniplayerActive',
+  'miniplayerLoading',
+  'miniplayerArt',
+  'miniplayerTrack',
+  'miniplayerArtist',
+  'miniplayerProgress',
+  'miniplayerTimeElapsed',
+  'miniplayerTimeTotal',
+  'miniplayerPrev',
+  'miniplayerPlayPause',
+  'miniplayerNext',
+  'miniplayerMute',
+  'miniplayerVolume',
+  'miniplayerVolumeRow',
+  'miniplayerDeviceBtn',
+  'miniplayerDeviceDropdown',
+  'miniplayerDeviceList',
+  'miniplayerCurrentDevice',
+  'miniplayerDeviceName',
+  'tidalWidget',
+  'listNav',
+  'albumContainer',
+  'addAlbumFAB',
+];
+
+describe('gothic icons', () => {
+  it('draws every icon with currentColor and no hard-coded colour', () => {
+    for (const name of GOTHIC_ICON_NAMES) {
+      const svg = gothicIcon(name);
+      assert.match(svg, /stroke="currentColor"/);
+      assert.doesNotMatch(svg, /#[0-9a-f]{3,6}/i);
+    }
+  });
+
+  it('refuses unknown icons', () => {
+    assert.throws(() => gothicIcon('nope'), /Unknown gothic icon/);
+  });
+});
+
+describe('gothic app page', () => {
+  const gothic = templates.spotifyTemplate({
+    username: 'a',
+    uiVariant: 'gothic',
+  });
+  const classic = templates.spotifyTemplate({ username: 'a' });
+
+  it('renders every shared hook exactly once', () => {
+    for (const id of SHARED_IDS) {
+      assert.strictEqual(count(gothic, id), 1, `#${id} in gothic page`);
+      assert.strictEqual(count(classic, id), 1, `#${id} in classic page`);
+    }
+  });
+
+  it('moves the player out of the sidebar into a footer', () => {
+    const sidebar = gothic.slice(
+      gothic.indexOf('id="sidebar"'),
+      gothic.indexOf('</aside>')
+    );
+    assert.ok(!sidebar.includes('id="spotifyMiniplayer"'));
+    assert.match(gothic, /<footer id="spotifyMiniplayer" class="g-player/);
+  });
+
+  it('keeps the icon <i> the player script swaps', () => {
+    const player = gothicPlayerComponent();
+    assert.match(
+      player,
+      /id="miniplayerPlayPause"[^>]*>\s*<i class="fas fa-play/
+    );
+    assert.match(
+      player,
+      /id="miniplayerMute"[^>]*>\s*<i class="fas fa-volume-up/
+    );
+  });
+
+  it('uses the gothic header, logo and sidebar parts', () => {
+    assert.match(gothic, /class="g-header /);
+    assert.ok(gothic.includes('S·U·S·H·E'));
+    assert.ok(gothic.includes('g-sidebar-actions'));
+    assert.ok(gothic.includes('class="g-spine"'));
+  });
+
+  it('leaves the classic page free of gothic chrome', () => {
+    assert.ok(!classic.includes('g-header'));
+    assert.ok(!classic.includes('g-player'));
+    assert.ok(!classic.includes('g-sidebar'));
+    assert.ok(!classic.includes('S·U·S·H·E'));
+  });
+
+  it('shows the back link instead of the list controls off the list page', () => {
+    const header = gothicHeaderComponent({}, 'aggregate');
+    assert.ok(!header.includes('id="albumSearchInput"'));
+    assert.match(header, /<a href="\/" class="lg:hidden/);
+  });
+});
