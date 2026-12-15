@@ -7,7 +7,7 @@
  * @module settings-drawer
  */
 
-import { isMobileViewport } from '../utils/viewport.js';
+import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { openDuplicateReviewModal } from './duplicate-review-modal.js';
 import { openManualAlbumAudit } from './manual-album-audit-modal.js';
 import { createSettingsModal as createSettingsModalBase } from './ui-factories.js';
@@ -382,6 +382,7 @@ export function createSettingsDrawer(deps = {}) {
       else await ensureCategoryDataLoaded(categoryId);
     },
   });
+  onViewportChange(() => phoneNav.syncToViewport());
 
   /**
    * Open the settings drawer

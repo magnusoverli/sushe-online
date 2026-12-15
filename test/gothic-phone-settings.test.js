@@ -198,6 +198,21 @@ describe('createSettingsPhoneNav', () => {
     assert.strictEqual(title.textContent, 'Settings');
   });
 
+  it('follows the breakpoint while the drawer is open', async () => {
+    const { nav, drawer, title, state, content } = await setup();
+    drawer.classes.add('open');
+    nav.showHome();
+    nav.openSection('visual');
+    state.active = false;
+    nav.syncToViewport();
+    assert.ok(!drawer.classes.has('g-settings-in-section'));
+    assert.strictEqual(title.textContent, 'Settings');
+    state.active = true;
+    nav.syncToViewport();
+    assert.ok(drawer.classes.has('g-settings-at-home'));
+    assert.match(content.children[0].innerHTML, /data-settings-section/);
+  });
+
   it('ignores unknown sections', async () => {
     const { nav, opened } = await setup();
     nav.openSection('nope');
