@@ -10,6 +10,8 @@ const {
 const {
   gothicSidebarHead: defaultGothicSidebarHead,
   gothicSidebarActions: defaultGothicSidebarActions,
+  gothicDrawerHead: defaultGothicDrawerHead,
+  gothicDrawerActions: defaultGothicDrawerActions,
 } = require('./gothic-sidebar-parts');
 
 function createSpotifyTemplate(deps) {
@@ -28,6 +30,8 @@ function createSpotifyTemplate(deps) {
     gothicPlayerComponent = defaultGothicPlayer,
     gothicSidebarHead = defaultGothicSidebarHead,
     gothicSidebarActions = defaultGothicSidebarActions,
+    gothicDrawerHead = defaultGothicDrawerHead,
+    gothicDrawerActions = defaultGothicDrawerActions,
   } = deps;
 
   return (user, csrfToken = '') =>
@@ -47,6 +51,8 @@ function createSpotifyTemplate(deps) {
       gothicPlayerComponent,
       gothicSidebarHead,
       gothicSidebarActions,
+      gothicDrawerHead,
+      gothicDrawerActions,
     });
 }
 

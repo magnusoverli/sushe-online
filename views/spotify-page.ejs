@@ -254,13 +254,17 @@
       
       <!-- Drawer -->
       <div id="mobileMenuDrawer" class="chrome-panel absolute left-0 top-0 bottom-0 w-72 max-w-[80vw] border-r border-gray-800 overflow-hidden flex flex-col transition-transform" style="transition-duration: var(--sidebar-transition-duration); transform: translateX(-100%);">
+        <% if (gothicUi) { %>
+        <%- gothicDrawerHead() %>
+        <% } else { %>
         <!-- Header (close button only, no title — matches desktop which removed "Lists" heading) -->
         <div class="px-3 py-1.5 border-b border-gray-800 flex justify-end" style="padding-top: calc(0.375rem + env(safe-area-inset-top, 0px))">
           <button type="button" data-app-action="toggle-mobile-menu" aria-label="Close menu" class="p-2 -m-2 text-gray-400 active:text-white touch-target">
             <i class="fas fa-times text-lg" aria-hidden="true"></i>
           </button>
         </div>
-        
+        <% } %>
+
         <!-- Lists -->
         <div class="flex-1 overflow-y-auto p-2">
           <ul id="mobileListNav" class="space-y-px">
@@ -268,6 +272,9 @@
           </ul>
         </div>
         
+        <% if (gothicUi) { %>
+        <%- gothicDrawerActions() %>
+        <% } else { %>
         <!-- Footer Actions -->
         <div class="py-2 px-3 border-t border-gray-800 flex justify-evenly" style="padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); background: var(--tint)">
           <button type="button" data-app-action="create-list" data-close-mobile-menu
@@ -286,6 +293,7 @@
             <span class="text-3xs text-gray-400 leading-tight">Import</span>
           </button>
         </div>
+        <% } %>
       </div>
     </div>
   </div>
