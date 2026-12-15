@@ -643,3 +643,64 @@ html[data-ui='gothic'] .community-root .sidebar-group-header i {
     background-color: var(--tint);
   }
 }
+
+/* ---------- Classic ID rules ----------
+   The classic sheets style the search field and the miniplayer by ID,
+   which outranks the class rules above. Match them by ID here. */
+html[data-ui='gothic'] #albumSearchInput,
+html[data-ui='gothic'] #albumSearchInput:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] #albumSearchClear {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] #albumSearchOptionsBtn {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] #albumSearchClear:hover,
+html[data-ui='gothic'] #albumSearchOptionsBtn:hover,
+html[data-ui='gothic'] #albumSearchOptionsBtn[aria-expanded='true'] {
+  color: var(--g-ink-strong);
+}
+
+/* The classic miniplayer folds away with max-height + overflow: hidden,
+   which would clip the device picker that opens above the footer. */
+html[data-ui='gothic'] .g-player.spotify-miniplayer {
+  max-height: none;
+  overflow: visible;
+  background: var(--g-ground);
+}
+
+html[data-ui='gothic'] #miniplayerPlayPause:hover {
+  background: var(--tint);
+  transform: none;
+}
+
+html[data-ui='gothic'] #miniplayerArt {
+  background: var(--g-panel);
+}
+
+html[data-ui='gothic'] #miniplayerArt:hover,
+html[data-ui='gothic'] #miniplayerPrev:hover,
+html[data-ui='gothic'] #miniplayerNext:hover,
+html[data-ui='gothic'] #miniplayerMute:hover,
+html[data-ui='gothic'] #miniplayerDeviceBtn:hover {
+  transform: none;
+}
+
+html[data-ui='gothic'] #miniplayerPrev:hover,
+html[data-ui='gothic'] #miniplayerNext:hover,
+html[data-ui='gothic'] #miniplayerMute:hover,
+html[data-ui='gothic'] #miniplayerDeviceBtn:hover {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] #miniplayerDeviceDropdown {
+  background: var(--g-panel);
+}
