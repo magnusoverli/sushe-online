@@ -1,91 +1,106 @@
 /* ============================================================
    Extension authorization page -> public/styles/extension-auth.css
-   Standalone page (views/extension-auth.ejs); loads no other page CSS,
-   only the shared design tokens and brand styles.
+   Standalone page (views/extension-auth.ejs) in Gothic Precision, like
+   the extension itself: the sign-in page frame (logo, thorned rule,
+   graphite card) from the Gothic partials, plus the page's own bits.
    ============================================================ */
 @import './shared/tokens.css';
 @import './shared/brand.css';
+@import './gothic/foundation.css';
+@import './gothic/ornaments.css';
+@import './gothic/components.css';
+@import './gothic/auth.css';
 
-body {
-  margin: 0;
-  padding: 0;
-  font-family: var(--font-body);
-  background: var(--surface-0);
-  color: var(--text-strong);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-}
-.container {
-  max-width: 500px;
-  padding: 40px;
+html[data-ui='gothic'] .extension-auth-card {
   text-align: center;
 }
-h1 {
+
+html[data-ui='gothic'] .extension-auth-card .g-eyebrow {
+  margin: 0 0 10px;
+}
+
+html[data-ui='gothic'] .extension-auth-card .display-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
   font-size: 32px;
-  margin: 0 0 16px 0;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
 }
-p {
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--text-muted);
-  margin: 0 0 24px 0;
-}
-.success {
-  padding: 16px;
-  background: color-mix(in srgb, var(--palette-green-500) 15%, transparent);
-  border-radius: var(--radius-card);
-  margin-bottom: 24px;
+
+html[data-ui='gothic'] .extension-auth-lede {
+  margin: 0 0 24px;
   font-size: 14px;
+  line-height: 1.6;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] #status:not(:empty) {
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--palette-red-400);
+}
+
+html[data-ui='gothic'] .extension-auth-card .success {
+  padding: 12px 14px;
+  border: 1px solid
+    color-mix(in srgb, var(--palette-green-400) 40%, transparent);
+  background: color-mix(in srgb, var(--palette-green-400) 8%, var(--g-ground));
   color: var(--palette-green-400);
 }
-.token-box {
-  padding: 16px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  margin-bottom: 24px;
-  word-break: break-all;
-  font-family: var(--font-data);
-  font-size: 12px;
-  color: var(--palette-blue-400);
-}
-button {
-  padding: 12px 24px;
-  background: var(--accent-default);
-  color: var(--accent-default-text);
-  border: none;
-  border-radius: var(--radius-input);
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
+
+/* Primary action: accent-filled and square, set in tracked capitals. */
+html[data-ui='gothic'] #authorizeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  margin-bottom: 12px;
+  min-height: 46px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: var(--g-radius);
+  background: var(--g-accent);
+  color: var(--g-accent-ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
-button:hover {
-  background: var(--accent-default-hover);
+
+html[data-ui='gothic'] #authorizeBtn:hover:not(:disabled) {
+  background: var(--g-accent-hover);
 }
-button:disabled {
-  background: var(--surface-raised);
-  cursor: not-allowed;
+
+html[data-ui='gothic'] #authorizeBtn:disabled {
+  background: var(--g-raised);
+  color: var(--g-ink-muted);
+  cursor: default;
 }
-.info {
-  font-size: 14px;
-  color: var(--text-faint);
-  margin-top: 24px;
+
+html[data-ui='gothic'] .info {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--g-ink-muted);
 }
-.spinner {
+
+html[data-ui='gothic'] .spinner {
   display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--palette-white);
-  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  border: 1px solid currentColor;
   border-top-color: transparent;
-  animation: spin 0.6s linear infinite;
-  margin-right: 8px;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

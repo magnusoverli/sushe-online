@@ -1042,4 +1042,24 @@ describe('templates utilities', () => {
       assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));
     });
   });
+
+  describe('extensionAuthTemplate', () => {
+    it('renders the Gothic page with the logo, rule and the user accent', () => {
+      const html = templates.extensionAuthTemplate('csrf-1', {
+        accentColor: '#3366cc',
+      });
+      assert.ok(html.includes('<html lang="en" data-ui="gothic">'));
+      assert.ok(html.includes('class="g-logo g-auth-logo"'));
+      assert.ok(html.includes('class="g-rule g-auth-rule"'));
+      assert.ok(html.includes('#3366cc'));
+      assert.ok(html.includes('id="authorizeBtn"'));
+      assert.deepStrictEqual(pageData(html), { csrfToken: 'csrf-1' });
+    });
+
+    it('falls back to the default accent without a user', () => {
+      const html = templates.extensionAuthTemplate();
+      assert.ok(html.includes('data-ui="gothic"'));
+      assert.deepStrictEqual(pageData(html), { csrfToken: '' });
+    });
+  });
 });

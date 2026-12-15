@@ -1,0 +1,71 @@
+/* Chrome Web Store promo tiles in Gothic Precision. Open a template in
+   Chrome at its exact size and screenshot it. */
+@import url('../extension-ui.css');
+
+body {
+  margin: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 45%, #1b1e23, transparent 75%),
+    #0c0d0f;
+  color: #bfc4cc;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.tile .g-logo-word {
+  font-size: var(--logo-size, 56px);
+}
+
+.tile .g-thorn {
+  margin-top: 6px;
+}
+
+.tagline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--tagline-size, 22px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: #e9e8e5;
+}
+
+.features {
+  display: flex;
+  gap: 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #bfc4cc;
+}
+
+.features li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #c0d0e0;
+  transform: rotate(45deg);
+}
+
+.credit {
+  margin: 0;
+  font-family: var(--font-data);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #727984;
+}

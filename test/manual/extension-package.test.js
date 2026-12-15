@@ -43,6 +43,14 @@ test('the release package includes every worker, content-script, and extension-p
       )
     );
   }
+  // Fonts and images the stylesheet loads must ship too.
+  const css = readFileSync(path.join(extensionDir, 'extension-ui.css'), 'utf8');
+  dependencies.push(
+    ...Array.from(
+      css.matchAll(/url\('((?!data:)[^']+)'\)/g),
+      (match) => match[1]
+    )
+  );
   for (const file of dependencies)
     assert.ok(files.includes(file), `Missing packaged dependency: ${file}`);
   for (const file of files)

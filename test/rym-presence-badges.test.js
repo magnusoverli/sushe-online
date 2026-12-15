@@ -591,6 +591,39 @@ describe('RYM presence badges', () => {
     );
   });
 
+  it('marks listing badges whose album is on a main list', async () => {
+    const page = buildArtistReleaseRow();
+    installBrowserGlobals(page.document, {
+      matches: {
+        'horn::apokalyps 1618': [
+          { listId: 'list-2026', listName: '2026', year: 2026 },
+          { listId: 'main', listName: 'Main', year: 2026, isMain: true },
+        ],
+      },
+    });
+    loadBadgeScripts();
+
+    await waitForBadgeScan();
+
+    const badge = page.document.querySelector(badgeSelector);
+    assert.strictEqual(
+      badge.getAttribute('data-sushe-presence-variant'),
+      'listing'
+    );
+    assert.strictEqual(badge.getAttribute('data-sushe-in-main'), 'true');
+  });
+
+  it('leaves listing badges unmarked when no list is a main list', async () => {
+    const page = buildArtistReleaseRow();
+    installBrowserGlobals(page.document);
+    loadBadgeScripts();
+
+    await waitForBadgeScan();
+
+    const badge = page.document.querySelector(badgeSelector);
+    assert.strictEqual(badge.getAttribute('data-sushe-in-main'), 'false');
+  });
+
   it('links to the newest matching main list and delegates tab reuse', async () => {
     const page = buildAlbumDetailPage();
     const { sentMessages } = installBrowserGlobals(page.document, {

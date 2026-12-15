@@ -561,7 +561,7 @@ test('manual list refresh displays server failures instead of reporting an empty
   try {
     const page = await fixture.context.newPage();
     await page.goto(new URL('popup.html', fixture.worker.url()).href);
-    await expect(page.locator('#status')).toContainText('1 list(s) loaded');
+    await expect(page.locator('#status')).toContainText('1 list loaded');
     failRead = true;
     await page.locator('#refreshBtn').click();
     await expect(page.locator('#status .error')).toBeVisible();
@@ -691,9 +691,9 @@ test('RYM extraction, addition, duplicate handling and reinjection keep badges a
     );
     const popup = await fixture.context.newPage();
     await popup.goto(new URL('popup.html', fixture.worker.url()).href);
-    await expect(popup.locator('#listItems')).toContainText(
-      'Main list (1 albums)'
-    );
+    const mainRow = popup.locator('#listItems .list-item.is-main');
+    await expect(mainRow.locator('.list-name')).toHaveText('Main list');
+    await expect(mainRow.locator('.list-count')).toHaveText('1 album');
     await page.screenshot({ path: testInfo.outputPath('rym-badge.png') });
     await popup.screenshot({ path: testInfo.outputPath('popup.png') });
   } finally {

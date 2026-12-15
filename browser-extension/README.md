@@ -5,11 +5,11 @@ This Manifest V3 Chromium extension adds albums from RateYourMusic to your confi
 ## Setup and use
 
 1. Open `chrome://extensions`, enable developer mode, choose **Load unpacked**, and select `browser-extension`.
-2. Open extension Settings and enter your instance origin, such as `https://sushe.example.com`. HTTP is supported only for `localhost` and `127.0.0.1`.
-3. Choose **Login**, sign in to your instance, and authorize the extension in the tab it opens. Website login alone does not authenticate the extension.
-4. On RYM, right-click an album image or album link and choose a SuShe list. The popup provides manual list refresh and logout.
+2. Open the popup (or Settings) and enter your instance origin, such as `https://sushe.example.com`. HTTP is supported only for `localhost` and `127.0.0.1`.
+3. Choose **Connect and sign in** (or **Sign in** in Settings), sign in to your instance, and authorize the extension in the tab it opens. Website login alone does not authenticate the extension.
+4. On RYM, right-click an album image or album link and choose a SuShe list. The popup shows your lists by year and provides refresh, a shortcut to your instance, and sign out.
 
-The connection test checks server reachability; the Authentication section separately reports extension sign-in status.
+The interface follows the app's Gothic Precision design; its fonts are bundled in `fonts/` (SIL Open Font License). The connection test checks server reachability; the Account section separately reports extension sign-in status.
 
 ## Data flow
 
@@ -25,7 +25,7 @@ Only RYM `release/album` URLs are currently supported. See [PRIVACY_POLICY.md](P
 
 Lists are normally fresh for one minute and presence indexes for five minutes; visible pages periodically validate membership. Cached results remain available during temporary failures. Cache expiry triggers refresh, not automatic deletion. Incomplete detail observations can be retried.
 
-If page communication fails after an extension update, reload the RYM page. For rejected or expired authorization, start Login again from Settings. For an ambiguous MusicBrainz match, select the album manually in SuShe rather than accepting a guessed identity.
+If page communication fails after an extension update, reload the RYM page. For rejected or expired authorization, sign in again from the popup or Settings. For an ambiguous MusicBrainz match, select the album manually in SuShe rather than accepting a guessed identity.
 
 ## Development and packaging
 

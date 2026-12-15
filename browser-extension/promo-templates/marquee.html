@@ -1,129 +1,79 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <title>SuShe Online - Marquee (1400x560)</title>
+    <link rel="stylesheet" href="promo.css" />
     <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-
       body {
         width: 1400px;
         height: 560px;
-        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      }
+      .marquee {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: 0 80px;
-        font-family:
-          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        overflow: hidden;
+        gap: 120px;
       }
 
-      .left {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
+      .marquee-copy {
+        width: 600px;
       }
 
-      .logo {
-        font-size: 96px;
-        font-weight: 900;
-        color: #ff4444;
-        text-shadow: 0 0 40px rgba(255, 68, 68, 0.5);
-        letter-spacing: 6px;
-      }
-
-      .title {
-        font-size: 28px;
-        color: #fff;
-        font-weight: 600;
-      }
-
-      .description {
-        font-size: 20px;
-        color: #888;
-        max-width: 600px;
-        line-height: 1.5;
-      }
-
-      .badge {
-        font-size: 14px;
-        color: #666;
-        background: rgba(255, 255, 255, 0.05);
-        padding: 8px 16px;
-        border-radius: 16px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        display: inline-block;
-        margin-top: 8px;
-      }
-
-      .right {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-      }
-
-      .feature-list {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .feature-item {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        background: rgba(255, 255, 255, 0.03);
-        padding: 16px 24px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-      }
-
-      .feature-icon {
-        font-size: 28px;
-      }
-
-      .feature-text {
-        font-size: 16px;
-        color: #ccc;
-        font-weight: 500;
+      .marquee-copy .tagline {
+        text-align: left;
       }
     </style>
   </head>
   <body>
-    <div class="left">
-      <div class="logo">SUSHE</div>
-      <div class="title">RateYourMusic Integration</div>
-      <div class="description">
-        Add albums from RateYourMusic to your lists with one right-click. Full
-        metadata, cover art, and release information included.
-      </div>
-      <div class="badge">Powered by MusicBrainz & Deezer APIs</div>
-    </div>
-
-    <div class="right">
-      <div class="feature-list">
-        <div class="feature-item">
-          <div class="feature-icon">⚡</div>
-          <div class="feature-text">One-Click Album Addition</div>
-        </div>
-        <div class="feature-item">
-          <div class="feature-icon">🎨</div>
-          <div class="feature-text">Full Cover Art & Metadata</div>
-        </div>
-        <div class="feature-item">
-          <div class="feature-icon">🔒</div>
-          <div class="feature-text">Privacy-First Design</div>
-        </div>
-        <div class="feature-item">
-          <div class="feature-icon">🌐</div>
-          <div class="feature-text">Works with Any SuShe Instance</div>
+    <main class="marquee">
+      <div class="tile">
+        <div class="g-logo" style="--logo-size: 96px">
+          <span class="g-logo-word" aria-label="SuShe">S·U·S·H·E</span>
+          <svg
+            class="g-thorn"
+            width="230"
+            height="24"
+            viewBox="0 0 96 10"
+            aria-hidden="true"
+          >
+            <path
+              class="g-thorn-line"
+              d="M0 5H40M56 5H96M34 5L30 1M38 5L34 9M62 5L66 1M58 5L62 9"
+            />
+            <path class="g-thorn-gem" d="M48 0L51 5L48 10L45 5Z" />
+          </svg>
         </div>
       </div>
-    </div>
+      <div class="marquee-copy">
+        <p class="tagline" style="--tagline-size: 38px">
+          Add albums from RateYourMusic to your SuShe lists
+        </p>
+        <div style="margin: 28px 0">
+          <div class="g-rule" aria-hidden="true">
+            <span class="g-rule-line"></span
+            ><svg
+              class="g-rule-thorns"
+              width="160"
+              height="20"
+              viewBox="0 0 160 20"
+            >
+              <path
+                class="g-rule-thorn"
+                d="M0 10H68M92 10H160M8 10L4 6M20 10L16 14M32 10L28 6M128 10L132 6M140 10L144 14M152 10L156 6M58 10L54 6M102 10L106 6"
+              />
+              <path class="g-rule-gem" d="M80 1L85 10L80 19L75 10Z" /></svg
+            ><span class="g-rule-line"></span>
+          </div>
+        </div>
+        <ul class="features">
+          <li>One right-click</li>
+          <li>Cover art and metadata</li>
+          <li>See what is already listed</li>
+        </ul>
+        <p class="credit" style="margin-top: 36px">
+          Metadata from MusicBrainz and Deezer
+        </p>
+      </div>
+    </main>
   </body>
 </html>

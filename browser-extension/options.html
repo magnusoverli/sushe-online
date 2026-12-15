@@ -7,26 +7,83 @@
     <link rel="stylesheet" href="extension-ui.css" />
   </head>
   <body class="options">
-    <main class="card">
-      <div class="header"><h1>Extension Settings</h1></div>
-      <div class="content">
-        <section class="section">
+    <main class="options-shell">
+      <div class="g-logo">
+        <span class="g-logo-word" aria-label="SuShe">S·U·S·H·E</span>
+        <svg
+          class="g-thorn"
+          aria-hidden="true"
+          focusable="false"
+          width="96"
+          height="10"
+          viewBox="0 0 96 10"
+        >
+          <path
+            class="g-thorn-line"
+            d="M0 5H40M56 5H96M34 5L30 1M38 5L34 9M62 5L66 1M58 5L62 9"
+          />
+          <path class="g-thorn-gem" d="M48 0L51 5L48 10L45 5Z" />
+        </svg>
+      </div>
+      <div class="g-rule options-rule" aria-hidden="true">
+        <span class="g-rule-line"></span>
+        <svg
+          class="g-rule-thorns"
+          focusable="false"
+          width="160"
+          height="20"
+          viewBox="0 0 160 20"
+        >
+          <path
+            class="g-rule-thorn"
+            d="M0 10H68M92 10H160M8 10L4 6M20 10L16 14M32 10L28 6M128 10L132 6M140 10L144 14M152 10L156 6M58 10L54 6M102 10L106 6"
+          />
+          <path class="g-rule-gem" d="M80 1L85 10L80 19L75 10Z" />
+        </svg>
+        <span class="g-rule-line"></span>
+      </div>
+
+      <div class="options-card">
+        <h1 class="options-title">Extension settings</h1>
+        <p class="g-hint options-lede">
+          Connect the extension to your SuShe Online instance to add albums from
+          RateYourMusic straight to your lists.
+        </p>
+
+        <section class="section" aria-labelledby="serverTitle">
+          <h2 id="serverTitle" class="g-eyebrow">Server</h2>
           <form id="settingsForm">
-            <label for="apiUrl">SuShe Online URL</label>
-            <input
-              type="url"
-              id="apiUrl"
-              name="apiUrl"
-              placeholder="https://your-sushe-instance.com"
-              required
-              aria-describedby="urlHelp"
-            />
-            <p class="help-text" id="urlHelp">
-              Enter the instance origin without a path. Use HTTPS, or HTTP for
-              localhost development.
-            </p>
-            <button type="submit" class="btn-primary">Save Settings</button>
+            <label class="visually-hidden" for="apiUrl">SuShe Online URL</label>
+            <div class="field-row">
+              <input
+                type="url"
+                id="apiUrl"
+                name="apiUrl"
+                class="g-input"
+                placeholder="https://your-sushe-instance.com"
+                autocomplete="url"
+                required
+                aria-describedby="urlHelp"
+              />
+              <button type="submit" class="g-btn g-btn-primary">Save</button>
+            </div>
           </form>
+          <p class="g-hint" id="urlHelp">
+            Enter the instance origin without a path. Use HTTPS, or HTTP for
+            localhost development.
+          </p>
+          <ul class="example-list" aria-label="URL examples">
+            <li>
+              <button type="button" class="example-code" data-example-url>
+                https://sushe.example.com
+              </button>
+            </li>
+            <li>
+              <button type="button" class="example-code" data-example-url>
+                http://localhost:3000
+              </button>
+            </li>
+          </ul>
           <div
             id="status"
             class="status"
@@ -34,44 +91,83 @@
             aria-live="polite"
           ></div>
         </section>
-        <section class="section">
-          <h2>Authentication</h2>
-          <p class="help-text">
-            Login saves the URL above before opening the authorization page.
+
+        <section class="section" aria-labelledby="accountTitle">
+          <div class="section-head">
+            <h2 id="accountTitle" class="g-eyebrow">Account</h2>
+          </div>
+          <div class="auth-row">
+            <div
+              id="authStatus"
+              class="status"
+              role="status"
+              aria-live="polite"
+            >
+              Checking...
+            </div>
+            <div class="auth-buttons">
+              <button
+                type="button"
+                id="loginBtn"
+                class="g-btn g-btn-primary"
+                hidden
+              >
+                Sign in
+              </button>
+              <button type="button" id="logoutBtn" class="g-btn" hidden>
+                Sign out
+              </button>
+            </div>
+          </div>
+          <div id="logoutConfirm" class="confirm-row" hidden>
+            <span>Sign out? You will need to sign in again.</span>
+            <div class="auth-buttons">
+              <button type="button" id="logoutCancelBtn" class="g-btn">
+                Cancel
+              </button>
+              <button
+                type="button"
+                id="logoutConfirmBtn"
+                class="g-btn g-btn-danger"
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+          <p class="g-hint">
+            Signing in saves the URL above, then opens SuShe Online so you can
+            authorize this browser.
           </p>
-          <div id="authStatus" role="status" aria-live="polite">
-            Checking...
-          </div>
-          <div class="auth-buttons">
-            <button
-              type="button"
-              id="loginBtn"
-              class="btn-accent"
-              style="display: none"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              id="logoutBtn"
-              class="btn-danger"
-              style="display: none"
-            >
-              Logout
+        </section>
+
+        <section class="section" aria-labelledby="testTitle">
+          <h2 id="testTitle" class="g-eyebrow">Connection</h2>
+          <div class="auth-row">
+            <div
+              id="testResult"
+              class="status"
+              role="status"
+              aria-live="polite"
+            ></div>
+            <button type="button" id="testBtn" class="g-btn">
+              Test connection
             </button>
           </div>
         </section>
-        <section class="section">
-          <h2>URL Examples</h2>
-          <code class="example-code">http://localhost:3000</code>
-          <code class="example-code">https://sushe.example.com</code>
-        </section>
-        <section class="section">
-          <h2>Connection Test</h2>
-          <button id="testBtn" class="btn-secondary">Test Connection</button>
-          <div id="testResult" role="status" aria-live="polite"></div>
+
+        <section class="section" aria-labelledby="howTitle">
+          <h2 id="howTitle" class="g-eyebrow">How it works</h2>
+          <ol class="steps">
+            <li>Right-click an album cover or link on RateYourMusic.</li>
+            <li>Choose Add to SuShe Online, then the list.</li>
+            <li>
+              Albums already in your lists get a SuShe mark on RateYourMusic;
+              click it to open the album in SuShe Online.
+            </li>
+          </ol>
         </section>
       </div>
+      <p id="version" class="options-foot"></p>
     </main>
     <script src="extension-constants.js"></script>
     <script src="shared-utils.js"></script>
