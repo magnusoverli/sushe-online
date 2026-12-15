@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "ui",
+    "description": "Gothic theme text is now brighter and slightly bolder.",
+    "hash": "191b4c85acd8343659313ddc1cfa6cb9c3b32469",
+    "commitMessage": "Lift Gothic desktop text a touch: brighter, slightly stronger (#421)\n\n- Body text (silver) lifted to #bfc4cc; album titles and artists to near-white #f7f6f3\n- Logo, list name and sidebar years at weight 500; eyebrows (list info, \"Lists\") brighter and 600\n- Every Gothic button at 13px / 500\n- Unset country and genres keep the dim italic placeholder look\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "fix",
     "description": "Drag ghost now stays under your finger on mobile.",
     "hash": "1f15c5dc0f4c51aa3f42e5aa6a7bca1e22e7519e",
