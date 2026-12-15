@@ -2,6 +2,13 @@
   {
     "date": "2026-12-15",
     "category": "fix",
+    "description": "Improved iOS home screen icon display when saving app to device.",
+    "hash": "edf470fffa6fdbc8523b1a66883c95a5682a24df",
+    "commitMessage": "Serve the well-known iOS icon names directly instead of a cached redirect (#417)\n\n- /apple-touch-icon*.png and /favicon.ico redirected to /icons/... with a\n  one-year immutable cache, so Add to Home Screen kept finding the old icon\n  through a redirect and file the phone had already stored.\n- They now send the icon itself with the same one-day cache as /icons.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
+    "category": "fix",
     "description": "Fixed phones displaying outdated cached icons instead of current ones.",
     "hash": "f0c83ddc60af68c672d7dfbf4b9e66d353d05393",
     "commitMessage": "Make phones fetch the new icons instead of their year-old cached copy (#416)\n\n- Every static file was served immutable for a year, icons included, so\n  iOS kept the old Home Screen icon under the same URL.\n- Pages now link the favicon, touch icon, manifest and social image\n  through asset(), which adds the deploy's version query; the manifest's\n  own icon URLs carry a version too.\n- Icons, favicon, manifest and og-image are served with a one-day cache\n  from now on, so a future icon change can't get stuck again.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
