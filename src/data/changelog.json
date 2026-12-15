@@ -2,6 +2,13 @@
   {
     "date": "2026-12-15",
     "category": "fix",
+    "description": "Fixed phones displaying outdated cached icons instead of current ones.",
+    "hash": "f0c83ddc60af68c672d7dfbf4b9e66d353d05393",
+    "commitMessage": "Make phones fetch the new icons instead of their year-old cached copy (#416)\n\n- Every static file was served immutable for a year, icons included, so\n  iOS kept the old Home Screen icon under the same URL.\n- Pages now link the favicon, touch icon, manifest and social image\n  through asset(), which adds the deploy's version query; the manifest's\n  own icon URLs carry a version too.\n- Icons, favicon, manifest and og-image are served with a one-day cache\n  from now on, so a future icon change can't get stuck again.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
+    "category": "fix",
     "description": "Settings menu now responds correctly to screen size changes on phones.",
     "hash": "ffa8d0de82f7323d3296ee2e7e741c6ef04e1341",
     "commitMessage": "Phone rail thorns mirror properly; settings follow the breakpoint live (#415)\n\n- Right-hand thorn pair on the header rail points outwards, like the left.\n- Crossing the phone breakpoint with the settings drawer open drops the\n  drill-down (wider) or returns to the section list (narrower).\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
