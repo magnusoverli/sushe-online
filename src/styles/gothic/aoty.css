@@ -1,0 +1,85 @@
+/* Gothic Precision AOTY page: an obsidian ground, the title under a
+   spaced eyebrow and over a thorned rule, ranked albums as hairline rows
+   with diamond rank marks. The reveal celebration keeps its own effects. */
+html[data-ui='gothic'] body.g-aoty {
+  background: var(--g-ground);
+}
+
+/* The page's gradient backdrop. */
+html[data-ui='gothic'] body.g-aoty > .fixed.inset-0 {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-aoty-eyebrow {
+  margin-bottom: 10px;
+}
+
+html[data-ui='gothic'] .g-aoty .display-title {
+  font-size: 56px;
+  line-height: 1.05;
+}
+
+html[data-ui='gothic'] .g-aoty-rule {
+  max-width: 520px;
+  margin: 22px auto 0;
+}
+
+html[data-ui='gothic'] .g-aoty .album-card,
+html[data-ui='gothic'] .g-aoty .confirmation-card {
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+}
+
+html[data-ui='gothic'] .g-aoty .album-card:hover {
+  background: var(--tint);
+  box-shadow: none;
+  transform: none;
+}
+
+/* The rank sits in a diamond drawn behind the number. */
+html[data-ui='gothic'] .g-aoty .position-badge {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--font-data);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+html[data-ui='gothic'] .g-aoty .position-badge::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--hairline-strong);
+  transform: rotate(45deg);
+}
+
+html[data-ui='gothic'] .g-aoty .position-badge.gold::before {
+  border-color: var(--medal-gold);
+}
+
+html[data-ui='gothic'] .g-aoty .position-badge.silver::before {
+  border-color: var(--medal-silver);
+}
+
+html[data-ui='gothic'] .g-aoty .position-badge.bronze::before {
+  border-color: var(--medal-bronze);
+}
+
+html[data-ui='gothic'] .g-aoty .voter-chip {
+  border: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-aoty .reveal-button {
+  border: 1px solid var(--g-accent);
+  border-radius: 0;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}

@@ -130,3 +130,26 @@ describe('gothic app page', () => {
     assert.match(header, /<a href="\/" class="lg:hidden/);
   });
 });
+
+describe('Gothic Precision AOTY page', () => {
+  const page = (uiVariant) =>
+    templates.aggregateListTemplate({ username: 'test', uiVariant }, 2025);
+
+  it('opts in with the user setting', () => {
+    const gothic = page('gothic');
+    assert.match(gothic, /<html lang="en" data-ui="gothic">/);
+    assert.ok(gothic.includes('/styles/gothic'));
+    assert.match(gothic, /class="g-header /);
+    assert.ok(gothic.includes('g-aoty-rule'));
+    assert.ok(gothic.includes('id="aggregateListContent"'));
+  });
+
+  it('stays classic otherwise', () => {
+    for (const html of [page('classic'), page(undefined)]) {
+      assert.match(html, /<html lang="en">/);
+      assert.ok(!html.includes('/styles/gothic'));
+      assert.ok(!html.includes('g-header'));
+      assert.ok(!html.includes('g-aoty'));
+    }
+  });
+});

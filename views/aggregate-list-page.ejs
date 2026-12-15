@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<% const gothicUi = user && user.uiVariant === 'gothic'; %>
+<html lang="en"<% if (gothicUi) { %> data-ui="gothic"<% } %>>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,23 +19,32 @@
   <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
   <link href="<%= asset('/styles/aggregate.css') %>" rel="stylesheet">
+  <% if (gothicUi) { %>
+  <link href="<%= asset('/styles/gothic.css') %>" rel="stylesheet">
+  <% } %>
   <style>
     :root {
       <%- generateAccentCssVars(user, { includeSubtle: false }) %>
     }
   </style>
 </head>
-<body class="bg-black text-gray-200 min-h-screen">
+<body class="bg-black text-gray-200 min-h-screen<% if (gothicUi) { %> g-app g-aoty<% } %>">
   <div class="fixed inset-0 bg-gradient-to-br from-black via-gray-900 to-black -z-10"></div>
   
   
-  <%- headerComponent(user, 'aggregate') %>
+  <%- gothicUi ? gothicHeaderComponent(user, 'aggregate') : headerComponent(user, 'aggregate') %>
   
   <!-- Main content -->
   <main class="max-w-6xl mx-auto px-4 py-8">
     <!-- Title -->
     <div class="text-center mb-12">
+      <% if (gothicUi) { %>
+      <div class="g-eyebrow g-aoty-eyebrow">Album of the year</div>
+      <% } %>
       <h1 class="display-title text-4xl lg:text-5xl">AOTY <%= year %></h1>
+      <% if (gothicUi) { %>
+      <%- gothicRule({ className: 'g-aoty-rule' }) %>
+      <% } %>
     </div>
     
     <!-- Content container - populated by JavaScript -->

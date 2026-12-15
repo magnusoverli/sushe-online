@@ -23,6 +23,16 @@ html[data-ui='gothic'] {
   --g-accent-ink: var(--accent-text, var(--accent-default-text));
 
   --g-radius: 0;
+
+  /* Sharp corners everywhere: the shared radius roles (and the Tailwind
+     rounded-* scale that points at them) drop to zero. Circles stay. */
+  --radius-control: 0;
+  --radius-input: 0;
+  --radius-card: 0;
+  --radius-panel: 0;
+
+  /* A deeper dim behind dialogs and the settings drawer. */
+  --scrim: color-mix(in srgb, var(--palette-black) 72%, transparent);
   --g-tracking-label: 0.18em;
 
   /* Display type: Cormorant in place of EB Garamond for every serif title

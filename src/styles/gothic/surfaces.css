@@ -1,0 +1,320 @@
+/* Gothic Precision surfaces: dialogs, popovers (context menus, column
+   picker, summary and taxonomy panels, search results), toasts and the
+   settings drawer. The markup is shared with the classic interface; these
+   rules only restyle it. Sharp corners come from the radius tokens in
+   foundation.css. */
+
+/* ---------- Popovers ---------- */
+html[data-ui='gothic'] #contextMenu,
+html[data-ui='gothic'] #albumContextMenu,
+html[data-ui='gothic'] #categoryContextMenu,
+html[data-ui='gothic'] #recommendationContextMenu,
+html[data-ui='gothic'] #albumMoveSubmenu,
+html[data-ui='gothic'] #albumMoveListsSubmenu,
+html[data-ui='gothic'] #albumCopySubmenu,
+html[data-ui='gothic'] #albumCopyListsSubmenu,
+html[data-ui='gothic'] #playAlbumSubmenu,
+html[data-ui='gothic'] #downloadListSubmenu,
+html[data-ui='gothic'] #moveListSubmenu,
+html[data-ui='gothic'] #recommendationAddSubmenu,
+html[data-ui='gothic'] #recommendationAddListsSubmenu,
+html[data-ui='gothic'] .column-toggle-dropdown,
+html[data-ui='gothic'] .summary-tooltip,
+html[data-ui='gothic'] .album-search-panel,
+html[data-ui='gothic'] .emoji-autocomplete-panel {
+  border: 1px solid var(--hairline-strong);
+  background: var(--g-panel);
+  box-shadow: var(--shadow-lift);
+}
+
+html[data-ui='gothic'] .ctx-menu-item {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  color: var(--g-ink);
+  font-size: 13px;
+}
+
+html[data-ui='gothic'] .ctx-menu-item:hover {
+  background: var(--tint-active);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .ctx-menu-icon {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .ctx-menu-item:hover .ctx-menu-icon {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .context-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: var(--hairline);
+}
+
+/* Column picker: an uppercase head, hairline rows. */
+html[data-ui='gothic'] .column-toggle-dropdown > div:first-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+html[data-ui='gothic'] .column-toggle-dropdown > div:first-child > span {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ink-muted);
+}
+
+/* Summary, recommendation and taxonomy panels: a label head over the text. */
+html[data-ui='gothic'] .summary-tooltip-header,
+html[data-ui='gothic'] .summary-tooltip-footer {
+  border-color: var(--hairline);
+}
+
+html[data-ui='gothic'] .summary-tooltip-header i {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .summary-tooltip-header span {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .summary-tooltip-content {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .album-taxonomy-panel dt {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ornament);
+}
+
+/* ---------- Toasts ---------- */
+html[data-ui='gothic'] .toast {
+  border: 1px solid var(--hairline-strong);
+  border-left-width: 3px;
+  background: var(--g-panel);
+  color: var(--g-ink-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+html[data-ui='gothic'] .toast.error {
+  border-left-color: var(--danger);
+  background: var(--g-panel);
+}
+
+html[data-ui='gothic'] .toast.success {
+  border-left-color: var(--success);
+  background: var(--g-panel);
+}
+
+html[data-ui='gothic'] .toast.warning {
+  border-left-color: var(--warning);
+  background: var(--g-panel);
+}
+
+html[data-ui='gothic'] .toast.info {
+  border-left-color: var(--g-accent);
+  background: var(--g-panel);
+}
+
+/* ---------- Dialogs ----------
+   The dialog box is the overlay's child (or the sibling of its
+   [data-backdrop]), or a .settings-modal-content panel. */
+html[data-ui='gothic'] .modal-overlay > *,
+html[data-ui='gothic'] [data-backdrop] ~ *,
+html[data-ui='gothic'] .settings-modal-content {
+  border-color: var(--hairline-strong);
+  background-color: var(--g-panel);
+  box-shadow: var(--shadow-lift);
+}
+
+/* The title row: the display serif over a hairline. */
+html[data-ui='gothic'] .modal-overlay .display-title,
+html[data-ui='gothic'] .settings-modal-title {
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+html[data-ui='gothic'] .modal-overlay .border-b,
+html[data-ui='gothic'] .modal-overlay .border-t,
+html[data-ui='gothic'] .settings-modal-header,
+html[data-ui='gothic'] .settings-modal-footer {
+  border-color: var(--hairline);
+}
+
+html[data-ui='gothic'] .modal-close,
+html[data-ui='gothic'] .settings-modal-close {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .modal-close:hover,
+html[data-ui='gothic'] .settings-modal-close:hover {
+  color: var(--g-ink-strong);
+}
+
+/* Form fields: small spaced labels, graphite-on-obsidian fields that
+   sharpen to a silver edge on focus. */
+html[data-ui='gothic'] .form-label,
+html[data-ui='gothic'] .settings-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .form-input,
+html[data-ui='gothic'] .form-input-modal,
+html[data-ui='gothic'] .form-input-lg,
+html[data-ui='gothic'] .settings-input,
+html[data-ui='gothic'] .settings-select,
+html[data-ui='gothic'] .settings-textarea {
+  border-color: var(--hairline-strong);
+  background-color: var(--g-ground);
+  color: var(--g-ink-strong);
+  box-shadow: none;
+}
+
+html[data-ui='gothic'] .form-input:focus,
+html[data-ui='gothic'] .form-input-modal:focus,
+html[data-ui='gothic'] .form-input-lg:focus,
+html[data-ui='gothic'] .settings-input:focus,
+html[data-ui='gothic'] .settings-select:focus,
+html[data-ui='gothic'] .settings-textarea:focus {
+  border-color: var(--g-ink);
+  box-shadow: none;
+}
+
+/* Buttons: the shared classes take the g-btn shape. */
+html[data-ui='gothic'] .btn-primary,
+html[data-ui='gothic'] .btn-danger,
+html[data-ui='gothic'] .btn-modal-cancel,
+html[data-ui='gothic'] .settings-button {
+  /* Height from padding and line-height, not min-height, so <a> buttons
+     (no flex centring) keep their label centred too: 9 + 18 + 9 + 2. */
+  padding: 9px 16px;
+  border: 1px solid var(--hairline-strong);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+html[data-ui='gothic'] .btn-primary {
+  border-color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .btn-danger {
+  border-color: var(--danger);
+}
+
+html[data-ui='gothic'] .btn-modal-cancel,
+html[data-ui='gothic'] .settings-button {
+  background: transparent;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .btn-modal-cancel:hover,
+html[data-ui='gothic'] .settings-button:hover {
+  border-color: var(--g-ink);
+  background: transparent;
+  color: var(--g-ink-strong);
+  box-shadow: none;
+}
+
+html[data-ui='gothic'] .settings-button-danger {
+  border-color: var(--danger);
+  color: var(--palette-red-400);
+}
+
+/* ---------- Settings drawer ---------- */
+html[data-ui='gothic'] .settings-drawer-panel {
+  border-left: 1px solid var(--hairline-strong);
+  background: var(--g-ground);
+}
+
+html[data-ui='gothic'] .settings-drawer-header {
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: none;
+}
+
+html[data-ui='gothic'] .settings-drawer-title {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+html[data-ui='gothic'] .settings-drawer-close {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .settings-drawer-close:hover {
+  background: none;
+  color: var(--g-ink-strong);
+}
+
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .settings-drawer-nav {
+    border-right: 1px solid var(--hairline);
+    background: var(--g-ground);
+    box-shadow: none;
+  }
+
+  /* Active section: a diamond and brighter ink, no filled block. */
+  html[data-ui='gothic'] .settings-nav-item {
+    position: relative;
+    padding-left: 2.25rem;
+    border-left: 0;
+  }
+
+  html[data-ui='gothic'] .settings-nav-item.active {
+    background: none;
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .settings-nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 1.25rem;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    background: var(--g-accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+/* Section titles become spaced labels; each group is a hairline frame. */
+html[data-ui='gothic'] .settings-group-title {
+  margin: 0 0 14px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .settings-group:not(:first-child) {
+  box-shadow: none;
+}
+
+html[data-ui='gothic'] .settings-group-content {
+  border-color: var(--hairline);
+  background: var(--g-panel);
+  box-shadow: none;
+}
+
+html[data-ui='gothic']
+  .settings-group-content
+  > .settings-row:not(:last-child) {
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--hairline);
+}
