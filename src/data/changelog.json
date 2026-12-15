@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "ui",
+    "description": "Desktop search now opens leftwards from a spyglass icon.",
+    "hash": "b27be65fddb495b504fa9c6cbd2f61fa21fa872c",
+    "commitMessage": "Gothic desktop header: search is a spyglass that opens leftwards (#418)\n\n- The album search moves into the action group as a spyglass beside About\n  and Settings; clicking it opens the field, which grows to the left.\n- An empty field closes again when focus leaves or on Escape (after the\n  results panel has had its Escape); a field with a query stays open.\n- New header-search-toggle module only owns open/closed state, the search\n  itself is untouched. Tests for the toggle and the markup.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "fix",
     "description": "Improved iOS home screen icon display when saving app to device.",
     "hash": "edf470fffa6fdbc8523b1a66883c95a5682a24df",
