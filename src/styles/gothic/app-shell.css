@@ -32,6 +32,12 @@ html[data-ui='gothic'] .g-header {
   border-bottom: 1px solid var(--hairline);
 }
 
+/* The installed iOS app paints its status bar in this strip's declared
+   colour (src/styles/app/header.css), so match the header below it. */
+html[data-ui='gothic'] .ios-status-bar-edge {
+  background-color: var(--g-ground);
+}
+
 html[data-ui='gothic'] .g-header-actions {
   gap: 4px;
   color: var(--g-ink);

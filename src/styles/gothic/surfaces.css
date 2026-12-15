@@ -321,63 +321,131 @@ html[data-ui='gothic']
   border-bottom: 1px solid var(--hairline);
 }
 
-/* Phones: a flat drawer. The section tabs are a hairline strip with an
-   accent underline, and groups drop their boxes for hairline-separated
-   rows, so nothing sits in a frame inside a frame. */
+/* Phones: drill-down settings (src/js/modules/settings-drawer/phone-nav.js).
+   The drawer opens on a list of sections; a section slides in with a back
+   button in the header. The tab strip is not used. Settings are compact
+   rows: label and current value on the left, the control on the right. */
+html[data-ui='gothic'] #settingsHome,
+html[data-ui='gothic'] .g-settings-back {
+  display: none;
+}
+
 @media (max-width: 1023px) {
   html[data-ui='gothic'] .settings-drawer-header {
+    gap: 6px;
     padding: 14px 12px 12px 20px;
     padding-top: calc(14px + env(safe-area-inset-top, 0px));
   }
 
   html[data-ui='gothic'] .settings-drawer-title {
+    flex: 1;
     font-size: 28px;
   }
 
   html[data-ui='gothic'] .settings-drawer-nav {
+    display: none;
+  }
+
+  /* Home: the section list instead of a section. */
+  html[data-ui='gothic'] .g-settings-at-home #settingsHome {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  html[data-ui='gothic'] .g-settings-at-home .settings-drawer-main,
+  html[data-ui='gothic'] .g-settings-at-home #settingsActionBar {
+    display: none;
+  }
+
+  html[data-ui='gothic'] .g-settings-in-section .g-settings-back {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-left: -10px;
+    border: 0;
+    background: none;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--g-accent);
+  }
+
+  html[data-ui='gothic'] .g-settings-in-section .settings-drawer-main {
+    animation: g-settings-slide-in 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html[data-ui='gothic'] .g-settings-section {
+    display: flex;
+    align-items: center;
+    gap: 14px;
     width: 100%;
-    margin: 0;
-    padding: 0 12px;
-    gap: 4px;
+    padding: 14px 20px;
     border: 0;
     border-bottom: 1px solid var(--hairline);
-    border-radius: 0;
-    background: var(--g-ground);
-    box-shadow: none;
+    background: none;
+    text-align: left;
   }
 
-  html[data-ui='gothic'] .settings-nav-item {
-    position: relative;
+  html[data-ui='gothic'] .g-settings-section:active {
+    background: var(--tint);
+  }
+
+  html[data-ui='gothic'] .g-settings-section-glyph {
+    display: grid;
     flex-shrink: 0;
-    width: auto;
-    padding: 14px 8px 12px;
-    border-radius: 0;
-    background: none;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: var(--g-tracking-label);
-    text-transform: uppercase;
-    color: var(--g-ink-muted);
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    color: var(--g-ink);
   }
 
-  html[data-ui='gothic'] .settings-nav-item.active {
-    background: none;
+  html[data-ui='gothic'] .g-settings-section-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  html[data-ui='gothic'] .g-settings-section-name {
+    font-size: 15px;
     color: var(--g-ink-strong);
   }
 
-  html[data-ui='gothic'] .settings-nav-item.active::after {
-    content: '';
-    position: absolute;
-    right: 8px;
-    /* Inside the strip: its overflow clips anything below the padding box. */
-    bottom: 0;
-    left: 8px;
-    height: 2px;
-    background: var(--g-accent);
+  html[data-ui='gothic'] .g-settings-section-summary {
+    overflow: hidden;
+    font-size: 12.5px;
+    color: var(--g-ink-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
+  html[data-ui='gothic'] .g-settings-section-chevron {
+    font-size: 20px;
+    color: var(--g-ornament);
+  }
+
+  html[data-ui='gothic'] .g-settings-home-foot {
+    margin-top: auto;
+    padding: 14px 20px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] .g-settings-home-foot .settings-button {
+    justify-content: center;
+    width: 100%;
+    color: var(--palette-red-400);
+  }
+
+  /* Section pages: flat groups of compact rows. */
   html[data-ui='gothic'] .settings-drawer-main {
-    padding: 24px 20px;
+    padding: 8px 20px 24px;
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
 
@@ -388,20 +456,79 @@ html[data-ui='gothic']
   }
 
   html[data-ui='gothic'] .settings-group:not(:first-child) {
-    margin-top: 32px;
+    margin-top: 24px;
+  }
+
+  html[data-ui='gothic'] .settings-group-title {
+    margin: 18px 0 2px;
   }
 
   html[data-ui='gothic'] .settings-row,
   html[data-ui='gothic'] .settings-row:active {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
     margin: 0;
-    padding: 0;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--hairline);
     background: none;
     transform: none;
   }
 
   html[data-ui='gothic']
     .settings-group-content
-    > .settings-row:not(:first-child) {
-    padding-top: 1.25rem;
+    > .settings-row:not(:last-child) {
+    padding-bottom: 14px;
+  }
+
+  html[data-ui='gothic'] .settings-row-label {
+    flex: 1 1 55%;
+    min-width: 0;
+  }
+
+  html[data-ui='gothic'] .settings-row-control {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  html[data-ui='gothic'] .settings-row .settings-label {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .settings-row .settings-description {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--g-ink-muted);
+  }
+
+  html[data-ui='gothic'] .settings-row .settings-button {
+    min-height: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  html[data-ui='gothic'] .settings-row .settings-select {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+@keyframes g-settings-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

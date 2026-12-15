@@ -38,6 +38,8 @@ import { createSettingsRecommenderManagerActions } from './settings-drawer/handl
 import { createSettingsCoreHandlers } from './settings-drawer/handlers/core-handlers.js';
 import { createSettingsAuditHandlers } from './settings-drawer/handlers/audit-handlers.js';
 import { createSettingsAdminHandlers } from './settings-drawer/handlers/admin-handlers.js';
+import { createSettingsPhoneNav } from './settings-drawer/phone-nav.js';
+import { isGothicUi } from '../utils/ui-variant.js';
 import { getCurrentListId, getCurrentUser } from './app-state.js';
 
 const DRAWER_CLOSE_FALLBACK_MS = 350;
@@ -366,6 +368,20 @@ export function createSettingsDrawer(deps = {}) {
     handleAuditManualAlbums,
   });
 
+  // Gothic Precision on phones: a list of sections that drills into each one.
+  const phoneNav = createSettingsPhoneNav({
+    isActive: () => isGothicUi() && isMobileViewport(),
+    getCurrentUser,
+    openCategory: async (categoryId) => {
+      if (categoryId !== currentCategory) {
+        await switchCategory(categoryId);
+        return;
+      }
+      await ensureCategoryDataLoaded(categoryId);
+      renderCategoryContent(categoryId);
+    },
+  });
+
   /**
    * Open the settings drawer
    */
@@ -380,6 +396,7 @@ export function createSettingsDrawer(deps = {}) {
 
     drawer.hidden = false;
     drawer.setAttribute('aria-hidden', 'false');
+    phoneNav.showHome();
     // Paint the translated closed state before starting the slide-in transition.
     drawer.getBoundingClientRect();
     drawer.classList.add('open');
