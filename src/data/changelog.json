@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "fix",
+    "description": "Settings menu now responds correctly to screen size changes on phones.",
+    "hash": "ffa8d0de82f7323d3296ee2e7e741c6ef04e1341",
+    "commitMessage": "Phone rail thorns mirror properly; settings follow the breakpoint live (#415)\n\n- Right-hand thorn pair on the header rail points outwards, like the left.\n- Crossing the phone breakpoint with the settings drawer open drops the\n  drill-down (wider) or returns to the section list (narrower).\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "ui",
     "description": "Gothic theme gets matching status bar and updated navigation rail.",
     "hash": "f4aceb6f1d413e02d7de2522bcf1c8130e3b766c",
