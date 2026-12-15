@@ -75,6 +75,7 @@ import { createAppAlbumNavigation } from './modules/app-album-navigation.js';
 import { apiCall } from './modules/api-client.js';
 import { registerListActions } from './modules/list-actions.js';
 import { createAlbumSearch } from './modules/album-search.js';
+import { createHeaderSearchToggle } from './modules/header-search-toggle.js';
 import { createAlbumFlash } from './modules/album-search-flash.js';
 import { createMobileAlbumSearch } from './modules/mobile-album-search.js';
 import { createEmojiAutocomplete } from './modules/emoji-autocomplete.js';
@@ -1092,6 +1093,10 @@ createAlbumSearch({
   getListData,
   logger: console,
 }).initialize();
+
+// Gothic header: the spyglass that opens that search box (after it, so the
+// search's own Escape handling runs first).
+createHeaderSearchToggle().initialize();
 
 // Mobile cross-list album search (header morphs into a search bar -> jump).
 createMobileAlbumSearch({

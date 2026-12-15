@@ -1,7 +1,8 @@
 /**
  * The Gothic Precision app header: spaced logo over the sidebar column,
- * centred album search with the year-lock indicator beside it, and the
- * About / Settings hexagon buttons. Element IDs and data-app-action hooks
+ * the year-lock indicator, and on the right a search spyglass beside the
+ * About / Settings hexagon buttons. The spyglass opens the album search,
+ * which grows leftwards (src/js/modules/header-search-toggle.js). Element IDs and data-app-action hooks
  * match the classic header (templates/header-component.js), so the same
  * scripts drive both. The mobile row keeps the classic controls.
  */
@@ -12,7 +13,9 @@ const { gothicIcon } = require('./gothic-icons');
 
 const albumSearchField = () => `
         <div id="albumSearchContainer" class="g-search relative min-w-0">
-          ${gothicIcon('search', { size: 16, className: 'g-search-icon' })}
+          <button id="albumSearchToggle" type="button" class="g-search-toggle" title="Search albums" aria-label="Search albums" aria-expanded="false" aria-controls="albumSearchInput">
+            ${gothicIcon('search', { className: 'g-search-icon' })}
+          </button>
           <input
             id="albumSearchInput"
             type="search"
@@ -50,13 +53,13 @@ ${mobileNavButtons(activeSection)}
       </div>
 
       <div class="g-header-center hidden lg:flex items-center min-w-0">
-        ${activeSection === 'home' ? albumSearchField() : ''}
         <div id="headerLockIndicator" class="g-lock-indicator flex flex-shrink-0 items-center"></div>
       </div>
 
 ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
 
       <div class="g-header-actions mobile-header-actions flex items-center">
+        ${activeSection === 'home' ? `<div class="g-header-search hidden lg:flex">${albumSearchField()}</div>` : ''}
         <button type="button" data-app-action="open-about" class="g-icon-btn touch-target" title="About" aria-label="About" id="aboutButton">
           ${gothicIcon('about')}
         </button>

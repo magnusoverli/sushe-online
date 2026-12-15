@@ -70,26 +70,78 @@ html[data-ui='gothic'] .g-header-actions {
   }
 }
 
-/* Album search: a graphite field with a hairline frame. */
+/* Album search: a spyglass among the header icons that opens into a
+   graphite field with a hairline frame. The field sits first in the
+   right-aligned action group, so opening it grows leftwards.
+   Toggled by src/js/modules/header-search-toggle.js. */
 html[data-ui='gothic'] .g-search {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 460px;
+  gap: 8px;
+  width: 40px;
   max-width: 100%;
   height: 42px;
-  padding: 0 10px 0 14px;
-  border: 1px solid var(--hairline-strong);
-  background: var(--g-panel);
-  transition: border-color 0.15s ease;
+  border: 1px solid transparent;
+  transition:
+    width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
-html[data-ui='gothic'] .g-search:focus-within {
+html[data-ui='gothic'] .g-search.is-open {
+  width: 460px;
+  padding-right: 10px;
+  border-color: var(--hairline-strong);
+  background: var(--g-panel);
+}
+
+html[data-ui='gothic'] .g-search.is-open:focus-within {
   border-color: var(--g-ink);
 }
 
-html[data-ui='gothic'] .g-search-icon {
+html[data-ui='gothic'] .g-search:not(.is-open) > :not(.g-search-toggle) {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-search.is-open > :not(.g-search-toggle) {
+  animation: g-search-fade-in 0.2s ease 0.1s both;
+}
+
+@keyframes g-search-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html[data-ui='gothic'] .g-search-toggle {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--g-ink);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+html[data-ui='gothic'] .g-search-toggle:hover {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-search-toggle .g-icon {
+  width: 22px;
+  height: 22px;
+}
+
+html[data-ui='gothic'] .g-search.is-open .g-search-toggle {
   color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-search.is-open .g-search-toggle .g-icon {
+  width: 18px;
+  height: 18px;
 }
 
 html[data-ui='gothic'] .g-search-input {
