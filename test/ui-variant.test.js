@@ -115,11 +115,24 @@ describe('ui-variant middleware', () => {
   });
 
   it('never sets the device cookie for bearer-token requests', () => {
+    // The session user is still on req here: ensureAuthAPI swaps it for
+    // the token's user only later, at the route.
     const { res, cookies } = run(middleware, {
       user: { uiVariant: 'gothic' },
-      authMethod: 'token',
+      headers: { authorization: 'Bearer abc' },
     });
     assert.strictEqual(res.locals.uiVariant, 'classic');
     assert.strictEqual(cookies.length, 0);
+  });
+
+  it('reads and writes a custom cookie name', () => {
+    const custom = createUiVariantMiddleware({ cookieName: 'ui_test' });
+    const signedOut = run(custom, {
+      headers: { cookie: 'sushe_ui=classic; ui_test=gothic' },
+    });
+    assert.strictEqual(signedOut.res.locals.uiVariant, 'gothic');
+
+    const signedIn = run(custom, { user: { uiVariant: 'gothic' } });
+    assert.strictEqual(signedIn.cookies[0][0], 'ui_test');
   });
 });

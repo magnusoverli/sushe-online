@@ -69,12 +69,16 @@ function readCookie(header, name) {
  * The variant a request should be rendered with: the signed-in user's
  * setting, otherwise the device cookie, otherwise the default.
  *
- * @param {{ user?: { uiVariant?: string } | null, cookieHeader?: string }} input
+ * @param {{ user?: { uiVariant?: string } | null, cookieHeader?: string, cookieName?: string }} input
  * @returns {string}
  */
-function resolveUiVariant({ user = null, cookieHeader } = {}) {
+function resolveUiVariant({
+  user = null,
+  cookieHeader,
+  cookieName = UI_VARIANT_COOKIE,
+} = {}) {
   if (user) return normalizeUiVariant(user.uiVariant);
-  return normalizeUiVariant(readCookie(cookieHeader, UI_VARIANT_COOKIE));
+  return normalizeUiVariant(readCookie(cookieHeader, cookieName));
 }
 
 /**

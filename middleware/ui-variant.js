@@ -27,9 +27,12 @@ function createUiVariantMiddleware(deps = {}) {
 
   return function uiVariantMiddleware(req, res, next) {
     const cookieHeader = req.headers?.cookie;
-    // Bearer-token (extension) requests never set the device cookie.
-    const user = req.authMethod === 'token' ? null : req.user || null;
-    const variant = resolveUiVariant({ user, cookieHeader });
+    // A request with an Authorization header is authenticated by token
+    // later (ensureAuthAPI ignores the session then), so its session user
+    // must not decide the variant or touch the device cookie.
+    const tokenRequest = req.headers?.authorization != null;
+    const user = tokenRequest ? null : req.user || null;
+    const variant = resolveUiVariant({ user, cookieHeader, cookieName });
     res.locals.uiVariant = variant;
 
     if (user && readCookie(cookieHeader, cookieName) !== variant) {
