@@ -2,6 +2,13 @@
   {
     "date": "2026-12-15",
     "category": "ui",
+    "description": "Submenus now flip left near screen edges to stay visible.",
+    "hash": "719e74583d2e51fe3733633464ee87a0bf5c6704",
+    "commitMessage": "Flip submenus left near the screen edge, accent-coloured success toasts, mobile track styles (#409)\n\n- new utils/submenu-position.js: submenus open on the right, or on the left when the right lacks room, and stay inside the viewport vertically; used by every context submenu (list download/move, album play/move/copy and their list levels, recommendation add)\n- Gothic Precision: success toasts take the user's accent, so a changed accent shows straight away instead of the fixed green\n- mobile track rows get a stable class, so the gothic track styles win over the muted text rule and also apply on read-only lists (Bugbot on #408)\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
+    "category": "ui",
     "description": "Improved Gothic theme styling and layout on mobile devices.",
     "hash": "ab61a535e276f9df8dad630afa0e31e43fec611f",
     "commitMessage": "Gothic Precision, stage 4: mobile (#408)\n\n- header: the spaced logo over the current list name; fades out in search mode like the classic name\n- album cards: shorter (124px), no row icons, rank in a square mono box before the title (medal colour kept), silver tracks with mono numerals and durations, empty second track row hidden, \"No track\" placeholder, amber off-year dates, monochrome badge stack\n- lists drawer: logo beside the close button, and New list / Collection / Import as labelled squares (same data-app-action hooks)\n- action sheets: square panel, album name in the serif, text-only actions, outlined Cancel\n- add button: an accent square\n- tests for the mobile header and drawer hooks in both looks\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
