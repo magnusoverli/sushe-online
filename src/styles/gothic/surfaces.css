@@ -198,10 +198,12 @@ html[data-ui='gothic'] .btn-primary,
 html[data-ui='gothic'] .btn-danger,
 html[data-ui='gothic'] .btn-modal-cancel,
 html[data-ui='gothic'] .settings-button {
-  min-height: 38px;
-  padding: 0 16px;
+  /* Height from padding and line-height, not min-height, so <a> buttons
+     (no flex centring) keep their label centred too: 9 + 18 + 9 + 2. */
+  padding: 9px 16px;
   border: 1px solid var(--hairline-strong);
   font-size: 13px;
+  line-height: 18px;
   font-weight: 500;
   box-shadow: none;
 }
