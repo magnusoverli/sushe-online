@@ -7,7 +7,6 @@ const CLASSIC_LABELS = {
   play: 'Play Album',
   move: 'Move to List...',
   copy: 'Copy to List...',
-  regenerate: 'Regenerate Summary',
   remove: 'Remove from List',
 };
 
@@ -17,7 +16,6 @@ const GOTHIC_LABELS = {
   play: 'Play album',
   move: 'Move to list',
   copy: 'Copy to list',
-  regenerate: 'Regenerate summary',
   remove: 'Remove from list',
 };
 
@@ -165,13 +163,13 @@ ${head}
 
 
           ${
-            isAdmin
+            isAdmin && !gothic
               ? `
           <!-- Admin-only -->
           <div class="border-t border-gray-700 my-2"></div>
           <button data-action="regenerate-summary"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>${L.regenerate}
+            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>Regenerate Summary
           </button>
           <div class="border-t border-gray-700 my-2"></div>
           `

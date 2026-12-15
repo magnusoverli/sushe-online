@@ -92,6 +92,19 @@ describe('album action sheet (Gothic)', () => {
     assert.ok(html.includes('Hesse Kassel · '));
   });
 
+  it('leaves summary regeneration out, even for admins', async () => {
+    const { buildAlbumActionMenuHtml } =
+      await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
+    const gothic = buildAlbumActionMenuHtml({
+      ...args,
+      gothic: true,
+      isAdmin: true,
+    });
+    assert.ok(!gothic.includes('regenerate-summary'));
+    const classic = buildAlbumActionMenuHtml({ ...args, isAdmin: true });
+    assert.ok(classic.includes('regenerate-summary'));
+  });
+
   it('keeps the classic labels and head by default', async () => {
     const { buildAlbumActionMenuHtml } =
       await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
