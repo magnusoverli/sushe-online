@@ -3,6 +3,9 @@
   // A login waiting for the user to allow access to their server.
   const AWAITING_ACCESS_KEY = 'loginAwaitingServerAccess';
   const LOGIN_TTL_MS = 10 * 60 * 1000;
+  // Long enough to answer Chrome's prompt, short enough that a later,
+  // unrelated grant does not open a login the user already gave up on.
+  const ACCESS_WAIT_TTL_MS = 2 * 60 * 1000;
   const VALIDATION_TIMEOUT_MS = 10000;
   // Long enough to read the success message on the authorization page.
   const CLOSE_AFTER_SUCCESS_MS = 1200;
@@ -42,7 +45,7 @@
         await chrome.storage.session.set({
           [AWAITING_ACCESS_KEY]: {
             origin: url.origin,
-            expiresAt: Date.now() + LOGIN_TTL_MS,
+            expiresAt: Date.now() + ACCESS_WAIT_TTL_MS,
           },
         });
         return { success: true, waitingForAccess: true };
@@ -185,6 +188,11 @@
       isPending: (sender) => isPending(sender),
       begin: () => serialize(begin),
       resumeAfterAccess: () => serialize(resumeAfterAccess),
+      cancelAccessWait: () =>
+        serialize(async () => {
+          await chrome.storage.session.remove(AWAITING_ACCESS_KEY);
+          return { success: true };
+        }),
       cancel: () =>
         serialize(() =>
           chrome.storage.session.remove([PENDING_KEY, AWAITING_ACCESS_KEY])

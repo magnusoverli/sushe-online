@@ -49,13 +49,19 @@
    * the tab by itself.
    */
   async function signInWithAccess(apiUrl, send) {
-    const granted = requestServerAccess(apiUrl);
     const { ACTIONS } = globalThis.ExtensionConstants;
-    const saved = (await send(ACTIONS.UPDATE_API_URL, { apiUrl })).apiUrl;
-    const result = await send(ACTIONS.START_LOGIN);
-    return result?.waitingForAccess
-      ? { apiUrl: saved, outcome: 'waiting', granted }
-      : { apiUrl: saved, outcome: 'started' };
+    // Both start during the click: the prompt can close a popup at once.
+    const granted = requestServerAccess(apiUrl);
+    const connected = send(ACTIONS.CONNECT, { apiUrl });
+    const result = await connected;
+    if (!result?.waitingForAccess)
+      return { apiUrl: result.apiUrl, outcome: 'started' };
+    const allowed = granted.then(async (ok) => {
+      // A declined prompt must not leave a login that a later grant resumes.
+      if (!ok) await send(ACTIONS.CANCEL_ACCESS_WAIT).catch(() => {});
+      return ok;
+    });
+    return { apiUrl: result.apiUrl, outcome: 'waiting', granted: allowed };
   }
 
   function createServerAccess({ chrome: chromeApi }) {

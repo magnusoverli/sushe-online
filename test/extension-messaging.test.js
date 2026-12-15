@@ -71,7 +71,7 @@ test('extension controls accept their own top-level pages with or without tabs',
     for (const tab of [undefined, { id: 12 }]) {
       for (const action of [
         ACTIONS.UPDATE_API_URL,
-        ACTIONS.START_LOGIN,
+        ACTIONS.CONNECT,
         ACTIONS.LOGOUT,
         ACTIONS.GET_POPUP_STATE,
       ]) {
@@ -106,7 +106,7 @@ test('privileged messages reject content scripts, other extensions, subframes an
   ]) {
     for (const action of [
       'updateApiUrl',
-      'startExtensionLogin',
+      'connectExtension',
       'logout',
       'getPopupState',
     ]) {
@@ -188,7 +188,7 @@ test('UI requests surface negative responses, absent responses and transport fai
   const send = context.SharedUtils.sendCheckedMessage;
   for (const response of [undefined, { success: false, error: 'Denied' }]) {
     runtime.sendMessage = async () => response;
-    await assert.rejects(send('startExtensionLogin'));
+    await assert.rejects(send('connectExtension'));
   }
   runtime.sendMessage = async () => {
     throw new Error('Worker unavailable');
@@ -505,6 +505,64 @@ test('a waiting login expires and can be cancelled', async () => {
   assert.equal(session.loginAwaitingServerAccess, undefined);
   await flow.begin();
   session.loginAwaitingServerAccess.expiresAt = 0;
+  fake.granted.add('https://sushe.test/*');
+  assert.equal((await flow.resumeAfterAccess()).resumed, false);
+});
+
+test('connecting sends one message during the click and cancels a declined wait', async () => {
+  const { context, runtime } = harness();
+  const { ACTIONS } = context.ExtensionConstants;
+  const sent = [];
+  let answer;
+  context.chrome.permissions = {
+    request: () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  };
+  const pending = context.ServerAccess.signInWithAccess(
+    'https://sushe.test',
+    async (action, data) => {
+      sent.push(action);
+      return action === ACTIONS.CONNECT
+        ? { success: true, waitingForAccess: true, apiUrl: data.apiUrl }
+        : { success: true };
+    }
+  );
+  // Sent synchronously, so a popup closed by the prompt has already asked.
+  assert.deepEqual(sent, [ACTIONS.CONNECT]);
+  const result = await pending;
+  assert.equal(result.outcome, 'waiting');
+  answer(false);
+  assert.equal(await result.granted, false);
+  assert.deepEqual(sent, [ACTIONS.CONNECT, ACTIONS.CANCEL_ACCESS_WAIT]);
+  for (const action of [ACTIONS.CONNECT, ACTIONS.CANCEL_ACCESS_WAIT])
+    assert.equal(
+      context.ExtensionMessagePolicy.isAllowedMessage(
+        { action },
+        { id: runtime.id, url: runtime.getURL('popup.html'), frameId: 0 },
+        runtime
+      ),
+      true
+    );
+});
+
+test('a cancelled access wait is not resumed by a later grant', async () => {
+  const fake = fakeServerAccess();
+  const { context, chrome, session } = harness();
+  const access = context.ServerAccess.createServerAccess({
+    chrome: fake.chrome,
+  });
+  const flow = context.ExtensionLoginFlow.createLoginFlow({
+    chrome,
+    access,
+    getApiBase: () => 'https://sushe.test',
+  });
+  await flow.begin();
+  assert.ok(
+    session.loginAwaitingServerAccess.expiresAt <= Date.now() + 2 * 60 * 1000
+  );
+  await flow.cancelAccessWait();
   fake.granted.add('https://sushe.test/*');
   assert.equal((await flow.resumeAfterAccess()).resumed, false);
 });

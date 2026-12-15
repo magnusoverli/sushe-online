@@ -2,7 +2,8 @@
 (function () {
   const { ACTIONS } = globalThis.ExtensionConstants;
   const pageActions = new Set([
-    ACTIONS.START_LOGIN,
+    ACTIONS.CONNECT,
+    ACTIONS.CANCEL_ACCESS_WAIT,
     ACTIONS.UPDATE_API_URL,
     ACTIONS.LOGOUT,
     ACTIONS.REFRESH_LISTS,

@@ -37,7 +37,8 @@
   };
 
   const ACTIONS = {
-    START_LOGIN: 'startExtensionLogin',
+    CONNECT: 'connectExtension',
+    CANCEL_ACCESS_WAIT: 'cancelServerAccessWait',
     COMPLETE_LOGIN: 'completeExtensionLogin',
     CHECK_LOGIN_PENDING: 'checkExtensionLoginPending',
     EXTRACT_ALBUM_IDENTITY: 'extractAlbumIdentity',

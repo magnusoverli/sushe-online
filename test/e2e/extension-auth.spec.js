@@ -486,16 +486,12 @@ test('content scripts cannot change settings or logout, and popup login errors a
         target: { tabId: tabs.at(-1).id },
         func: async () =>
           Promise.all(
-            [
-              'updateApiUrl',
-              'startExtensionLogin',
-              'logout',
-              'getPopupState',
-            ].map((action) =>
-              chrome.runtime.sendMessage({
-                action,
-                apiUrl: 'https://other.test',
-              })
+            ['updateApiUrl', 'connectExtension', 'logout', 'getPopupState'].map(
+              (action) =>
+                chrome.runtime.sendMessage({
+                  action,
+                  apiUrl: 'https://other.test',
+                })
             )
           ),
       });
@@ -511,7 +507,7 @@ test('content scripts cannot change settings or logout, and popup login errors a
     await popup.evaluate(() => {
       const original = chrome.runtime.sendMessage.bind(chrome.runtime);
       chrome.runtime.sendMessage = async (message) =>
-        message.action === 'startExtensionLogin'
+        message.action === 'connectExtension'
           ? { success: false, error: '<b>Login failed</b>' }
           : original(message);
     });
@@ -619,8 +615,10 @@ test('expiry of the previous token does not cancel a replacement authorization i
     const authPagePromise = fixture.context.waitForEvent('page');
     expect(
       (
-        await options.evaluate(() =>
-          chrome.runtime.sendMessage({ action: 'startExtensionLogin' })
+        await options.evaluate(
+          (apiUrl) =>
+            chrome.runtime.sendMessage({ action: 'connectExtension', apiUrl }),
+          fixture.apiBase
         )
       ).success
     ).toBe(true);

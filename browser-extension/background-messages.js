@@ -36,8 +36,17 @@
         auth: getAuthStatusResponse(),
       };
     }
+    async function updateApiUrl(value) {
+      const apiUrl = globalThis.SharedUtils.normalizeApiUrl(value);
+      if (apiUrl !== state.get().apiUrl) {
+        await login.cancel();
+        await state.setApiUrl(apiUrl);
+        await access?.syncAuthScript(apiUrl);
+      }
+      await createContextMenus();
+      return { apiUrl };
+    }
     const handlers = {
-      [A.START_LOGIN]: () => login.begin(),
       [A.COMPLETE_LOGIN]: (message, sender) => login.complete(message, sender),
       [A.CHECK_LOGIN_PENDING]: (_message, sender) => login.isPending(sender),
       [A.LOGOUT]: () => performLogout(),
@@ -51,16 +60,14 @@
         renewInBackground();
         return state.get().authToken ? lists.refresh() : {};
       },
-      [A.UPDATE_API_URL]: async (message) => {
-        const apiUrl = globalThis.SharedUtils.normalizeApiUrl(message.apiUrl);
-        if (apiUrl !== state.get().apiUrl) {
-          await login.cancel();
-          await state.setApiUrl(apiUrl);
-          await access?.syncAuthScript(apiUrl);
-        }
-        await createContextMenus();
-        return { apiUrl };
+      [A.UPDATE_API_URL]: (message) => updateApiUrl(message.apiUrl),
+      // Saving and starting login in one message: a popup can close as soon
+      // as Chrome's access prompt opens, before it could send a second one.
+      [A.CONNECT]: async (message) => {
+        const { apiUrl } = await updateApiUrl(message.apiUrl);
+        return { ...(await login.begin()), apiUrl };
       },
+      [A.CANCEL_ACCESS_WAIT]: () => login.cancelAccessWait(),
       [A.GET_ALBUM_PRESENCE]: async (message) => {
         const scope = state.capture();
         const matches = await presence.getPresenceForAlbums(
