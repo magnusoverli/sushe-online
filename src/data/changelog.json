@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "fix",
+    "description": "Submenus now stay on the correct side when near screen edges.",
+    "hash": "fae8635975654b02ea0d5c064b5c584ae94bb8bc",
+    "commitMessage": "Keep nested submenus on the side their parent flipped to (#410)\n\n- placeSubmenu records the side it opened on (data-submenu-side)\n- the album and recommendation list submenus pass their year submenu's side, so after a left flip they open further left instead of back over the root menu (Bugbot on #409)\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "ui",
     "description": "Submenus now flip left near screen edges to stay visible.",
     "hash": "719e74583d2e51fe3733633464ee87a0bf5c6704",
