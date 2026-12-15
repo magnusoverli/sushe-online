@@ -177,7 +177,9 @@ html[data-ui='gothic'] .g-spine {
   --g-spine-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='360' fill='none' stroke='black'%3E%3Cpath d='M7 166l4 14-4 14-4-14z'/%3E%3C/svg%3E");
   position: absolute;
   top: 40px;
-  bottom: 24px;
+  /* Ends level with the top of "Create list": the sidebar's 24px bottom
+     padding plus the action stack (44px button, 8px gap, 40px row). */
+  bottom: calc(24px + 92px);
   left: 4px;
   width: 14px;
   pointer-events: none;
