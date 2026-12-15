@@ -2,6 +2,13 @@
   {
     "date": "2026-12-15",
     "category": "ui",
+    "description": "Improved Gothic theme styling and layout on mobile devices.",
+    "hash": "ab61a535e276f9df8dad630afa0e31e43fec611f",
+    "commitMessage": "Gothic Precision, stage 4: mobile (#408)\n\n- header: the spaced logo over the current list name; fades out in search mode like the classic name\n- album cards: shorter (124px), no row icons, rank in a square mono box before the title (medal colour kept), silver tracks with mono numerals and durations, empty second track row hidden, \"No track\" placeholder, amber off-year dates, monochrome badge stack\n- lists drawer: logo beside the close button, and New list / Collection / Import as labelled squares (same data-app-action hooks)\n- action sheets: square panel, album name in the serif, text-only actions, outlined Cancel\n- add button: an accent square\n- tests for the mobile header and drawer hooks in both looks\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
+    "category": "ui",
     "description": "Refreshed look for dialogs, popovers, settings, and AOTY page.",
     "hash": "87461daceafaeace4acb40a95e1fe1cbc9ae48cf",
     "commitMessage": "Gothic Precision, stage 3: dialogs, popovers, settings and AOTY page (#407)\n\n* Gothic Precision, stage 3: dialogs, popovers, settings and AOTY page\n\n- sharp corners everywhere in the new look (radius tokens drop to zero) and a deeper dim behind dialogs\n- dialogs: graphite boxes with hairline frames, larger serif titles, spaced labels, square fields and buttons\n- popovers: context menus, column picker, summary/taxonomy panels, search results and emoji picker share one frame; toasts get a coloured edge instead of a fill\n- settings drawer: serif title, diamond marker on the active section, label-style group titles, hairline rows\n- recommendations get the list head with a \"Recommend album\" button (the floating + is hidden on desktop)\n- AOTY page follows the setting: gothic header, eyebrow, thorned rule, hairline rows with diamond rank marks\n- tests for the AOTY variant and the new list head options\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n* Keep settings link buttons' labels centred in the new look\n\n- height comes from padding and line-height instead of min-height, so <a class=\"settings-button\"> (no flex centring) stays centred\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
