@@ -38,6 +38,7 @@ const logger = require('./utils/logger');
 const { errorHandler, notFoundHandler } = require('./middleware/error-handler');
 const requestIdMiddleware = require('./middleware/request-id');
 const realtimeOrigin = require('./middleware/realtime-origin');
+const { createUiVariantMiddleware } = require('./middleware/ui-variant');
 const { metricsMiddleware } = require('./utils/metrics');
 const { createHashedStyleMiddleware } = require('./utils/static-assets');
 const { responseCache } = require('./middleware/response-cache');
@@ -242,6 +243,10 @@ app.use(logger.requestLogger());
 // Initialize Passport
 app.use(passport.initialize());
 app.use(passport.session());
+
+// Interface variant (classic / Gothic Precision) for this request, plus the
+// device cookie that lets signed-out pages follow the user's choice.
+app.use(createUiVariantMiddleware());
 
 // CSRF Protection (must be after session middleware)
 const csrfProtection = createCsrfProtection();

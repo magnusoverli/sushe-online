@@ -355,6 +355,44 @@ describe('POST /settings/update-accent-color', () => {
   });
 });
 
+// ============ INTERFACE (UI VARIANT) TESTS ============
+
+describe('POST /settings/update-ui-variant', () => {
+  it('should switch to Gothic Precision', async () => {
+    const { app, mockUsersAsync } = createTestApp();
+
+    const response = await request(app)
+      .post('/settings/update-ui-variant')
+      .send({ uiVariant: 'gothic' });
+
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.body.success, true);
+    assert.strictEqual(mockUsersAsync.update.mock.calls.length, 1);
+  });
+
+  it('should reject an unknown interface', async () => {
+    const { app, mockUsersAsync } = createTestApp();
+
+    const response = await request(app)
+      .post('/settings/update-ui-variant')
+      .send({ uiVariant: 'neon' });
+
+    assert.strictEqual(response.status, 400);
+    assert.strictEqual(response.body.error, 'Invalid interface');
+    assert.strictEqual(mockUsersAsync.update.mock.calls.length, 0);
+  });
+
+  it('should require authentication', async () => {
+    const { app } = createTestApp({ authenticated: false });
+
+    const response = await request(app)
+      .post('/settings/update-ui-variant')
+      .send({ uiVariant: 'gothic' });
+
+    assert.notStrictEqual(response.status, 200);
+  });
+});
+
 // ============ TIME FORMAT TESTS ============
 
 describe('POST /settings/update-time-format', () => {

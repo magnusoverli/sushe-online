@@ -39,6 +39,7 @@
  * @property {Date} [listSetupDismissedUntil]
  * @property {string} [approvalStatus]
  * @property {Object} [columnVisibility]
+ * @property {'classic'|'gothic'} [uiVariant] Interface: classic or Gothic Precision
  */
 
 /**

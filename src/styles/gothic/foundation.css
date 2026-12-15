@@ -1,0 +1,55 @@
+/* Gothic Precision foundation: the interface's own roles, mapped onto the
+   shared palette, plus base typography. Sharp corners, hairlines and a
+   quieter, wider-set serif for display text. */
+html[data-ui='gothic'] {
+  /* Surfaces: obsidian ground, graphite panels, steel for raised edges. */
+  --g-ground: var(--palette-obsidian);
+  --g-panel: var(--palette-graphite);
+  --g-raised: var(--palette-graphite-raised);
+  --g-edge: var(--palette-steel);
+
+  /* Text: porcelain for titles, silver for body, ash and pewter below. */
+  --g-ink-strong: var(--palette-porcelain);
+  --g-ink: var(--palette-silver);
+  --g-ink-muted: var(--palette-ash);
+  --g-ornament: var(--palette-pewter);
+
+  /* Amber marks prior-year releases and locked years. */
+  --g-amber: var(--palette-amber-500);
+
+  /* The user's accent, with the glacial default as the fallback. */
+  --g-accent: var(--accent-color, var(--accent-default));
+  --g-accent-hover: var(--accent-hover, var(--accent-default-hover));
+  --g-accent-ink: var(--accent-text, var(--accent-default-text));
+
+  --g-radius: 0;
+  --g-tracking-label: 0.18em;
+
+  /* Display type: Cormorant in place of EB Garamond for every serif title
+     that uses the token. */
+  --font-display: var(--font-display-gothic);
+
+  background-color: var(--g-ground);
+  color-scheme: dark;
+}
+
+html[data-ui='gothic'] ::selection {
+  background: var(--g-accent);
+  color: var(--g-accent-ink);
+}
+
+html[data-ui='gothic'] .display-title {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--g-ink-strong);
+}
+
+/* Small uppercase label used across the interface (form labels, eyebrows). */
+html[data-ui='gothic'] .g-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ink-muted);
+}

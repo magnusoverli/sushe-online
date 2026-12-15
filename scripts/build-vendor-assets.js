@@ -15,6 +15,11 @@ const FONT_SOURCES = [
     css: ['wght.css', 'wght-italic.css'],
   },
   { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'] },
+  // Display serif of the Gothic Precision interface.
+  {
+    pkg: '@fontsource-variable/cormorant-garamond',
+    css: ['wght.css', 'wght-italic.css'],
+  },
 ];
 
 const FONT_URL_RE = /url\(\.\/files\/([^)]+)\)/g;

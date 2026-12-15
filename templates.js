@@ -10,6 +10,12 @@ const {
 const { compileView } = require('./templates/compile-view');
 const { createAuthTemplates } = require('./templates/auth-templates');
 const { headerComponent } = require('./templates/header-component');
+const { gothicLogo, gothicRule } = require('./templates/gothic-ornaments');
+const {
+  UI_VARIANTS,
+  DEFAULT_UI_VARIANT,
+  normalizeUiVariant,
+} = require('./utils/ui-variant');
 const {
   createExtensionAuthTemplate,
 } = require('./templates/extension-auth-template');
@@ -92,10 +98,17 @@ function createViteManifestHelpers(deps = {}) {
 const { viteAsset, viteModulePreloads } = createViteManifestHelpers();
 
 const layoutTemplateFn = compileView('layout.ejs');
+const gothicLayoutTemplateFn = compileView('layout-gothic.ejs');
 
-// Base HTML template rendered with EJS
-const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
-  layoutTemplateFn({
+// Base HTML template rendered with EJS. uiVariant picks the classic layout
+// or the Gothic Precision one; both wrap the same page bodies.
+const htmlTemplate = (
+  content,
+  title = 'SuShe Auth',
+  user = null,
+  uiVariant = DEFAULT_UI_VARIANT
+) => {
+  const data = {
     content,
     title,
     user,
@@ -103,7 +116,12 @@ const htmlTemplate = (content, title = 'SuShe Auth', user = null) =>
     viteAsset,
     viteModulePreloads,
     generateAccentCssVars,
-  });
+  };
+  if (normalizeUiVariant(uiVariant) === UI_VARIANTS.GOTHIC) {
+    return gothicLayoutTemplateFn({ ...data, gothicLogo, gothicRule });
+  }
+  return layoutTemplateFn(data);
+};
 
 const {
   registerTemplate,

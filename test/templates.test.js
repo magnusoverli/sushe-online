@@ -382,6 +382,29 @@ describe('templates utilities', () => {
       assert.ok(result.length > 0);
     });
 
+    it('should render the classic layout unless asked for Gothic Precision', () => {
+      for (const variant of [undefined, 'classic', 'bogus']) {
+        const result = templates.htmlTemplate(
+          '<p>Body</p>',
+          'T',
+          null,
+          variant
+        );
+        assert.ok(!result.includes('data-ui="gothic"'));
+        assert.ok(!result.includes('/styles/gothic'));
+      }
+    });
+
+    it('should render the Gothic Precision layout around the same body', () => {
+      const result = templates.htmlTemplate('<p>Body</p>', 'T', null, 'gothic');
+      assert.ok(result.includes('<html lang="en" data-ui="gothic">'));
+      assert.ok(result.includes('/styles/gothic'));
+      assert.ok(result.includes('/styles/auth'));
+      assert.ok(result.includes('S·U·S·H·E'));
+      assert.ok(result.includes('class="g-rule g-auth-rule"'));
+      assert.ok(result.includes('<p>Body</p>'));
+    });
+
     it('should include asset helper functions', () => {
       const result = templates.htmlTemplate('<div>Content</div>');
 
@@ -714,6 +737,19 @@ describe('templates utilities', () => {
       assert.ok(typeof result === 'string');
       assert.ok(result.includes('<!DOCTYPE html>'));
       assert.ok(result.includes('SuShe Online'));
+    });
+
+    it('should opt the app page into Gothic Precision for users on it', () => {
+      const classic = templates.spotifyTemplate({ username: 'a' });
+      assert.ok(!classic.includes('data-ui="gothic"'));
+      assert.ok(!classic.includes('/styles/gothic'));
+
+      const gothic = templates.spotifyTemplate({
+        username: 'a',
+        uiVariant: 'gothic',
+      });
+      assert.ok(gothic.includes('<html lang="en" data-ui="gothic">'));
+      assert.ok(gothic.includes('/styles/gothic'));
     });
 
     it('should include user data in the page data block', () => {

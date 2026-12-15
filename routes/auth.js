@@ -50,6 +50,11 @@ module.exports = (app, deps) => {
     invalidateUserCache,
   } = deps;
 
+  // Signed-out pages follow the interface variant resolved by the
+  // ui-variant middleware (the device cookie).
+  const authPage = (res, content, title) =>
+    htmlTemplate(content, title, null, res.locals?.uiVariant);
+
   const asyncHandler = createAsyncHandler(logger);
   const { respondWithError, respondWithSuccess } = createResponseHelpers();
   const settingsHandlers = createSettingsHandlers({
@@ -83,7 +88,8 @@ module.exports = (app, deps) => {
 
   app.get('/register', csrfProtection, (req, res) => {
     res.send(
-      htmlTemplate(
+      authPage(
+        res,
         registerTemplate(req, res.locals.flash),
         'Join the KVLT - Black Metal Auth'
       )
@@ -133,7 +139,7 @@ module.exports = (app, deps) => {
     });
 
     res.send(
-      htmlTemplate(loginTemplate(req, res.locals.flash), 'SuShe Online')
+      authPage(res, loginTemplate(req, res.locals.flash), 'SuShe Online')
     );
   });
 
@@ -233,6 +239,11 @@ module.exports = (app, deps) => {
     '/settings/update-accent-color',
     ensureAuth,
     settingsHandlers.settingsHandler('accentColor')
+  );
+  app.post(
+    '/settings/update-ui-variant',
+    ensureAuth,
+    settingsHandlers.settingsHandler('uiVariant')
   );
   app.post(
     '/settings/update-time-format',

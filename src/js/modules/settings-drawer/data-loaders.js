@@ -59,6 +59,7 @@ export function createSettingsDataLoaders(deps = {}) {
         timeFormat: user.timeFormat || '24h',
         dateFormat: user.dateFormat || 'MM/DD/YYYY',
         columnVisibility: user.columnVisibility || null,
+        uiVariant: user.uiVariant === 'gothic' ? 'gothic' : 'classic',
       };
     } catch (error) {
       console.error('Error loading visual data:', error);
@@ -67,6 +68,7 @@ export function createSettingsDataLoaders(deps = {}) {
         timeFormat: '24h',
         dateFormat: 'MM/DD/YYYY',
         columnVisibility: null,
+        uiVariant: 'classic',
       };
     }
   }
