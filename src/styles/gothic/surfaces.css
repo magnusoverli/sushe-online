@@ -369,9 +369,10 @@ html[data-ui='gothic']
     content: '';
     position: absolute;
     right: 8px;
-    bottom: -1px;
+    /* Inside the strip: its overflow clips anything below the padding box. */
+    bottom: 0;
     left: 8px;
-    height: 1px;
+    height: 2px;
     background: var(--g-accent);
   }
 
