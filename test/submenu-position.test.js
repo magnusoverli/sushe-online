@@ -32,6 +32,24 @@ describe('submenu position', () => {
     );
   });
 
+  it('keeps a nested submenu on the side its parent flipped to', () => {
+    // Year submenu flipped left of the root menu (1410-1590); the lists
+    // submenu must not open back over the root menu at 1590.
+    const yearRect = { left: 1410, right: 1590 };
+    assert.strictEqual(mod.computeSubmenuLeft(yearRect, 180, 1813), 1590);
+    assert.strictEqual(
+      mod.computeSubmenuLeft(yearRect, 180, 1813, { preferLeft: true }),
+      1230
+    );
+    // No room on the left either: fall back to the usual rule.
+    assert.strictEqual(
+      mod.computeSubmenuLeft({ left: 100, right: 280 }, 180, 1813, {
+        preferLeft: true,
+      }),
+      280
+    );
+  });
+
   it('keeps the submenu inside the viewport vertically', () => {
     assert.strictEqual(mod.computeSubmenuTop(100, 200, 900), 100);
     assert.strictEqual(mod.computeSubmenuTop(800, 200, 900), 692);
@@ -42,6 +60,7 @@ describe('submenu position', () => {
     const classes = new Set(['hidden']);
     const submenu = {
       style: {},
+      dataset: {},
       classList: {
         contains: (c) => classes.has(c),
         add: (c) => classes.add(c),
@@ -59,5 +78,15 @@ describe('submenu position', () => {
     assert.strictEqual(submenu.style.left, '1410px');
     assert.strictEqual(submenu.style.top, '230px');
     assert.ok(classes.has('hidden'));
+    assert.strictEqual(submenu.dataset.submenuSide, 'left');
+
+    mod.placeSubmenu(
+      submenu,
+      { left: 1410, right: 1590 },
+      230,
+      { innerWidth: 1813, innerHeight: 900 },
+      { parentSide: 'left' }
+    );
+    assert.strictEqual(submenu.style.left, '1230px');
   });
 });
