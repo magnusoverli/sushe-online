@@ -2,6 +2,13 @@
   {
     "date": "2026-12-15",
     "category": "ui",
+    "description": "Refreshed look for dialogs, popovers, settings, and AOTY page.",
+    "hash": "87461daceafaeace4acb40a95e1fe1cbc9ae48cf",
+    "commitMessage": "Gothic Precision, stage 3: dialogs, popovers, settings and AOTY page (#407)\n\n* Gothic Precision, stage 3: dialogs, popovers, settings and AOTY page\n\n- sharp corners everywhere in the new look (radius tokens drop to zero) and a deeper dim behind dialogs\n- dialogs: graphite boxes with hairline frames, larger serif titles, spaced labels, square fields and buttons\n- popovers: context menus, column picker, summary/taxonomy panels, search results and emoji picker share one frame; toasts get a coloured edge instead of a fill\n- settings drawer: serif title, diamond marker on the active section, label-style group titles, hairline rows\n- recommendations get the list head with a \"Recommend album\" button (the floating + is hidden on desktop)\n- AOTY page follows the setting: gothic header, eyebrow, thorned rule, hairline rows with diamond rank marks\n- tests for the AOTY variant and the new list head options\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n* Keep settings link buttons' labels centred in the new look\n\n- height comes from padding and line-height instead of min-height, so <a class=\"settings-button\"> (no flex centring) stays centred\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
+    "category": "ui",
     "description": "Improved Gothic theme display and styling fixes.",
     "hash": "867360256fa6962f03022132b6192997ffb5dfc0",
     "commitMessage": "Gothic Precision: fix review findings from stage 2 (#406)\n\n- list head count now updates after a single album is added or removed\n- no list head in the read-only release-month view\n- gothic row and header padding wins over the classic !important rule\n- footer player no longer clips the device picker\n- search field and player controls match the classic ID selectors\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
