@@ -1,28 +1,42 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ui="gothic">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0d0f">
   <title>Authorize SuShe Extension</title>
+  <link rel="icon" type="image/png" href="<%= asset('/favicon.png') %>">
   <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/extension-auth.css') %>" rel="stylesheet">
+  <style>
+    :root {
+      <%- generateAccentCssVars(user) %>
+    }
+  </style>
 </head>
-<body class="grain">
-  <div class="container">
-    <h1 class="display-title">&#129320; Authorize browser extension</h1>
-    <p>Click the button below to authorize the SuShe Online browser extension.</p>
+<body class="g-auth-body">
+  <div class="g-auth-backdrop grain" aria-hidden="true"></div>
+  <main class="g-auth-shell">
+    <%- gothicLogo({ className: 'g-auth-logo' }) %>
+    <%- gothicRule({ className: 'g-auth-rule' }) %>
+    <div class="auth-card extension-auth-card">
+      <p class="g-eyebrow">Browser extension</p>
+      <h1 class="display-title">Authorize this browser</h1>
+      <p class="extension-auth-lede">
+        The SuShe Online extension will be able to read your lists and add albums to them from RateYourMusic.
+      </p>
 
-    <div id="status"></div>
+      <div id="status" role="status" aria-live="polite"></div>
 
-    <button id="authorizeBtn" type="button">
-      Authorize Extension
-    </button>
+      <button id="authorizeBtn" type="button">
+        Authorize Extension
+      </button>
 
-    <div class="info">
-      This will generate a secure token that allows your browser extension to access your SuShe lists.
-      You can revoke this access anytime from your settings page.
+      <p class="info">
+        This creates a sign-in token for this browser only. Changing your password revokes every extension token.
+      </p>
     </div>
-  </div>
+  </main>
 
   <script type="application/json" id="page-data"><%- safeJsonStringify({ csrfToken }) %></script>
   <script type="module" src="<%= viteAsset('src/js/extension-auth.js') %>"></script>

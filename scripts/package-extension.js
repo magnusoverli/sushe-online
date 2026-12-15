@@ -31,6 +31,12 @@ const PACKAGE_FILES = [
   'popup.html',
   'popup.js',
   'store-icon-128.png',
+  'fonts/cormorant-garamond-latin-wght-normal.woff2',
+  'fonts/inter-latin-wght-normal.woff2',
+  'fonts/jetbrains-mono-latin-wght-normal.woff2',
+  'fonts/OFL-cormorant-garamond.txt',
+  'fonts/OFL-inter.txt',
+  'fonts/OFL-jetbrains-mono.txt',
 ];
 
 function extensionPackageFiles(sourceDir = extensionDir) {

@@ -32,19 +32,33 @@
 
     const style = document.createElement('style');
     style.id = 'sushe-presence-badge-styles';
+    // Gothic Precision, as in the SuShe app: obsidian, a hairline frame,
+    // sharp corners; amber marks an album that is on the main list.
     style.textContent = `
       .sushe-presence-badge {
         display: inline-flex;
         align-items: center;
+        gap: 5px;
         margin-left: 6px;
-        padding: 1px 5px;
-        border: 1px solid #2f7d52;
-        border-radius: 4px;
-        background: #123522;
-        color: #8ee0b0;
-        font: 500 11px/1.35 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        padding: 1px 6px 1px 5px;
+        border: 1px solid #3a3f47;
+        border-radius: 0;
+        background: #0c0d0f;
+        color: #e9e8e5;
+        font: 500 10.5px/1.4 Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        letter-spacing: 0.04em;
         vertical-align: baseline;
         white-space: nowrap;
+      }
+      .sushe-presence-badge:not(.sushe-presence-badge--platform)::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        background: #c0d0e0;
+        transform: rotate(45deg);
+      }
+      .sushe-presence-badge[data-sushe-list-main='true']:not(.sushe-presence-badge--platform)::before {
+        background: #d4a845;
       }
       .sushe-presence-badge--platform {
         box-sizing: border-box;
@@ -52,11 +66,18 @@
         height: 36px;
         margin: 0 4px 0 0;
         padding: 0;
-        border: 2px solid #4ade80;
-        border-radius: 5px;
+        border: 1px solid #727984;
+        border-radius: 0;
         overflow: hidden;
-        background: #080808;
+        background: #0c0d0f;
         vertical-align: middle;
+        transition: border-color 0.15s ease;
+      }
+      .sushe-presence-badge--platform[data-sushe-list-main='true'] {
+        border-color: #d4a845;
+      }
+      .sushe-presence-badge--platform:hover {
+        border-color: #c0d0e0;
       }
       .sushe-presence-badge--platform img {
         display: block;
@@ -65,7 +86,7 @@
         object-fit: cover;
       }
       .sushe-presence-badge--platform:focus-visible {
-        outline: 2px solid #8ee0b0;
+        outline: 1px solid #c0d0e0;
         outline-offset: 2px;
       }
       .sushe-presence-platform-row {

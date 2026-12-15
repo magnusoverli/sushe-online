@@ -2,12 +2,21 @@
 const { fetchApiWithTimeout, normalizeApiUrl, sendCheckedMessage } =
   globalThis.SharedUtils;
 const { ACTIONS, API, STORAGE_KEYS } = globalThis.ExtensionConstants;
+const SUCCESS_STATUS_MS = 3000;
+const CONNECTION_TEST_TIMEOUT_MS = 10000;
 let statusTimer;
 let authStatusRequest = 0;
 let urlEdited = false;
 
+const byId = (id) => document.getElementById(id);
+
+function setStatusLine(element, message, type) {
+  element.textContent = message;
+  element.className = `status ${type}`;
+}
+
 async function saveSettings() {
-  const input = document.getElementById('apiUrl');
+  const input = byId('apiUrl');
   const { apiUrl } = await sendCheckedMessage(ACTIONS.UPDATE_API_URL, {
     apiUrl: normalizeApiUrl(input.value),
   });
@@ -15,132 +24,158 @@ async function saveSettings() {
   return apiUrl;
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  document.getElementById('apiUrl').addEventListener('input', () => {
-    urlEdited = true;
-  });
-  document
-    .getElementById('settingsForm')
-    .addEventListener('submit', async (event) => {
-      event.preventDefault();
-      try {
-        const apiUrl = await saveSettings();
-        showStatus(
-          `Settings saved successfully! The extension will now use: ${apiUrl}`,
-          'success'
-        );
-        await updateAuthStatus();
-      } catch (error) {
-        showStatus(error.message, 'error');
-      }
-    });
-  document.getElementById('testBtn').addEventListener('click', testConnection);
-  document.getElementById('loginBtn').addEventListener('click', async () => {
-    const button = document.getElementById('loginBtn');
-    button.disabled = true;
-    try {
-      // Persist the visible URL first so login cannot silently use an old server.
-      await saveSettings();
-      await sendCheckedMessage(ACTIONS.START_LOGIN);
-      showStatus(
-        'Opening login page. Authorize the extension there, then return here.',
-        'info'
-      );
-    } catch (error) {
-      showStatus(error.message, 'error');
-    } finally {
-      button.disabled = false;
-    }
-  });
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
-    if (
-      !confirm('Are you sure you want to logout? You will need to login again.')
-    )
-      return;
-    try {
-      await sendCheckedMessage(ACTIONS.LOGOUT);
-      await updateAuthStatus();
-      showStatus('Logged out successfully', 'success');
-    } catch (error) {
-      showStatus(error.message, 'error');
-    }
-  });
+function showStatus(message, type) {
+  const element = byId('status');
+  clearTimeout(statusTimer);
+  setStatusLine(element, message, type);
+  // A previous success timer must not hide later errors or login progress.
+  element.hidden = false;
+  if (type === 'success') {
+    statusTimer = setTimeout(() => {
+      element.hidden = true;
+    }, SUCCESS_STATUS_MS);
+  }
+}
+
+function showLogoutConfirm(visible) {
+  byId('logoutConfirm').hidden = !visible;
+  byId('logoutBtn').disabled = visible;
+  if (visible) byId('logoutCancelBtn').focus();
+}
+
+async function onSave(event) {
+  event.preventDefault();
   try {
-    const state = await sendCheckedMessage(ACTIONS.GET_API_URL);
-    if (!urlEdited)
-      document.getElementById('apiUrl').value = state?.apiUrl || '';
+    const apiUrl = await saveSettings();
+    showStatus(
+      `Settings saved successfully! The extension will now use: ${apiUrl}`,
+      'success'
+    );
     await updateAuthStatus();
   } catch (error) {
     showStatus(error.message, 'error');
   }
-});
+}
+
+async function onLogin() {
+  const button = byId('loginBtn');
+  button.disabled = true;
+  try {
+    // Persist the visible URL first so login cannot silently use an old server.
+    await saveSettings();
+    await sendCheckedMessage(ACTIONS.START_LOGIN);
+    showStatus(
+      'Opening login page. Authorize the extension there, then return here.',
+      'info'
+    );
+  } catch (error) {
+    showStatus(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function onLogoutConfirmed() {
+  showLogoutConfirm(false);
+  try {
+    await sendCheckedMessage(ACTIONS.LOGOUT);
+    await updateAuthStatus();
+    showStatus('Logged out successfully', 'success');
+  } catch (error) {
+    showStatus(error.message, 'error');
+  }
+}
+
+function useExample(event) {
+  byId('apiUrl').value = event.currentTarget.textContent.trim();
+  urlEdited = true;
+  byId('apiUrl').focus();
+}
 
 async function testConnection() {
-  const result = document.getElementById('testResult');
-  const button = document.getElementById('testBtn');
+  const result = byId('testResult');
+  const button = byId('testBtn');
   button.disabled = true;
   button.textContent = 'Testing...';
-  result.textContent = '';
+  setStatusLine(result, '', '');
   try {
-    const apiUrl = normalizeApiUrl(document.getElementById('apiUrl').value);
+    const apiUrl = normalizeApiUrl(byId('apiUrl').value);
     const response = await fetchApiWithTimeout(
       `${apiUrl}${API.LISTS}`,
       { headers: { Accept: 'application/json' } },
-      10000
+      CONNECTION_TEST_TIMEOUT_MS
     );
     if (!response.ok && response.status !== 401) {
       throw new Error(`Server responded with status ${response.status}`);
     }
     // A redirect to an HTML login page is not a successful API response.
     if (response.ok) await response.json();
-    result.style.color = '#10b981';
-    result.textContent =
-      'SuShe Online is reachable. Extension sign-in status is shown under Authentication.';
+    setStatusLine(
+      result,
+      'SuShe Online is reachable. Extension sign-in status is shown under Account.',
+      'success'
+    );
   } catch (error) {
-    result.style.color = '#ef4444';
-    result.textContent = `Connection failed: ${error.message}`;
+    setStatusLine(result, `Connection failed: ${error.message}`, 'error');
   } finally {
     button.disabled = false;
-    button.textContent = 'Test Connection';
-  }
-}
-
-function showStatus(message, type) {
-  const element = document.getElementById('status');
-  clearTimeout(statusTimer);
-  element.textContent = message;
-  element.className = `status ${type}`;
-  // A previous success timer must not hide later errors or login progress.
-  element.style.display = 'block';
-  if (type === 'success') {
-    statusTimer = setTimeout(() => {
-      element.style.display = 'none';
-    }, 3000);
+    button.textContent = 'Test connection';
   }
 }
 
 async function updateAuthStatus() {
   const request = ++authStatusRequest;
-  const status = document.getElementById('authStatus');
+  const status = byId('authStatus');
   try {
     const state = await sendCheckedMessage(ACTIONS.GET_POPUP_STATE);
     if (request !== authStatusRequest) return;
-    const loggedIn = state.auth?.isAuthenticated;
-    status.textContent = loggedIn
-      ? `● Logged in (${state.count} list${state.count !== 1 ? 's' : ''})`
-      : '○ Not logged in';
-    status.style.color = loggedIn ? '#10b981' : '#f59e0b';
-    document.getElementById('loginBtn').style.display = loggedIn
-      ? 'none'
-      : 'inline-block';
-    document.getElementById('logoutBtn').style.display = loggedIn
-      ? 'inline-block'
-      : 'none';
+    const loggedIn = !!state.auth?.isAuthenticated;
+    const count = state.count || 0;
+    setStatusLine(
+      status,
+      loggedIn
+        ? `Logged in · ${count} list${count === 1 ? '' : 's'}`
+        : 'Not logged in',
+      loggedIn ? 'success' : 'warning'
+    );
+    byId('loginBtn').hidden = loggedIn;
+    byId('logoutBtn').hidden = !loggedIn;
+    if (!loggedIn) showLogoutConfirm(false);
   } catch (error) {
     if (request !== authStatusRequest) return;
-    status.textContent = `Unable to check authentication: ${error.message}`;
+    setStatusLine(
+      status,
+      `Unable to check authentication: ${error.message}`,
+      'error'
+    );
   }
 }
+
+document.addEventListener('DOMContentLoaded', async () => {
+  byId('version').textContent =
+    `Extension ${chrome.runtime.getManifest().version}`;
+  byId('apiUrl').addEventListener('input', () => {
+    urlEdited = true;
+  });
+  byId('settingsForm').addEventListener('submit', onSave);
+  byId('testBtn').addEventListener('click', testConnection);
+  byId('loginBtn').addEventListener('click', onLogin);
+  byId('logoutBtn').addEventListener('click', () => showLogoutConfirm(true));
+  byId('logoutCancelBtn').addEventListener('click', () =>
+    showLogoutConfirm(false)
+  );
+  byId('logoutConfirmBtn').addEventListener('click', onLogoutConfirmed);
+  for (const example of document.querySelectorAll('[data-example-url]')) {
+    example.addEventListener('click', useExample);
+  }
+  try {
+    const state = await sendCheckedMessage(ACTIONS.GET_API_URL);
+    if (!urlEdited) byId('apiUrl').value = state?.apiUrl || '';
+    await updateAuthStatus();
+  } catch (error) {
+    showStatus(error.message, 'error');
+  }
+});
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (

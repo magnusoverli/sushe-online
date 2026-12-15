@@ -153,6 +153,9 @@ const extensionAuthTemplate = createExtensionAuthTemplate({
   asset,
   viteAsset,
   safeJsonStringify,
+  generateAccentCssVars,
+  gothicLogo,
+  gothicRule,
 });
 
 const aggregateListTemplate = createAggregateListTemplate({

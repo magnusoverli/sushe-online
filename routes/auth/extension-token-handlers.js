@@ -22,7 +22,7 @@ function createExtensionTokenHandlers(deps = {}) {
       return res.redirect('/login');
     }
 
-    res.send(deps.extensionAuthTemplate(req.csrfToken()));
+    res.send(deps.extensionAuthTemplate(req.csrfToken(), req.user));
   }
 
   const createExtensionToken = asyncHandler(async (req, res) => {

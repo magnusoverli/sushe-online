@@ -2,166 +2,218 @@
 // Renders background-owned extension state.
 
 const { ACTIONS, STORAGE_KEYS } = globalThis.ExtensionConstants;
-const { sendCheckedMessage } = globalThis.SharedUtils;
+const { normalizeApiUrl, sendCheckedMessage, sortListYears } =
+  globalThis.SharedUtils;
+const WATCHED_KEYS = [
+  STORAGE_KEYS.AUTH_TOKEN,
+  STORAGE_KEYS.API_URL,
+  STORAGE_KEYS.TOKEN_EXPIRES_AT,
+  STORAGE_KEYS.LISTS_LAST_FETCHED,
+  STORAGE_KEYS.USER_LISTS,
+];
 let stateRequest = 0;
+let currentApiUrl = null;
 
-function showError(message) {
+const byId = (id) => document.getElementById(id);
+
+function showStatus(message, type = 'info') {
   const status = document.createElement('div');
-  status.className = 'status error';
+  status.className = `status ${type}`;
   status.textContent = message;
-  document.getElementById('status').replaceChildren(status);
+  byId('status').replaceChildren(status);
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  loadLists();
+function showError(message) {
+  showStatus(message, 'error');
+}
 
-  // Set up event listeners
-  document.getElementById('refreshBtn').addEventListener('click', refreshLists);
-  document.getElementById('optionsBtn').addEventListener('click', openOptions);
-  document.getElementById('loginBtn').addEventListener('click', openLogin);
-  document.getElementById('logoutBtn').addEventListener('click', logout);
-});
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
 
-// Listen for storage changes to auto-refresh when auth token changes
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'local') {
-    if (
-      changes[STORAGE_KEYS.AUTH_TOKEN] ||
-      changes[STORAGE_KEYS.API_URL] ||
-      changes[STORAGE_KEYS.TOKEN_EXPIRES_AT] ||
-      changes[STORAGE_KEYS.LISTS_LAST_FETCHED] ||
-      changes[STORAGE_KEYS.USER_LISTS]
-    ) {
-      loadLists();
-    }
+/**
+ * Show the controls for one popup state: 'setup' (no URL yet), 'signedOut'
+ * or 'signedIn'. Lists are shown separately once they are known.
+ */
+function showMode(mode) {
+  const signedIn = mode === 'signedIn';
+  byId('setupForm').hidden = mode !== 'setup';
+  byId('loginBtn').hidden = signedIn || mode === 'setup';
+  byId('refreshBtn').hidden = !signedIn;
+  byId('openBtn').hidden = !currentApiUrl;
+  byId('logoutBtn').hidden = !signedIn;
+  if (!signedIn) byId('lists').hidden = true;
+}
+
+function renderListRow(list) {
+  const item = document.createElement('div');
+  item.className = list.isMain ? 'list-item is-main' : 'list-item';
+
+  const name = document.createElement('span');
+  name.className = 'list-name';
+  name.textContent = list.name;
+  name.title = list.name;
+  item.appendChild(name);
+
+  if (list.isMain) {
+    const mark = document.createElement('span');
+    mark.className = 'list-main-mark';
+    mark.title = 'Main list';
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', 'Main list');
+    item.appendChild(mark);
   }
-});
+
+  const count = document.createElement('span');
+  count.className = 'list-count';
+  count.textContent = plural(list.count || 0, 'album');
+  item.appendChild(count);
+  return item;
+}
+
+function renderLists(groups) {
+  const fragment = document.createDocumentFragment();
+  // Numeric years descending, then 'Uncategorized' at the end.
+  for (const year of sortListYears(groups)) {
+    const group = document.createElement('div');
+    group.className = 'list-group';
+    const heading = document.createElement('h3');
+    heading.className = 'list-year';
+    heading.textContent = year;
+    group.appendChild(heading);
+    for (const list of groups[year]) group.appendChild(renderListRow(list));
+    fragment.appendChild(group);
+  }
+  byId('listItems').replaceChildren(fragment);
+}
+
+function renderState(response) {
+  const auth = response.auth || {};
+  currentApiUrl = auth.apiUrl || null;
+
+  if (!currentApiUrl) {
+    showMode('setup');
+    showStatus(
+      'Not configured. Enter the address of your SuShe Online instance to get started.',
+      'warning'
+    );
+    return;
+  }
+
+  if (!auth.isAuthenticated) {
+    showMode('signedOut');
+    if (auth.hasToken && auth.isExpired) {
+      showError('Session expired. Please sign in again.');
+    } else {
+      showStatus('Not logged in. Sign in to add albums to your lists.');
+    }
+    return;
+  }
+
+  showMode('signedIn');
+  if (response.count === 0) {
+    byId('lists').hidden = true;
+    if (response.warning) showError(response.warning);
+    else
+      showStatus(
+        'No lists found. Create a list in SuShe Online first.',
+        'warning'
+      );
+    return;
+  }
+
+  renderLists(response.lists);
+  byId('listCount').textContent = String(response.count);
+  byId('lists').hidden = false;
+  const cacheNotice = response.stale ? ' (cached)' : '';
+  showStatus(
+    `Signed in · ${plural(response.count, 'list')} loaded${cacheNotice}`,
+    response.stale ? 'warning' : 'success'
+  );
+}
 
 async function loadLists() {
   const request = ++stateRequest;
-  const statusEl = document.getElementById('status');
-  const listsEl = document.getElementById('lists');
-  const listItemsEl = document.getElementById('listItems');
-  const loginBtn = document.getElementById('loginBtn');
-  const logoutBtn = document.getElementById('logoutBtn');
-
   try {
     const response = await sendCheckedMessage(ACTIONS.GET_POPUP_STATE);
     if (request !== stateRequest) return;
-
-    const authState = {
-      apiUrl: response.auth?.apiUrl || null,
-      isValid: !!response.auth?.isAuthenticated,
-      isExpired: !!response.auth?.isExpired,
-      token: response.auth?.hasToken ? 'present' : null,
-    };
-
-    if (authState.isValid) {
-      loginBtn.style.display = 'none';
-      logoutBtn.style.display = 'block';
-    } else {
-      loginBtn.style.display = 'block';
-      logoutBtn.style.display = 'none';
-
-      // If token existed but is expired, show appropriate message
-      if (authState.token && authState.isExpired) {
-        statusEl.innerHTML =
-          '<div class="status error">Session expired. Please login again.</div>';
-        listsEl.style.display = 'none';
-        return;
-      }
-    }
-
-    // Check if URL is configured
-    if (!authState.apiUrl) {
-      statusEl.innerHTML =
-        '<div class="status error">Not configured. Click Settings to set your SuShe Online URL.</div>';
-      listsEl.style.display = 'none';
-      return;
-    }
-
-    // Check if authenticated
-    if (!authState.isValid) {
-      statusEl.innerHTML =
-        '<div class="status error">Not logged in. Click Login to authenticate.</div>';
-      listsEl.style.display = 'none';
-      return;
-    }
-
-    statusEl.innerHTML = '<div class="status info">Loading your lists...</div>';
-
-    if (response.count === 0) {
-      if (response.warning) {
-        showError(response.warning);
-        listsEl.style.display = 'none';
-        return;
-      }
-      statusEl.innerHTML =
-        '<div class="status error">No lists found. Create a list in SuShe Online first!</div>';
-      listsEl.style.display = 'none';
-      return;
-    }
-
-    // Display lists with metadata (using background's cached data)
-    listItemsEl.innerHTML = '';
-
-    // Get years sorted: numeric years descending, then 'Uncategorized' at the end
-    const years = globalThis.SharedUtils.sortListYears(response.lists);
-
-    years.forEach((year) => {
-      const lists = response.lists[year];
-      lists.forEach((list) => {
-        const item = document.createElement('div');
-        item.className = 'list-item';
-        item.textContent = `${list.name} (${list.count} albums)`;
-        listItemsEl.appendChild(item);
-      });
-    });
-
-    listsEl.style.display = 'block';
-    const cacheNotice = response.stale ? ' (cached)' : '';
-    statusEl.innerHTML = `<div class="status success">${response.count} list(s) loaded${cacheNotice}</div>`;
+    renderState(response);
   } catch (error) {
     if (request !== stateRequest) return;
     console.error('[Popup] Failed to load lists:', error);
     showError(error.message);
-    listsEl.style.display = 'none';
+    byId('lists').hidden = true;
   }
 }
 
-async function refreshLists() {
-  const btn = document.getElementById('refreshBtn');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="icon">↻</span> Refreshing...';
+function setRefreshing(refreshing) {
+  const button = byId('refreshBtn');
+  button.disabled = refreshing;
+  button.querySelector('.g-icon').classList.toggle('g-spin', refreshing);
+  button.querySelector('.label').textContent = refreshing
+    ? 'Refreshing...'
+    : 'Refresh';
+}
 
+async function refreshLists() {
+  setRefreshing(true);
   try {
     await sendCheckedMessage(ACTIONS.REFRESH_LISTS);
     await loadLists();
   } catch (error) {
     showError(error.message);
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<span class="icon">↻</span> Refresh Lists';
+    setRefreshing(false);
   }
 }
 
 function openOptions() {
-  // Open the extension options page
   return chrome.runtime
     .openOptionsPage()
     .catch((error) => showError(error.message));
+}
+
+function openSushe() {
+  if (!currentApiUrl) return;
+  chrome.tabs
+    .create({ url: `${currentApiUrl}/` })
+    .then(() => window.close())
+    .catch((error) => showError(error.message));
+}
+
+async function startLogin() {
+  await sendCheckedMessage(ACTIONS.START_LOGIN);
+  showStatus('Authorize the extension in the tab that opened.');
 }
 
 async function openLogin() {
   try {
     const authState = await sendCheckedMessage(ACTIONS.GET_API_URL);
     if (!authState?.apiUrl) {
-      await openOptions();
+      showMode('setup');
+      byId('setupUrl').focus();
       return;
     }
-    await sendCheckedMessage(ACTIONS.START_LOGIN);
+    await startLogin();
   } catch (error) {
     showError(error.message);
+  }
+}
+
+async function connect(event) {
+  event.preventDefault();
+  const button = event.submitter || byId('setupForm').querySelector('button');
+  button.disabled = true;
+  try {
+    const { apiUrl } = await sendCheckedMessage(ACTIONS.UPDATE_API_URL, {
+      apiUrl: normalizeApiUrl(byId('setupUrl').value),
+    });
+    currentApiUrl = apiUrl;
+    await startLogin();
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -173,3 +225,20 @@ async function logout() {
     showError(error.message);
   }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadLists();
+  byId('refreshBtn').addEventListener('click', refreshLists);
+  byId('optionsBtn').addEventListener('click', openOptions);
+  byId('loginBtn').addEventListener('click', openLogin);
+  byId('openBtn').addEventListener('click', openSushe);
+  byId('logoutBtn').addEventListener('click', logout);
+  byId('setupForm').addEventListener('submit', connect);
+});
+
+// Re-render whenever the background changes sign-in, URL or cached lists.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'local' && WATCHED_KEYS.some((key) => changes[key])) {
+    loadLists();
+  }
+});

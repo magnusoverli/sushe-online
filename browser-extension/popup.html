@@ -7,28 +7,121 @@
     <link rel="stylesheet" href="extension-ui.css" />
   </head>
   <body class="popup">
-    <div class="header"><h1>SuShe Online</h1></div>
-    <main class="content">
+    <header class="popup-head">
+      <h1 class="g-logo">
+        <span class="g-logo-word" aria-label="SuShe">S·U·S·H·E</span>
+        <svg
+          class="g-thorn"
+          aria-hidden="true"
+          focusable="false"
+          width="96"
+          height="10"
+          viewBox="0 0 96 10"
+        >
+          <path
+            class="g-thorn-line"
+            d="M0 5H40M56 5H96M34 5L30 1M38 5L34 9M62 5L66 1M58 5L62 9"
+          />
+          <path class="g-thorn-gem" d="M48 0L51 5L48 10L45 5Z" />
+        </svg>
+      </h1>
+      <button
+        id="optionsBtn"
+        class="g-icon-btn"
+        type="button"
+        title="Settings"
+        aria-label="Settings"
+      >
+        <svg
+          class="g-icon"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.2"
+        >
+          <path d="M12 2L20.7 7V17L12 22L3.3 17V7Z" />
+          <circle cx="12" cy="12" r="3.2" />
+        </svg>
+      </button>
+    </header>
+    <div class="g-rule popup-rule" aria-hidden="true">
+      <span class="g-rule-line"></span>
+      <svg
+        class="g-rule-thorns"
+        focusable="false"
+        width="160"
+        height="20"
+        viewBox="0 0 160 20"
+      >
+        <path
+          class="g-rule-thorn"
+          d="M0 10H68M92 10H160M8 10L4 6M20 10L16 14M32 10L28 6M128 10L132 6M140 10L144 14M152 10L156 6M58 10L54 6M102 10L106 6"
+        />
+        <path class="g-rule-gem" d="M80 1L85 10L80 19L75 10Z" />
+      </svg>
+      <span class="g-rule-line"></span>
+    </div>
+
+    <main class="popup-body">
       <div id="status" role="status" aria-live="polite"></div>
-      <p>
-        Right-click on album images or links on RateYourMusic to add them to
-        your lists.
+
+      <form id="setupForm" class="popup-setup" hidden>
+        <label class="g-label" for="setupUrl">SuShe Online URL</label>
+        <input
+          type="url"
+          id="setupUrl"
+          class="g-input"
+          placeholder="https://sushe.example.com"
+          autocomplete="url"
+          required
+        />
+        <button type="submit" class="g-btn g-btn-primary g-btn-block">
+          Connect and sign in
+        </button>
+      </form>
+
+      <section id="lists" aria-labelledby="listsTitle" hidden>
+        <div class="popup-lists-head">
+          <h2 id="listsTitle" class="g-eyebrow">Your lists</h2>
+          <span id="listCount" class="count"></span>
+        </div>
+        <div id="listItems" class="lists-scroll"></div>
+      </section>
+
+      <p class="g-hint popup-hint">
+        Right-click an album cover or link on RateYourMusic to add it to a list.
+        Albums already in your lists carry a SuShe mark.
       </p>
-      <button id="refreshBtn" class="btn-primary">
-        <span class="icon">↻</span> Refresh Lists
-      </button>
-      <button id="optionsBtn" class="btn-secondary">
-        <span class="icon">⚙</span> Settings
-      </button>
-      <button id="loginBtn" class="btn-accent">Login to SuShe</button>
-      <button id="logoutBtn" class="btn-danger" style="display: none">
-        Logout
-      </button>
-      <div id="lists" class="lists" style="display: none">
-        <div class="lists-header">Your Lists</div>
-        <div id="listItems"></div>
-      </div>
     </main>
+
+    <footer class="popup-foot">
+      <button id="loginBtn" type="button" class="g-btn g-btn-primary" hidden>
+        Sign in
+      </button>
+      <button id="refreshBtn" type="button" class="g-btn" hidden>
+        <svg
+          class="g-icon"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+        >
+          <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
+        </svg>
+        <span class="label">Refresh</span>
+      </button>
+      <button id="openBtn" type="button" class="g-btn" hidden>
+        Open SuShe
+      </button>
+      <button id="logoutBtn" type="button" class="g-btn" hidden>
+        Sign out
+      </button>
+    </footer>
+
     <script src="extension-constants.js"></script>
     <script src="shared-utils.js"></script>
     <script src="popup.js"></script>
