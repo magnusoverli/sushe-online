@@ -2,6 +2,8 @@
 const { fetchApiWithTimeout, normalizeApiUrl, sendCheckedMessage } =
   globalThis.SharedUtils;
 const { ACTIONS, API, STORAGE_KEYS } = globalThis.ExtensionConstants;
+const { accessDeniedMessage, requestServerAccess, signInWithAccess } =
+  globalThis.ServerAccess;
 const SUCCESS_STATUS_MS = 3000;
 const CONNECTION_TEST_TIMEOUT_MS = 10000;
 let statusTimer;
@@ -46,6 +48,8 @@ function showLogoutConfirm(visible) {
 async function onSave(event) {
   event.preventDefault();
   try {
+    // Ask during the click; signing in asks again if this is declined.
+    void requestServerAccess(normalizeApiUrl(byId('apiUrl').value));
     const apiUrl = await saveSettings();
     showStatus(
       `Settings saved successfully! The extension will now use: ${apiUrl}`,
@@ -60,14 +64,23 @@ async function onSave(event) {
 async function onLogin() {
   const button = byId('loginBtn');
   button.disabled = true;
+  const opening =
+    'Opening login page. Authorize the extension there, then return here.';
   try {
-    // Persist the visible URL first so login cannot silently use an old server.
-    await saveSettings();
-    await sendCheckedMessage(ACTIONS.START_LOGIN);
-    showStatus(
-      'Opening login page. Authorize the extension there, then return here.',
-      'info'
-    );
+    // Uses the visible URL so login cannot silently use an old server.
+    const input = byId('apiUrl');
+    const apiUrl = normalizeApiUrl(input.value);
+    const result = await signInWithAccess(apiUrl, sendCheckedMessage);
+    input.value = result.apiUrl;
+    if (result.outcome === 'waiting') {
+      showStatus(
+        'Choose Allow so the extension can reach your server.',
+        'info'
+      );
+      if (!(await result.granted))
+        return showStatus(accessDeniedMessage(apiUrl), 'error');
+    }
+    showStatus(opening, 'info');
   } catch (error) {
     showStatus(error.message, 'error');
   } finally {

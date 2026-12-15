@@ -7,6 +7,7 @@
     presence,
     navigation,
     login,
+    access,
     renewal,
     getAuthStatusResponse,
     performLogout,
@@ -55,6 +56,7 @@
         if (apiUrl !== state.get().apiUrl) {
           await login.cancel();
           await state.setApiUrl(apiUrl);
+          await access?.syncAuthScript(apiUrl);
         }
         await createContextMenus();
         return { apiUrl };

@@ -1,14 +1,20 @@
 {
   "manifest_version": 3,
   "name": "SuShe Online - RateYourMusic Integration",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Add albums from RateYourMusic directly to your SuShe Online lists",
-  "permissions": ["contextMenus", "storage", "notifications", "scripting"],
-  "host_permissions": [
-    "*://*.rateyourmusic.com/*",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "storage",
+    "notifications",
+    "scripting"
+  ],
+  "host_permissions": ["*://*.rateyourmusic.com/*"],
+  "optional_host_permissions": [
+    "https://*/*",
     "http://localhost/*",
-    "http://127.0.0.1/*",
-    "https://*/*"
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -25,18 +31,6 @@
         "content-script.js"
       ],
       "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "http://localhost/extension/auth",
-        "http://localhost/extension/auth*",
-        "http://127.0.0.1/extension/auth",
-        "http://127.0.0.1/extension/auth*",
-        "https://*/extension/auth",
-        "https://*/extension/auth*"
-      ],
-      "js": ["extension-constants.js", "auth-listener.js"],
-      "run_at": "document_end"
     }
   ],
   "web_accessible_resources": [

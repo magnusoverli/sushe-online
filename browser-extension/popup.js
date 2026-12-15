@@ -8,6 +8,8 @@ const {
   sendCheckedMessage,
   sortListYears,
 } = globalThis.SharedUtils;
+const { accessDeniedMessage, serverHost, signInWithAccess } =
+  globalThis.ServerAccess;
 const WATCHED_KEYS = [
   STORAGE_KEYS.AUTH_TOKEN,
   STORAGE_KEYS.API_URL,
@@ -294,20 +296,26 @@ function openSushe() {
     .catch((error) => showError(error.message));
 }
 
-async function startLogin() {
-  await sendCheckedMessage(ACTIONS.START_LOGIN);
-  showStatus('Authorize the extension in the tab that opened.');
+const AUTHORIZE_PROMPT = 'Authorize the extension in the tab that opened.';
+
+// Runs from a click: Chrome only asks for server access during the click.
+async function signIn(apiUrl) {
+  const result = await signInWithAccess(apiUrl, sendCheckedMessage);
+  currentApiUrl = result.apiUrl;
+  if (result.outcome === 'started') return showStatus(AUTHORIZE_PROMPT);
+  showStatus(`Choose Allow so the extension can reach ${serverHost(apiUrl)}.`);
+  if (await result.granted) showStatus(AUTHORIZE_PROMPT);
+  else showError(accessDeniedMessage(apiUrl));
 }
 
 async function openLogin() {
+  if (!currentApiUrl) {
+    showMode('setup');
+    byId('setupUrl').focus();
+    return;
+  }
   try {
-    const authState = await sendCheckedMessage(ACTIONS.GET_API_URL);
-    if (!authState?.apiUrl) {
-      showMode('setup');
-      byId('setupUrl').focus();
-      return;
-    }
-    await startLogin();
+    await signIn(currentApiUrl);
   } catch (error) {
     showError(error.message);
   }
@@ -318,11 +326,7 @@ async function connect(event) {
   const button = event.submitter || byId('setupForm').querySelector('button');
   button.disabled = true;
   try {
-    const { apiUrl } = await sendCheckedMessage(ACTIONS.UPDATE_API_URL, {
-      apiUrl: normalizeApiUrl(byId('setupUrl').value),
-    });
-    currentApiUrl = apiUrl;
-    await startLogin();
+    await signIn(normalizeApiUrl(byId('setupUrl').value));
   } catch (error) {
     showError(error.message);
   } finally {
