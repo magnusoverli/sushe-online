@@ -14,6 +14,7 @@ const UI_VARIANTS = Object.freeze({
   GOTHIC: 'gothic',
 });
 
+/** @type {readonly string[]} */
 const ALLOWED_UI_VARIANTS = Object.freeze(Object.values(UI_VARIANTS));
 
 const DEFAULT_UI_VARIANT = UI_VARIANTS.CLASSIC;
@@ -28,7 +29,7 @@ const UI_VARIANT_COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
  * @returns {boolean} Whether value names a known variant.
  */
 function isUiVariant(value) {
-  return ALLOWED_UI_VARIANTS.includes(value);
+  return typeof value === 'string' && ALLOWED_UI_VARIANTS.includes(value);
 }
 
 /**
@@ -36,7 +37,9 @@ function isUiVariant(value) {
  * @returns {string} value when it names a known variant, else the default.
  */
 function normalizeUiVariant(value) {
-  return isUiVariant(value) ? value : DEFAULT_UI_VARIANT;
+  return typeof value === 'string' && isUiVariant(value)
+    ? value
+    : DEFAULT_UI_VARIANT;
 }
 
 /**
