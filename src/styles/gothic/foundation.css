@@ -17,6 +17,19 @@ html[data-ui='gothic'] {
   /* Amber marks prior-year releases and locked years. */
   --g-amber: var(--palette-amber-500);
 
+  /* Album badges keep fixed colours, whatever the accent. */
+  --g-badge-summary: var(--palette-amber-400);
+  --g-badge-recommendation: var(--palette-blue-400);
+  --g-badge-taxonomy: var(--palette-green-400);
+
+  /* Empty fields ("Genre 1", "Comment"): a step dimmer than the shared
+     smoke, still readable as a placeholder. */
+  --text-empty-field: color-mix(
+    in srgb,
+    var(--palette-smoke) 80%,
+    var(--palette-obsidian)
+  );
+
   /* The user's accent, with the glacial default as the fallback. */
   --g-accent: var(--accent-color, var(--accent-default));
   --g-accent-hover: var(--accent-hover, var(--accent-default-hover));

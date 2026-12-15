@@ -723,6 +723,7 @@ const getListNavModule = createLazyModule(() =>
     selectCommunityList,
     getActiveCommunityListId,
     releaseMonths,
+    getLockedYears,
   })
 );
 

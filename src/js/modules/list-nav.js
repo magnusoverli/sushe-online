@@ -16,6 +16,36 @@ import {
 import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
 import { createCommunityListNav } from './community-list-nav.js';
+import { isGothicUi } from '../utils/ui-variant.js';
+
+/**
+ * Gothic year/collection header extras: a lock glyph beside the year (shown
+ * once the year is known to be locked) and the group's list count.
+ * @param {number} count - Lists in the group
+ * @param {boolean} isYearGroup - Whether the group is a year group
+ * @returns {{lock: string, count: string}} HTML strings
+ */
+export function createGroupMetaHTML(count, isYearGroup) {
+  return {
+    lock: isYearGroup
+      ? '<i class="fas fa-lock sidebar-group-lock" aria-label="Year locked"></i>'
+      : '',
+    count: `<span class="sidebar-count sidebar-group-count">${Number(count) || 0}</span>`,
+  };
+}
+
+/**
+ * Flag year sections whose year is locked, so the header lock glyph shows.
+ * @param {Iterable<HTMLElement>} sections - `.group-section.year-group` elements
+ * @param {Array<number>} lockedYears - Locked years
+ */
+export function markLockedYearSections(sections, lockedYears) {
+  const locked = new Set((lockedYears || []).map(Number));
+  for (const section of sections) {
+    const year = Number(section.dataset.year);
+    section.toggleAttribute('data-year-locked', locked.has(year));
+  }
+}
 
 /**
  * Factory function to create the list navigation module with injected dependencies
@@ -43,6 +73,7 @@ import { createCommunityListNav } from './community-list-nav.js';
  * @param {Function} deps.getCurrentRecommendationsYear - Get active recommendations year
  * @param {Function} deps.selectCommunityList - Select a read-only community list
  * @param {Function} deps.getActiveCommunityListId - Get the active community list ID
+ * @param {Function} [deps.getLockedYears] - Resolve locked years (Gothic header lock glyph)
  * @returns {Object} List navigation module API
  */
 export function createListNav(deps = {}) {
@@ -70,6 +101,7 @@ export function createListNav(deps = {}) {
     selectCommunityList,
     getActiveCommunityListId = () => null,
     releaseMonths,
+    getLockedYears,
   } = deps;
 
   const communityListNav = createCommunityListNav({
@@ -313,10 +345,13 @@ export function createListNav(deps = {}) {
    * @param {boolean} isExpanded - Whether section is expanded
    * @param {boolean} isYearGroup - Whether this is a year-based group
    * @param {boolean} isMobile - Whether rendering for mobile
-   * @param {string} groupId - Group ID for menu button
+   * @param {number} listCount - Lists in the group (shown in Gothic only)
    * @returns {string} HTML string
    */
-  function createGroupHeaderHTML(name, isExpanded, isYearGroup) {
+  function createGroupHeaderHTML(name, isExpanded, isYearGroup, listCount) {
+    const meta = isGothicUi()
+      ? createGroupMetaHTML(listCount, isYearGroup)
+      : { lock: '', count: '' };
     const chevronClass = isExpanded ? 'fa-chevron-down' : 'fa-chevron-right';
     const iconClass = isYearGroup ? 'fa-calendar-alt' : 'fa-folder';
 
@@ -324,8 +359,8 @@ export function createListNav(deps = {}) {
       <div class="flex items-center flex-1 min-w-0">
         <i class="fas ${chevronClass} fa-fw mr-1.5 text-xs group-chevron shrink-0" aria-hidden="true"></i>
         <i class="fas ${iconClass} mr-1.5 text-xs text-gray-300 shrink-0" aria-hidden="true"></i>
-        <span class="sidebar-label">${escapeHtml(name)}</span>
-      </div>
+        <span class="sidebar-label">${escapeHtml(name)}</span>${meta.lock}
+      </div>${meta.count}
     `;
   }
 
@@ -570,6 +605,7 @@ export function createListNav(deps = {}) {
     section.className = `group-section ${isYearGroup ? 'year-group' : 'collection-group'}`;
     section.setAttribute('data-group-section', stateKey);
     section.setAttribute('data-group-id', _id || '');
+    if (isYearGroup && year) section.dataset.year = String(year);
 
     // Group header - use div wrapper for proper layout with menu button
     const headerWrapper = document.createElement('div');
@@ -580,7 +616,12 @@ export function createListNav(deps = {}) {
       'group-header-btn sidebar-group-header flex-1 transition-colors duration-200 text-white justify-between';
     header.setAttribute('aria-expanded', String(isExpanded));
     header.setAttribute('aria-controls', listsId);
-    header.innerHTML = createGroupHeaderHTML(name, isExpanded, isYearGroup);
+    header.innerHTML = createGroupHeaderHTML(
+      name,
+      isExpanded,
+      isYearGroup,
+      groupLists.length
+    );
 
     // Click handler for expand/collapse (not on the menu button)
     header.onclick = (e) => {
@@ -839,6 +880,7 @@ export function createListNav(deps = {}) {
     if (nav) renderListItems(nav, false);
     if (mobileNav) renderListItems(mobileNav, true);
     releaseMonths?.refreshSections();
+    refreshYearLockMarks([nav, mobileNav]);
 
     // Initialize drag-and-drop for both desktop and mobile
     if (nav && apiCall) {
@@ -850,6 +892,25 @@ export function createListNav(deps = {}) {
 
     // Cache list names locally for faster startup
     cacheListNames();
+  }
+
+  /**
+   * Gothic only: flag locked year sections once the locked years are known.
+   * @param {Array<HTMLElement|null>} containers - Sidebar containers
+   */
+  function refreshYearLockMarks(containers) {
+    if (!isGothicUi() || typeof getLockedYears !== 'function') return;
+    Promise.resolve(getLockedYears())
+      .then((years) => {
+        containers.forEach((container) => {
+          if (!container) return;
+          markLockedYearSections(
+            container.querySelectorAll('.group-section.year-group'),
+            years
+          );
+        });
+      })
+      .catch(() => {});
   }
 
   // ============ DRAG AND DROP ============

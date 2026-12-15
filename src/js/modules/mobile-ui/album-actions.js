@@ -1,4 +1,5 @@
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
+import { isGothicUi } from '../../utils/ui-variant.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 import { createMobileListSelectionActions } from './album-actions-list-selection.js';
 import { canManageListItemDisqualification } from '../list-item-disqualification.js';
@@ -114,6 +115,7 @@ export function createMobileAlbumActions(deps = {}) {
         showRecommend,
         isAdmin: getCurrentUser()?.role === 'admin',
         showDisqualificationAction,
+        gothic: isGothicUi(),
       }),
     });
 

@@ -87,6 +87,15 @@
     display: none;
   }
 
+  /* Genres stay on desktop; the phone card keeps title, artist, country
+     and tracks. */
+  html[data-ui='gothic']
+    .mobile-album-list
+    .album-card
+    div:has(> span > [data-field='genre-mobile-text']) {
+    display: none;
+  }
+
   /* No row icons: the type and position say what each line is. */
   html[data-ui='gothic']
     .mobile-album-list
@@ -149,6 +158,9 @@
     .mobile-track-row
     > span
     > span:first-child {
+    width: auto;
+    min-width: 11.25px;
+    text-align: left;
     color: var(--g-ornament);
     font-family: var(--font-data);
     font-weight: 400;
@@ -181,9 +193,29 @@
     color: var(--g-amber);
   }
 
-  /* Badge stack (summary, recommendation, taxonomy): monochrome. */
-  html[data-ui='gothic'] .mobile-album-list [data-mobile-album-badges] i {
-    color: var(--g-ornament);
+  /* Badge stack: compact rows, so up to three icons end above the tracks
+     now that the genre line is gone. */
+  html[data-ui='gothic'] .mobile-album-list [data-mobile-album-badges] > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    height: 19px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  /* Badge stack: the same fixed colours as on desktop. */
+  html[data-ui='gothic'] .mobile-album-list .summary-badge i {
+    color: var(--g-badge-summary);
+  }
+
+  html[data-ui='gothic'] .mobile-album-list .recommendation-badge i {
+    color: var(--g-badge-recommendation);
+  }
+
+  html[data-ui='gothic'] .mobile-album-list .taxonomy-trigger i {
+    color: var(--g-badge-taxonomy);
   }
 
   /* The menu column keeps its full-height hairline. */
@@ -266,6 +298,42 @@
     color: var(--g-ink-strong);
   }
 
+  /* Album actions head: thumbnail, serif title, "artist · date" line. */
+  html[data-ui='gothic'] .g-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 -1rem 8px;
+    padding: 4px 1rem 14px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] .g-sheet-thumb {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    object-fit: cover;
+    background: var(--g-edge);
+  }
+
+  html[data-ui='gothic'] .g-sheet-head-text {
+    min-width: 0;
+  }
+
+  html[data-ui='gothic'] .g-sheet-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .g-sheet-byline {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--g-ink-muted);
+  }
+
   html[data-ui='gothic'] [data-sheet-panel] > .p-4 > button:not(.text-danger),
   html[data-ui='gothic'] [data-sheet-panel] .play-section > button {
     color: var(--g-ink-strong);
@@ -292,5 +360,46 @@
 
   html[data-ui='gothic'] [data-sheet-panel] .bg-gray-600 {
     background: var(--g-edge);
+  }
+
+  /* ---------- Search: inline field chips and a result count ---------- */
+  html[data-ui='gothic'] .g-search-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] .g-search-chip {
+    flex-shrink: 0;
+    min-height: 0;
+    padding: 5px 9px;
+    white-space: nowrap;
+    border: 1px solid var(--hairline);
+    border-radius: 0;
+    background: transparent;
+    font-size: 12px;
+    color: var(--g-ink-muted);
+  }
+
+  html[data-ui='gothic'] .g-search-chip.is-on {
+    border-color: var(--hairline-strong);
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .g-search-chip.is-fixed {
+    cursor: default;
+  }
+
+  html[data-ui='gothic'] .g-search-count {
+    padding: 14px 16px 6px;
+    font-family: var(--font-data);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--g-ink-muted);
   }
 }

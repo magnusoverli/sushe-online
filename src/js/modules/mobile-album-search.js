@@ -28,8 +28,25 @@ import {
 } from './album-search-fields.js';
 import { createMobileSearchLifecycle } from './mobile-album-search-lifecycle.js';
 import { escapeHtml } from '../utils/html-utils.js';
+import { isGothicUi } from '../utils/ui-variant.js';
 
 const SEARCH_UNAVAILABLE = 'Search is unavailable right now. Please try again.';
+
+/**
+ * Gothic inline field chips. Artist and album are always searched, so that
+ * chip is fixed on; the optional groups toggle in place.
+ * @param {string[]} selectedFields - Selected optional field keys
+ * @returns {string} HTML string
+ */
+export function searchFieldChipsHtml(selectedFields) {
+  const chips = OPTIONAL_FIELDS.map((field) => {
+    const on = selectedFields.includes(field.key);
+    return `<button type="button" class="g-search-chip${on ? ' is-on' : ''}" data-search-chip="${field.key}" aria-pressed="${on}">${escapeHtml(field.chipLabel || field.label)}</button>`;
+  }).join('');
+  return `<div class="g-search-chips" role="group" aria-label="Search in">
+      <span class="g-search-chip is-on is-fixed">Artist &amp; album</span>${chips}
+    </div>`;
+}
 
 export function createMobileAlbumSearch(deps = {}) {
   const doc = deps.doc || (typeof document !== 'undefined' ? document : null);
@@ -50,9 +67,12 @@ export function createMobileAlbumSearch(deps = {}) {
 
   const lifecycle = createMobileSearchLifecycle({ doc, win });
   const flash = createAlbumFlash({ doc, win, getListData });
+  const gothic = isGothicUi(doc);
   const results = createMobileResults({
     doc,
     win,
+    headerHtml: gothic ? () => searchFieldChipsHtml(selectedFields) : null,
+    showCount: gothic,
     onSelect: selectResult,
     onUserScroll: () => lifecycle.hideKeyboardForResultScroll(results),
   });
@@ -193,14 +213,28 @@ export function createMobileAlbumSearch(deps = {}) {
     filterSheet.sheet.addEventListener('change', (event) => {
       const target = event.target;
       if (!target?.matches?.('input[data-mobile-search-field]')) return;
-      const key = target.getAttribute('data-mobile-search-field');
-      if (target.checked) {
-        if (!selectedFields.includes(key)) selectedFields.push(key);
-      } else {
-        selectedFields = selectedFields.filter((field) => field !== key);
-      }
-      saveFields(storage, selectedFields);
-      runner.rerun();
+      setField(target.getAttribute('data-mobile-search-field'), target.checked);
+    });
+  }
+
+  function setField(key, on) {
+    if (on) {
+      if (!selectedFields.includes(key)) selectedFields.push(key);
+    } else {
+      selectedFields = selectedFields.filter((field) => field !== key);
+    }
+    saveFields(storage, selectedFields);
+    syncChips();
+    runner.rerun();
+  }
+
+  // Reflect the selection on chips already in the panel (a re-run only
+  // re-renders once a query is long enough).
+  function syncChips() {
+    doc.querySelectorAll('[data-search-chip]').forEach((chip) => {
+      const on = selectedFields.includes(chip.getAttribute('data-search-chip'));
+      chip.classList.toggle('is-on', on);
+      chip.setAttribute('aria-pressed', String(on));
     });
   }
 
@@ -239,6 +273,13 @@ export function createMobileAlbumSearch(deps = {}) {
     }
     if (target.closest?.('#mobileAlbumSearchInput')) {
       showCurrentQueryResults();
+      return;
+    }
+    const chip = target.closest?.('[data-search-chip]');
+    if (chip && results.contains(chip)) {
+      event.preventDefault();
+      const key = chip.getAttribute('data-search-chip');
+      setField(key, !selectedFields.includes(key));
       return;
     }
     results.handleClick(target);

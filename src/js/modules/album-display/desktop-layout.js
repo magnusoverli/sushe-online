@@ -22,13 +22,21 @@ export const DESKTOP_ROW_CELL_ACTION_SELECTOR = [
   '.taxonomy-trigger',
 ].join(', ');
 
+// "#3 - Name": the "#3" gets its own span so it can be set smaller. The
+// text stays the same, so anything reading textContent is unaffected.
+export function renderTrackDisplayHtml(display) {
+  const match = String(display || '').match(/^(#\d+)( - .*)$/s);
+  if (!match) return escapeHtml(display || '');
+  return `<span class="track-number">${escapeHtml(match[1])}</span>${escapeHtml(match[2])}`;
+}
+
 function renderTrack(data, secondary, editable) {
   const prefix = secondary ? 'secondary' : 'primary';
   const display = data[`${prefix}TrackDisplay`];
   const duration = data[`${prefix}TrackDuration`];
   return `<div class="flex items-center min-w-0${secondary ? ' mt-1' : ''} overflow-hidden w-full">
     <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-serif text-green-400" title="${secondary ? 'Secondary' : 'Primary'} track">${secondary ? 'II' : 'I'}:</span>
-    <span data-field="${prefix}-track-text" class="album-cell-text ${escapeHtml(data[`${prefix}TrackClass`] || 'text-gray-300')} truncate${editable ? ' hover:text-gray-100' : ''}${secondary ? ' text-sm' : ''} flex-1 min-w-0" title="${escapeHtml(data[`${prefix}Track`] || '')}">${escapeHtml(display || '')}</span>
+    <span data-field="${prefix}-track-text" class="album-cell-text ${escapeHtml(data[`${prefix}TrackClass`] || 'text-gray-300')} truncate${editable ? ' hover:text-gray-100' : ''}${secondary ? ' text-sm' : ''} flex-1 min-w-0" title="${escapeHtml(data[`${prefix}Track`] || '')}">${renderTrackDisplayHtml(display)}</span>
     ${duration ? `<span data-field="${prefix}-track-duration" class="text-xs text-faint shrink-0 ml-2 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
   </div>`;
 }

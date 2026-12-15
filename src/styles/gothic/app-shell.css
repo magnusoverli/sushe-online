@@ -242,6 +242,7 @@ html[data-ui='gothic'] .sidebar-group-header {
 }
 
 html[data-ui='gothic'] .sidebar-group-header .sidebar-label {
+  flex: 0 1 auto;
   font-family: var(--font-display-gothic);
   font-size: 22px;
   line-height: 1.2;
@@ -255,6 +256,24 @@ html[data-ui='gothic'] .sidebar-group-header .group-chevron {
 /* The calendar / folder glyph is replaced by the serif label itself. */
 html[data-ui='gothic'] .sidebar-group-header .group-chevron + i {
   display: none;
+}
+
+/* Year / collection headers: list count, plus a lock once the year is locked. */
+html[data-ui='gothic'] .sidebar-group-count {
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+html[data-ui='gothic'] .sidebar-group-lock {
+  display: none;
+  flex-shrink: 0;
+  margin-left: 8px;
+  font-size: 10px;
+  color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .group-section[data-year-locked] .sidebar-group-lock {
+  display: inline-block;
 }
 
 html[data-ui='gothic'] .sidebar-nested {

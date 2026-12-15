@@ -20,8 +20,23 @@ import {
   MOBILE_ALBUM_SEARCH_TIMING,
 } from './mobile-album-search-constants.js';
 
+/**
+ * Gothic results eyebrow: "3 results".
+ * @param {number} count
+ * @returns {string}
+ */
+export function resultCountHtml(count) {
+  const n = Number(count) || 0;
+  return `<div class="g-search-count">${n} ${n === 1 ? 'result' : 'results'}</div>`;
+}
+
 export function createMobileResults(deps = {}) {
   const { doc, win, onSelect, onUserScroll } = deps;
+  // Optional chrome above the results (the Gothic field chips) and whether to
+  // label the result count; both absent in the classic interface.
+  const headerHtml =
+    typeof deps.headerHtml === 'function' ? deps.headerHtml : () => '';
+  const showCount = deps.showCount === true;
   let el = null;
   let results = [];
   let renderedQuery = '';
@@ -113,7 +128,7 @@ export function createMobileResults(deps = {}) {
   function renderIdle() {
     results = [];
     renderedQuery = '';
-    ensureEl().innerHTML = `
+    ensureEl().innerHTML = `${headerHtml()}
       <div class="album-search-mobile-idle">
         <i class="fas fa-search" aria-hidden="true"></i>
         <p>Search albums across all your lists.</p>
@@ -126,7 +141,7 @@ export function createMobileResults(deps = {}) {
     renderedQuery = String(query || '').trim();
     const panel = ensureEl();
     if (results.length === 0) {
-      panel.innerHTML = emptyMessageHtml(query);
+      panel.innerHTML = headerHtml() + emptyMessageHtml(query);
     } else {
       const rows = results
         .map((result, index) =>
@@ -136,7 +151,8 @@ export function createMobileResults(deps = {}) {
         )
         .join('');
       const hint = data.truncated ? truncatedHintHtml(results.length) : '';
-      panel.innerHTML = rows + hint;
+      const count = showCount ? resultCountHtml(results.length) : '';
+      panel.innerHTML = headerHtml() + count + rows + hint;
     }
     panel.scrollTop = 0;
     open();
@@ -144,7 +160,7 @@ export function createMobileResults(deps = {}) {
 
   function renderMessage(message) {
     renderedQuery = '';
-    ensureEl().innerHTML = messageHtml(message);
+    ensureEl().innerHTML = headerHtml() + messageHtml(message);
     results = [];
     open();
   }

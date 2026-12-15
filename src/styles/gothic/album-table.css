@@ -9,7 +9,7 @@
   }
 
   html[data-ui='gothic'] #albumContainer {
-    padding: 56px 40px 72px 32px;
+    padding: 56px 40px 72px 12px;
     scrollbar-width: thin;
   }
 
@@ -116,7 +116,17 @@
   html[data-ui='gothic'] .album-row > .position-cell {
     justify-content: flex-start;
     margin-right: 0;
-    padding-left: 10px;
+    padding-left: 2px;
+  }
+
+  html[data-ui='gothic'] .album-header > .position-cell {
+    justify-content: flex-start;
+    padding-left: 2px;
+    text-align: left;
+  }
+
+  html[data-ui='gothic'] .album-header > .position-cell::before {
+    content: '№';
   }
 
   html[data-ui='gothic'] .album-row .position-display {
@@ -219,8 +229,18 @@
     color: var(--g-ink);
   }
 
+  /* Fixed badge colours, whatever the accent: summary amber,
+     recommendation blue, taxonomy green. */
+  html[data-ui='gothic'] .album-badge-strip .summary-badge {
+    color: var(--g-badge-summary);
+  }
+
   html[data-ui='gothic'] .album-badge-strip .recommendation-badge {
-    color: var(--g-accent);
+    color: var(--g-badge-recommendation);
+  }
+
+  html[data-ui='gothic'] .album-badge-strip .taxonomy-trigger {
+    color: var(--g-badge-taxonomy);
   }
 
   html[data-ui='gothic'] .album-badge-strip i {
@@ -230,7 +250,7 @@
 
   html[data-ui='gothic'] .album-badge-strip .summary-badge:hover,
   html[data-ui='gothic'] .album-badge-strip .taxonomy-trigger:hover {
-    color: var(--g-ink-strong);
+    filter: brightness(1.2);
   }
 
   /* Availability: monochrome letters in hairline squares. */
@@ -276,8 +296,8 @@
 
   /* Track: serif numerals I and II, mono durations. */
   html[data-ui='gothic'] .album-row .track-cell [title$='track'] {
-    width: 16px;
-    margin-right: 6px;
+    width: 14px;
+    margin-right: 2px;
     font-family: var(--font-display-gothic);
     font-size: 15px;
     font-weight: 500;
@@ -285,8 +305,9 @@
     text-align: left;
   }
 
-  html[data-ui='gothic'] .album-row .track-cell [title='Secondary track'] {
-    color: var(--g-ornament);
+  html[data-ui='gothic'] .album-row .track-cell .track-number {
+    font-size: 0.86em;
+    color: var(--g-ink-muted);
   }
 
   /* The roman numeral needs no colon. */

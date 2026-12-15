@@ -11,9 +11,13 @@
 export const FIELDS_STORAGE_KEY = 'albumSearch.fields';
 
 export const OPTIONAL_FIELDS = [
-  { key: 'meta', label: 'Year, taxonomy & country' },
-  { key: 'notes', label: 'Notes & comments' },
-  { key: 'tracks', label: 'Track names' },
+  {
+    key: 'meta',
+    label: 'Year, taxonomy & country',
+    chipLabel: 'Year & taxonomy',
+  },
+  { key: 'notes', label: 'Notes & comments', chipLabel: 'Notes' },
+  { key: 'tracks', label: 'Track names', chipLabel: 'Tracks' },
 ];
 
 const VALID_KEYS = new Set(OPTIONAL_FIELDS.map((field) => field.key));
