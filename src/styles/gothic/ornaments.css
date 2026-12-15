@@ -16,7 +16,7 @@ html[data-ui='gothic'] .g-logo-word {
   letter-spacing: 0.22em;
   /* Trailing tracking would push the word off centre. */
   margin-right: -0.22em;
-  color: var(--g-ink-strong);
+  color: var(--g-ink-bright);
 }
 
 html[data-ui='gothic'] .g-thorn-line {
@@ -27,6 +27,15 @@ html[data-ui='gothic'] .g-thorn-line {
 html[data-ui='gothic'] .g-thorn-gem {
   fill: none;
   stroke: var(--g-ink);
+}
+
+/* The thorned rail: a hairline with a pair of thorns and a gem every
+   360px, as mask tiles. Line and gem are separate layers so the gem can
+   take the brighter ink. Used along the mobile header and under the
+   desktop list title. */
+html[data-ui='gothic'] {
+  --g-rail-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' viewBox='0 0 360 14' preserveAspectRatio='none' fill='none' stroke='black'%3E%3Cpath d='M0 7h360M30 7l-8-6M44 7l-8 6M316 7l8 6M330 7l8-6'/%3E%3C/svg%3E");
+  --g-rail-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' viewBox='0 0 360 14' preserveAspectRatio='none' fill='none' stroke='black'%3E%3Cpath d='M166 7l14-4 14 4-14 4z'/%3E%3C/svg%3E");
 }
 
 html[data-ui='gothic'] .g-rule {

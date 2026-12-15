@@ -9,7 +9,8 @@
   }
 
   html[data-ui='gothic'] #albumContainer {
-    padding: 28px 40px 72px 12px;
+    /* The list info sits just under the header's bottom rule. */
+    padding: 10px 40px 72px 12px;
     scrollbar-width: none;
   }
 
@@ -22,11 +23,29 @@
     flex-shrink: 0;
   }
 
+  /* The title and the buttons are centred on each other and on the band
+     between the header's bottom rule and the thorned rail below. The info
+     line sits out of flow at the top of that band, just under the rule.
+     Top: 10px container padding + 22px = 32px from the header rule to the
+     row's content. Bottom: 25px padding + 7px to the rail's line = 32px. */
   html[data-ui='gothic'] .g-list-head-row {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 24px;
+    padding: 22px 0 25px;
+  }
+
+  html[data-ui='gothic'] .g-list-head-text {
+    display: contents;
+  }
+
+  html[data-ui='gothic'] .g-list-head-row .g-list-head-eyebrow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
   }
 
   html[data-ui='gothic'] .g-list-head-eyebrow {
@@ -58,8 +77,36 @@
     padding: 0;
   }
 
+  /* The rule under the title carries the thorned rail along its whole
+     length, in whole tiles (round) from edge to edge. */
   html[data-ui='gothic'] .g-list-head-rule {
-    margin: 18px 0 4px;
+    position: relative;
+    height: 14px;
+    margin: 0 0 7px;
+  }
+
+  html[data-ui='gothic'] .g-list-head-rule > * {
+    visibility: hidden;
+  }
+
+  html[data-ui='gothic'] .g-list-head-rule::before,
+  html[data-ui='gothic'] .g-list-head-rule::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  html[data-ui='gothic'] .g-list-head-rule::before {
+    background: var(--g-ornament);
+    -webkit-mask: var(--g-rail-line) 0 0 / 360px 14px round no-repeat;
+    mask: var(--g-rail-line) 0 0 / 360px 14px round no-repeat;
+  }
+
+  html[data-ui='gothic'] .g-list-head-rule::after {
+    background: var(--g-ink);
+    -webkit-mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
+    mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
   }
 
   /* "Add album": the same quiet accent square as the mobile add button. */
