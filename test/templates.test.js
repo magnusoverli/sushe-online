@@ -435,7 +435,7 @@ describe('templates utilities', () => {
 
       assert.ok(
         result.includes(
-          '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
+          '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
         )
       );
       assert.ok(result.includes('<meta name="theme-color" content="#0c0d0f">'));
@@ -923,7 +923,7 @@ describe('templates utilities', () => {
 
       assert.ok(
         result.includes(
-          '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
+          '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
         )
       );
       assert.ok(!result.includes('black-translucent'));
