@@ -78,7 +78,7 @@
   }
 
   /* The rule under the title carries the thorned rail along its whole
-     length: whole tiles (round), the gem of the middle one centred. */
+     length, in whole tiles (round) from edge to edge. */
   html[data-ui='gothic'] .g-list-head-rule {
     position: relative;
     height: 14px;
@@ -99,14 +99,14 @@
 
   html[data-ui='gothic'] .g-list-head-rule::before {
     background: var(--g-ornament);
-    -webkit-mask: var(--g-rail-line) center / 360px 14px round no-repeat;
-    mask: var(--g-rail-line) center / 360px 14px round no-repeat;
+    -webkit-mask: var(--g-rail-line) 0 0 / 360px 14px round no-repeat;
+    mask: var(--g-rail-line) 0 0 / 360px 14px round no-repeat;
   }
 
   html[data-ui='gothic'] .g-list-head-rule::after {
     background: var(--g-ink);
-    -webkit-mask: var(--g-rail-gem) center / 360px 14px round no-repeat;
-    mask: var(--g-rail-gem) center / 360px 14px round no-repeat;
+    -webkit-mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
+    mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
   }
 
   /* "Add album": the same quiet accent square as the mobile add button. */
