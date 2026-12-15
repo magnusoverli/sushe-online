@@ -1,3 +1,4 @@
+import { placeSubmenu } from '../utils/submenu-position.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
 import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
@@ -1517,8 +1518,7 @@ export function createRecommendations(deps = {}) {
     const optionRect = addToListOption.getBoundingClientRect();
     const menuRect = contextMenu.getBoundingClientRect();
 
-    submenu.style.left = `${menuRect.right}px`;
-    submenu.style.top = `${optionRect.top}px`;
+    placeSubmenu(submenu, menuRect, optionRect.top);
     submenu.classList.remove('hidden');
   }
 
@@ -1613,8 +1613,7 @@ export function createRecommendations(deps = {}) {
     const yearRect = yearButton.getBoundingClientRect();
     const yearSubmenuRect = yearSubmenu.getBoundingClientRect();
 
-    listsSubmenu.style.left = `${yearSubmenuRect.right}px`;
-    listsSubmenu.style.top = `${yearRect.top}px`;
+    placeSubmenu(listsSubmenu, yearSubmenuRect, yearRect.top);
     listsSubmenu.classList.remove('hidden');
   }
 
