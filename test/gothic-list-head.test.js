@@ -37,6 +37,24 @@ describe('gothic list head', () => {
     assert.doesNotMatch(html, /data-g-add-album/);
   });
 
+  it('refreshes the eyebrow count of a head already in the page', () => {
+    const eyebrow = { innerHTML: 'old' };
+    const root = {
+      querySelector: (sel) => (sel === '.g-list-head-eyebrow' ? eyebrow : null),
+    };
+    assert.strictEqual(
+      mod.refreshGothicListEyebrow(root, { year: 2024, count: 3 }),
+      true
+    );
+    assert.match(eyebrow.innerHTML, /2024/);
+    assert.match(eyebrow.innerHTML, /3 albums/);
+    assert.strictEqual(
+      mod.refreshGothicListEyebrow({ querySelector: () => null }, { count: 1 }),
+      false
+    );
+    assert.strictEqual(mod.refreshGothicListEyebrow(null, { count: 1 }), false);
+  });
+
   it('relabels the column toggle as a Columns button', () => {
     const button = { className: 'column-toggle-btn absolute', innerHTML: '' };
     mod.adoptColumnsButton(button);

@@ -68,9 +68,10 @@
   }
 
   /* ---------- Header row ---------- */
+  /* !important: the classic desktop padding in album-rows.css is too. */
   html[data-ui='gothic'] #albumContainer > .album-header {
-    padding-top: 14px;
-    padding-bottom: 10px;
+    padding-top: 14px !important;
+    padding-bottom: 10px !important;
     background: var(--g-ground);
     border-bottom: 1px solid var(--hairline);
   }
@@ -90,8 +91,8 @@
 
   /* ---------- Rows ---------- */
   html[data-ui='gothic'] .album-row {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
     background: transparent;
     border-radius: 0;
     border-bottom: 1px solid var(--hairline);

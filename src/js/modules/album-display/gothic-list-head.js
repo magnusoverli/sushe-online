@@ -41,10 +41,14 @@ export function gothicListEyebrowParts({
  *
  * @param {{ name: string, year?: number|null, isMain?: boolean, count?: number, canAdd?: boolean }} meta
  */
-export function renderGothicListHead(meta) {
-  const eyebrow = gothicListEyebrowParts(meta)
+function renderEyebrow(meta) {
+  return gothicListEyebrowParts(meta)
     .map((part) => `<span>${escapeHtml(part)}</span>`)
     .join('<span class="g-list-head-dot" aria-hidden="true">·</span>');
+}
+
+export function renderGothicListHead(meta) {
+  const eyebrow = renderEyebrow(meta);
   return `<div class="g-list-head-row">
       <div class="g-list-head-text">
         <div class="g-eyebrow g-list-head-eyebrow">${eyebrow}</div>
@@ -57,6 +61,21 @@ export function renderGothicListHead(meta) {
       </div>
     </div>
     ${gothicRule({ className: 'g-list-head-rule' })}`;
+}
+
+/**
+ * Refresh the eyebrow of a list head already in the page, after an album
+ * was added or removed without a full re-render.
+ *
+ * @param {ParentNode} root - Where to look for the head (e.g. #albumContainer)
+ * @param {{ year?: number|null, isMain?: boolean, count?: number }} meta
+ * @returns {boolean} Whether a head was found and updated.
+ */
+export function refreshGothicListEyebrow(root, meta) {
+  const eyebrow = root?.querySelector?.('.g-list-head-eyebrow');
+  if (!eyebrow) return false;
+  eyebrow.innerHTML = renderEyebrow(meta);
+  return true;
 }
 
 /**

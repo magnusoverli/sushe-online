@@ -61,7 +61,10 @@ import {
 } from './album-display/render-parts.js';
 import { createAlbumIdentity } from '../utils/album-identity.js';
 import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
-import { createGothicListHead } from './album-display/gothic-list-head.js';
+import {
+  createGothicListHead,
+  refreshGothicListEyebrow,
+} from './album-display/gothic-list-head.js';
 import { isGothicUi } from '../utils/ui-variant.js';
 
 // Feature flag for incremental updates (can be disabled if issues arise)
@@ -1945,6 +1948,20 @@ export function createAlbumDisplay(deps = {}) {
       return;
     }
 
+    const gothicHeadMeta = (listId) => {
+      const meta = getListMetadata(listId) || {};
+      return {
+        name: meta.name || '',
+        year: meta.year || null,
+        isMain: !!meta.isMain,
+        count: albums?.length || 0,
+      };
+    };
+    const refreshGothicCount = () => {
+      if (isMobile || readOnly || !isGothicUi(document)) return;
+      refreshGothicListEyebrow(container, gothicHeadMeta(getCurrentList()));
+    };
+
     if (hydrate && progressiveRenderTarget && !forceFullRebuild) {
       pendingHydration = albums;
       return;
@@ -1995,6 +2012,7 @@ export function createAlbumDisplay(deps = {}) {
 
         if (success) {
           lastRenderedMutableState = snapshot;
+          refreshGothicCount();
           console.log(`Album inserted at index ${updateType.index}`);
           return;
         }
@@ -2012,6 +2030,7 @@ export function createAlbumDisplay(deps = {}) {
 
         if (success) {
           lastRenderedMutableState = snapshot;
+          refreshGothicCount();
           console.log(`Album removed from index ${updateType.index}`);
           return;
         }
@@ -2146,20 +2165,16 @@ export function createAlbumDisplay(deps = {}) {
       scheduleRenderBatch(() => renderRemainingBatches(parent, endIndex));
     };
 
-    // Gothic Precision (desktop): the list head above the table.
+    // Gothic Precision (desktop): the list head above the table. Not in the
+    // read-only release-month view, which is not a list.
     const gothicListHead = (columnsButton) => {
-      if (isMobile || !isGothicUi(document)) return null;
+      if (isMobile || readOnly || !isGothicUi(document)) return null;
       const listId = getCurrentList();
-      const meta = getListMetadata(listId) || {};
+      if (!listId) return null;
       return createGothicListHead({
         doc: document,
         listId,
-        meta: {
-          name: meta.name || '',
-          year: meta.year || null,
-          isMain: !!meta.isMain,
-          count: albums?.length || 0,
-        },
+        meta: gothicHeadMeta(listId),
         columnsButton,
       });
     };
