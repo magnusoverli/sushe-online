@@ -1,4 +1,69 @@
-import { escapeHtml } from '../../utils/html-utils.js';
+import { escapeHtml, escapeHtmlAttr } from '../../utils/html-utils.js';
+import { formatReleaseDate } from '../../utils/date-utils.js';
+
+const CLASSIC_LABELS = {
+  edit: 'Edit Details',
+  play: 'Play Album',
+  move: 'Move to List...',
+  copy: 'Copy to List...',
+  regenerate: 'Regenerate Summary',
+  remove: 'Remove from List',
+};
+
+// Gothic Precision speaks in sentence case and drops the trailing ellipses.
+const GOTHIC_LABELS = {
+  edit: 'Edit details',
+  play: 'Play album',
+  move: 'Move to list',
+  copy: 'Copy to list',
+  regenerate: 'Regenerate summary',
+  remove: 'Remove from list',
+};
+
+/**
+ * @param {boolean} gothic - Whether the Gothic Precision interface is active
+ * @returns {typeof CLASSIC_LABELS}
+ */
+export function getAlbumActionLabels(gothic) {
+  return gothic ? GOTHIC_LABELS : CLASSIC_LABELS;
+}
+
+/**
+ * Thumbnail source for the sheet head, from the raw album record.
+ * @param {Object} album
+ * @returns {string}
+ */
+function getAlbumThumbSrc(album) {
+  if (album.cover_thumb_url || album.cover_image_url) {
+    return album.cover_thumb_url || album.cover_image_url;
+  }
+  if (album.cover_image) {
+    return `data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}`;
+  }
+  return '';
+}
+
+/**
+ * Gothic sheet head: cover thumbnail, title and an "artist · date" line.
+ * @param {Object} album
+ * @returns {string}
+ */
+export function buildGothicActionHeadHtml(album) {
+  const src = getAlbumThumbSrc(album);
+  const date = formatReleaseDate(album.release_date || '');
+  const byline = [album.artist, date].filter(Boolean).join(' · ');
+  const thumb = src
+    ? `<img src="${escapeHtmlAttr(src)}" alt="" class="g-sheet-thumb" decoding="async">`
+    : '<span class="g-sheet-thumb" aria-hidden="true"></span>';
+  return `
+          <div class="g-sheet-head">
+            ${thumb}
+            <div class="g-sheet-head-text">
+              <h3 class="g-sheet-title truncate">${escapeHtml(album.album)}</h3>
+              <p class="g-sheet-byline truncate">${escapeHtml(byline)}</p>
+            </div>
+          </div>`;
+}
 
 export function buildAlbumActionMenuHtml({
   album,
@@ -8,15 +73,20 @@ export function buildAlbumActionMenuHtml({
   showRecommend,
   isAdmin = false,
   showDisqualificationAction = false,
+  gothic = false,
 }) {
-  return `
-
+  const L = getAlbumActionLabels(gothic);
+  const head = gothic
+    ? buildGothicActionHeadHtml(album)
+    : `
           <h3 class="font-semibold text-white mb-1 truncate">${escapeHtml(album.album)}</h3>
-          <p class="text-sm text-gray-400 mb-4 truncate">${escapeHtml(album.artist)}</p>
+          <p class="text-sm text-gray-400 mb-4 truncate">${escapeHtml(album.artist)}</p>`;
+  return `
+${head}
           
           <button data-action="edit"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-edit mr-3 text-gray-400"></i>Edit Details
+            <i class="fas fa-edit mr-3 text-gray-400"></i>${L.edit}
           </button>
 
           <!-- Expandable Play Section -->
@@ -24,7 +94,7 @@ export function buildAlbumActionMenuHtml({
             <button data-action="play-toggle"
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm ${!hasAnyService ? 'opacity-50' : ''}">
               <span>
-                <i class="fas fa-play mr-3 text-gray-400"></i>Play Album
+                <i class="fas fa-play mr-3 text-gray-400"></i>${L.play}
               </span>
               ${showSpotifyConnect ? '<i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-chevron></i>' : ''}
             </button>
@@ -60,12 +130,12 @@ export function buildAlbumActionMenuHtml({
 
           <button data-action="move"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-arrow-right mr-3 text-gray-400"></i>Move to List...
+            <i class="fas fa-arrow-right mr-3 text-gray-400"></i>${L.move}
           </button>
 
           <button data-action="copy"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-copy mr-3 text-gray-400"></i>Copy to List...
+            <i class="fas fa-copy mr-3 text-gray-400"></i>${L.copy}
           </button>
 
           ${
@@ -98,7 +168,7 @@ export function buildAlbumActionMenuHtml({
           <div class="border-t border-gray-700 my-2"></div>
           <button data-action="regenerate-summary"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>Regenerate Summary
+            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>${L.regenerate}
           </button>
           <div class="border-t border-gray-700 my-2"></div>
           `
@@ -107,7 +177,7 @@ export function buildAlbumActionMenuHtml({
 
           <button data-action="remove"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm text-danger">
-            <i class="fas fa-trash mr-3"></i>Remove from List
+            <i class="fas fa-trash mr-3"></i>${L.remove}
           </button>
           
           <button data-action="cancel"

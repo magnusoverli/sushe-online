@@ -79,7 +79,7 @@ describe('gothic list head', () => {
     assert.strictEqual(uiVariant.isGothicUi(undefined), false);
   });
 
-  it('widens the rank and track columns for Gothic Precision', async () => {
+  it('sizes the rank and track columns for Gothic Precision', async () => {
     const { computeGridTemplate, getAllColumns } =
       await import('../src/js/modules/column-config.js');
     const cols = getAllColumns().filter((c) =>
@@ -90,7 +90,7 @@ describe('gothic list head', () => {
       globalThis.document = { documentElement: { dataset: {} } };
       assert.strictEqual(computeGridTemplate(cols), '7px 75px 0.7fr');
       globalThis.document = { documentElement: { dataset: { ui: 'gothic' } } };
-      assert.strictEqual(computeGridTemplate(cols), '40px 64px 1fr');
+      assert.strictEqual(computeGridTemplate(cols), '28px 64px 1fr');
     } finally {
       globalThis.document = saved;
     }

@@ -575,10 +575,10 @@ describe('album-display module', () => {
 
         for (const markup of [desktop.innerHTML, mobile.innerHTML]) {
           assert.match(markup, /I:/);
-          assert.match(markup, /#2 - Primary Track/);
+          assert.match(markup, /#2(<\/span>)? - Primary Track/);
           assert.match(markup, /\(03:02\)/);
           assert.match(markup, /II:/);
-          assert.match(markup, /#5 - Secondary Track/);
+          assert.match(markup, /#5(<\/span>)? - Secondary Track/);
           assert.match(markup, /\(04:29\)/);
         }
       } finally {

@@ -30,7 +30,7 @@ const COLUMN_DEFINITIONS = [
     id: 'position',
     label: '',
     width: '7px',
-    gothicWidth: '40px',
+    gothicWidth: '28px',
     cellClass: 'position-cell',
     alwaysVisible: true,
   },
