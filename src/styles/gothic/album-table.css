@@ -9,7 +9,8 @@
   }
 
   html[data-ui='gothic'] #albumContainer {
-    padding: 28px 40px 72px 12px;
+    /* The list info sits just under the header's bottom rule. */
+    padding: 10px 40px 72px 12px;
     scrollbar-width: none;
   }
 
@@ -24,7 +25,8 @@
 
   html[data-ui='gothic'] .g-list-head-row {
     display: flex;
-    align-items: flex-end;
+    /* The buttons centre on the info line and title together. */
+    align-items: center;
     justify-content: space-between;
     gap: 24px;
   }
@@ -59,7 +61,7 @@
   }
 
   html[data-ui='gothic'] .g-list-head-rule {
-    margin: 18px 0 4px;
+    margin: 4px 0 4px;
   }
 
   /* "Add album": the same quiet accent square as the mobile add button. */
