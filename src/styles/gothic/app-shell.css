@@ -1,0 +1,645 @@
+/* Gothic Precision app shell (desktop): header, sidebar, footer player.
+   Markup: templates/gothic-*-component.js and views/spotify-page.ejs.
+   Mobile keeps the classic shell until the mobile stage, so most rules
+   here sit inside the desktop breakpoint. */
+html[data-ui='gothic'] {
+  --sidebar-width: 17rem;
+  --sidebar-collapsed-width: 3.5rem;
+  --g-header-height: 76px;
+  --g-player-height: 84px;
+}
+
+html[data-ui='gothic'] body.g-app {
+  background-color: var(--g-ground);
+  color: var(--g-ink);
+}
+
+/* ---------- Layout ---------- */
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .app-layout {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  html[data-ui='gothic'] .main-content,
+  html[data-ui='gothic'] #albumContainer {
+    background-color: var(--g-ground);
+  }
+}
+
+/* ---------- Header ---------- */
+html[data-ui='gothic'] .g-header {
+  background: var(--g-ground);
+  border-bottom: 1px solid var(--hairline);
+}
+
+html[data-ui='gothic'] .g-header-actions {
+  gap: 4px;
+  color: var(--g-ink);
+}
+
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .g-header-row {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+    height: var(--g-header-height);
+  }
+
+  html[data-ui='gothic'] .g-header-brand {
+    padding-left: 40px;
+  }
+
+  html[data-ui='gothic'] .g-header-logo {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  html[data-ui='gothic'] .g-header-center {
+    gap: 24px;
+    padding: 0 48px;
+  }
+
+  html[data-ui='gothic'] .g-header-actions {
+    gap: 12px;
+    padding-right: 40px;
+  }
+}
+
+/* Album search: a graphite field with a hairline frame. */
+html[data-ui='gothic'] .g-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 460px;
+  max-width: 100%;
+  height: 42px;
+  padding: 0 10px 0 14px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--g-panel);
+  transition: border-color 0.15s ease;
+}
+
+html[data-ui='gothic'] .g-search:focus-within {
+  border-color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-search-icon {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--g-ink-strong);
+  font-size: 14px;
+  outline: none;
+}
+
+html[data-ui='gothic'] .g-search-input::placeholder {
+  color: var(--g-ornament);
+}
+
+/* Hide the browser's own clear button: the field has its own. */
+html[data-ui='gothic'] .g-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+html[data-ui='gothic'] .g-search-clear,
+html[data-ui='gothic'] .g-search-options {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--g-ornament);
+  cursor: pointer;
+}
+
+html[data-ui='gothic'] .g-search-clear.hidden {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-search-options {
+  padding-left: 10px;
+  border-left: 1px solid var(--hairline);
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-search-clear:hover,
+html[data-ui='gothic'] .g-search-options:hover {
+  color: var(--g-ink-strong);
+}
+
+/* Year lock: quiet amber text with a lock, no chip. */
+html[data-ui='gothic'] .g-lock-indicator > div {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+html[data-ui='gothic'] .g-lock-indicator i,
+html[data-ui='gothic'] .g-lock-indicator span {
+  color: var(--g-amber);
+}
+
+html[data-ui='gothic'] .g-lock-indicator span {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Sidebar ---------- */
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .sidebar {
+    position: relative;
+    background: var(--g-ground);
+    box-shadow: none;
+    border-right: 1px solid var(--hairline) !important;
+    padding: 28px 16px 24px 20px;
+  }
+
+  html[data-ui='gothic'] .sidebar nav {
+    padding: 0;
+  }
+}
+
+html[data-ui='gothic'] .g-spine {
+  position: absolute;
+  left: 4px;
+  top: 40px;
+  pointer-events: none;
+}
+
+html[data-ui='gothic'] .g-spine-line {
+  fill: none;
+  stroke: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-spine-gem {
+  fill: none;
+  stroke: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 16px 12px;
+}
+
+html[data-ui='gothic'] .g-sidebar-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--g-ornament);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.25s ease;
+}
+
+html[data-ui='gothic'] .g-sidebar-toggle:hover {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .sidebar.collapsed {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title,
+html[data-ui='gothic'] .sidebar.collapsed .g-spine,
+html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-actions {
+  display: none;
+}
+
+html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-head {
+  justify-content: center;
+  padding-left: 0;
+}
+
+html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-toggle {
+  transform: scaleX(-1);
+}
+
+/* List tree (rendered by list-nav.js): no tinted boxes, serif groups. */
+html[data-ui='gothic'] .group-section.year-group,
+html[data-ui='gothic'] .group-section.collection-group {
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-ui='gothic'] .sidebar-group-header {
+  min-height: 2.5rem;
+  padding: 0 10px 0 12px;
+  font-weight: 400;
+}
+
+html[data-ui='gothic'] .sidebar-group-header .sidebar-label {
+  font-family: var(--font-display-gothic);
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .sidebar-group-header .group-chevron {
+  color: var(--g-ornament);
+}
+
+/* The calendar / folder glyph is replaced by the serif label itself. */
+html[data-ui='gothic'] .sidebar-group-header .group-chevron + i {
+  display: none;
+}
+
+html[data-ui='gothic'] .sidebar-nested {
+  padding-left: 22px;
+}
+
+html[data-ui='gothic'] .sidebar-leaf {
+  min-height: 2.125rem;
+  padding: 0 10px;
+  border-radius: var(--g-radius);
+  color: var(--g-ink);
+  font-size: 14px;
+}
+
+html[data-ui='gothic'] .sidebar-leaf:hover {
+  background: var(--tint);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .sidebar-leaf.active {
+  background: var(--g-panel);
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: -1px;
+  color: var(--g-ink-strong);
+}
+
+/* Classic accent bars and tints on active rows give way to the frame. */
+html[data-ui='gothic'] .sidebar-leaf::before,
+html[data-ui='gothic'] .sidebar-leaf.active::before {
+  display: none;
+}
+
+html[data-ui='gothic'] .sidebar-count {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .sidebar-leaf.active .sidebar-count {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .sidebar-menu-trigger {
+  border-radius: var(--g-radius);
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .sidebar-menu-trigger:hover {
+  color: var(--g-ink-strong);
+}
+
+/* Main-list marker: a glacial diamond instead of the star. */
+html[data-ui='gothic'] .sidebar-list-btn .fa-star {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 8px;
+  background: var(--g-accent);
+  transform: rotate(45deg) scaleY(1.3);
+}
+
+html[data-ui='gothic'] .sidebar-list-btn .fa-star::before {
+  content: none;
+}
+
+html[data-ui='gothic'] .recommendations-btn i {
+  color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .sidebar-section-divider {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top-color: var(--hairline);
+}
+
+/* Create list / Collection / Import */
+html[data-ui='gothic'] .g-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  background: none;
+  border: 0;
+}
+
+html[data-ui='gothic'] .g-sidebar-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+html[data-ui='gothic'] .g-sidebar-actions-row .g-btn {
+  flex: 1;
+}
+
+/* Tidal widget keeps its place in the sidebar, restyled flat. */
+html[data-ui='gothic'] .tidal-widget {
+  margin-top: 12px;
+  border-top: 1px solid var(--hairline) !important;
+  background: none;
+}
+
+/* ---------- Footer player ---------- */
+html[data-ui='gothic'] .g-player {
+  display: flex;
+  align-items: center;
+  min-height: var(--g-player-height);
+  border-top: 1px solid var(--hairline-strong);
+  background: var(--g-ground);
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player.hidden {
+  display: none;
+}
+
+/* Desktop only: on phones the player stays out of the way. */
+@media (max-width: 1023px) {
+  html[data-ui='gothic'] .g-player {
+    display: none !important;
+  }
+}
+
+html[data-ui='gothic'] .g-player-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-player-state.hidden,
+html[data-ui='gothic'] .g-player-active.hidden {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-player-active {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 380px;
+  align-items: center;
+  width: 100%;
+}
+
+html[data-ui='gothic'] .g-player-now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding-left: 24px;
+}
+
+html[data-ui='gothic'] .g-player-art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  background: var(--g-panel);
+  outline: 1px solid var(--hairline-strong);
+}
+
+html[data-ui='gothic'] .g-player-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-ui='gothic'] .g-player-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+html[data-ui='gothic'] .g-player-track,
+html[data-ui='gothic'] .g-player-artist {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-ui='gothic'] .g-player-track {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-player-artist {
+  font-size: 12px;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player-center {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 48px;
+}
+
+html[data-ui='gothic'] .g-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+html[data-ui='gothic'] .g-player-skip {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--g-ink);
+  cursor: pointer;
+}
+
+html[data-ui='gothic'] .g-player-skip:hover {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-player-play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--g-ink);
+  border-radius: var(--g-radius);
+  background: transparent;
+  color: var(--g-ink-strong);
+  cursor: pointer;
+}
+
+html[data-ui='gothic'] .g-player-play:hover {
+  border-color: var(--g-ink-strong);
+  background: var(--tint);
+}
+
+html[data-ui='gothic'] .g-player-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+html[data-ui='gothic'] .g-player-time {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--g-ornament);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seek and volume: a hairline track with a diamond thumb. */
+html[data-ui='gothic'] .g-player #miniplayerProgress,
+html[data-ui='gothic'] .g-player #miniplayerVolume {
+  flex: 1;
+  height: 12px;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+html[data-ui='gothic'] .g-player #miniplayerVolume {
+  flex: none;
+  width: 96px;
+}
+
+html[data-ui='gothic']
+  .g-player
+  #miniplayerProgress::-webkit-slider-runnable-track {
+  height: 1px;
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    var(--g-accent) 0%,
+    var(--g-accent) var(--progress, 0%),
+    var(--g-edge) var(--progress, 0%),
+    var(--g-edge) 100%
+  );
+}
+
+html[data-ui='gothic']
+  .g-player
+  #miniplayerVolume::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--g-edge);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-moz-range-track,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-track {
+  height: 1px;
+  border-radius: 0;
+  background: var(--g-edge);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-moz-range-progress {
+  height: 1px;
+  border-radius: 0;
+  background: var(--g-accent);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-progress {
+  height: 1px;
+  background: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-webkit-slider-thumb,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-webkit-slider-thumb {
+  width: 8px;
+  height: 8px;
+  margin-top: -3.5px;
+  border: 1px solid var(--g-accent);
+  border-radius: 0;
+  background: var(--g-ground);
+  box-shadow: none;
+  transform: rotate(45deg);
+  appearance: none;
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-moz-range-thumb,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--g-accent);
+  border-radius: 0;
+  background: var(--g-ground);
+  transform: rotate(45deg);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerVolume::-webkit-slider-thumb,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-thumb {
+  border-color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-right: 32px;
+}
+
+html[data-ui='gothic'] .g-player-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-ui='gothic'] .g-player-volume.hidden {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-player-device .g-btn {
+  height: 36px;
+  padding: 0 12px;
+}
+
+html[data-ui='gothic'] .g-player-devices {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 16rem;
+  z-index: var(--z-dropdown);
+  overflow: hidden;
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item:hover,
+html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
+  background: var(--tint-active);
+}
+
+/* "User lists" stays a quiet sans heading under a hairline. */
+html[data-ui='gothic'] .community-root .sidebar-group-header .sidebar-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .community-root .sidebar-group-header i {
+  color: var(--g-ornament);
+}
+
+@media (hover: hover) {
+  html[data-ui='gothic'] .group-section .group-header-btn:hover,
+  html[data-ui='gothic'] .community-root .sidebar-group-header:hover {
+    background-color: var(--tint);
+  }
+}

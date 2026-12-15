@@ -1,0 +1,317 @@
+/* Gothic Precision album table (desktop): the list head, a quiet header
+   row, hairline-separated rows, mono ranks and dates, monochrome
+   availability letters, and the summary / recommended / taxonomy icons
+   stacked in a column at the right edge of the album cell.
+   Row markup: src/js/modules/album-display/desktop-layout.js. */
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] {
+    --cover-art-size: 64px;
+  }
+
+  html[data-ui='gothic'] #albumContainer {
+    padding: 56px 40px 72px 32px;
+    scrollbar-width: thin;
+  }
+
+  /* ---------- List head ---------- */
+  html[data-ui='gothic'] .g-list-head {
+    flex-shrink: 0;
+  }
+
+  html[data-ui='gothic'] .g-list-head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  html[data-ui='gothic'] .g-list-head-eyebrow {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  html[data-ui='gothic'] .g-list-head-dot {
+    color: var(--g-edge);
+  }
+
+  html[data-ui='gothic'] .g-list-head-title {
+    margin: 0;
+    font-size: 46px;
+    font-weight: 400;
+    line-height: 1.05;
+  }
+
+  html[data-ui='gothic'] .g-list-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  html[data-ui='gothic'] .g-list-head-more {
+    width: 40px;
+    padding: 0;
+  }
+
+  html[data-ui='gothic'] .g-list-head-rule {
+    margin: 28px 0 8px;
+  }
+
+  /* The head's "Add album" button replaces the floating one on desktop. */
+  html[data-ui='gothic'] #addAlbumFAB {
+    visibility: hidden;
+  }
+
+  html[data-ui='gothic'] #albumContainer > .empty-state {
+    margin-top: 48px;
+  }
+
+  /* ---------- Header row ---------- */
+  html[data-ui='gothic'] #albumContainer > .album-header {
+    padding-top: 14px;
+    padding-bottom: 10px;
+    background: var(--g-ground);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] .album-header > div {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: var(--g-tracking-label);
+    text-transform: uppercase;
+    color: var(--g-ornament);
+  }
+
+  html[data-ui='gothic'] .album-header > .album-cell {
+    margin-left: 0;
+  }
+
+  /* ---------- Rows ---------- */
+  html[data-ui='gothic'] .album-row {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    background: transparent;
+    border-radius: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic']
+    .album-row:hover:not(.sortable-chosen):not(.sortable-drag):not(
+      .sortable-ghost
+    ),
+  html[data-ui='gothic']
+    .album-row.album-row--selected:not(.sortable-chosen):not(
+      .sortable-drag
+    ):not(.sortable-ghost) {
+    background: var(--tint);
+  }
+
+  html[data-ui='gothic'] body.desktop-dragging .album-row:hover {
+    background: transparent;
+  }
+
+  html[data-ui='gothic'] .album-row > .position-cell {
+    justify-content: flex-start;
+    margin-right: 0;
+    padding-left: 10px;
+  }
+
+  html[data-ui='gothic'] .album-row .position-display {
+    font-family: var(--font-data);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--g-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-ui='gothic'] .album-row > .cover-cell {
+    margin-right: 0;
+  }
+
+  html[data-ui='gothic'] .album-cover,
+  html[data-ui='gothic'] .album-cover-placeholder {
+    border-radius: 0;
+    box-shadow: none;
+    outline: 1px solid var(--hairline);
+    outline-offset: -1px;
+  }
+
+  html[data-ui='gothic'] .album-cover {
+    object-fit: cover;
+  }
+
+  /* Album cell: title, date, availability; icons stacked on the right. */
+  html[data-ui='gothic'] .album-row > .album-cell {
+    position: relative;
+    align-self: stretch;
+    justify-content: center;
+    padding-right: 46px;
+  }
+
+  html[data-ui='gothic'] .album-row .album-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .album-row .release-date-display {
+    font-family: var(--font-data);
+    font-size: 11px;
+    color: var(--g-ornament);
+  }
+
+  html[data-ui='gothic'] .album-row .album-meta-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  /* A release year other than the list's year reads amber, not red. */
+  html[data-ui='gothic'] .album-row .release-date-display.text-danger {
+    color: var(--g-amber);
+  }
+
+  html[data-ui='gothic'] .album-row [data-disqualification-badge] {
+    border-color: var(--danger);
+    border-radius: 0;
+    background: transparent;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  html[data-ui='gothic'] .album-row .album-badge-strip {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 34px;
+    min-width: 0;
+    height: 72px;
+    border-left: 1px solid var(--hairline);
+    transform: translateY(-50%);
+  }
+
+  /* Fixed order, no empty slots: summary, recommended, taxonomy. */
+  html[data-ui='gothic'] .album-badge-strip > .summary-badge {
+    order: 1;
+  }
+
+  html[data-ui='gothic'] .album-badge-strip > .recommendation-badge {
+    order: 2;
+  }
+
+  html[data-ui='gothic'] .album-badge-strip > .album-taxonomy-slot {
+    order: 3;
+    margin: 0;
+  }
+
+  html[data-ui='gothic'] .album-badge-strip .summary-badge,
+  html[data-ui='gothic'] .album-badge-strip .recommendation-badge,
+  html[data-ui='gothic'] .album-badge-strip .taxonomy-trigger {
+    width: 18px;
+    height: 18px;
+    color: var(--g-ink);
+  }
+
+  html[data-ui='gothic'] .album-badge-strip .recommendation-badge {
+    color: var(--g-accent);
+  }
+
+  html[data-ui='gothic'] .album-badge-strip i {
+    font-size: 13px;
+    color: inherit;
+  }
+
+  html[data-ui='gothic'] .album-badge-strip .summary-badge:hover,
+  html[data-ui='gothic'] .album-badge-strip .taxonomy-trigger:hover {
+    color: var(--g-ink-strong);
+  }
+
+  /* Availability: monochrome letters in hairline squares. */
+  html[data-ui='gothic'] .album-row .album-availability {
+    gap: 3px;
+    margin-top: 6px;
+  }
+
+  html[data-ui='gothic'] .album-row .availability-badge {
+    width: 15px;
+    height: 15px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    background-color: transparent !important;
+    color: var(--g-ink);
+  }
+
+  html[data-ui='gothic'] .album-row .availability-badge-letter {
+    font-family: var(--font-data);
+    font-size: 9px;
+    font-weight: 500;
+  }
+
+  /* Text cells */
+  html[data-ui='gothic'] .album-row .artist-cell .album-cell-text {
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .album-row .country-cell .album-cell-text,
+  html[data-ui='gothic'] .album-row .genre-1-cell .album-cell-text,
+  html[data-ui='gothic'] .album-row .genre-2-cell .album-cell-text {
+    color: var(--g-ink);
+  }
+
+  html[data-ui='gothic'] .album-row .comment-cell {
+    border-left-color: var(--hairline);
+  }
+
+  html[data-ui='gothic'] .album-row .comment-text,
+  html[data-ui='gothic'] .album-row .comment-2-text {
+    font-size: 13px;
+  }
+
+  /* Track: serif numerals I and II, mono durations. */
+  html[data-ui='gothic'] .album-row .track-cell [title$='track'] {
+    width: 16px;
+    margin-right: 6px;
+    font-family: var(--font-display-gothic);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--g-accent);
+    text-align: left;
+  }
+
+  html[data-ui='gothic'] .album-row .track-cell [title='Secondary track'] {
+    color: var(--g-ornament);
+  }
+
+  /* The roman numeral needs no colon. */
+  html[data-ui='gothic'] .album-row .track-cell [title$='track'] {
+    font-size: 0;
+  }
+
+  html[data-ui='gothic']
+    .album-row
+    .track-cell
+    [title='Primary track']::before {
+    content: 'I';
+    font-size: 15px;
+  }
+
+  html[data-ui='gothic']
+    .album-row
+    .track-cell
+    [title='Secondary track']::before {
+    content: 'II';
+    font-size: 15px;
+  }
+
+  html[data-ui='gothic'] .album-row [data-field$='-track-duration'] {
+    font-family: var(--font-data);
+    font-size: 11px;
+    color: var(--g-ornament);
+  }
+}

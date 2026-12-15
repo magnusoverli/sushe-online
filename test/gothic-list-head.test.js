@@ -1,0 +1,70 @@
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+
+describe('gothic list head', () => {
+  let mod;
+  let uiVariant;
+
+  beforeEach(async () => {
+    mod = await import('../src/js/modules/album-display/gothic-list-head.js');
+    uiVariant = await import('../src/js/utils/ui-variant.js');
+  });
+
+  it('builds the eyebrow from year, main status and count', () => {
+    assert.deepStrictEqual(
+      mod.gothicListEyebrowParts({ year: 2025, isMain: true, count: 7 }),
+      ['2025', 'Main list', '7 albums']
+    );
+    assert.deepStrictEqual(mod.gothicListEyebrowParts({ count: 1 }), [
+      '1 album',
+    ]);
+  });
+
+  it('escapes the list name and offers the list actions', () => {
+    const html = mod.renderGothicListHead({
+      name: '<b>Best</b> & "worst"',
+      count: 2,
+    });
+    assert.ok(html.includes('&lt;b&gt;Best&lt;/b&gt; &amp; &quot;worst&quot;'));
+    assert.match(html, /data-g-columns-slot/);
+    assert.match(html, /data-g-list-menu/);
+    assert.match(html, /data-g-add-album/);
+    assert.match(html, /class="g-rule g-list-head-rule"/);
+  });
+
+  it('can leave out Add album', () => {
+    const html = mod.renderGothicListHead({ name: 'x', canAdd: false });
+    assert.doesNotMatch(html, /data-g-add-album/);
+  });
+
+  it('relabels the column toggle as a Columns button', () => {
+    const button = { className: 'column-toggle-btn absolute', innerHTML: '' };
+    mod.adoptColumnsButton(button);
+    assert.strictEqual(button.className, 'column-toggle-btn g-btn g-btn-quiet');
+    assert.match(button.innerHTML, /<span>Columns<\/span>/);
+  });
+
+  it('knows which interface the page was rendered with', () => {
+    const doc = (ui) => ({ documentElement: { dataset: ui ? { ui } : {} } });
+    assert.strictEqual(uiVariant.isGothicUi(doc('gothic')), true);
+    assert.strictEqual(uiVariant.isGothicUi(doc()), false);
+    assert.strictEqual(uiVariant.isGothicUi(undefined), false);
+  });
+
+  it('widens the rank and track columns for Gothic Precision', async () => {
+    const { computeGridTemplate, getAllColumns } =
+      await import('../src/js/modules/column-config.js');
+    const cols = getAllColumns().filter((c) =>
+      ['position', 'cover', 'track'].includes(c.id)
+    );
+    const saved = globalThis.document;
+    try {
+      globalThis.document = { documentElement: { dataset: {} } };
+      assert.strictEqual(computeGridTemplate(cols), '7px 75px 0.7fr');
+      globalThis.document = { documentElement: { dataset: { ui: 'gothic' } } };
+      assert.strictEqual(computeGridTemplate(cols), '40px 64px 1fr');
+    } finally {
+      globalThis.document = saved;
+    }
+  });
+});

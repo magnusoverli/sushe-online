@@ -5,16 +5,13 @@
  */
 const { mobileAlbumSearchBarTemplate } = require('./mobile-album-search-bar');
 
-const headerComponent = (_user, activeSection = 'home') => `
-  <header class="relative z-50 chrome-bar border-b border-gray-700/50">
-    <!-- Fill the parent safe-area padding without creating a fixed compositor layer. -->
-    <div class="absolute bottom-full left-0 right-0 z-50 chrome-bar" style="height: env(safe-area-inset-top, 0px)"></div>
-    <div class="mobile-header-row relative flex items-center justify-between h-12 lg:h-14 px-3 lg:px-0">
-      <!-- Mobile menu button -->
-      <div class="mobile-header-left flex items-center gap-3 pl-1 lg:w-60 lg:justify-center lg:gap-0 lg:pl-0">
-        ${
-          activeSection === 'home'
-            ? `
+/**
+ * Mobile-only left controls: menu and search on the list page, a back link
+ * elsewhere. Shared by the classic and Gothic Precision headers.
+ */
+const mobileNavButtons = (activeSection) =>
+  activeSection === 'home'
+    ? `
         <button type="button" data-app-action="toggle-mobile-menu" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Open menu">
           <i class="fas fa-bars text-lg"></i>
         </button>
@@ -22,17 +19,28 @@ const headerComponent = (_user, activeSection = 'home') => `
           <i class="fas fa-search text-lg"></i>
         </button>
         `
-            : `
+    : `
         <a href="/" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target">
           <i class="fas fa-arrow-left text-lg"></i>
         </a>
-        `
-        }
+        `;
+
+/** Current list name, centred in the mobile header. */
+const MOBILE_LIST_NAME = `<span id="mobileCurrentListName" class="lg:hidden absolute left-1/2 -translate-x-1/2 text-base text-gray-300 font-medium truncate max-w-[60%] hidden"></span>`;
+
+const headerComponent = (_user, activeSection = 'home') => `
+  <header class="relative z-50 chrome-bar border-b border-gray-700/50">
+    <!-- Fill the parent safe-area padding without creating a fixed compositor layer. -->
+    <div class="absolute bottom-full left-0 right-0 z-50 chrome-bar" style="height: env(safe-area-inset-top, 0px)"></div>
+    <div class="mobile-header-row relative flex items-center justify-between h-12 lg:h-14 px-3 lg:px-0">
+      <!-- Mobile menu button -->
+      <div class="mobile-header-left flex items-center gap-3 pl-1 lg:w-60 lg:justify-center lg:gap-0 lg:pl-0">
+${mobileNavButtons(activeSection)}
         <a href="/" class="hidden lg:inline font-serif text-xl lg:text-2xl font-semibold text-accent transition duration-200">SuShe</a>
       </div>
 
       <!-- Current list name (mobile only) -->
-      <span id="mobileCurrentListName" class="lg:hidden absolute left-1/2 -translate-x-1/2 text-base text-gray-300 font-medium truncate max-w-[60%] hidden"></span>
+      ${MOBILE_LIST_NAME}
 
       <!-- Center zone (desktop only): album search + year lock indicator -->
       <div class="hidden lg:flex flex-1 items-center justify-center gap-4 px-4 min-w-0">
@@ -97,4 +105,4 @@ ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
   </header>
 `;
 
-module.exports = { headerComponent };
+module.exports = { headerComponent, mobileNavButtons, MOBILE_LIST_NAME };
