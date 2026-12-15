@@ -7,7 +7,32 @@ const {
   createHashedStyleMiddleware,
   createStyleAssetManifest,
   createStyleAssetResolver,
+  staticCacheControl,
 } = require('../utils/static-assets');
+
+describe('staticCacheControl', () => {
+  it('keeps icons, favicon, manifest and social image short-lived', () => {
+    for (const p of [
+      '/icons/ios/180.png',
+      '/icons/android/android-launchericon-512-512.png',
+      '/favicon.png',
+      '/og-image.png',
+      '/manifest.json',
+    ]) {
+      assert.strictEqual(staticCacheControl(p), 'public, max-age=86400', p);
+    }
+  });
+
+  it('leaves build output on the immutable default', () => {
+    for (const p of [
+      '/styles/app.css',
+      '/js/main-abc.js',
+      '/favicon.png.bak',
+    ]) {
+      assert.strictEqual(staticCacheControl(p), null, p);
+    }
+  });
+});
 
 describe('static-assets', () => {
   it('creates content-hashed stylesheet paths', () => {

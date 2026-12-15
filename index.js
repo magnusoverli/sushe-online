@@ -40,7 +40,10 @@ const requestIdMiddleware = require('./middleware/request-id');
 const realtimeOrigin = require('./middleware/realtime-origin');
 const { createUiVariantMiddleware } = require('./middleware/ui-variant');
 const { metricsMiddleware } = require('./utils/metrics');
-const { createHashedStyleMiddleware } = require('./utils/static-assets');
+const {
+  createHashedStyleMiddleware,
+  staticCacheControl,
+} = require('./utils/static-assets');
 const { responseCache } = require('./middleware/response-cache');
 const { setup: setupWebSocket, broadcast } = require('./utils/websocket');
 const { composeForgotPasswordEmail } = require('./utils/forgot-email');
@@ -179,6 +182,10 @@ app.use(
   express.static('public', {
     maxAge: '1y',
     immutable: true,
+    setHeaders: (res) => {
+      const cacheControl = staticCacheControl(res.req.path);
+      if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+    },
   })
 );
 
