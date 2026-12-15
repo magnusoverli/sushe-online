@@ -204,7 +204,7 @@
     width: 34px;
     min-width: 0;
     height: 72px;
-    border-left: 1px solid var(--hairline);
+    border-right: 1px solid var(--hairline);
     transform: translateY(-50%);
   }
 
