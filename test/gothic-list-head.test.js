@@ -95,4 +95,20 @@ describe('gothic list head', () => {
       globalThis.document = saved;
     }
   });
+
+  it('marks mobile track rows on editable and read-only cards', async () => {
+    const { renderMobileAlbumCard } =
+      await import('../src/js/modules/album-display/mobile-layout.js');
+    const data = { albumName: 'A', artist: 'B', primaryTrackDisplay: 'One' };
+    for (const editable of [true, false]) {
+      const { html } = renderMobileAlbumCard(data, 0, {
+        editable,
+        includeTracks: true,
+      });
+      assert.strictEqual(
+        (html.match(/class="mobile-track-row /g) || []).length,
+        2
+      );
+    }
+  });
 });

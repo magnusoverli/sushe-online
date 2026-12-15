@@ -7,6 +7,7 @@
  * @module context-menus
  */
 
+import { placeSubmenu } from '../utils/submenu-position.js';
 import {
   positionContextMenu,
   hideAllContextMenus as hideAllMenusBase,
@@ -187,8 +188,7 @@ export function createContextMenus(deps = {}) {
     const contextMenu = document.getElementById('contextMenu');
     const menuRect = contextMenu.getBoundingClientRect();
 
-    submenu.style.left = `${menuRect.right}px`;
-    submenu.style.top = `${downloadRect.top}px`;
+    placeSubmenu(submenu, menuRect, downloadRect.top);
     submenu.classList.remove('hidden');
   }
 
@@ -473,21 +473,9 @@ export function createContextMenus(deps = {}) {
 
     // Position the submenu next to the option
     const optionRect = moveListOption.getBoundingClientRect();
-    moveListSubmenu.style.left = `${optionRect.right}px`;
-    moveListSubmenu.style.top = `${optionRect.top}px`;
+    placeSubmenu(moveListSubmenu, optionRect, optionRect.top);
     moveListSubmenu.classList.remove('hidden');
     moveListOption.classList.add('bg-gray-700', 'text-white');
-
-    // Adjust if off-screen
-    requestAnimationFrame(() => {
-      const submenuRect = moveListSubmenu.getBoundingClientRect();
-      if (submenuRect.right > window.innerWidth) {
-        moveListSubmenu.style.left = `${optionRect.left - submenuRect.width}px`;
-      }
-      if (submenuRect.bottom > window.innerHeight) {
-        moveListSubmenu.style.top = `${window.innerHeight - submenuRect.height - 10}px`;
-      }
-    });
   }
 
   /**

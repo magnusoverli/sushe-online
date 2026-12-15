@@ -8,6 +8,7 @@
  * Factory pattern: createPlayback(deps) returns public API.
  */
 
+import { placeSubmenu } from '../utils/submenu-position.js';
 import { verifyAlbumAtIndex } from '../utils/album-identity.js';
 import { chooseService } from '../utils/music-service-chooser.js';
 import {
@@ -66,8 +67,7 @@ export function createPlayback(deps = {}) {
     const playRect = playOption.getBoundingClientRect();
     const menuRect = contextMenu.getBoundingClientRect();
 
-    submenu.style.left = `${menuRect.right}px`;
-    submenu.style.top = `${playRect.top}px`;
+    placeSubmenu(submenu, menuRect, playRect.top);
   }
 
   let submenuGeneration = 0;

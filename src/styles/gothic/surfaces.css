@@ -110,8 +110,10 @@ html[data-ui='gothic'] .toast.error {
   background: var(--g-panel);
 }
 
+/* Success follows the user's accent (it is read live, so it changes with
+   the accent); errors and warnings keep their status colours. */
 html[data-ui='gothic'] .toast.success {
-  border-left-color: var(--success);
+  border-left-color: var(--g-accent);
   background: var(--g-panel);
 }
 

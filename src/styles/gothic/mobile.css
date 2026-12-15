@@ -135,13 +135,18 @@
   }
 
   /* Tracks: silver names, ornament numerals, mono durations. */
-  html[data-ui='gothic'] .mobile-album-list [data-track-play-btn] > span {
+  html[data-ui='gothic']
+    .mobile-album-list
+    .album-card
+    .mobile-track-row
+    > span {
     color: var(--g-ink);
   }
 
   html[data-ui='gothic']
     .mobile-album-list
-    [data-track-play-btn]
+    .album-card
+    .mobile-track-row
     > span
     > span:first-child {
     color: var(--g-ornament);

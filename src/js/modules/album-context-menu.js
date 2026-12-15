@@ -15,6 +15,7 @@
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
+import { placeSubmenu } from '../utils/submenu-position.js';
 import { createModal } from './modal-factory.js';
 import {
   createAlbumIdentity,
@@ -971,8 +972,7 @@ export function createAlbumContextMenu(deps = {}) {
       .getElementById('albumContextMenu')
       .getBoundingClientRect();
 
-    submenu.style.left = `${menuRect.right}px`;
-    submenu.style.top = `${optionRect.top}px`;
+    placeSubmenu(submenu, menuRect, optionRect.top);
     submenu.classList.remove('hidden');
   }
 
@@ -1084,8 +1084,7 @@ export function createAlbumContextMenu(deps = {}) {
     const yearRect = yearButton.getBoundingClientRect();
     const yearSubmenuRect = yearSubmenu.getBoundingClientRect();
 
-    listsSubmenu.style.left = `${yearSubmenuRect.right}px`;
-    listsSubmenu.style.top = `${yearRect.top}px`;
+    placeSubmenu(listsSubmenu, yearSubmenuRect, yearRect.top);
     listsSubmenu.classList.remove('hidden');
   }
 
