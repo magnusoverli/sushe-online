@@ -23,21 +23,29 @@
     flex-shrink: 0;
   }
 
-  /* The info line spans the top; the title and the buttons share the row
-     under it, centred on each other. */
+  /* The title and the buttons are centred on each other and on the band
+     between the header's bottom rule and the thorned rail below. The info
+     line sits out of flow at the top of that band, just under the rule.
+     Top: 10px container padding + 22px = 32px from the header rule to the
+     row's content. Bottom: 25px padding + 7px to the rail's line = 32px. */
   html[data-ui='gothic'] .g-list-head-row {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 24px;
+    padding: 22px 0 25px;
   }
 
   html[data-ui='gothic'] .g-list-head-text {
     display: contents;
   }
 
-  html[data-ui='gothic'] .g-list-head-eyebrow {
-    grid-column: 1 / -1;
+  html[data-ui='gothic'] .g-list-head-row .g-list-head-eyebrow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
   }
 
   html[data-ui='gothic'] .g-list-head-eyebrow {
@@ -74,7 +82,7 @@
   html[data-ui='gothic'] .g-list-head-rule {
     position: relative;
     height: 14px;
-    margin: 7px 0;
+    margin: 0 0 7px;
   }
 
   html[data-ui='gothic'] .g-list-head-rule > * {
