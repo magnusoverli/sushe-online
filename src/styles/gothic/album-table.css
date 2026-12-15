@@ -113,16 +113,17 @@
     background: transparent;
   }
 
+  /* The rank sits centred between the row's left edge and the cover. */
   html[data-ui='gothic'] .album-row > .position-cell {
-    justify-content: flex-start;
+    justify-content: center;
     margin-right: 0;
-    padding-left: 2px;
+    padding-left: 0;
   }
 
   html[data-ui='gothic'] .album-header > .position-cell {
-    justify-content: flex-start;
-    padding-left: 2px;
-    text-align: left;
+    justify-content: center;
+    padding-left: 0;
+    text-align: center;
   }
 
   html[data-ui='gothic'] .album-header > .position-cell::before {

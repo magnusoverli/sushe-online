@@ -320,3 +320,87 @@ html[data-ui='gothic']
   padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--hairline);
 }
+
+/* Phones: a flat drawer. The section tabs are a hairline strip with an
+   accent underline, and groups drop their boxes for hairline-separated
+   rows, so nothing sits in a frame inside a frame. */
+@media (max-width: 1023px) {
+  html[data-ui='gothic'] .settings-drawer-header {
+    padding: 14px 12px 12px 20px;
+    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  }
+
+  html[data-ui='gothic'] .settings-drawer-title {
+    font-size: 28px;
+  }
+
+  html[data-ui='gothic'] .settings-drawer-nav {
+    width: 100%;
+    margin: 0;
+    padding: 0 12px;
+    gap: 4px;
+    border: 0;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+    background: var(--g-ground);
+    box-shadow: none;
+  }
+
+  html[data-ui='gothic'] .settings-nav-item {
+    position: relative;
+    flex-shrink: 0;
+    width: auto;
+    padding: 14px 8px 12px;
+    border-radius: 0;
+    background: none;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: var(--g-tracking-label);
+    text-transform: uppercase;
+    color: var(--g-ink-muted);
+  }
+
+  html[data-ui='gothic'] .settings-nav-item.active {
+    background: none;
+    color: var(--g-ink-strong);
+  }
+
+  html[data-ui='gothic'] .settings-nav-item.active::after {
+    content: '';
+    position: absolute;
+    right: 8px;
+    bottom: -1px;
+    left: 8px;
+    height: 1px;
+    background: var(--g-accent);
+  }
+
+  html[data-ui='gothic'] .settings-drawer-main {
+    padding: 24px 20px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-ui='gothic'] .settings-group-content {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  html[data-ui='gothic'] .settings-group:not(:first-child) {
+    margin-top: 32px;
+  }
+
+  html[data-ui='gothic'] .settings-row,
+  html[data-ui='gothic'] .settings-row:active {
+    margin: 0;
+    padding: 0;
+    background: none;
+    transform: none;
+  }
+
+  html[data-ui='gothic']
+    .settings-group-content
+    > .settings-row:not(:first-child) {
+    padding-top: 1.25rem;
+  }
+}
