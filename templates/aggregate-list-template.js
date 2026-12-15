@@ -1,4 +1,8 @@
 const { compileView } = require('./compile-view');
+const {
+  gothicHeaderComponent: defaultGothicHeader,
+} = require('./gothic-header-component');
+const { gothicRule: defaultGothicRule } = require('./gothic-ornaments');
 
 const aggregateListPageTemplateFn = compileView('aggregate-list-page.ejs');
 
@@ -9,6 +13,8 @@ function createAggregateListTemplate(deps) {
     viteModulePreloads = () => [],
     generateAccentCssVars,
     headerComponent,
+    gothicHeaderComponent = defaultGothicHeader,
+    gothicRule = defaultGothicRule,
     safeJsonStringify,
   } = deps;
 
@@ -22,6 +28,8 @@ function createAggregateListTemplate(deps) {
       viteModulePreloads,
       generateAccentCssVars,
       headerComponent,
+      gothicHeaderComponent,
+      gothicRule,
       safeJsonStringify,
     });
 }

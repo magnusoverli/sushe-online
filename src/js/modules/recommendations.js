@@ -18,6 +18,8 @@ import {
 import { createAlbumDisplayShared } from './album-display-shared.js';
 import { getCurrentUser } from './app-state.js';
 import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
+import { createGothicListHead } from './album-display/gothic-list-head.js';
+import { isGothicUi } from '../utils/ui-variant.js';
 
 const { loadCoverImages: initializeRecommendationCovers } =
   createAlbumDisplayShared({
@@ -1175,6 +1177,24 @@ export function createRecommendations(deps = {}) {
         container.appendChild(cardContainer);
       }
     } else {
+      // Gothic Precision: the list head, with "Recommend album" standing in
+      // for the floating add button it hides on desktop.
+      if (isGothicUi(document)) {
+        container.prepend(
+          createGothicListHead({
+            doc: document,
+            meta: {
+              name: 'Recommendations',
+              year,
+              count: recommendations.length,
+              canMenu: false,
+              canAdd: !locked,
+              addLabel: 'Recommend album',
+            },
+          })
+        );
+      }
+
       // Desktop: Grid layout with header (matching regular list structure)
       const header = document.createElement('div');
       header.className =

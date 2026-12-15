@@ -55,6 +55,16 @@ describe('gothic list head', () => {
     assert.strictEqual(mod.refreshGothicListEyebrow(null, { count: 1 }), false);
   });
 
+  it('can leave out the list menu and rename Add album', () => {
+    const html = mod.renderGothicListHead({
+      name: 'Recommendations',
+      canMenu: false,
+      addLabel: 'Recommend album',
+    });
+    assert.doesNotMatch(html, /data-g-list-menu/);
+    assert.match(html, /<span>Recommend album<\/span>/);
+  });
+
   it('relabels the column toggle as a Columns button', () => {
     const button = { className: 'column-toggle-btn absolute', innerHTML: '' };
     mod.adoptColumnsButton(button);
