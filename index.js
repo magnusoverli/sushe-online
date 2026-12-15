@@ -345,22 +345,20 @@ const { aggregateList } = aggregateListRoutes(app, deps);
 // Store aggregateList instance for use in triggers (e.g., main list updates)
 app.locals.aggregateList = aggregateList;
 
-// Icon routes for iOS/Safari compatibility. The redirects are as stable as
-// the icons themselves, so cache them just as long.
-const redirectToIcon = (target) => (req, res) => {
-  res.set('Cache-Control', 'public, max-age=31536000, immutable');
-  res.redirect(target);
+// Icon routes for iOS/Safari compatibility. Add to Home Screen requests
+// these well-known names, so serve the icon itself (no redirect a phone can
+// cache) with the same short cache as the files under /icons.
+const sendIcon = (target) => (req, res) => {
+  res.set('Cache-Control', staticCacheControl(target));
+  res.sendFile(path.join(__dirname, 'public', target));
 };
 
-app.get('/favicon.ico', redirectToIcon('/icons/ios/32.png'));
-app.get('/apple-touch-icon.png', redirectToIcon('/icons/ios/180.png'));
-app.get(
-  '/apple-touch-icon-precomposed.png',
-  redirectToIcon('/icons/ios/180.png')
-);
-app.get('/apple-touch-icon-120x120.png', redirectToIcon('/icons/ios/120.png'));
-app.get('/apple-touch-icon-152x152.png', redirectToIcon('/icons/ios/152.png'));
-app.get('/apple-touch-icon-180x180.png', redirectToIcon('/icons/ios/180.png'));
+app.get('/favicon.ico', sendIcon('/icons/ios/32.png'));
+app.get('/apple-touch-icon.png', sendIcon('/icons/ios/180.png'));
+app.get('/apple-touch-icon-precomposed.png', sendIcon('/icons/ios/180.png'));
+app.get('/apple-touch-icon-120x120.png', sendIcon('/icons/ios/120.png'));
+app.get('/apple-touch-icon-152x152.png', sendIcon('/icons/ios/152.png'));
+app.get('/apple-touch-icon-180x180.png', sendIcon('/icons/ios/180.png'));
 
 // ============ ERROR HANDLING ============
 
