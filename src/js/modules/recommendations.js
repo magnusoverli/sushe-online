@@ -1613,7 +1613,9 @@ export function createRecommendations(deps = {}) {
     const yearRect = yearButton.getBoundingClientRect();
     const yearSubmenuRect = yearSubmenu.getBoundingClientRect();
 
-    placeSubmenu(listsSubmenu, yearSubmenuRect, yearRect.top);
+    placeSubmenu(listsSubmenu, yearSubmenuRect, yearRect.top, undefined, {
+      parentSide: yearSubmenu.dataset.submenuSide,
+    });
     listsSubmenu.classList.remove('hidden');
   }
 
