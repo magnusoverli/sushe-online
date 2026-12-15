@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "ui",
+    "description": "New Gothic visual theme applied to header, sidebar, footer, and list.",
+    "hash": "b72e06969e3632a6a1f47ef256f4a6453ab82b68",
+    "commitMessage": "Gothic Precision, stage 2: header, sidebar, footer player and list screen (#405)\n\nThe main list screen gets the Cloister look for users who opted in. Same\nscripts, same element IDs; only the chrome and styles differ.\n\n- Header: spaced logo over the sidebar column, framed centred search with\n  clear and field-options buttons, amber year-lock text, hexagon About and\n  Settings buttons (templates/gothic-header-component.js). Mobile controls\n  are shared with the classic header.\n- Sidebar: \"Lists\" heading with collapse button, thorned spine, serif year\n  groups, framed active list, glacial diamond for main lists, labelled\n  Create list / Collection / Import buttons.\n- Footer player: the Spotify miniplayer moves out of the sidebar into a\n  full-width bar (cover and track, centred controls, hairline seek with a\n  diamond thumb, volume, device picker). Desktop only.\n- List head above the table: eyebrow (year, main list, count), serif title,\n  Columns, list menu and Add album, thorned rule. The buttons reuse the\n  column toggle, the sidebar list menu and the add-album button.\n- Album table: wider rank and track columns, mono ranks and dates, amber\n  off-year dates, monochrome availability letters, and summary /\n  recommended / taxonomy icons stacked at the right of the album cell in\n  a fixed order with a hairline separator on every row.\n- Ornament builders moved to utils/gothic-ornaments.mjs so the browser\n  renders the same thorned rule as the server.\n- Tests for the chrome hooks, list head and grid widths\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "feature",
     "description": "Added a new opt-in UI variant option for sign-in pages.",
     "hash": "46673abc533e7b05d4a9b355c0ae851dd02104aa",
