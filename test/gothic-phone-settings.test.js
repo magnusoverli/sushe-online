@@ -231,4 +231,27 @@ describe('installed iOS app status bar', () => {
       /html\[data-ui='gothic'\] \.ios-status-bar-edge \{\s*background-color: var\(--g-ground\);/
     );
   });
+
+  it('gives iOS a square, opaque touch icon', () => {
+    for (const view of [
+      'views/layout.ejs',
+      'views/layout-gothic.ejs',
+      'views/spotify-page.ejs',
+      'views/aggregate-list-page.ejs',
+    ]) {
+      assert.match(
+        read(view),
+        /<link rel="apple-touch-icon" href="\/icons\/ios\/180\.png">/,
+        view
+      );
+    }
+    // PNG header: width and height at bytes 16-23, colour type at 25
+    // (2 = RGB, no alpha, so iOS has nothing to letterbox).
+    const png = fs.readFileSync(
+      path.join(__dirname, '..', 'public/icons/ios/180.png')
+    );
+    assert.strictEqual(png.readUInt32BE(16), 180);
+    assert.strictEqual(png.readUInt32BE(20), 180);
+    assert.strictEqual(png[25], 2);
+  });
 });
