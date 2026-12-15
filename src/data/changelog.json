@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-15",
+    "category": "feature",
+    "description": "Added a new opt-in UI variant option for sign-in pages.",
+    "hash": "46673abc533e7b05d4a9b355c0ae851dd02104aa",
+    "commitMessage": "Gothic Precision, stage 1: opt-in setting and sign-in pages (#404)\n\n* Add opt-in Gothic Precision interface: setting, cookie and sign-in pages\n\nFirst stage of the new interface. It lives next to the classic one and\nonly shows up for users who switch it on, so nothing changes for anyone else.\n\n- New users.ui_variant column (migration 093), 'classic' by default\n- Settings > Appearance gets an Interface select (Classic / Gothic\n  Precision); POST /settings/update-ui-variant saves it and the page reloads\n- ui-variant middleware resolves the variant per request and keeps a\n  sushe_ui device cookie in step with the signed-in user's choice, so\n  login, register and password reset follow it after sign-out\n- htmlTemplate takes the variant and picks views/layout-gothic.ejs:\n  same page bodies, spaced S·U·S·H·E logo, thorned rule, gothic.css\n- gothic.css is scoped to html[data-ui='gothic'], uses only design\n  tokens, and the user's accent still drives buttons and focus\n- Cormorant Garamond self-hosted as the gothic display serif\n- App page gets data-ui and the foundation styles when opted in, ready\n  for the main screen in the next stage\n- Tests for the util, middleware, migration, validation, route,\n  templates and settings drawer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n* Fix typecheck on ui-variant helpers\n\n- tsc couldn't narrow unknown to the variant union; check for a string first\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n* Fix ui-variant middleware for token requests and custom cookie names\n\n- Token requests: ensureAuthAPI sets authMethod later at the route, so\n  check for an Authorization header instead (any header means the session\n  is ignored there too)\n- resolveUiVariant now takes the cookie name, so a custom cookieName is\n  read as well as written\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ywtn7ZpNZFoazbNWF\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-15",
     "category": "fix",
     "description": "Fixed icons, menu layout, and track markers on mobile cards.",
     "hash": "0540275d32dc2bcacd9b586a9ed4586c7e8cab6f",
