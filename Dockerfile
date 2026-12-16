@@ -16,16 +16,11 @@ WORKDIR /app
 # ----- Build stage -----
 FROM base AS builder
 
-# Cache-busting arg - changes with each build to ensure fresh source code
-ARG CACHE_BUST=1
-
 # Copy package files, then install all dependencies (dev included)
 COPY package*.json .npmrc ./
 RUN npm ci --prefer-offline --no-audit --no-fund
 
 # Copy the rest of the source and build assets
-# The CACHE_BUST arg ensures this layer is never cached
-RUN echo "Cache bust: ${CACHE_BUST}"
 COPY . .
 RUN npm run build
 
@@ -36,23 +31,9 @@ RUN rm -rf node_modules
 # ----- Runtime stage -----
 FROM base AS runtime
 
-ARG BUILD_DATE
-ARG VCS_REF
-ARG VERSION=2.0.0
-LABEL org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.description="SuShe Online application" \
-      org.opencontainers.image.revision="${VCS_REF}" \
-      org.opencontainers.image.source="https://github.com/magnusoverli/sushe-online" \
-      org.opencontainers.image.title="SuShe Online" \
-      org.opencontainers.image.version="${VERSION}"
-
-# Build arg to control whether to install dev dependencies (default: production only)
-ARG INSTALL_DEV_DEPS=false
-
-# Install only production dependencies  
-COPY --chown=node:node package*.json .npmrc ./
-
 # Install build-time dependencies, add repo, install pg client, then remove build-time deps
+# CI refreshes OS packages daily without invalidating this layer on every commit.
+ARG PACKAGE_DAY
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
@@ -69,6 +50,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* /usr/share/doc /usr/share/man
 
 # Install dependencies - include dev dependencies only if INSTALL_DEV_DEPS=true
+ARG INSTALL_DEV_DEPS=false
+COPY --chown=node:node package*.json .npmrc ./
 RUN if [ "$INSTALL_DEV_DEPS" = "true" ]; then \
       npm ci --prefer-offline --no-audit --no-fund; \
     else \
@@ -105,6 +88,16 @@ RUN if [ "$INSTALL_DEV_DEPS" != "true" ]; then \
 RUN chown -R root:root /app && chmod -R go-w /app
 
 # Runtime configuration
+ARG BUILD_DATE
+ARG VCS_REF
+ARG VERSION=2.0.0
+LABEL org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.description="SuShe Online application" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.source="https://github.com/magnusoverli/sushe-online" \
+      org.opencontainers.image.title="SuShe Online" \
+      org.opencontainers.image.version="${VERSION}"
+
 ENV NODE_ENV=production
 RUN mkdir -p /app/data /app/logs /recovery/uploads && \
     chown node:node /app/data /app/logs /recovery/uploads

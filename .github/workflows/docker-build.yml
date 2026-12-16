@@ -1,4 +1,11 @@
 name: Build and Push Docker Image
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} merge {1}', github.event.number, github.sha)
+  || format('{0} · {1}', github.event_name, github.ref_name) }}
+
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   pull_request:
@@ -6,6 +13,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * 1' # Weekly PostgreSQL security package refresh
+    - cron: '17 4 * * 0,2-6' # Rehearse the published database on other nights
   push:
     branches:
       - main
@@ -24,34 +32,15 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  plan:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       scope: ${{ steps.changes.outputs.scope }}
-    services:
-      postgres:
-        image: postgres:19.0-trixie@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1
-        env:
-          POSTGRES_PASSWORD: example
-          POSTGRES_DB: sushe
-          POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256'
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d sushe"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-          --health-start-period 30s
-
-    env:
-      DATABASE_URL: postgres://postgres:example@localhost:5432/sushe
-      SESSION_SECRET: ci-test-secret
-      NODE_ENV: test
-      DB_AUTO_MIGRATE: 'true'
-      SECOND_APP_URL: http://localhost:3001
-      DISABLE_RATE_LIMITING: 'true'
-
+      verified: ${{ steps.verify.outputs.verified }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,7 +52,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          # Scheduled and manual runs have no base and always refresh PostgreSQL.
+          if [[ "${{ github.event.schedule }}" == '17 4 * * 0,2-6' ]]; then
+            echo 'scope=recovery' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
             echo 'scope=postgres' >> "$GITHUB_OUTPUT"
             exit 0
@@ -71,7 +63,7 @@ jobs:
 
           postgres=$(git diff --name-only "$BASE" HEAD -- Dockerfile.postgres scripts/docker-entrypoint-upgrade.sh)
           recovery=$(git diff --name-only "$BASE" HEAD -- \
-            'Dockerfile*' 'docker-compose*.yml' .dockerignore config/database-connection.js \
+            'Dockerfile*' 'docker-compose*.yml' .dockerignore config/database-connection.js .github/scripts/ \
             db/{migrations,schema}/ db/{deployment-roles,migration-policy,postgres,server-version}.js \
             scripts/{container-entrypoint,deploy-migrate,migrate,provision-database}.js \
             scripts/{recovery-server,rehearse-image-update,start-app}.js \
@@ -86,45 +78,42 @@ jobs:
             echo 'scope=app' >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Setup Node.js
+      - name: Verify successful PR checks for this exact tree
+        id: verify
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.before }}
+        run: |
+          if bash .github/scripts/verified-merge.sh; then
+            echo 'verified=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'No matching successful PR run; running full checks.'
+          fi
+
+  quality:
+    needs: plan
+    if: &checks github.event_name != 'schedule' && needs.plan.outputs.verified != 'true'
+    runs-on: ubuntu-26.04
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test merge verification and fallback
+        run: bash .github/scripts/verified-merge.test.sh
+      - &node
+        name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - name: Setup npm
+      - &npm
+        name: Setup npm
         run: npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
 
-      - name: Report runtime versions
-        run: |
-          node --version
-          npm --version
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Enable PostgreSQL extensions
-        run: |
-          psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'
-          psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS "pgcrypto";'
-
-      - name: Start application server
-        run: |
-          npm run build
-          node index.js &
-          PORT=3001 node index.js &
-          # Wait for server to be ready (up to 60 seconds)
-          for i in $(seq 1 60); do
-            if curl --fail --silent --max-time 2 http://localhost:3000/ready > /dev/null 2>&1 && curl --fail --silent --max-time 2 http://localhost:3001/ready > /dev/null 2>&1; then
-              echo "Server is ready"
-              break
-            fi
-            if [ "$i" = "60" ]; then
-              echo "Server failed to start within 60 seconds"
-              exit 1
-            fi
-            sleep 1
-          done
+      - &install
+        name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
 
       - name: Run typecheck
         run: npm run typecheck
@@ -138,12 +127,13 @@ jobs:
         if: steps.structure.outcome == 'failure'
         run: echo "::warning::Structural baseline exceeded. Review the advisory report above."
 
-      - name: Run tests and strict lint
-        run: npm test
+      - run: npm run lint:strict
 
-  e2e:
+  test:
+    needs: plan
+    if: *checks
     runs-on: ubuntu-26.04
-    services:
+    services: &services
       postgres:
         image: postgres:19.0-trixie@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1
         env:
@@ -165,44 +155,31 @@ jobs:
       NODE_ENV: test
       DB_AUTO_MIGRATE: 'true'
       DISABLE_RATE_LIMITING: 'true'
-      PLAYWRIGHT_SKIP_SERVER: '1'
+      SECOND_APP_URL: http://localhost:3001
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-
-      - name: Setup npm
-        run: npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
-
-      - name: Report runtime versions
-        run: |
-          node --version
-          npm --version
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
-      - name: Enable PostgreSQL extensions
+      - *checkout
+      - *node
+      - *npm
+      - *install
+      - &extensions
+        name: Enable PostgreSQL extensions
         run: |
           psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'
           psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS "pgcrypto";'
 
-      - name: Start application server
+      - &server
+        name: Start application server
         run: |
           npm run build
           node index.js &
+          if [[ -n "$SECOND_APP_URL" ]]; then
+            PORT=3001 node index.js &
+          fi
           # Wait for server to be ready (up to 60 seconds)
           for i in $(seq 1 60); do
-            if curl --fail --silent --max-time 2 http://localhost:3000/ready > /dev/null 2>&1; then
+            if curl -fs --max-time 2 http://localhost:3000/ready >/dev/null &&
+              { [[ -z "$SECOND_APP_URL" ]] || curl -fs --max-time 2 "$SECOND_APP_URL/ready" >/dev/null; }; then
               echo "Server is ready"
               break
             fi
@@ -213,6 +190,28 @@ jobs:
             sleep 1
           done
 
+      - run: node scripts/run-tests.js
+
+  e2e:
+    needs: plan
+    if: needs.plan.outputs.verified != 'true'
+    runs-on: ubuntu-26.04
+    services: *services
+    env:
+      DATABASE_URL: postgres://postgres:example@localhost:5432/sushe
+      SESSION_SECRET: ci-test-secret
+      NODE_ENV: test
+      DB_AUTO_MIGRATE: 'true'
+      DISABLE_RATE_LIMITING: 'true'
+      PLAYWRIGHT_SKIP_SERVER: '1'
+    steps:
+      - *checkout
+      - *node
+      - *npm
+      - *install
+      - run: npx playwright install --with-deps --only-shell chromium
+      - *extensions
+      - *server
       - name: Run Playwright e2e tests
         run: npx playwright test
 
@@ -224,30 +223,37 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  # Pull requests rehearse with read-only permissions.
-  recovery-pr:
-    if: github.event_name == 'pull_request' && needs.test.outputs.scope != 'app'
-    needs: test
+  rehearsal:
+    needs: plan
+    if: >-
+      needs.plan.outputs.verified != 'true' && needs.plan.outputs.scope != 'app' &&
+      (github.ref != 'refs/heads/main' || needs.plan.outputs.scope != 'postgres')
     uses: ./.github/workflows/recovery-rehearsal.yml
     with:
-      scope: ${{ needs.test.outputs.scope }}
+      scope: ${{ needs.plan.outputs.scope }}
 
+  # PostgreSQL publication must use the exact rehearsed image.
   recovery:
-    if: github.ref == 'refs/heads/main' && needs.test.outputs.scope != 'app'
-    needs: [test, e2e]
+    needs: [plan, quality, test, e2e]
+    if: >-
+      !cancelled() && !failure() && needs.plan.result == 'success' &&
+      github.ref == 'refs/heads/main' && needs.plan.outputs.scope == 'postgres'
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/recovery-rehearsal.yml
     with:
-      scope: ${{ needs.test.outputs.scope }}
+      scope: postgres
 
   build:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'schedule' &&
-      needs.test.result == 'success' && needs.e2e.result == 'success' &&
-      (needs.test.outputs.scope == 'app' || needs.recovery.result == 'success')
-    needs: [test, e2e, recovery]
+      needs.plan.result == 'success' &&
+      (needs.plan.outputs.verified == 'true' ||
+       (needs.quality.result == 'success' && needs.test.result == 'success' && needs.e2e.result == 'success' &&
+        (needs.plan.outputs.scope != 'recovery' || needs.rehearsal.result == 'success'))) &&
+      (needs.plan.outputs.scope != 'postgres' || needs.recovery.result == 'success')
+    needs: [plan, quality, test, e2e, rehearsal, recovery]
     runs-on: ubuntu-26.04
     permissions:
       contents: write
@@ -272,22 +278,9 @@ jobs:
             git merge --ff-only origin/main
           fi
 
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-
-      - name: Setup npm
-        run: npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
-
-      - name: Report runtime versions
-        run: |
-          node --version
-          npm --version
-
-      - name: Install dependencies
-        run: npm ci
+      - *node
+      - *npm
+      - *install
 
       - name: Generate changelog entries
         env:
@@ -314,6 +307,8 @@ jobs:
             echo "short_sha=$(git rev-parse --short=7 HEAD)"
             echo "created=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
             echo "version=$(node -p 'require(\"./package.json\").version')"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "package_day=$(date -u +%F)"
           } >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Engine
@@ -353,20 +348,42 @@ jobs:
           annotations: |
             org.opencontainers.image.revision=${{ steps.image_revision.outputs.sha }}
 
-      - name: Publish application image
+      - name: Stage application image by digest without release tags
+        id: candidate
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: true
+          outputs: type=image,name=${{ steps.image_revision.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           pull: true
-          no-cache-filters: runtime
           build-args: |
-            CACHE_BUST=${{ steps.image_revision.outputs.sha }}
+            PACKAGE_DAY=${{ steps.image_revision.outputs.package_day }}
             BUILD_DATE=${{ steps.image_revision.outputs.created }}
             VCS_REF=${{ steps.image_revision.outputs.sha }}
             VERSION=${{ steps.image_revision.outputs.version }}
-          tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Smoke test production image and migrations
+        env:
+          SMOKE_APP_IMAGE: ${{ steps.image_revision.outputs.image }}@${{ steps.candidate.outputs.digest }}
+          SMOKE_DB_IMAGE: ${{ steps.image_revision.outputs.image }}-postgres:19
+        run: |
+          docker pull "$SMOKE_APP_IMAGE"
+          docker pull "$SMOKE_DB_IMAGE"
+          bash .github/scripts/smoke-image.sh
+
+      - name: Promote tested digest to release tags
+        env:
+          IMAGE: ${{ steps.image_revision.outputs.image }}
+          DIGEST: ${{ steps.candidate.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          git fetch origin main
+          git diff --exit-code --quiet HEAD origin/main
+          args=()
+          while read -r tag; do
+            if [[ -n "$tag" ]]; then args+=(--tag "$tag"); fi
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
