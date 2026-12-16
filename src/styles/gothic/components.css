@@ -130,6 +130,10 @@ html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after {
   background: var(--g-hex-fill);
 }
 
+html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide).g-btn-outline {
+  --g-hex-edge: var(--g-ornament);
+}
+
 html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide):hover {
   --g-hex-edge: var(--g-ink);
   background: transparent;
