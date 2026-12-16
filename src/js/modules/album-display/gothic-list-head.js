@@ -45,7 +45,7 @@ function renderEyebrow(meta) {
  * Markup of the list head. The Columns button is inserted afterwards
  * (it carries listeners), into [data-g-columns-slot].
  *
- * @param {{ name: string, year?: number|null, isMain?: boolean, count?: number, canAdd?: boolean, canMenu?: boolean, addLabel?: string }} meta
+ * @param {{ name: string, year?: number|null, isMain?: boolean, count?: number, canAdd?: boolean, canMenu?: boolean }} meta
  */
 export function renderGothicListHead(meta) {
   const eyebrow = renderEyebrow(meta);
@@ -56,8 +56,8 @@ export function renderGothicListHead(meta) {
       </div>
       <div class="g-list-head-actions">
         <span data-g-columns-slot></span>
-        ${meta.canMenu === false ? '' : `<button type="button" class="g-btn g-btn-quiet g-list-head-more" data-g-list-menu aria-label="List options" title="List options">${MORE_ICON}</button>`}
-        ${meta.canAdd === false ? '' : `<button type="button" class="g-btn g-btn-primary g-list-head-add" data-g-add-album>${PLUS_ICON}<span>${escapeHtml(meta.addLabel || 'Add album')}</span></button>`}
+        ${meta.canMenu === false ? '' : `<button type="button" class="g-btn g-btn-quiet g-btn-hex g-list-head-more" data-g-list-menu aria-label="List options" title="List options">${MORE_ICON}</button>`}
+        ${meta.canAdd === false ? '' : `<button type="button" class="g-btn g-btn-hex-wide g-list-head-add" data-g-add-album>${PLUS_ICON}<span>Add album</span></button>`}
       </div>
     </div>
     ${gothicRule({ className: 'g-list-head-rule' })}`;
@@ -80,13 +80,16 @@ export function refreshGothicListEyebrow(root, meta) {
 
 /**
  * Turn the classic column toggle (an icon pinned in the table header) into
- * the labelled "Columns" button of the list head.
+ * the hexagonal "Columns" icon button of the list head.
  *
  * @param {HTMLButtonElement} toggleBtn
  */
 export function adoptColumnsButton(toggleBtn) {
-  toggleBtn.className = 'column-toggle-btn g-btn g-btn-quiet';
-  toggleBtn.innerHTML = `${COLUMNS_ICON}<span>Columns</span>`;
+  toggleBtn.className =
+    'column-toggle-btn g-btn g-btn-quiet g-btn-hex g-list-head-columns';
+  toggleBtn.innerHTML = COLUMNS_ICON;
+  toggleBtn.title = 'Columns';
+  toggleBtn.setAttribute('aria-label', 'Columns');
   return toggleBtn;
 }
 
@@ -95,7 +98,7 @@ export function adoptColumnsButton(toggleBtn) {
  *
  * @param {Object} deps
  * @param {Document} deps.doc
- * @param {{ name: string, year?: number|null, isMain?: boolean, count?: number, canAdd?: boolean, canMenu?: boolean, addLabel?: string }} deps.meta
+ * @param {{ name: string, year?: number|null, isMain?: boolean, count?: number, canAdd?: boolean, canMenu?: boolean }} deps.meta
  * @param {string} [deps.listId] - Needed for the ⋮ list menu
  * @param {HTMLButtonElement} [deps.columnsButton]
  * @returns {HTMLElement}

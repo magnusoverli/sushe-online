@@ -41,7 +41,7 @@
   }
 
   html[data-ui='gothic'] .g-header::before {
-    background: var(--g-ornament);
+    background: var(--g-accent);
     -webkit-mask: var(--g-rail-line) center / 360px 14px repeat-x;
     mask: var(--g-rail-line) center / 360px 14px repeat-x;
   }

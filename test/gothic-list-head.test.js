@@ -55,21 +55,31 @@ describe('gothic list head', () => {
     assert.strictEqual(mod.refreshGothicListEyebrow(null, { count: 1 }), false);
   });
 
-  it('can leave out the list menu and rename Add album', () => {
+  it('can leave out the list menu and Add album', () => {
     const html = mod.renderGothicListHead({
       name: 'Recommendations',
       canMenu: false,
-      addLabel: 'Recommend album',
+      canAdd: false,
     });
     assert.doesNotMatch(html, /data-g-list-menu/);
-    assert.match(html, /<span>Recommend album<\/span>/);
+    assert.doesNotMatch(html, /data-g-add-album/);
   });
 
-  it('relabels the column toggle as a Columns button', () => {
-    const button = { className: 'column-toggle-btn absolute', innerHTML: '' };
+  it('turns the column toggle into a hexagonal icon button', () => {
+    const attrs = {};
+    const button = {
+      className: 'column-toggle-btn absolute',
+      innerHTML: '',
+      setAttribute: (name, value) => (attrs[name] = value),
+    };
     mod.adoptColumnsButton(button);
-    assert.strictEqual(button.className, 'column-toggle-btn g-btn g-btn-quiet');
-    assert.match(button.innerHTML, /<span>Columns<\/span>/);
+    assert.strictEqual(
+      button.className,
+      'column-toggle-btn g-btn g-btn-quiet g-btn-hex g-list-head-columns'
+    );
+    assert.match(button.innerHTML, /^<svg class="g-icon"/);
+    assert.doesNotMatch(button.innerHTML, /Columns/);
+    assert.strictEqual(attrs['aria-label'], 'Columns');
   });
 
   it('knows which interface the page was rendered with', () => {

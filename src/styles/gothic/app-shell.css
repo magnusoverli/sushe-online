@@ -258,7 +258,7 @@ html[data-ui='gothic'] .g-spine-gems {
 }
 
 html[data-ui='gothic'] .g-spine-line {
-  background: var(--g-ornament);
+  background: var(--g-accent);
   -webkit-mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
   mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
 }

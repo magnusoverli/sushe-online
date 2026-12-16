@@ -72,11 +72,6 @@
     flex-shrink: 0;
   }
 
-  html[data-ui='gothic'] .g-list-head-more {
-    width: 40px;
-    padding: 0;
-  }
-
   /* The rule under the title carries the thorned rail along its whole
      length, in whole tiles (round) from edge to edge. */
   html[data-ui='gothic'] .g-list-head-rule {
@@ -98,7 +93,7 @@
   }
 
   html[data-ui='gothic'] .g-list-head-rule::before {
-    background: var(--g-ornament);
+    background: var(--g-accent);
     -webkit-mask: var(--g-rail-line) 0 0 / 360px 14px round no-repeat;
     mask: var(--g-rail-line) 0 0 / 360px 14px round no-repeat;
   }
@@ -109,16 +104,21 @@
     mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
   }
 
-  /* "Add album": the same quiet accent square as the mobile add button. */
+  /* "Add album": a hexagon framed in the accent over a faint accent tint,
+     like the phone's Add album seal. */
   html[data-ui='gothic'] .g-list-head-add {
-    border: 1px solid var(--g-accent-quiet-edge);
-    background: var(--g-accent-quiet-bg);
-    color: var(--g-accent);
+    --g-hex-edge: var(--g-accent);
+    --g-hex-fill: color-mix(in srgb, var(--g-accent) 10%, var(--g-ground));
+    color: var(--g-ink-bright);
   }
 
   html[data-ui='gothic'] .g-list-head-add:hover {
-    border-color: var(--g-accent-quiet-edge);
-    background: var(--g-accent-quiet-bg-hover);
+    --g-hex-edge: var(--g-accent-hover);
+    --g-hex-fill: color-mix(in srgb, var(--g-accent) 18%, var(--g-ground));
+    color: var(--g-ink-bright);
+  }
+
+  html[data-ui='gothic'] .g-list-head-add .g-icon {
     color: var(--g-accent);
   }
 

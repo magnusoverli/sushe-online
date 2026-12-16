@@ -22,10 +22,12 @@
  * @param {number} y - Initial Y position
  */
 export function positionContextMenu(menu, x, y) {
-  // Hide FAB when context menu is shown to avoid overlap on mobile
+  // Hide FAB when context menu is shown to avoid overlap on mobile. The
+  // flag lets hideAllContextMenus bring back only a FAB a menu hid.
   const fab = document.getElementById('addAlbumFAB');
-  if (fab) {
+  if (fab && fab.style.display !== 'none') {
     fab.style.display = 'none';
+    fab.dataset.hiddenByMenu = 'true';
   }
 
   // Initial position
@@ -108,7 +110,8 @@ const OPTION_IDS = [
 ];
 
 /**
- * Hide all known context menus and submenus, remove option highlights, restore FAB.
+ * Hide all known context menus and submenus, remove option highlights, and
+ * restore the FAB if a menu hid it.
  * Modules should call this then perform any additional module-specific cleanup
  * (e.g., clearing context state, canceling abort controllers).
  */
@@ -124,9 +127,11 @@ export function hideAllContextMenus() {
     document.getElementById(id)?.classList.remove('bg-gray-700', 'text-white');
   }
 
-  // Restore FAB visibility
+  // Restore the FAB only if a menu hid it: views without an add button
+  // (no list selected, recommendations) keep it hidden.
   const fab = document.getElementById('addAlbumFAB');
-  if (fab) {
+  if (fab?.dataset.hiddenByMenu) {
+    delete fab.dataset.hiddenByMenu;
     fab.style.display = 'flex';
   }
 }
