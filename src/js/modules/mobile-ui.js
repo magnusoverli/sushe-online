@@ -1131,7 +1131,11 @@ export function createMobileUI(deps = {}) {
     const summaryModal = mountDialog({
       id: 'albumSummaryModal',
       size: 'md',
-      eyebrow: dialogEyebrow('Summary', escapeHtml(artist)),
+      eyebrow: dialogEyebrow(
+        'Summary',
+        escapeHtml(artist),
+        'albumSummaryArtist'
+      ),
       title: escapeHtml(albumName),
       closeLabel: 'Close summary',
       body: `
@@ -1148,7 +1152,7 @@ export function createMobileUI(deps = {}) {
         album.summary || 'No summary available';
       summaryModal.querySelector('.dialog-title').textContent =
         album.album || '';
-      summaryModal.querySelector('.dialog-eyebrow-subject').textContent =
+      summaryModal.querySelector('#albumSummaryArtist').textContent =
         album.artist || '';
       const updatedSource = summarySourceLabel(
         album.summary_source || album.summarySource

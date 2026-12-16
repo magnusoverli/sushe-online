@@ -83,7 +83,10 @@ export function createModal(options) {
   }
 
   const a11yEnabled = !!(dialog || labelledBy || label || inertTargets);
-  const dialogEl = dialog || element;
+  // A modal built in the shared dialog shell already marks its inner panel
+  // as the dialog; take that rather than nesting a second one on the overlay.
+  const dialogEl =
+    dialog || element.querySelector?.(':scope > .dialog') || element;
   const focusManager = a11yEnabled
     ? createFocusManager(dialogEl, { initialFocus })
     : null;
@@ -176,10 +179,14 @@ export function createModal(options) {
 
     // Accessibility (opt-in)
     if (a11yEnabled) {
-      dialogEl.setAttribute('role', 'dialog');
+      if (!dialogEl.hasAttribute?.('role')) {
+        dialogEl.setAttribute('role', 'dialog');
+      }
       dialogEl.setAttribute('aria-modal', 'true');
       if (labelledBy) dialogEl.setAttribute('aria-labelledby', labelledBy);
-      else if (label) dialogEl.setAttribute('aria-label', label);
+      else if (label && !dialogEl.hasAttribute?.('aria-labelledby')) {
+        dialogEl.setAttribute('aria-label', label);
+      }
       applyInert(inertTargets);
       focusManager.activate();
       addListener(document, 'keydown', handleTab);
