@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-16",
+    "category": "feature",
+    "description": "Added a contributor filter to the album of the year list.",
+    "hash": "01f2c278a4cea78a6b2c42a25affc187d3fc1569",
+    "commitMessage": "Bring the AOTY list up to Gothic Precision, with a contributor filter (#435)\n\n* Bring the AOTY list up to Gothic Precision and add a contributor filter\n\n- Gothic rows: rank diamond, cover, title over artist, a quiet mono voter\n  line and a points column (folded into one data line on phones). Fixes the\n  phone layout where voter chips stacked and squeezed the title.\n- Contributor chips above the list: turn anyone off and the list is\n  re-scored and re-ranked in the browser with the server's tiebreak.\n  Rows glide to their new place (FLIP), with ▲/▼ against the official rank.\n- Nothing above the list moves when toggling: Reset keeps its space while\n  hidden, the status line is always there, and each row reserves its\n  movement slot.\n- The selection is kept in ?without= so a filtered view can be shared.\n- Classic UI and the reveal/pending views are unchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8yagZWKKpNskhoif2W\n\n* Make the AOTY filter chips smaller on phones\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8yagZWKKpNskhoif2W\n\n* Keep AOTY rows visible and readable for everyone\n\n- Under reduced motion the fade-in animation is off, which left rows stuck\n  at their inline opacity 0. Show them, and skip the fade in the Gothic list.\n- Stop hiding the points column from screen readers: on desktop it is the\n  only place the points, average and list count are shown.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8yagZWKKpNskhoif2W\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-16",
+    "category": "fix",
+    "description": "Fixed several bugs in the dialog window interface.",
+    "hash": "fb96729e5d68ef501a82b8cd1a159dc50d3c1ab6",
+    "commitMessage": "Fix Bugbot findings on the dialog shell (#434)\n\n- createModal takes the shell's inner .dialog as the dialog (keeping its\n  role and aria-labelledby) instead of nesting a second dialog on the overlay\n- The service picker closes from the shell's close and back buttons\n- Settings modals pass max-width/height as custom properties, so phone\n  sheets still go full screen\n- The album summary's artist line always renders, so live updates can't\n  hit a missing element\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8xQSeEK38VWEzc6fYK\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-16",
     "category": "ui",
     "description": "Modals now have a consistent, polished look throughout the app.",
     "hash": "e462ec02ffc89d13fd77e40eec239eb45f3d3b09",
