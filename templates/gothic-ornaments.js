@@ -1,12 +1,13 @@
 /**
  * Server-side access to the Gothic Precision ornaments (logo, thorn,
- * thorned rule). The builders live in utils/gothic-ornaments.mjs so the
+ * thorned rule, Add album seal). The builders live in utils/gothic-ornaments.mjs so the
  * browser bundle renders the same markup.
  */
 const {
+  gothicAddSeal,
   gothicLogo,
   gothicRule,
   gothicThorn,
 } = require('../utils/gothic-ornaments.mjs');
 
-module.exports = { gothicLogo, gothicRule, gothicThorn };
+module.exports = { gothicAddSeal, gothicLogo, gothicRule, gothicThorn };

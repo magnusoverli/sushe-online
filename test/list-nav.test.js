@@ -1076,3 +1076,16 @@ describe('List Navigation Module - Unit Tests', () => {
     });
   });
 });
+
+describe('recommendations button', () => {
+  it('fills the thumbs-up on phones only, like the album rows', async () => {
+    const { createListNav } = await import('../src/js/modules/list-nav.js');
+    const nav = createListNav({ getLists: () => ({}), apiCall() {} });
+    const icon = (isMobile) =>
+      nav
+        .createRecommendationsButtonHTML(2024, false, isMobile)
+        .match(/<i class="([^"]*)"/)[1];
+    assert.match(icon(true), /\bicon-filled\b/);
+    assert.doesNotMatch(icon(false), /\bicon-filled\b/);
+  });
+});

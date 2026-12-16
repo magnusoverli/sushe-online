@@ -576,9 +576,11 @@ export function createRecommendations(deps = {}) {
       updateListNavActiveState('', year);
       updateHeaderTitle(`${year} Recommendations`);
 
+      // Albums are recommended from their menu in a list, not from here.
       const fab = document.getElementById('addAlbumFAB');
       if (fab) {
-        fab.style.display = 'flex';
+        fab.style.display = 'none';
+        delete fab.dataset.hiddenByMenu;
       }
 
       const container = document.getElementById('albumContainer');
@@ -1167,7 +1169,7 @@ export function createRecommendations(deps = {}) {
         emptyDiv.innerHTML = `
           <i class="fas fa-thumbs-up text-4xl mb-4 block opacity-50"></i>
           <p class="text-xl mb-2">No recommendations yet for ${year}</p>
-          <p class="text-sm">Click the + button to recommend an album</p>
+          <p class="text-sm">Recommend albums from their menu in your lists</p>
         `;
         container.appendChild(emptyDiv);
       } else {
@@ -1178,8 +1180,8 @@ export function createRecommendations(deps = {}) {
         container.appendChild(cardContainer);
       }
     } else {
-      // Gothic Precision: the list head, with "Recommend album" standing in
-      // for the floating add button it hides on desktop.
+      // Gothic Precision: the list head, without an add button (albums are
+      // recommended from their menu in a list).
       if (isGothicUi(document)) {
         container.prepend(
           createGothicListHead({
@@ -1189,8 +1191,7 @@ export function createRecommendations(deps = {}) {
               year,
               count: recommendations.length,
               canMenu: false,
-              canAdd: !locked,
-              addLabel: 'Recommend album',
+              canAdd: false,
             },
           })
         );
@@ -1221,7 +1222,7 @@ export function createRecommendations(deps = {}) {
         emptyDiv.innerHTML = `
           <i class="fas fa-thumbs-up text-4xl mb-4 block opacity-50"></i>
           <p>No recommendations yet for ${year}</p>
-          <p class="text-sm mt-2">Click the + button to recommend an album</p>
+          <p class="text-sm mt-2">Recommend albums from their menu in your lists</p>
         `;
         rowsContainer.appendChild(emptyDiv);
       } else {

@@ -258,7 +258,7 @@ html[data-ui='gothic'] .g-spine-gems {
 }
 
 html[data-ui='gothic'] .g-spine-line {
-  background: var(--g-ornament);
+  background: var(--g-accent);
   -webkit-mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
   mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
 }
@@ -368,7 +368,8 @@ html[data-ui='gothic'] .sidebar-group-header .group-chevron + i {
   display: none;
 }
 
-/* Year / collection headers: list count, plus a lock once the year is locked. */
+/* Year / collection headers: list count, plus a lock once the year is
+   locked, amber like the header's lock notice and the main-list mark. */
 html[data-ui='gothic'] .sidebar-group-count {
   flex-shrink: 0;
   margin-left: 8px;
@@ -379,7 +380,7 @@ html[data-ui='gothic'] .sidebar-group-lock {
   flex-shrink: 0;
   margin-left: 8px;
   font-size: 10px;
-  color: var(--g-accent);
+  color: var(--g-amber);
 }
 
 html[data-ui='gothic'] .group-section[data-year-locked] .sidebar-group-lock {
@@ -458,8 +459,9 @@ html[data-ui='gothic'] .sidebar-list-btn .fa-star {
   margin: 0 4px 0 8px;
 }
 
+/* Same fixed blue as the album rows' recommendation badge. */
 html[data-ui='gothic'] .recommendations-btn i {
-  color: var(--g-accent);
+  color: var(--g-badge-recommendation);
 }
 
 html[data-ui='gothic'] .sidebar-section-divider {
@@ -486,6 +488,7 @@ html[data-ui='gothic'] .g-sidebar-actions-row {
 
 html[data-ui='gothic'] .g-sidebar-actions-row .g-btn {
   flex: 1;
+  padding: 0 14px;
 }
 
 /* Tidal widget keeps its place in the sidebar, restyled flat. */

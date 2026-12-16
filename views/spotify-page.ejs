@@ -305,7 +305,7 @@
     class="fixed bottom-6 right-6 w-14 h-14 border border-gray-500 bg-gray-700 hover:bg-gray-600 text-white rounded-full shadow-lg flex items-center justify-center z-9999"
     style="display: none; touch-action: manipulation; pointer-events: auto; transition: opacity var(--sidebar-transition-duration), transform 200ms, bottom 300ms ease;"
   >
-    <i class="fas fa-plus text-xl" aria-hidden="true"></i>
+    <% if (gothicUi) { %><%- gothicAddSeal() %><% } else { %><i class="fas fa-plus text-xl" aria-hidden="true"></i><% } %>
   </button>
 
   <!-- Toast container -->

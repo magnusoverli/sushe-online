@@ -52,3 +52,19 @@ export function gothicRule({ className = '' } = {}) {
     '<span class="g-rule-line"></span></div>'
   );
 }
+
+// Two nested hexagons on a 64px grid, pointy-top like the header's
+// About / Settings icons, around a thin plus.
+const SEAL_OUTER_PATH = 'M32 3L57.1 17.5V46.5L32 61L6.9 46.5V17.5Z';
+const SEAL_INNER_PATH = 'M32 8.5L52.3 20.2V43.8L32 55.5L11.7 43.8V20.2Z';
+const SEAL_PLUS_PATH = 'M32 22V42M22 32H42';
+
+/** The hexagonal seal drawn inside the phone's floating Add album button. */
+export function gothicAddSeal() {
+  return (
+    '<svg class="g-add-seal" aria-hidden="true" focusable="false" width="64" height="64" viewBox="0 0 64 64">' +
+    `<path class="g-add-seal-outer" d="${SEAL_OUTER_PATH}"/>` +
+    `<path class="g-add-seal-inner" d="${SEAL_INNER_PATH}"/>` +
+    `<path class="g-add-seal-plus" d="${SEAL_PLUS_PATH}"/></svg>`
+  );
+}

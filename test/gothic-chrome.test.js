@@ -117,6 +117,18 @@ describe('gothic app page', () => {
     assert.ok(gothic.includes('class="g-spine"'));
   });
 
+  it('draws the hexagonal seal in the Add album button', () => {
+    const fab = (html) =>
+      html.slice(
+        html.indexOf('id="addAlbumFAB"'),
+        html.indexOf('</button>', html.indexOf('id="addAlbumFAB"'))
+      );
+    assert.match(fab(gothic), /<svg class="g-add-seal"/);
+    assert.doesNotMatch(fab(gothic), /fa-plus/);
+    assert.match(fab(classic), /<i class="fas fa-plus/);
+    assert.doesNotMatch(fab(classic), /g-add-seal/);
+  });
+
   it('leaves the classic page free of gothic chrome', () => {
     assert.ok(!classic.includes('g-header'));
     assert.ok(!classic.includes('g-player'));

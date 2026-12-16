@@ -23,14 +23,14 @@ const gothicSidebarHead = () => `
 
 const gothicSidebarActions = () => `
       <div class="g-sidebar-actions sidebar-actions-container shrink-0">
-        <button id="createListBtn" type="button" class="g-btn g-btn-outline g-btn-block" title="Create List">
+        <button id="createListBtn" type="button" class="g-btn g-btn-outline g-btn-hex-wide g-btn-block" title="Create List">
           ${gothicIcon('plus', { size: 14 })}<span class="g-btn-label">Create list</span>
         </button>
         <div class="g-sidebar-actions-row">
-          <button id="createCollectionBtn" type="button" class="g-btn g-btn-quiet" title="Create Collection">
+          <button id="createCollectionBtn" type="button" class="g-btn g-btn-quiet g-btn-hex-wide" title="Create Collection">
             ${gothicIcon('collection', { size: 14 })}<span class="g-btn-label">Collection</span>
           </button>
-          <button id="importBtn" type="button" class="g-btn g-btn-quiet" title="Import List">
+          <button id="importBtn" type="button" class="g-btn g-btn-quiet g-btn-hex-wide" title="Import List">
             ${gothicIcon('import', { size: 14 })}<span class="g-btn-label">Import</span>
           </button>
         </div>

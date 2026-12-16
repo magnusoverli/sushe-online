@@ -13,6 +13,7 @@ const {
   gothicDrawerHead: defaultGothicDrawerHead,
   gothicDrawerActions: defaultGothicDrawerActions,
 } = require('./gothic-sidebar-parts');
+const { gothicAddSeal: defaultGothicAddSeal } = require('./gothic-ornaments');
 
 function createSpotifyTemplate(deps) {
   const {
@@ -32,6 +33,7 @@ function createSpotifyTemplate(deps) {
     gothicSidebarActions = defaultGothicSidebarActions,
     gothicDrawerHead = defaultGothicDrawerHead,
     gothicDrawerActions = defaultGothicDrawerActions,
+    gothicAddSeal = defaultGothicAddSeal,
   } = deps;
 
   return (user, csrfToken = '') =>
@@ -53,6 +55,7 @@ function createSpotifyTemplate(deps) {
       gothicSidebarActions,
       gothicDrawerHead,
       gothicDrawerActions,
+      gothicAddSeal,
     });
 }
 
