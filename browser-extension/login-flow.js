@@ -8,7 +8,7 @@
   const ACCESS_WAIT_TTL_MS = 2 * 60 * 1000;
   const VALIDATION_TIMEOUT_MS = 10000;
   // Long enough to read the success message on the authorization page.
-  const CLOSE_AFTER_SUCCESS_MS = 1200;
+  const CLOSE_AFTER_SUCCESS_MS = 4000;
 
   function createLoginFlow({
     chrome,

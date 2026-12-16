@@ -211,10 +211,11 @@ chrome.runtime.onInstalled.addListener((details) =>
   run(async () => {
     await ensureStateLoaded();
     await access.syncAuthScript(state.get().apiUrl);
-    // A new install goes straight to setup.
-    if (details.reason === 'install') await chrome.runtime.openOptionsPage();
-    if (state.get().authToken) await lists.refresh();
     await createContextMenus();
+    // A new install goes straight to setup, when there is a window to show it.
+    if (details.reason === 'install')
+      await chrome.runtime.openOptionsPage().catch(() => {});
+    if (state.get().authToken) await lists.refresh();
   })
 );
 chrome.permissions.onAdded.addListener(() =>
