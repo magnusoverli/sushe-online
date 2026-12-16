@@ -58,6 +58,9 @@ function element() {
       }
       return null;
     },
+    setAttribute(name, value) {
+      this.attributes = { ...this.attributes, [name]: String(value) };
+    },
     reset() {},
   };
 }
@@ -72,6 +75,7 @@ async function harness({ useListAdder = false } = {}) {
   const normalization = await import('../src/js/utils/normalization.js');
   const mbClient = await import('../src/js/modules/musicbrainz-client.js');
   const mbQuery = await import('../src/js/utils/musicbrainz-query.js');
+  const view = await import('../src/js/modules/add-album-modal-view.js');
   const elements = new Map();
   const getElement = (id) => {
     if (!elements.has(id)) elements.set(id, element());
@@ -86,6 +90,7 @@ async function harness({ useListAdder = false } = {}) {
     ...artistImages,
     ...normalization,
     ...mbQuery,
+    ...view,
     providerFailureMessage: mbClient.providerFailureMessage,
     createMusicBrainzClient: () =>
       mbClient.createMusicBrainzClient({
@@ -150,6 +155,9 @@ async function harness({ useListAdder = false } = {}) {
     APP_ACTIONS: { OPEN_ADD_ALBUM: 'open-add-album' },
     defineAppAction: () => {},
     getCurrentListId: () => 'list-1',
+    getCurrentListName: () => 'List 1',
+    getListData: () => [],
+    isViewingRecommendations: () => false,
     getCurrentRecommendationsYear: () => null,
     getAvailableCountries: () => [],
     showToast: (...args) => toasts.push(args),
@@ -802,7 +810,7 @@ describe('MusicBrainz discography pagination', () => {
       false
     );
     const button = list.children.at(-1);
-    assert.equal(button.innerHTML, 'Load more albums');
+    assert.equal(button.innerHTML, 'Load more releases');
     const loading = button.onclick();
     assert.equal(button.disabled, true);
     await button.onclick();
@@ -1138,8 +1146,8 @@ describe('MusicBrainz result HTML', () => {
     const html = h.getElement('artistList').children[0].innerHTML;
     assert.ok(!html.includes(unsafe));
     assert.equal(html.split(escapeHtml(unsafe)).length - 1, 4);
-    assert.ok(html.includes('class="font-medium text-white"'));
-    assert.ok(html.includes('class="artist-image-container shrink-0"'));
+    assert.ok(html.includes('class="add-album-row-title"'));
+    assert.ok(html.includes('class="artist-image-container'));
   });
 
   it('escapes non-Latin secondary names and Latin aliases', async () => {

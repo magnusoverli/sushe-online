@@ -36,25 +36,3 @@
 }
 
 /* Removed complex custom scroll zones - let SortableJS handle scrolling */
-
-.search-mode-btn {
-  transition: all 0.2s ease;
-}
-
-.search-mode-btn.active {
-  background-color: var(--palette-gray-700);
-  color: var(--text-strong);
-}
-
-.search-mode-btn:not(.active) {
-  color: var(--palette-gray-400);
-}
-
-.search-mode-btn:not(.active):hover {
-  background-color: color-mix(
-    in srgb,
-    var(--palette-gray-700) 50%,
-    transparent
-  );
-  color: var(--palette-gray-200);
-}

@@ -1,0 +1,63 @@
+/* Gothic Precision: the Add Album modal (base: app/add-album-modal.css).
+   Sharp corners come from the radius tokens; this sets the ground-coloured
+   fields, the quieter ink ramp and the display title size. */
+html[data-ui='gothic'] .add-album-dialog {
+  background: var(--g-panel);
+  border-color: var(--hairline-strong);
+}
+
+html[data-ui='gothic'] .modal-overlay .add-album-title {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .modal-overlay .add-album-title {
+    font-size: 30px;
+  }
+}
+
+html[data-ui='gothic'] .add-album-field,
+html[data-ui='gothic'] .add-album-text,
+html[data-ui='gothic'] .add-album-dropzone {
+  background: var(--g-ground);
+}
+
+html[data-ui='gothic'] .add-album-trail {
+  background: color-mix(in srgb, var(--g-ground) 45%, var(--g-panel));
+}
+
+html[data-ui='gothic'] .add-album-eyebrow,
+html[data-ui='gothic'] .add-album-label,
+html[data-ui='gothic'] .add-album-tab,
+html[data-ui='gothic'] .add-album-crumbs {
+  letter-spacing: var(--g-tracking-label);
+}
+
+html[data-ui='gothic'] .add-album-row-title,
+html[data-ui='gothic'] .add-album-target,
+html[data-ui='gothic'] .add-album-crumb-current {
+  color: var(--g-ink-bright);
+}
+
+html[data-ui='gothic'] .add-album-row-sub,
+html[data-ui='gothic'] .add-album-eyebrow,
+html[data-ui='gothic'] .add-album-label,
+html[data-ui='gothic'] .add-album-hint,
+html[data-ui='gothic'] .add-album-footer-text,
+html[data-ui='gothic'] .add-album-kbd-hint {
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .add-album-year {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .add-album-add {
+  background: var(--g-accent-quiet-bg);
+  border-color: var(--g-accent-quiet-edge);
+}
+
+html[data-ui='gothic'] .add-album-row:hover .add-album-add {
+  background: var(--g-accent-quiet-bg-hover);
+}
