@@ -701,14 +701,6 @@ function setPoolReference(pool) {
 }
 
 /**
- * Update database pool metrics (no-op, kept for backward compatibility).
- * Pool metrics are now collected on-demand via the dbPoolSize gauge's collect callback.
- */
-function updateDbPoolMetrics() {
-  // No-op: pool metrics are now collected pull-based via setPoolReference + collect callback
-}
-
-/**
  * Update application uptime metric
  */
 function updateUptime() {
@@ -857,7 +849,6 @@ module.exports = {
   incRateLimitHit,
   incWebsocketEvent,
   setPoolReference,
-  updateDbPoolMetrics,
   updateUptime,
   getMetrics,
   getContentType,

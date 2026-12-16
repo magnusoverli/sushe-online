@@ -17,11 +17,3 @@ export function formatTime(ms) {
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
-
-/**
- * Alias for formatTime - used for track duration display
- * Kept for backward compatibility with existing code
- * @param {number} ms - Time in milliseconds
- * @returns {string} Formatted time string
- */
-export const formatTrackTime = formatTime;
