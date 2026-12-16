@@ -5,32 +5,48 @@
  * ignores a click that follows a long press or a moved finger.
  */
 
-// Shorter than SortableJS's 300ms touch-and-hold delay (sorting.js), so a
-// press long enough to pick the card up is never also a tap.
-export const MENU_TAP_MAX_MS = 250;
-// Same slack SortableJS allows before cancelling a hold (touchStartThreshold).
-export const MENU_TAP_MAX_MOVE_PX = 10;
+import { MENU_TAP_MAX_MS, MOBILE_DRAG_OPTIONS } from '../mobile-gestures.js';
 
 export function createTapGuard({
-  now = () => Date.now(),
+  now = () => globalThis.performance.now(),
   maxMs = MENU_TAP_MAX_MS,
-  maxMovePx = MENU_TAP_MAX_MOVE_PX,
+  maxMovePx = MOBILE_DRAG_OPTIONS.touchStartThreshold,
 } = {}) {
   let touch = null;
+  let pendingTap = null;
+
+  function move(x, y) {
+    if (!touch) return;
+    if (Math.hypot(x - touch.x, y - touch.y) > maxMovePx) touch.moved = true;
+  }
+
+  function reset() {
+    touch = null;
+    pendingTap = null;
+  }
 
   return {
     start(x, y) {
+      reset();
       touch = { x, y, time: now(), moved: false };
     },
-    move(x, y) {
+    move,
+    end(point) {
       if (!touch) return;
-      if (Math.hypot(x - touch.x, y - touch.y) > maxMovePx) touch.moved = true;
-    },
-    /** True for a click that may open the menu; consumes the touch. */
-    isTap() {
-      if (!touch) return true; // mouse or keyboard click
-      const tap = !touch.moved && now() - touch.time < maxMs;
+      if (point) move(point.clientX, point.clientY);
+      // Measure the press itself, not the delay until the browser emits click.
+      pendingTap = !touch.moved && now() - touch.time < maxMs;
       touch = null;
+    },
+    cancel: reset,
+    isTap(event = {}) {
+      // A scroll can end without a click. Don't apply it to a later mouse click.
+      const independent = event.pointerType
+        ? event.pointerType !== 'touch'
+        : event.detail === 0 ||
+          event.sourceCapabilities?.firesTouchEvents === false;
+      const tap = independent || (!touch && pendingTap !== false);
+      reset();
       return tap;
     },
   };
@@ -61,9 +77,17 @@ export function attachMobileMenuZone(zone, onOpen, deps = {}) {
     (event) => guard.move(...firstTouchPoint(event)),
     { passive: true }
   );
+  zone.addEventListener(
+    'touchend',
+    (event) => guard.end(event.changedTouches?.[0]),
+    { passive: true }
+  );
+  zone.addEventListener('touchcancel', guard.cancel, { passive: true });
   zone.addEventListener('click', (event) => {
     if (event.target?.closest?.('a, button')) return;
-    if (!guard.isTap()) return;
+    if (!guard.isTap(event)) return;
+    // The document click handler would otherwise restore the FAB over the sheet.
+    event.stopPropagation();
     event.preventDefault();
     onOpen();
   });

@@ -6,6 +6,7 @@
  */
 
 import { createModal, destroyModalForElement } from './modal-factory.js';
+import { getCurrentListId } from './app-state.js';
 
 /**
  * Create a settings modal with standard structure and close behavior.
@@ -110,7 +111,7 @@ export function createSettingsModal({
  * @param {string} [options.panelClasses=''] - Extra classes on the bottom panel div
  * @param {boolean} [options.hideFAB=true] - Whether to hide the FAB on open
  * @param {boolean} [options.restoreFAB=true] - Whether to restore the FAB on close
- * @param {boolean} [options.checkCurrentList=true] - Check currentList before restoring FAB
+ * @param {boolean} [options.checkCurrentList=true] - Only restore the FAB for a selected list
  * @param {string} [options.label] - Accessible name for the sheet; providing it
  *   (or labelledBy) makes the panel a real dialog via createModal's a11y path
  *   (role/aria-modal, focus moved in, Tab trap, focus restore on close)
@@ -187,12 +188,7 @@ export function createActionSheet({
       sheet.remove();
       if (restoreFAB) {
         const fabElement = document.getElementById('addAlbumFAB');
-        if (checkCurrentList) {
-          // eslint-disable-next-line no-undef
-          if (fabElement && typeof currentList !== 'undefined' && currentList) {
-            fabElement.style.display = 'flex';
-          }
-        } else if (fabElement) {
+        if (fabElement && (!checkCurrentList || getCurrentListId())) {
           fabElement.style.display = 'flex';
         }
       }

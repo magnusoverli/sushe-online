@@ -15,6 +15,7 @@ import {
 } from './app-state.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
+import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 import { createCommunityListNav } from './community-list-nav.js';
 import { isGothicUi } from '../utils/ui-variant.js';
 
@@ -1014,16 +1015,7 @@ export function createListNav(deps = {}) {
    * @param {boolean} isMobile - Whether this is mobile view
    */
   function initializeGroupsSortable(container, isMobile = false) {
-    // Mobile-specific SortableJS options
-    const mobileOptions = isMobile
-      ? {
-          delay: 300, // 300ms touch-and-hold delay
-          delayOnTouchOnly: true,
-          touchStartThreshold: 10, // Allow 10px movement before cancelling drag
-          forceFallback: true,
-          fallbackTolerance: 5,
-        }
-      : {};
+    const mobileOptions = isMobile ? MOBILE_DRAG_OPTIONS : {};
 
     const sortable = new window.Sortable(container, {
       animation: 150,
@@ -1092,16 +1084,7 @@ export function createListNav(deps = {}) {
     const listsContainer = section.querySelector('.group-lists');
     if (!listsContainer) return;
 
-    // Mobile-specific SortableJS options
-    const mobileOptions = isMobile
-      ? {
-          delay: 300, // 300ms touch-and-hold delay
-          delayOnTouchOnly: true,
-          touchStartThreshold: 10, // Allow 10px movement before cancelling drag
-          forceFallback: true,
-          fallbackTolerance: 5,
-        }
-      : {};
+    const mobileOptions = isMobile ? MOBILE_DRAG_OPTIONS : {};
 
     const sortable = new window.Sortable(listsContainer, {
       group: 'lists', // Allow dragging between groups

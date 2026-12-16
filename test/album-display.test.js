@@ -310,7 +310,6 @@ describe('album-display module', () => {
         makeCountryEditable: mock.fn(),
         makeGenreEditable: mock.fn(),
         makeCommentEditable: mock.fn(),
-        attachLinkPreview: mock.fn(),
         showTrackSelectionMenu: mock.fn(),
         showMobileEditForm: mock.fn(),
         showMobileAlbumMenu: mock.fn(),

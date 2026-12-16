@@ -11,12 +11,15 @@ let renderMobilePositionBadge;
 let buildGothicActionHeadHtml;
 
 before(async () => {
-  ({ renderMobileAlbumCard, getMobileTrackLabel } =
+  ({ renderMobileAlbumCard } =
     await import('../src/js/modules/album-display/mobile-layout.js'));
+  ({ getMobileTrackLabel } =
+    await import('../src/js/modules/album-display/mobile-tracks.js'));
   ({ processTrackPick } =
     await import('../src/js/modules/album-display/album-data.js'));
-  ({ createTapGuard, attachMobileMenuZone, MENU_TAP_MAX_MS } =
+  ({ createTapGuard, attachMobileMenuZone } =
     await import('../src/js/modules/album-display/mobile-menu-zone.js'));
+  ({ MENU_TAP_MAX_MS } = await import('../src/js/modules/mobile-gestures.js'));
   ({ renderMobilePositionBadge } =
     await import('../src/js/modules/album-display/render-parts.js'));
   ({ buildGothicActionHeadHtml } =
@@ -168,12 +171,14 @@ describe('menu tap guard', () => {
     return { now: () => now, advance: (ms) => (now += ms) };
   }
 
-  it('accepts a quick, still tap', () => {
+  it('accepts a quick tap even when the browser delays the click', () => {
     const c = clock();
     const guard = createTapGuard({ now: c.now });
     guard.start(10, 10);
     c.advance(120);
     guard.move(14, 12);
+    guard.end();
+    c.advance(350);
     assert.equal(guard.isTap(), true);
   });
 
@@ -182,6 +187,7 @@ describe('menu tap guard', () => {
     const guard = createTapGuard({ now: c.now });
     guard.start(10, 10);
     c.advance(MENU_TAP_MAX_MS);
+    guard.end();
     assert.equal(guard.isTap(), false);
   });
 
@@ -190,8 +196,18 @@ describe('menu tap guard', () => {
     const guard = createTapGuard({ now: c.now });
     guard.start(10, 10);
     guard.move(10, 40);
+    guard.end();
     assert.equal(guard.isTap(), false);
     assert.equal(guard.isTap(), true, 'a later mouse click still opens');
+  });
+
+  it('lets independent clicks through after a scroll with no click', () => {
+    const guard = createTapGuard();
+    for (const event of [{ pointerType: 'mouse' }, { detail: 0 }]) {
+      guard.start(10, 10);
+      guard.end({ clientX: 10, clientY: 50 });
+      assert.equal(guard.isTap(event), true);
+    }
   });
 
   function fakeZone() {
@@ -205,12 +221,15 @@ describe('menu tap guard', () => {
   }
 
   function click(target = { closest: () => null }) {
-    let prevented = false;
     return {
       target,
-      preventDefault: () => (prevented = true),
-      get prevented() {
-        return prevented;
+      prevented: false,
+      stopped: false,
+      preventDefault() {
+        this.prevented = true;
+      },
+      stopPropagation() {
+        this.stopped = true;
       },
     };
   }
@@ -239,15 +258,33 @@ describe('menu tap guard', () => {
     const touch = { touches: [{ clientX: 5, clientY: 5 }] };
 
     zone.listeners.touchstart.fn(touch);
+    zone.listeners.touchend.fn({});
     const tap = click();
     zone.listeners.click.fn(tap);
     assert.equal(opened, 1);
     assert.equal(tap.prevented, true);
+    assert.equal(tap.stopped, true);
 
-    zone.listeners.click.fn(click({ closest: () => ({}) }));
+    const nested = click({ closest: () => ({}) });
+    zone.listeners.click.fn(nested);
+    assert.equal(nested.stopped, false);
     assert.equal(opened, 1);
 
     zone.listeners.touchstart.fn(touch);
+    c.advance(400);
+    zone.listeners.touchend.fn({});
+    zone.listeners.click.fn(click());
+    assert.equal(opened, 1);
+  });
+
+  it('forgets a cancelled touch before the next click', () => {
+    const c = clock();
+    const zone = fakeZone();
+    let opened = 0;
+    attachMobileMenuZone(zone, () => opened++, { now: c.now });
+    zone.listeners.touchstart.fn({ touches: [{ clientX: 0, clientY: 0 }] });
+    zone.listeners.touchmove.fn({ touches: [{ clientX: 0, clientY: 50 }] });
+    zone.listeners.touchcancel.fn();
     c.advance(400);
     zone.listeners.click.fn(click());
     assert.equal(opened, 1);

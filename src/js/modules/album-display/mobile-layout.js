@@ -1,4 +1,5 @@
 import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
+import { renderMobileTracks } from './mobile-tracks.js';
 import {
   renderMobileCoverSection,
   renderMobileReleaseDate,
@@ -22,42 +23,7 @@ const GOTHIC_MENU_HTML = `<button data-album-menu-btn aria-label="Album actions"
 </button>`;
 
 /**
- * The text a phone card shows for a picked track: "#4 - Name" in Classic,
- * the bare name in Gothic Precision.
- */
-export function getMobileTrackLabel(
-  display,
-  name,
-  { plainNames = false } = {}
-) {
-  if (!display) return '';
-  return plainNames ? name || display : display;
-}
-
-function renderTrack(data, secondary, editable, plainNames = false) {
-  const prefix = secondary ? 'secondary' : 'primary';
-  const display = getMobileTrackLabel(
-    data[`${prefix}TrackDisplay`],
-    data[`${prefix}TrackName`],
-    { plainNames }
-  );
-  const duration = data[`${prefix}TrackDuration`];
-  const playable = editable && Boolean(display);
-  const playbackAttrs = editable
-    ? ` data-track-play-btn="${playable ? 'true' : ''}" data-track-identifier="${escapeHtml(data[`${prefix}Track`] || '')}"`
-    : '';
-  // The I/II marker takes the same box as the row icons above it (Font
-  // Awesome's 1.25em at fa-xs: 11.25px) so markers and icons share a centre
-  // line and the track name starts where the other rows' text does.
-  return `<div class="mobile-track-row flex items-center ${playable ? 'cursor-pointer active:opacity-70' : ''}"${playbackAttrs}>
-    <span class="text-[12px] text-green-400 flex min-w-0 w-full">
-      <span class="inline-block w-[11.25px] text-center mr-1 shrink-0 text-2xs font-semibold font-serif">${secondary ? 'II' : 'I'}:</span><span data-field="${secondary ? 'secondary-' : ''}track-mobile-text" class="truncate flex-1 min-w-0">${escapeHtml(display || '')}</span>${duration ? `<span data-field="${prefix}-track-mobile-duration" class="shrink-0 ml-1 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
-    </span>
-  </div>`;
-}
-
-/**
- * Pure 145px card composition. html is card content; outerHTML includes both
+ * Pure card composition. html is card content; outerHTML includes both
  * card and sortable wrapper. badgeHTML/menuHTML/coverOptions are trusted
  * internal slots, never unescaped server content. No handlers are attached.
  */
@@ -84,7 +50,6 @@ function renderClassicMobileAlbumCard(
 ) {
   const paddingRight = escapeHtml(badgePaddingRight);
   // Keep the cover part's h-full: .album-row > div overrides flex stretching.
-  // The 130px info stack sits inside the shared 145px card and wrapper.
   const html = `
     ${renderMobilePositionBadge(data.position == null ? null : escapeHtml(data.position))}
     <div class="flex items-stretch h-full">
@@ -103,7 +68,7 @@ function renderClassicMobileAlbumCard(
           </span>
         </div>
         ${renderMobileGenreRow(data, { paddingRight })}
-        ${includeTracks ? `${renderTrack(data, false, editable)}${renderTrack(data, true, editable)}` : ''}
+        ${includeTracks ? renderMobileTracks(data, { editable }) : ''}
       </div>
       ${
         menuHTML
@@ -166,7 +131,7 @@ function renderGothicMobileAlbumCard(
           <div class="g-mcard-meta">${renderMobileReleaseDate(data)}<span class="g-mcard-sep" aria-hidden="true">·</span><span data-field="country-mobile-text">${escapeHtml(data.country || '')}</span></div>
           ${renderMobileGenreRow(data)}
         </div>
-        ${includeTracks ? `${renderTrack(data, false, editable, true)}${renderTrack(data, true, editable, true)}` : ''}
+        ${includeTracks ? renderMobileTracks(data, { editable, plainNames: true }) : ''}
       </div>
       <div data-mobile-album-badges data-badge-state="${escapeHtml(badgeState)}" class="g-mcard-rail">${badgeHTML}</div>
     </div>

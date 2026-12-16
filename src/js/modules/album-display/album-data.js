@@ -68,129 +68,76 @@ export function processTrackPick(trackIdentifier, tracks, deps = {}) {
   };
 }
 
+function trackFields(album, prefix, deps) {
+  const identifier = album[`${prefix}_track`] || '';
+  const pick = processTrackPick(identifier, album.tracks, deps);
+  return {
+    [`${prefix}Track`]: identifier,
+    [`${prefix}TrackDisplay`]: pick.display,
+    [`${prefix}TrackClass`]: pick.class,
+    [`${prefix}TrackDuration`]: pick.duration,
+    [`${prefix}TrackName`]: pick.name,
+  };
+}
+
+function releaseFields(date, listYear) {
+  const yearMismatch = isYearMismatch(date, listYear);
+  return {
+    releaseDate: formatReleaseDate(date),
+    yearMismatch,
+    yearMismatchTooltip: yearMismatch
+      ? `Release year (${extractYearFromDate(date)}) doesn't match list year (${listYear})`
+      : '',
+  };
+}
+
+function textFields(key, value, placeholder) {
+  return {
+    [key]: value || '',
+    [`${key}Display`]: value || placeholder,
+    [`${key}Class`]: value ? 'text-gray-300' : EMPTY_FIELD_CLASS,
+  };
+}
+
 export function createAlbumDataProcessor(deps = {}) {
-  const {
-    getCurrentList,
-    getListMetadata,
-    getTrackName,
-    getTrackLength,
-    formatTrackTime,
-  } = deps;
+  const { getCurrentList, getListMetadata } = deps;
 
   function processAlbumData(album, index) {
-    const currentList = getCurrentList();
-    const albumId = album.album_id || '';
-    const albumName = album.album || 'Unknown Album';
-    const artist = album.artist || 'Unknown Artist';
-    const rawReleaseDate = album.release_date || '';
-    const releaseDate = formatReleaseDate(rawReleaseDate);
-
-    const listMeta = getListMetadata(currentList);
-    const listYear = listMeta?.year || null;
-
-    const isMain = listMeta?.isMain || false;
-    const position = isMain ? index + 1 : null;
-    const yearMismatch = isYearMismatch(rawReleaseDate, listYear);
-    const releaseYear = extractYearFromDate(rawReleaseDate);
-    const yearMismatchTooltip = yearMismatch
-      ? `Release year (${releaseYear}) doesn't match list year (${listYear})`
-      : '';
-
-    const country = album.country || '';
-    const countryDisplay = country || 'Country';
-    const countryClass = country ? 'text-gray-300' : EMPTY_FIELD_CLASS;
-
-    const genre1 = album.genre_1 || '';
-    const genre1Display = genre1 || 'Genre 1';
-    const genre1Class = genre1 ? 'text-gray-300' : EMPTY_FIELD_CLASS;
-
-    let genre2 = album.genre_2 || '';
-    if (genre2 === 'Genre 2' || genre2 === '-') genre2 = '';
-    const genre2Display = genre2 || 'Genre 2';
-    const genre2Class = genre2 ? 'text-gray-300' : EMPTY_FIELD_CLASS;
-
-    let comment = album.comments || '';
-    if (comment === 'Comment') comment = '';
-
-    let comment2 = album.comments_2 || '';
-    if (comment2 === 'Comment 2') comment2 = '';
-
+    const list = getListMetadata(getCurrentList());
+    const genre2 = ['Genre 2', '-'].includes(album.genre_2)
+      ? ''
+      : album.genre_2;
     const coverImageUrl = album.cover_image_url || '';
-    const coverThumbUrl = album.cover_thumb_url || coverImageUrl;
-    const coverImage = album.cover_image || '';
-    const imageFormat = album.cover_image_format || 'PNG';
-
-    const primaryTrack = album.primary_track || '';
-    const primaryData = processTrackPick(primaryTrack, album.tracks, {
-      getTrackName,
-      getTrackLength,
-      formatTrackTime,
-    });
-
-    const secondaryTrack = album.secondary_track || '';
-    const secondaryData = processTrackPick(secondaryTrack, album.tracks, {
-      getTrackName,
-      getTrackLength,
-      formatTrackTime,
-    });
-
-    const summary = album.summary || '';
-    const summarySource = album.summary_source || album.summarySource || '';
-
-    const recommendedBy = album.recommended_by || null;
-    const recommendedAt = album.recommended_at || null;
-    const isDisqualified = album.is_disqualified === true;
-    const disqualificationReason = album.disqualification_reason || '';
-
-    const availability = Array.isArray(album.availability)
-      ? album.availability
-      : [];
 
     return {
-      position,
-      albumId,
-      albumName,
-      artist,
-      releaseDate,
-      yearMismatch,
-      yearMismatchTooltip,
-      country,
-      countryDisplay,
-      countryClass,
-      genre1,
-      genre1Display,
-      genre1Class,
-      genre2,
-      genre2Display,
-      genre2Class,
-      comment,
-      comment2,
+      position: list?.isMain ? index + 1 : null,
+      albumId: album.album_id || '',
+      albumName: album.album || 'Unknown Album',
+      artist: album.artist || 'Unknown Artist',
+      ...releaseFields(album.release_date || '', list?.year || null),
+      ...textFields('country', album.country, 'Country'),
+      ...textFields('genre1', album.genre_1, 'Genre 1'),
+      ...textFields('genre2', genre2, 'Genre 2'),
+      comment: album.comments === 'Comment' ? '' : album.comments || '',
+      comment2: album.comments_2 === 'Comment 2' ? '' : album.comments_2 || '',
       coverImageUrl,
-      coverThumbUrl,
-      coverImage,
-      imageFormat,
-      primaryTrack,
-      primaryTrackDisplay: primaryData.display,
-      primaryTrackClass: primaryData.display
-        ? primaryData.class
-        : EMPTY_FIELD_CLASS,
-      primaryTrackDuration: primaryData.duration,
-      primaryTrackName: primaryData.name,
-      secondaryTrack,
-      secondaryTrackDisplay: secondaryData.display,
-      secondaryTrackClass: secondaryData.display
-        ? secondaryData.class
-        : EMPTY_FIELD_CLASS,
-      secondaryTrackDuration: secondaryData.duration,
-      secondaryTrackName: secondaryData.name,
-      hasSecondaryTrack: !!secondaryTrack,
-      summary,
-      summarySource,
-      availability,
-      recommendedBy,
-      recommendedAt,
-      isDisqualified,
-      disqualificationReason,
+      coverThumbUrl: album.cover_thumb_url || coverImageUrl,
+      coverImage: album.cover_image || '',
+      imageFormat: album.cover_image_format || 'PNG',
+      ...trackFields(album, 'primary', deps),
+      ...trackFields(album, 'secondary', deps),
+      hasSecondaryTrack: !!album.secondary_track,
+      summary: album.summary || '',
+      summarySource: album.summary_source || album.summarySource || '',
+      availability: Array.isArray(album.availability) ? album.availability : [],
+      availabilityLinks: Array.isArray(album.availability_links)
+        ? album.availability_links
+        : [],
+      taxonomy: album.taxonomy || null,
+      recommendedBy: album.recommended_by || null,
+      recommendedAt: album.recommended_at || null,
+      isDisqualified: album.is_disqualified === true,
+      disqualificationReason: album.disqualification_reason || '',
     };
   }
 
