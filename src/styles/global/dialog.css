@@ -24,14 +24,15 @@
 .dialog {
   --dialog-pad: 2rem;
   --dialog-title-size: 1.875rem;
+  --dialog-width: 560px;
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 560px;
-  max-height: calc(100vh - 4rem);
-  max-height: calc(100dvh - 4rem);
+  /* --dialog-max-width/-height: per-dialog overrides (createSettingsModal). */
+  max-width: var(--dialog-max-width, var(--dialog-width));
+  max-height: var(--dialog-max-height, calc(100dvh - 4rem));
   color: var(--text);
   text-align: left;
   background: var(--surface-1);
@@ -42,11 +43,11 @@
 
 .dialog--sm {
   --dialog-title-size: 1.625rem;
-  max-width: 440px;
+  --dialog-width: 440px;
 }
 
 .dialog--lg {
-  max-width: 760px;
+  --dialog-width: 760px;
   height: min(800px, calc(100vh - 4rem));
   height: min(800px, calc(100dvh - 4rem));
 }

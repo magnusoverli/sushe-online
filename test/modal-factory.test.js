@@ -467,6 +467,36 @@ describe('modal-factory', async () => {
     });
   });
 
+  describe('dialog shell panel', () => {
+    it("labels the shell's inner .dialog, not the overlay, and keeps its role", () => {
+      const { restore } = setupMockDocument();
+      const attrs = new Map([
+        ['role', 'alertdialog'],
+        ['aria-labelledby', 'xTitle'],
+      ]);
+      const panel = {
+        setAttribute: mock.fn((k, v) => attrs.set(k, v)),
+        hasAttribute: (k) => attrs.has(k),
+        querySelectorAll: () => [],
+        contains: () => true,
+      };
+      const element = createMockElement();
+      element.setAttribute = mock.fn();
+      element.querySelector = (selector) =>
+        selector === ':scope > .dialog' ? panel : null;
+      const controller = createModal({ element, label: 'Ignored' });
+
+      controller.open();
+
+      assert.strictEqual(element.setAttribute.mock.calls.length, 0);
+      assert.strictEqual(attrs.get('role'), 'alertdialog');
+      assert.strictEqual(attrs.get('aria-modal'), 'true');
+      assert.strictEqual(attrs.has('aria-label'), false);
+      controller.close();
+      restore();
+    });
+  });
+
   describe('toggle', () => {
     it('should open when closed', () => {
       const { restore } = setupMockDocument();

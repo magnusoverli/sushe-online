@@ -48,9 +48,11 @@ export function createSettingsModal({
   modal.id = id;
   const titleId = `${id}-title`;
 
+  // Custom properties rather than max-width/max-height, so a phone's
+  // full-screen sheet still overrides them.
   const panelStyle = [
-    maxWidth ? `max-width: ${maxWidth}` : '',
-    maxHeight ? `max-height: ${maxHeight}` : '',
+    maxWidth ? `--dialog-max-width: ${maxWidth}` : '',
+    maxHeight ? `--dialog-max-height: ${maxHeight}` : '',
   ]
     .filter(Boolean)
     .join('; ');

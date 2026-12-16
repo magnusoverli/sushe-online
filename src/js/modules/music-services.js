@@ -212,8 +212,9 @@ export function showServicePicker(serviceAvailability, hasTidalLegacy) {
       cleanup();
       resolve(null);
     };
+    // The backdrop, or the dialog shell's close and back buttons.
     modal.onclick = (e) => {
-      if (e.target === modal) {
+      if (e.target === modal || e.target.closest?.('[data-dialog-close]')) {
         cleanup();
         resolve(null);
       }
