@@ -95,7 +95,7 @@
  */
 .modal-overlay > *,
 [data-backdrop] ~ *,
-.settings-modal-content {
+.settings-modal-backdrop ~ .dialog {
   animation: modalBoxIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -104,7 +104,7 @@
   .settings-modal-backdrop,
   .modal-overlay > *,
   [data-backdrop] ~ *,
-  .settings-modal-content {
+  .settings-modal-backdrop ~ .dialog {
     animation: none;
   }
 }
@@ -124,71 +124,6 @@
   position: absolute;
   inset: 0;
   background: var(--scrim);
-}
-
-.settings-modal-content {
-  position: relative;
-  z-index: 1;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-card);
-  width: 100%;
-  max-width: 28rem;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-high);
-}
-
-.settings-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.settings-modal-title {
-  font-size: 1.25rem;
-  margin: 0;
-}
-
-.settings-modal-close {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 0.5rem;
-  transition: color 0.2s ease;
-}
-
-.settings-modal-close:hover {
-  color: var(--text-strong);
-}
-
-.settings-modal-body {
-  padding: 1.5rem;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.settings-modal-footer {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: flex-end;
-  padding: 1.5rem;
-  border-top: 1px solid var(--hairline);
-}
-
-/* Duplicate review modal layout */
-.duplicate-review-modal-content {
-  max-width: 56rem;
-  width: 90vw;
-}
-
-.duplicate-review-modal-body {
-  max-height: 70vh;
-  overflow-y: auto;
 }
 
 /* Duplicate review comparison cards - always side-by-side */
@@ -244,36 +179,6 @@
     padding-left: 0;
   }
 
-  .settings-modal-content {
-    border-radius: 0;
-    max-height: calc(
-      100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
-    );
-  }
-
-  .duplicate-review-modal-content {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: 100%;
-    border-radius: 0;
-  }
-
-  .duplicate-review-modal .settings-modal-header {
-    padding: 0.75rem 1rem;
-  }
-
-  .duplicate-review-modal .settings-modal-title {
-    font-size: 1rem;
-  }
-
-  .duplicate-review-modal-body {
-    padding: 0.75rem;
-    max-height: none;
-    flex: 1;
-    overflow-y: auto;
-  }
-
   /* Keep side-by-side on mobile with tighter spacing */
   .duplicate-review-compare {
     gap: 0.5rem;
@@ -287,39 +192,5 @@
   .duplicate-review-cover {
     max-width: none !important;
     margin-bottom: 0.5rem;
-  }
-
-  .duplicate-review-modal-footer {
-    padding: 0.75rem;
-    gap: 0.5rem;
-  }
-
-  /* Horizontal button layout on mobile */
-  .duplicate-review-modal-footer {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-  }
-
-  .duplicate-review-modal-footer > div:first-child {
-    display: contents;
-  }
-
-  .duplicate-review-modal-footer > div:last-child {
-    display: contents;
-  }
-
-  .duplicate-review-modal-footer .settings-button {
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    font-size: var(--text-xs);
-  }
-
-  .settings-modal-footer {
-    flex-direction: column-reverse;
-  }
-
-  .settings-modal-footer .settings-button {
-    width: 100%;
   }
 }

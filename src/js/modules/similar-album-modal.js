@@ -8,6 +8,8 @@
 import { getPlaceholderSvg } from '../utils/html-utils.js';
 import { apiCall } from './api-client.js';
 import { createModal } from './modal-factory.js';
+import { buildDialog } from './dialog-mount.js';
+import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { renderComparisonCard } from './album-comparison.js';
 import { markAlbumsDistinct } from '../utils/album-api.js';
 
@@ -130,37 +132,21 @@ function showSimilarAlbumModal(newAlbum, existingMatch) {
 }
 
 function createModalDOM() {
-  modalElement = document.createElement('div');
-  modalElement.id = 'similarAlbumModal';
-  modalElement.className =
-    'hidden fixed inset-0 modal-overlay modal-layer-elevated flex items-center justify-center p-4 safe-area-modal';
-  modalElement.innerHTML = `
-    <div class="bg-gray-900 border border-gray-700 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-      <!-- Header -->
-      <div class="p-5 border-b border-gray-800">
-        <h3 class="display-title text-xl">Similar album found</h3>
-        <p class="text-gray-400 text-sm mt-1">Is this the same album?</p>
-      </div>
-      
-      <!-- Comparison Content -->
-      <div class="p-5" id="similarAlbumComparison">
-        <!-- Populated dynamically -->
-      </div>
-      
-      <!-- Footer -->
-      <div class="p-5 border-t border-gray-800 flex flex-col lg:flex-row gap-3">
-        <button id="similarAlbumSame" class="flex-1 px-4 py-3 bg-green-700 hover:bg-green-600 text-white rounded font-semibold transition-colors">
-          Yes, Merge Best
-        </button>
-        <button id="similarAlbumDifferent" class="flex-1 px-4 py-3 bg-blue-700 hover:bg-blue-600 text-white rounded font-semibold transition-colors">
-          No, Different Album
-        </button>
-        <button id="similarAlbumCancel" class="control-edge px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors">
-          Cancel
-        </button>
-      </div>
-    </div>
-  `;
+  modalElement = buildDialog({
+    id: 'similarAlbumModal',
+    size: 'lg',
+    hidden: true,
+    layer: 'elevated',
+    eyebrow: dialogEyebrow('Add album'),
+    title: 'Similar album found',
+    bodyId: 'similarAlbumComparison',
+    body: '',
+    footer: `
+      <button type="button" id="similarAlbumCancel" class="btn-modal-cancel">Cancel</button>
+      <button type="button" id="similarAlbumDifferent" class="btn-secondary">No, different album</button>
+      <button type="button" id="similarAlbumSame" class="btn-primary">Yes, merge best</button>
+    `,
+  });
 
   document.body.appendChild(modalElement);
 }
@@ -195,27 +181,20 @@ function populateModal(newAlbum, existingMatch) {
         artist: existingMatch.artist,
         coverUrl: existingCoverUrl,
         placeholderSvg,
-        label: `Already Exists (${existingMatch.confidence}% match)`,
+        label: `Already exists (${existingMatch.confidence}% match)`,
         labelClass: 'text-yellow-500',
         borderClass: 'border-2 border-yellow-600/50',
       })}
     </div>
     
-    <!-- Match Explanation -->
-    <div class="mt-4 p-3 bg-blue-900/20 border border-blue-800/30 rounded text-sm">
-      <div class="flex items-start gap-2">
-        <i class="fas fa-info-circle text-blue-400 mt-0.5"></i>
-        <div>
-          <div class="text-blue-300 font-medium mb-1">Why are these similar?</div>
-          <div class="text-gray-400">${matchExplanation}</div>
-        </div>
-      </div>
+    <div class="dialog-aside">
+      <p class="form-label">Why are these similar?</p>
+      <p class="dialog-text-quiet">${matchExplanation}</p>
     </div>
-    
-    <div class="mt-3 p-3 bg-gray-800/50 rounded text-sm text-gray-400">
-      <strong class="text-gray-300">Tip:</strong> "Merge Best" combines the best metadata from both 
+    <p class="dialog-text-quiet">
+      <strong>Merge best</strong> combines the best metadata from both
       (higher quality cover, more complete dates, etc.) into a single entry.
-    </div>
+    </p>
   `;
 
   // Store match data for later use

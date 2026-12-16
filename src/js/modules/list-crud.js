@@ -10,6 +10,8 @@
 
 import { escapeHtmlAttr } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
+import { mountDialog } from './dialog-mount.js';
+import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { deleteCollection } from '../utils/delete-collection.js';
 
 /**
@@ -142,42 +144,23 @@ export function createListCrud(deps = {}) {
     // Escape HTML for safe insertion
     const escapedName = escapeHtmlAttr(currentName);
 
-    // Use the existing confirmation modal pattern with an input
-    const modal = document.createElement('div');
-    modal.className =
-      'fixed inset-0 modal-overlay modal-layer flex items-center justify-center p-4 safe-area-modal';
-    modal.id = 'renameCategoryModal';
-    modal.innerHTML = `
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
-      <div class="p-6 border-b border-gray-800">
-        <h3 class="display-title text-xl">Rename category</h3>
-      </div>
-      <div class="p-6">
-        <label class="block text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2">
-          New Name
-        </label>
-        <input 
-          type="text" 
-          id="newCategoryName" 
-          value="${escapedName}"
-          class="form-input-modal"
-          maxlength="50"
-          autofocus
-        >
-        <p id="renameCategoryError" class="text-xs text-danger mt-2 hidden"></p>
-      </div>
-      <div class="p-6 border-t border-gray-800 flex gap-3 justify-end">
-        <button id="cancelRenameCategoryBtn" class="btn-modal-cancel">
-          Cancel
-        </button>
-        <button id="confirmRenameCategoryBtn" class="btn-primary">
-          Rename
-        </button>
-      </div>
-    </div>
-  `;
-
-    document.body.appendChild(modal);
+    const modal = mountDialog({
+      id: 'renameCategoryModal',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Category', escapedName),
+      title: 'Rename category',
+      body: `
+        <div class="dialog-field">
+          <label class="form-label" for="newCategoryName">Name</label>
+          <input type="text" id="newCategoryName" value="${escapedName}" class="form-input-modal" maxlength="50" autofocus>
+          <p id="renameCategoryError" class="dialog-error hidden"></p>
+        </div>
+      `,
+      footer: `
+        <button type="button" id="cancelRenameCategoryBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="confirmRenameCategoryBtn" class="btn-primary">Rename</button>
+      `,
+    });
 
     const input = modal.querySelector('#newCategoryName');
     const errorEl = modal.querySelector('#renameCategoryError');

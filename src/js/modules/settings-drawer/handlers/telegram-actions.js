@@ -51,8 +51,8 @@ export function createSettingsTelegramActions(deps = {}) {
     const { modal, close } = createSettingsModalBase({
       id: 'telegramSetupModal',
       appendToBody: true,
-      title:
-        '<i class="fab fa-telegram text-blue-400 mr-2"></i>\n            Configure Telegram',
+      eyebrow: 'Integrations · Telegram',
+      title: 'Configure Telegram',
       maxWidth: '32rem',
       bodyHtml: `
           <!-- Step 1: Bot Token -->
@@ -131,7 +131,7 @@ export function createSettingsTelegramActions(deps = {}) {
             </div>
           </div>`,
       footerHtml:
-        '<button id="closeTelegramModalBtn" class="settings-button">Cancel</button>',
+        '<button id="closeTelegramModalBtn" class="btn-modal-cancel">Cancel</button>',
       onClose: () => {
         telegramModalState = null;
       },

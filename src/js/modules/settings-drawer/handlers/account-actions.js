@@ -217,7 +217,9 @@ export function createSettingsAccountActions(deps = {}) {
     const { modal, close } = createSettingsModalBase({
       id: 'passwordChangeModal',
       appendToBody: true,
-      title: 'Change Password',
+      eyebrow: 'Account',
+      size: 'sm',
+      title: 'Change password',
       bodyHtml: `
           <form id="passwordChangeForm">
             <div class="settings-form-group">
@@ -236,8 +238,8 @@ export function createSettingsAccountActions(deps = {}) {
             <div id="passwordError" class="text-danger text-sm mt-2 hidden"></div>
           </form>`,
       footerHtml: `
-          <button id="cancelPasswordBtn" class="settings-button">Cancel</button>
-          <button id="savePasswordBtn" class="settings-button">Change Password</button>`,
+          <button id="cancelPasswordBtn" class="btn-modal-cancel">Cancel</button>
+          <button id="savePasswordBtn" class="btn-primary">Change password</button>`,
     });
 
     const cancelBtn = modal.querySelector('#cancelPasswordBtn');
@@ -310,7 +312,7 @@ export function createSettingsAccountActions(deps = {}) {
       errorEl.textContent = errorMsg;
       errorEl.classList.remove('hidden');
       saveBtn.disabled = false;
-      saveBtn.textContent = 'Change Password';
+      saveBtn.textContent = 'Change password';
     }
   }
 

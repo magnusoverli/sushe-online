@@ -1,74 +1,47 @@
 /* eslint-disable max-lines-per-function */
 
+const {
+  dialogChoice,
+  dialogEyebrow,
+  dialogSubject,
+} = require('../utils/dialog-shell.mjs');
+
 function createSpotifyComponents(deps) {
   const { modalShell, menuItem } = deps;
 
   // Component: Import Conflict Modal
   const importConflictModalComponent = () => `
-  <div id="importConflictModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-gray-800">
-        <h3 class="display-title text-2xl">List already exists</h3>
-        <p class="text-sm text-gray-400 mt-1">A list named "<span id="conflictListName" class="text-gray-300"></span>" already exists.</p>
+  ${modalShell({
+    id: 'importConflictModal',
+    size: 'sm',
+    eyebrow: dialogEyebrow('Import', '', 'conflictListName'),
+    title: 'List already exists',
+    body: `
+      <p class="dialog-text">You already have a list with this name. What would you like to do?</p>
+      <div class="dialog-choices">
+        ${dialogChoice('importOverwriteBtn', 'Overwrite existing list', 'Replace the current list with the imported one')}
+        ${dialogChoice('importRenameBtn', 'Rename import', 'Save it under a different name')}
+        ${dialogChoice('importMergeBtn', 'Merge lists', 'Add the imported albums to the existing list')}
       </div>
-      
-      <!-- Modal Content -->
-      <div class="p-6 space-y-4">
-        <p class="text-gray-300 text-sm mb-4">What would you like to do?</p>
-        
-        <div class="space-y-3">
-          <button 
-            id="importOverwriteBtn"
-            class="w-full text-left p-4 bg-gray-800 hover:bg-gray-700 rounded-sm border border-gray-700 hover:border-red-600 transition-colors group"
-          >
-            <div class="font-semibold text-white group-hover:text-red-500">Overwrite Existing List</div>
-            <div class="text-xs text-gray-400 mt-1">Replace the current list with the imported one</div>
-          </button>
-          
-          <button 
-            id="importRenameBtn"
-            class="w-full text-left p-4 bg-gray-800 hover:bg-gray-700 rounded-sm border border-gray-700 hover:border-red-600 transition-colors group"
-          >
-            <div class="font-semibold text-white group-hover:text-red-500">Rename Import</div>
-            <div class="text-xs text-gray-400 mt-1">Save with a different name</div>
-          </button>
-          
-          <button 
-            id="importMergeBtn"
-            class="w-full text-left p-4 bg-gray-800 hover:bg-gray-700 rounded-sm border border-gray-700 hover:border-red-600 transition-colors group"
-          >
-            <div class="font-semibold text-white group-hover:text-red-500">Merge Lists</div>
-            <div class="text-xs text-gray-400 mt-1">Add imported albums to the existing list</div>
-          </button>
-        </div>
-      </div>
-      
-      <!-- Modal Footer -->
-      <div class="p-6 border-t border-gray-800">
-        <button 
-          id="importCancelBtn" 
-          class="w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200"
-        >
-          Cancel Import
-        </button>
-      </div>
-    </div>
-  </div>
-  
+    `,
+    footer: `<button type="button" id="importCancelBtn" class="btn-modal-cancel">Cancel import</button>`,
+  })}
+
   ${modalShell({
     id: 'importRenameModal',
-    title: 'Choose New Name',
-    subtitle:
-      'Original name: <span id="originalImportName" class="text-gray-300"></span>',
+    size: 'sm',
+    eyebrow: dialogEyebrow('Import', '', 'originalImportName'),
+    title: 'Choose a new name',
     body: `
-        <label class="form-label" for="importNewName">New List Name</label>
+      <div class="dialog-field">
+        <label class="form-label" for="importNewName">New list name</label>
         <input type="text" id="importNewName" placeholder="Enter new name..." class="form-input-modal" maxlength="50">
-        <p class="text-xs text-faint mt-2">Choose a unique name for the imported list</p>
+        <p class="dialog-hint-text">Choose a unique name for the imported list</p>
+      </div>
     `,
     footer: `
-        <button id="cancelImportRenameBtn" class="btn-modal-cancel">Cancel</button>
-        <button id="confirmImportRenameBtn" class="btn-primary">Import with New Name</button>
+      <button type="button" id="cancelImportRenameBtn" class="btn-modal-cancel">Cancel</button>
+      <button type="button" id="confirmImportRenameBtn" class="btn-primary">Import with new name</button>
     `,
   })}
 `;
@@ -181,203 +154,88 @@ function createSpotifyComponents(deps) {
 `;
 
   // Component: Create List Modal
-  const createListModalComponent = () => `
-  <div id="createListModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-gray-800">
-        <h3 class="display-title text-2xl">Create new list</h3>
-      </div>
-      
-      <!-- Modal Content -->
-      <div class="p-6 space-y-4">
-        <div>
-          <label class="form-label" for="newListName">
-            List Name <span class="text-danger">*</span>
-          </label>
-          <input 
-            type="text" 
-            id="newListName" 
-            placeholder="Enter list name..." 
-            class="form-input-modal"
-            maxlength="50"
-          >
-          <p class="text-xs text-faint mt-2">Give your list a unique name</p>
+  const createListModalComponent = () =>
+    modalShell({
+      id: 'createListModal',
+      size: 'sm',
+      eyebrow: dialogEyebrow('New list'),
+      title: 'Create list',
+      body: `
+        <div class="dialog-field">
+          <label class="form-label" for="newListName">Name <span class="text-danger">*</span></label>
+          <input type="text" id="newListName" placeholder="Enter list name..." class="form-input-modal" maxlength="50">
         </div>
-        
-        <div>
-          <label class="form-label" for="newListCategory">
-            Category <span class="text-danger">*</span>
-          </label>
-          <select 
-            id="newListCategory" 
-            class="form-input-modal cursor-pointer"
-          >
+        <div class="dialog-field">
+          <label class="form-label" for="newListCategory">Category <span class="text-danger">*</span></label>
+          <select id="newListCategory" class="form-input-modal cursor-pointer">
             <option value="" disabled selected>Select a category...</option>
-            <!-- Options populated dynamically by JavaScript -->
           </select>
-          <p class="text-xs text-faint mt-2">Choose a year or collection for this list</p>
+          <p class="dialog-hint-text">A year, or a collection for lists without one</p>
         </div>
-        
-        <!-- Dynamic input for new year (hidden by default) -->
-        <div id="newYearInputContainer" class="hidden">
-          <label class="form-label" for="newYearInput">
-            New Year
-          </label>
-          <input 
-            type="number" 
-            id="newYearInput" 
-            placeholder="e.g. 2025" 
-            class="form-input-modal"
-            min="1000"
-            max="9999"
-          >
+        <div id="newYearInputContainer" class="dialog-field hidden">
+          <label class="form-label" for="newYearInput">New year</label>
+          <input type="number" id="newYearInput" placeholder="e.g. 2025" class="form-input-modal" min="1000" max="9999">
         </div>
-        
-        <!-- Dynamic input for new collection (hidden by default) -->
-        <div id="newCollectionInputContainer" class="hidden">
-          <label class="form-label" for="newCollectionInput">
-            Collection Name
-          </label>
-          <input 
-            type="text" 
-            id="newCollectionInput" 
-            placeholder="e.g. Favorites, To Review..." 
-            class="form-input-modal"
-            maxlength="50"
-          >
+        <div id="newCollectionInputContainer" class="dialog-field hidden">
+          <label class="form-label" for="newCollectionInput">Collection name</label>
+          <input type="text" id="newCollectionInput" placeholder="e.g. Favorites, To Review..." class="form-input-modal" maxlength="50">
         </div>
-        
-        <p id="createCategoryError" class="text-xs text-danger hidden"></p>
-      </div>
-      
-      <!-- Modal Footer -->
-      <div class="p-6 border-t border-gray-800 flex gap-3 justify-end">
-        <button 
-          id="cancelCreateBtn" 
-          class="btn-modal-cancel"
-        >
-          Cancel
-        </button>
-        <button 
-          id="confirmCreateBtn" 
-          class="btn-primary"
-        >
-          Create list
-        </button>
-      </div>
-    </div>
-  </div>
-`;
+        <p id="createCategoryError" class="dialog-error hidden"></p>
+      `,
+      footer: `
+        <button type="button" id="cancelCreateBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="confirmCreateBtn" class="btn-primary">Create list</button>
+      `,
+    });
 
   // Component: Create Collection Modal
-  const createCollectionModalComponent = () => `
-  <div id="createCollectionModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-gray-800">
-        <h3 class="display-title text-2xl">Create collection</h3>
-        <p class="text-sm text-gray-400 mt-1">Collections let you organize lists without a year</p>
-      </div>
-      
-      <!-- Modal Content -->
-      <div class="p-6 space-y-4">
-        <div>
-          <label class="form-label" for="newCollectionName">
-            Collection Name <span class="text-danger">*</span>
-          </label>
-          <input 
-            type="text" 
-            id="newCollectionName" 
-            placeholder="e.g. Favorites, To Review, Throwbacks..." 
-            class="form-input-modal"
-            maxlength="50"
-          >
-          <p class="text-xs text-faint mt-2">Give your collection a unique name (cannot be a year)</p>
-          <p id="createCollectionError" class="text-xs text-danger mt-1 hidden"></p>
+  const createCollectionModalComponent = () =>
+    modalShell({
+      id: 'createCollectionModal',
+      size: 'sm',
+      eyebrow: dialogEyebrow('New collection'),
+      title: 'Create collection',
+      body: `
+        <p class="dialog-text-quiet">Collections hold lists that don't belong to a year.</p>
+        <div class="dialog-field">
+          <label class="form-label" for="newCollectionName">Name <span class="text-danger">*</span></label>
+          <input type="text" id="newCollectionName" placeholder="e.g. Favorites, To Review, Throwbacks..." class="form-input-modal" maxlength="50">
+          <p class="dialog-hint-text">A unique name that isn't a year</p>
+          <p id="createCollectionError" class="dialog-error hidden"></p>
         </div>
-      </div>
-      
-      <!-- Modal Footer -->
-      <div class="p-6 border-t border-gray-800 flex gap-3 justify-end">
-        <button 
-          id="cancelCreateCollectionBtn" 
-          class="btn-modal-cancel"
-        >
-          Cancel
-        </button>
-        <button 
-          id="confirmCreateCollectionBtn" 
-          class="btn-primary"
-        >
-          Create collection
-        </button>
-      </div>
-    </div>
-  </div>
-`;
+      `,
+      footer: `
+        <button type="button" id="cancelCreateCollectionBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="confirmCreateCollectionBtn" class="btn-primary">Create collection</button>
+      `,
+    });
 
   // Component: Edit List Details Modal (formerly Rename List Modal)
-  const renameListModalComponent = () => `
-  <div id="renameListModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-md">
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-gray-800">
-        <h3 class="display-title text-2xl">Edit list details</h3>
-        <p class="text-sm text-gray-400 mt-1">Editing: <span id="currentListName" class="text-gray-300"></span></p>
-      </div>
-      
-      <!-- Modal Content -->
-      <div class="p-6 space-y-4">
-        <div>
-          <label class="form-label" for="newListNameInput">
-            List Name
-          </label>
-          <input 
-            type="text" 
-            id="newListNameInput" 
-            placeholder="Enter new name..." 
-            class="form-input-modal"
-            maxlength="50"
-          >
-          <p class="text-xs text-faint mt-2">Enter a new unique name for this list</p>
+  const renameListModalComponent = () =>
+    modalShell({
+      id: 'renameListModal',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Edit list', '', 'currentListName'),
+      title: 'List details',
+      body: `
+        <div class="dialog-row">
+          <div class="dialog-field">
+            <label class="form-label" for="newListNameInput">Name</label>
+            <input type="text" id="newListNameInput" placeholder="Enter new name..." class="form-input-modal" maxlength="50">
+          </div>
+          <div class="dialog-field">
+            <label class="form-label" for="editListYear">Year</label>
+            <input type="number" id="editListYear" placeholder="None" class="form-input-modal" min="1000" max="9999">
+          </div>
         </div>
-        
-        <div>
-          <label class="form-label" for="editListYear">
-            Year
-          </label>
-          <input 
-            type="number" 
-            id="editListYear" 
-            placeholder="e.g. 2025 (optional)" 
-            class="form-input-modal"
-            min="1000"
-            max="9999"
-          >
-          <p class="text-xs text-faint mt-2">Year this list represents (leave empty to remove)</p>
-          <p id="editYearError" class="text-xs text-danger mt-1 hidden"></p>
-        </div>
-      </div>
-      
-      <!-- Modal Footer -->
-      <div class="p-6 border-t border-gray-800 flex gap-3 justify-end">
-        <button 
-          id="cancelRenameBtn" 
-          class="btn-modal-cancel"
-        >
-          Cancel
-        </button>
-        <button 
-          id="confirmRenameBtn" 
-          class="btn-primary"
-        >
-          Save changes
-        </button>
-      </div>
-    </div>
-  </div>
-`;
+        <p class="dialog-hint-text">Leave the year empty to remove it from the list.</p>
+        <p id="editYearError" class="dialog-error hidden"></p>
+      `,
+      footer: `
+        <button type="button" id="cancelRenameBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="confirmRenameBtn" class="btn-primary">Save changes</button>
+      `,
+    });
 
   // Component: Add Album Modal. One layout for every viewport: a full-screen
   // sheet on phones, a fixed-height dialog from lg up. Header, search, a
@@ -511,131 +369,103 @@ function createSpotifyComponents(deps) {
   const confirmationModalComponent = () =>
     modalShell({
       id: 'confirmationModal',
-      title: '<span id="confirmationTitle">Confirm Action</span>',
-      extraContainerClass: 'transform transition-all',
+      size: 'sm',
+      eyebrowId: 'confirmationEyebrow',
+      title: 'Confirm action',
+      titleId: 'confirmationTitle',
+      role: 'alertdialog',
       body: `
-        <p id="confirmationMessage" class="text-gray-300"></p>
-        <p id="confirmationSubMessage" class="text-sm text-faint mt-2"></p>
-        <div id="confirmationCheckboxContainer" class="hidden mt-4">
+        <p id="confirmationMessage" class="dialog-text"></p>
+        <p id="confirmationSubMessage" class="dialog-text-quiet"></p>
+        <div id="confirmationCheckboxContainer" class="hidden">
           <label class="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" id="confirmationCheckbox" class="app-checkbox mt-1" />
-            <span id="confirmationCheckboxLabel" class="text-sm text-gray-400 select-none"></span>
+            <span id="confirmationCheckboxLabel" class="dialog-text-quiet select-none"></span>
           </label>
         </div>
-    `,
+      `,
+      hint: 'Esc to cancel',
       footer: `
-        <button id="confirmationCancelBtn" class="btn-modal-cancel">Cancel</button>
-        <button id="confirmationConfirmBtn" class="btn-danger">Remove</button>
-    `,
+        <button type="button" id="confirmationCancelBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="confirmationConfirmBtn" class="btn-danger">Remove</button>
+      `,
     });
 
   // Component: Recommendation Reasoning Modal
   const recommendReasoningModalComponent = () =>
     modalShell({
       id: 'recommendReasoningModal',
-      title: 'Why do you recommend this album?',
-      extraContainerClass: 'transform transition-all',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Recommend'),
+      title: 'Why this album?',
       body: `
-        <div class="flex items-center gap-4 mb-4 p-3 bg-gray-800 rounded-lg">
-          <div id="reasoningAlbumCover" class="w-12 h-12 bg-gray-700 rounded-sm flex items-center justify-center">
-            <i class="fas fa-compact-disc text-ornament"></i>
-          </div>
-          <div class="flex-1 min-w-0">
-            <p id="reasoningAlbumTitle" class="text-white font-medium truncate"></p>
-            <p id="reasoningArtistName" class="text-gray-400 text-sm truncate"></p>
-          </div>
-        </div>
-        <div>
-          <label class="block text-gray-400 text-sm font-medium mb-2" for="reasoningText">
-            Your reasoning <span class="text-danger">*</span>
-          </label>
-          <textarea id="reasoningText" rows="4" maxlength="300"
-            class="form-input-modal rounded-lg resize-none"
-            placeholder="Tell others why they should listen to this album..."
-          ></textarea>
-          <div class="flex justify-between mt-2">
-            <p id="reasoningError" class="text-danger text-sm hidden">Reasoning is required</p>
-            <p class="text-faint text-xs ml-auto"><span id="reasoningCharCount">0</span> / 300</p>
+        ${dialogSubject('reasoning')}
+        <div class="dialog-field">
+          <label class="form-label" for="reasoningText">Your reasoning <span class="text-danger">*</span></label>
+          <textarea id="reasoningText" rows="4" maxlength="300" class="form-input-modal resize-none"
+            placeholder="Tell others why they should listen to this album..."></textarea>
+          <div class="flex justify-between gap-3">
+            <p id="reasoningError" class="dialog-error hidden">Reasoning is required</p>
+            <p class="dialog-hint-text ml-auto"><span id="reasoningCharCount">0</span> / 300</p>
           </div>
         </div>
-    `,
+      `,
       footer: `
-        <button id="reasoningCancelBtn" class="btn-modal-cancel">Cancel</button>
-        <button id="reasoningSubmitBtn" class="btn-primary">Recommend</button>
-    `,
+        <button type="button" id="reasoningCancelBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="reasoningSubmitBtn" class="btn-primary">Recommend</button>
+      `,
     });
 
   const disqualificationReasonModalComponent = () =>
     modalShell({
       id: 'disqualificationReasonModal',
-      title: 'Disqualify from ranking',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Ranking'),
+      title: 'Disqualify album',
       body: `
-        <p id="disqualificationAlbumName" class="text-sm text-gray-300 mb-4"></p>
-        <label class="block text-gray-400 text-sm font-medium mb-2" for="disqualificationReason">
-          Reason <span class="text-faint font-normal">(optional)</span>
-        </label>
-        <textarea id="disqualificationReason" rows="3" maxlength="1000"
-          class="form-input-modal rounded-lg resize-none"
-          placeholder="Why should this item be excluded?"></textarea>
-        <p class="text-faint text-xs mt-2">The reason will be visible with the list item.</p>
+        <p id="disqualificationAlbumName" class="dialog-text"></p>
+        <div class="dialog-field">
+          <label class="form-label" for="disqualificationReason">Reason <span class="text-faint normal-case tracking-normal">(optional)</span></label>
+          <textarea id="disqualificationReason" rows="3" maxlength="1000" class="form-input-modal resize-none"
+            placeholder="Why should this item be excluded?"></textarea>
+          <p class="dialog-hint-text">The reason will be visible with the list item.</p>
+        </div>
       `,
       footer: `
-        <button id="disqualificationReasonCancelBtn" class="btn-modal-cancel">Cancel</button>
-        <button id="disqualificationReasonSubmitBtn" class="btn-danger">Disqualify</button>
+        <button type="button" id="disqualificationReasonCancelBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="disqualificationReasonSubmitBtn" class="btn-danger">Disqualify</button>
       `,
     });
 
-  // Component: View Reasoning Modal (read-only, small)
-  const viewReasoningModalComponent = () => `
-  <div id="viewReasoningModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-sm transform transition-all">
-      <!-- Modal Header -->
-      <div class="p-4 border-b border-gray-800 flex items-center gap-3">
-        <div id="viewReasoningAlbumCover" class="w-10 h-10 bg-gray-700 rounded-sm flex items-center justify-center overflow-hidden flex-shrink-0">
-          <i class="fas fa-compact-disc text-ornament"></i>
-        </div>
-        <div class="flex-1 min-w-0">
-          <p id="viewReasoningAlbumTitle" class="text-white font-medium truncate text-sm"></p>
-          <p id="viewReasoningArtistName" class="text-gray-400 text-xs truncate"></p>
-        </div>
-        <button id="viewReasoningCloseBtn" aria-label="Close recommendation reason" class="text-gray-400 hover:text-white p-1">
-          <i class="fas fa-times" aria-hidden="true"></i>
-        </button>
-      </div>
-      
-      <!-- Modal Content -->
-      <div class="p-4">
-        <p class="text-xs text-faint uppercase tracking-wider mb-2">
-          <i class="fas fa-user mr-1"></i><span id="viewReasoningRecommender"></span>'s reasoning:
-        </p>
-        <p id="viewReasoningText" class="text-gray-300 text-sm leading-relaxed"></p>
-      </div>
-    </div>
-  </div>
-`;
+  // Component: View Reasoning Modal (read-only)
+  const viewReasoningModalComponent = () =>
+    modalShell({
+      id: 'viewReasoningModal',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Recommended by', '', 'viewReasoningRecommender'),
+      title: 'Why this album',
+      body: `
+        ${dialogSubject('viewReasoning')}
+        <p id="viewReasoningText" class="dialog-text"></p>
+      `,
+      footer: `<button type="button" id="viewReasoningCloseBtn" class="btn-modal-cancel">Close</button>`,
+    });
 
   // Component: Service Select Modal
   const serviceSelectModalComponent = () =>
     modalShell({
       id: 'serviceSelectModal',
-      maxWidth: 'max-w-sm',
-      title: 'Choose Service',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Play'),
+      title: 'Choose service',
       body: `
-      <div class="space-y-3">
-        <button id="serviceSpotifyBtn" class="control-edge w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
-          <i class="fab fa-spotify mr-2"></i>Spotify
-        </button>
-        <button id="serviceTidalBtn" class="control-edge w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
-          <i class="fas fa-wave-square mr-2"></i>Tidal
-        </button>
-        <button id="serviceQobuzBtn" class="control-edge w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-sm transition duration-200 flex items-center justify-center">
-          <i class="fas fa-compact-disc mr-2"></i>Qobuz
-        </button>
-      </div>
-    `,
-      footer: `
-        <button id="serviceCancelBtn" class="w-full btn-modal-cancel">Cancel</button>
-    `,
+        <div class="dialog-choices">
+          ${dialogChoice('serviceSpotifyBtn', 'Spotify', '', 'fab fa-spotify')}
+          ${dialogChoice('serviceTidalBtn', 'Tidal', '', 'fas fa-wave-square')}
+          ${dialogChoice('serviceQobuzBtn', 'Qobuz', '', 'fas fa-compact-disc')}
+        </div>
+      `,
+      footer: `<button type="button" id="serviceCancelBtn" class="btn-modal-cancel">Cancel</button>`,
     });
 
   // Component: Settings Drawer
@@ -682,111 +512,70 @@ function createSpotifyComponents(deps) {
 `;
 
   // Component: List Setup Wizard Modal
-  const listSetupWizardComponent = () => `
-  <div id="listSetupWizard" class="hidden fixed inset-0 modal-overlay z-60 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-700 rounded-lg shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-gray-700 shrink-0">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-red-600/20 flex items-center justify-center">
-            <i class="fas fa-list-check text-accent"></i>
-          </div>
-          <div>
-            <h3 class="display-title text-xl">Complete your lists</h3>
-            <p class="text-sm text-gray-400">Set years and designate your main lists</p>
-          </div>
-        </div>
-      </div>
-      
-      <!-- Modal Content - Scrollable -->
-      <div class="p-6 overflow-y-auto flex-1" id="listSetupContent">
-        <div class="text-center py-8 text-faint">
-          <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
-          <p>Loading your lists...</p>
-        </div>
-      </div>
-      
-      <!-- Modal Footer -->
-      <div class="p-4 border-t border-gray-700 shrink-0 flex gap-3 justify-between">
-        <button id="listSetupDismiss" class="px-4 py-2 text-gray-400 hover:text-gray-300 transition text-sm">
-          Remind me later
-        </button>
-        <button id="listSetupSave" class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-          <i class="fas fa-check mr-2"></i>Save Changes
-        </button>
-      </div>
-    </div>
-  </div>
-`;
+  const listSetupWizardComponent = () =>
+    modalShell({
+      id: 'listSetupWizard',
+      size: 'md',
+      eyebrow: dialogEyebrow('Your lists'),
+      title: 'Complete your lists',
+      bodyId: 'listSetupContent',
+      body: `<p class="dialog-text-quiet"><i class="fas fa-spinner fa-spin mr-2"></i>Loading your lists...</p>`,
+      footer: `
+        <button type="button" id="listSetupDismiss" class="btn-modal-cancel">Remind me later</button>
+        <button type="button" id="listSetupSave" class="btn-primary" disabled>Save changes</button>
+      `,
+      hint: false,
+    });
 
   // Component: Release Selection Modal (Admin only - for re-identifying albums)
-  const releaseSelectionModalComponent = () => `
-  <div id="releaseSelectionModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-      <!-- Modal Header -->
-      <div class="p-6 border-b border-gray-800 flex-shrink-0">
-        <h3 class="display-title text-xl">Select correct release</h3>
-        <p id="releaseSelectionSubtitle" class="text-sm text-gray-400 mt-1"></p>
-      </div>
-      
-      <!-- Modal Content - Scrollable -->
-      <div id="releaseSelectionContent" class="p-4 overflow-y-auto flex-1">
-        <!-- Loading state -->
+  const releaseSelectionModalComponent = () =>
+    modalShell({
+      id: 'releaseSelectionModal',
+      size: 'lg',
+      eyebrow: dialogEyebrow('Re-identify', '', 'releaseSelectionSubtitle'),
+      title: 'Select the correct release',
+      bodyId: 'releaseSelectionContent',
+      body: `
         <div id="releaseSelectionLoading" class="flex items-center justify-center py-8">
           <i class="fas fa-spinner fa-spin text-2xl text-ornament"></i>
-          <span class="ml-3 text-gray-400">Searching MusicBrainz...</span>
+          <span class="ml-3 dialog-text-quiet">Searching MusicBrainz...</span>
         </div>
-        <!-- Candidates will be inserted here -->
         <div id="releaseSelectionCandidates" class="hidden space-y-3"></div>
-        <!-- Error state -->
         <div id="releaseSelectionError" class="hidden text-center py-8">
           <i class="fas fa-exclamation-circle text-2xl text-danger"></i>
-          <p class="mt-2 text-gray-400"></p>
+          <p class="mt-2 dialog-text-quiet"></p>
         </div>
-      </div>
-      
-      <!-- Modal Footer -->
-      <div class="p-4 border-t border-gray-800 flex gap-3 justify-end flex-shrink-0">
-        <button 
-          id="releaseSelectionCancelBtn" 
-          class="btn-modal-cancel"
-        >
-          Cancel
-        </button>
-        <button 
-          id="releaseSelectionConfirmBtn" 
-          class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled
-        >
-          Apply selection
-        </button>
-      </div>
-    </div>
-  </div>
-`;
+      `,
+      footer: `
+        <button type="button" id="releaseSelectionCancelBtn" class="btn-modal-cancel">Cancel</button>
+        <button type="button" id="releaseSelectionConfirmBtn" class="btn-primary" disabled>Apply selection</button>
+      `,
+    });
 
   // Component: single-album summary regeneration status.
   //
-  // Deliberately has no buttons while it runs: the request is one API call the
-  // admin is waiting on, so there is nothing to cancel and nothing to confirm.
-  // The dismiss button is revealed only once an outcome needs acknowledging.
-  const regenerateSummaryModalComponent = () => `
-  <div id="regenerateSummaryModal" class="hidden fixed inset-0 modal-overlay modal-layer flex items-center justify-center p-4 safe-area-modal">
-    <div class="bg-gray-900 border border-gray-800 rounded-lg shadow-2xl w-full max-w-sm">
-      <div class="p-6 text-center">
-        <div id="regenerateSummaryIcon" class="text-3xl text-faint">
-          <i class="fas fa-spinner fa-spin"></i>
+  // Its only action, Close, is revealed once an outcome needs acknowledging;
+  // the header's close button dismisses it at any time.
+  const regenerateSummaryModalComponent = () =>
+    modalShell({
+      id: 'regenerateSummaryModal',
+      size: 'sm',
+      eyebrow: dialogEyebrow('Album summary'),
+      title: 'Regenerating summary',
+      titleId: 'regenerateSummaryHeading',
+      body: `
+        <div class="flex items-start gap-4">
+          <div id="regenerateSummaryIcon" class="text-3xl text-faint"><i class="fas fa-spinner fa-spin"></i></div>
+          <div class="flex flex-col gap-2 min-w-0">
+            <p id="regenerateSummarySubtitle" class="dialog-text"></p>
+            <p id="regenerateSummaryDetail" class="hidden dialog-text-quiet"></p>
+          </div>
         </div>
-        <h3 id="regenerateSummaryHeading" class="display-title text-xl mt-3">Regenerating summary</h3>
-        <p id="regenerateSummarySubtitle" class="text-sm text-gray-400 mt-1"></p>
-        <p id="regenerateSummaryDetail" class="hidden text-sm text-gray-300 mt-3"></p>
-      </div>
-      <div id="regenerateSummaryFooter" class="hidden p-4 border-t border-gray-800 flex justify-end">
-        <button id="regenerateSummaryCloseBtn" class="btn-modal-cancel">Close</button>
-      </div>
-    </div>
-  </div>
-`;
+      `,
+      footerId: 'regenerateSummaryFooter',
+      footerClass: 'hidden',
+      footer: `<button type="button" id="regenerateSummaryCloseBtn" class="btn-modal-cancel">Close</button>`,
+    });
 
   // Component: Modal Portal - contains all modals for proper z-index stacking above settings drawer
   const modalPortalComponent = () => `

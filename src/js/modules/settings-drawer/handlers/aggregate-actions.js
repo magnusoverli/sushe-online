@@ -461,7 +461,9 @@ export function createSettingsAggregateActions(deps = {}) {
 
     const { modal, close } = createSettingsModalBase({
       id: `audit-modal-${year}`,
-      title: '<i class="fas fa-search mr-2"></i>Data Audit Results - ' + year,
+      eyebrow: `Data audit · ${year}`,
+      size: 'lg',
+      title: 'Audit results',
       bodyHtml: `
           <!-- Summary Section -->
           <div class="bg-gray-800/50 rounded-lg p-4 mb-4">
@@ -516,16 +518,12 @@ export function createSettingsAggregateActions(deps = {}) {
           `
           }`,
       footerHtml: `
-          <button id="closeAuditBtn-${year}" class="settings-button">Close</button>
+          <button id="closeAuditBtn-${year}" class="btn-modal-cancel">Close</button>
           ${
             hasDuplicates && summary.totalChangesNeeded > 0
               ? `
-          <button id="previewFixBtn-${year}" class="settings-button">
-            <i class="fas fa-eye mr-2"></i>Preview Fix
-          </button>
-          <button id="applyFixBtn-${year}" class="settings-button settings-button-danger">
-            <i class="fas fa-wrench mr-2"></i>Apply Fix
-          </button>
+          <button id="previewFixBtn-${year}" class="btn-modal-cancel">Preview fix</button>
+          <button id="applyFixBtn-${year}" class="btn-danger">Apply fix</button>
           `
               : ''
           }`,
@@ -610,7 +608,7 @@ export function createSettingsAggregateActions(deps = {}) {
           showToast('Failed to apply fix', 'error');
         } finally {
           applyFixBtn.disabled = false;
-          applyFixBtn.innerHTML = '<i class="fas fa-wrench mr-2"></i>Apply Fix';
+          applyFixBtn.textContent = 'Apply fix';
         }
       });
     }

@@ -19,6 +19,8 @@ async function openFixture(
       'modals',
       'cover-preview',
     ].map((name) => [`/${name}.js`, `src/js/modules/${name}.js`]),
+    // The modules' own relative import of the shared dialog shell.
+    ['/utils/dialog-shell.mjs', 'utils/dialog-shell.mjs'],
   ]);
   await page.route('http://listening-room-ui.test/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
@@ -100,8 +102,9 @@ for (const mobile of [false, true]) {
     await expect(dialog).toContainText(
       'Sharing stopped. The link no longer works.'
     );
-    await expect(dialog.getByRole('button')).toHaveCount(1);
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    // Only the ways out remain: the footer's Close and the header's close.
+    await expect(dialog.getByRole('button')).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('#open-share')).toBeFocused();
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');

@@ -358,8 +358,9 @@ export function createSettingsAdminActions(deps = {}) {
 
     const { modal, close, open } = createSettingsModalBase({
       id: 'downloadBackupModal',
-      title:
-        '<i class="fas fa-download mr-2 text-blue-400"></i>Download Backup',
+      eyebrow: 'Admin · Database',
+      size: 'sm',
+      title: 'Download backup',
       bodyHtml: `
           <div id="downloadBackupProgress" class="mt-2">
             <div class="flex items-center gap-2 text-sm text-gray-400">
@@ -370,7 +371,7 @@ export function createSettingsAdminActions(deps = {}) {
           </div>
           <div id="downloadBackupError" class="text-danger text-sm mt-3 hidden"></div>`,
       footerHtml:
-        '<button id="closeDownloadBackupModalBtn" class="settings-button">Close</button>',
+        '<button id="closeDownloadBackupModalBtn" class="btn-modal-cancel">Close</button>',
       maxWidth: '500px',
       startHidden: true,
     });
@@ -465,7 +466,8 @@ export function createSettingsAdminActions(deps = {}) {
   async function createRestoreModal() {
     const { modal, close, open } = createSettingsModalBase({
       id: 'restoreDatabaseModal',
-      title: '<i class="fas fa-upload mr-2 text-danger"></i>Restore Database',
+      eyebrow: 'Admin · Database',
+      title: 'Restore database',
       bodyHtml: `
           <div class="bg-red-900/20 border border-red-800/50 rounded-lg p-4 mb-4">
             <p class="text-danger text-sm font-semibold mb-2">⚠️ Warning</p>
@@ -487,8 +489,8 @@ export function createSettingsAdminActions(deps = {}) {
             </div>
           </form>`,
       footerHtml: `
-          <button id="cancelRestoreBtn" class="settings-button">Cancel</button>
-          <button id="confirmRestoreBtn" class="settings-button settings-button-danger" disabled>Restore Database</button>`,
+          <button id="cancelRestoreBtn" class="btn-modal-cancel">Cancel</button>
+          <button id="confirmRestoreBtn" class="btn-danger" disabled>Restore database</button>`,
       maxWidth: '500px',
       startHidden: true,
     });

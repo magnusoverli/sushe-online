@@ -24,6 +24,7 @@
 @import './global/settings-drawer.css';
 @import './global/settings-content.css';
 @import './global/modals.css';
+@import './global/dialog.css';
 @import './global/telegram-setup.css';
 @import './global/album-badges.css';
 @import './global/summary-tooltip.css';

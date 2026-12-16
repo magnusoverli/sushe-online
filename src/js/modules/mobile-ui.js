@@ -16,6 +16,8 @@ import { showCoverImage } from './cover-preview.js';
 import { summarySourceLabel } from './summary-source.js';
 import { createActionSheet } from './ui-factories.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
+import { buildDialog, mountDialog } from './dialog-mount.js';
+import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { createTransferHelpers } from './album-transfer.js';
 import { fetchSpotifyDevices } from '../utils/playback-service.js';
 import { createMobileAlbumActions } from './mobile-ui/album-actions.js';
@@ -489,29 +491,20 @@ export function createMobileUI(deps = {}) {
     const availableCountries = getAvailableCountries();
     const availableGenres = getAvailableGenres();
 
-    // Create the edit modal
-    const editModal = document.createElement('div');
-    editModal.className = 'mobile-edit-modal fixed inset-0 modal-layer';
-    editModal.innerHTML = `
-      <!-- Backdrop: desktop only; on mobile the panel is a full-screen sheet -->
-      <div class="hidden lg:block absolute inset-0 modal-overlay" data-backdrop></div>
-      <!-- Panel -->
-      <div class="relative bg-gray-900 flex flex-col overflow-hidden w-full h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:h-auto lg:max-w-2xl lg:max-h-[85vh] lg:mx-auto lg:mt-20 lg:mb-8 lg:rounded-lg lg:shadow-2xl">
-      <!-- Header -->
-      <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-        <button data-close-editor aria-label="Close album editor" class="p-2 -m-2 text-gray-400 hover:text-white">
-          <i class="fas fa-times text-xl" aria-hidden="true"></i>
-        </button>
-        <h3 class="display-title text-xl flex-1 text-center px-4">Edit album</h3>
-        <button id="mobileEditSaveBtn" class="text-accent font-semibold whitespace-nowrap">Save</button>
-      </div>
-      
-      <!-- Form Content -->
-      <div class="flex-1 overflow-y-auto overflow-x-hidden -webkit-overflow-scrolling-touch">
-        <form id="mobileEditForm" class="p-4 space-y-4 max-w-full">
+    // Create the edit modal: a fixed-height dialog from lg up, a full-screen
+    // sheet below.
+    const editModal = buildDialog({
+      id: 'albumEditModal',
+      size: 'lg',
+      overlayClass: 'mobile-edit-modal',
+      eyebrow: dialogEyebrow('Edit album', escapeHtml(album.artist)),
+      title: escapeHtml(album.album || 'Album'),
+      closeLabel: 'Close album editor',
+      body: `
+        <form id="mobileEditForm" class="dialog-form">
           <!-- Album Cover - Editable -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Cover Art</label>
+          <div class="dialog-field">
+            <span class="form-label">Cover art</span>
             <div class="flex items-start gap-4">
               <div id="editCoverPreview" class="w-24 h-24 bg-gray-800 rounded-lg flex items-center justify-center border border-gray-700 shrink-0 overflow-hidden">
                 <i class="fas fa-image text-2xl text-ornament"></i>
@@ -526,18 +519,18 @@ export function createMobileUI(deps = {}) {
                 <button 
                   type="button"
                   id="editCoverBtn"
-                  class="w-full px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition duration-200"
+                  class="dialog-choice"
                 >
                   <i class="fas fa-camera mr-2"></i>${album.cover_image ? 'Change Image' : 'Add Image'}
                 </button>
-                <p class="text-xs text-faint mt-1">Max 5MB</p>
+                <p class="dialog-hint-text mt-2">Max 5MB</p>
               </div>
             </div>
           </div>
           
           <!-- Artist Name -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Artist</label>
+          <div class="dialog-field">
+            <label class="form-label" for="editArtist">Artist</label>
             <input 
               type="text" 
               id="editArtist" 
@@ -548,8 +541,8 @@ export function createMobileUI(deps = {}) {
           </div>
           
           <!-- Album Title -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Album</label>
+          <div class="dialog-field">
+            <label class="form-label" for="editAlbum">Album</label>
             <input 
               type="text" 
               id="editAlbum" 
@@ -560,8 +553,8 @@ export function createMobileUI(deps = {}) {
           </div>
           
           <!-- Release Date -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Release Date</label>
+          <div class="dialog-field">
+            <label class="form-label" for="editReleaseDate">Release date</label>
             <input
               type="date"
               id="editReleaseDate"
@@ -569,12 +562,12 @@ export function createMobileUI(deps = {}) {
               class="form-input-lg"
               style="display: block; width: 100%; min-height: 48px; -webkit-appearance: none;"
             >
-            ${!album.release_date ? '<p class="text-xs text-faint mt-1">No date set - defaulting to today</p>' : ''}
+            ${!album.release_date ? '<p class="dialog-hint-text">No date set - defaulting to today</p>' : ''}
           </div>
           
           <!-- Country - Native Select -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Country</label>
+          <div class="dialog-field">
+            <label class="form-label" for="editCountry">Country</label>
             <div class="relative">
               <select 
                 id="editCountry" 
@@ -597,20 +590,20 @@ export function createMobileUI(deps = {}) {
           </div>
           
           <!-- Genre 1 - Searchable Select -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Primary Genre</label>
+          <div class="dialog-field">
+            <span class="form-label">Primary genre</span>
             <div id="editGenre1Container" class="searchable-genre-select" data-value="${escapeHtml(album.genre_1)}" data-placeholder="Select a genre..."></div>
           </div>
           
           <!-- Genre 2 - Searchable Select -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Secondary Genre</label>
+          <div class="dialog-field">
+            <span class="form-label">Secondary genre</span>
             <div id="editGenre2Container" class="searchable-genre-select" data-value="${album.genre_2 !== 'Genre 2' && album.genre_2 !== '-' ? escapeHtml(album.genre_2) : ''}" data-placeholder="None (optional)"></div>
           </div>
           
           <!-- Comments -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Comments</label>
+          <div class="dialog-field">
+            <label class="form-label" for="editComments">Comments</label>
             <textarea
               id="editComments"
               rows="3"
@@ -620,8 +613,8 @@ export function createMobileUI(deps = {}) {
           </div>
 
           <!-- Comments 2 -->
-          <div class="w-full">
-            <label class="block text-gray-400 text-sm mb-2">Comments 2</label>
+          <div class="dialog-field">
+            <label class="form-label" for="editComments2">Comments 2</label>
             <textarea
               id="editComments2"
               rows="3"
@@ -631,12 +624,12 @@ export function createMobileUI(deps = {}) {
           </div>
 
           <!-- Track Selection (Dual: Primary + Secondary) -->
-          <div class="w-full" id="trackPickWrapper">
+          <div class="dialog-field" id="trackPickWrapper">
             <div class="flex items-center justify-between">
-              <label class="block text-gray-400 text-sm mb-2">Track Selection</label>
+              <span class="form-label">Track selection</span>
               <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-danger hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-accent hover:underline">Get</button></div>
             </div>
-            <div class="text-xs text-faint mb-2">Click once = secondary (<span class="font-serif font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-serif font-semibold text-green-400">I</span>)</div>
+            <div class="dialog-hint-text">Click once = secondary (<span class="font-serif font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-serif font-semibold text-green-400">I</span>)</div>
             <div id="trackPickContainer" data-list-item-id="${escapeHtml(album._id)}">
             ${
               Array.isArray(album.tracks) && album.tracks.length > 0
@@ -673,13 +666,13 @@ export function createMobileUI(deps = {}) {
             }
             </div>
           </div>
-
-          <!-- Spacer for bottom padding -->
-          <div class="h-4"></div>
         </form>
-      </div>
-      </div>
-    `;
+      `,
+      footer: `
+        <button type="button" class="btn-modal-cancel" data-dialog-close>Cancel</button>
+        <button type="button" id="mobileEditSaveBtn" class="btn-primary">Save</button>
+      `,
+    });
 
     const coverSrc = album.cover_image
       ? `data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}`
@@ -715,15 +708,13 @@ export function createMobileUI(deps = {}) {
       }
     };
 
-    // Backdrop (desktop-only [data-backdrop]), close button, Escape and scroll
-    // lock via the shared controller. On close, remove the modal and reset
-    // scroll. The panel is a full-screen sheet on mobile with no backdrop to
-    // click, which is intended.
+    // Backdrop, the shell's close/back/cancel buttons, Escape and scroll lock
+    // via the shared controller. On close, remove the modal and reset scroll.
     const editController = createModal({
       element: editModal,
-      backdrop: editModal.querySelector('[data-backdrop]'),
-      closeButton: editModal.querySelector('[data-close-editor]'),
-      label: 'Edit album',
+      backdrop: editModal,
+      dialog: editModal.querySelector('.dialog'),
+      labelledBy: 'albumEditModalTitle',
       onClose: () => {
         unsubscribeTracks();
         markListUnsaved(currentList, false, draftOwner);
@@ -1137,38 +1128,17 @@ export function createMobileUI(deps = {}) {
       fab.style.display = 'none';
     }
 
-    const summaryModal = document.createElement('div');
-    summaryModal.className =
-      'fixed inset-0 modal-layer flex items-center justify-center p-4 safe-area-modal';
-    summaryModal.innerHTML = `
-      <!-- Backdrop -->
-      <div class="absolute inset-0 modal-overlay" data-backdrop></div>
-      
-      <!-- Modal Content -->
-      <div class="relative bg-gray-900 rounded-lg shadow-2xl flex flex-col w-full max-w-lg max-h-[85vh] overflow-hidden">
-        <!-- Header -->
-        <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-          <button data-close-summary aria-label="Close summary" class="p-2 -m-2 text-gray-400 hover:text-white active:text-white">
-            <i class="fas fa-times text-xl" aria-hidden="true"></i>
-          </button>
-          <div class="flex-1 text-center px-4">
-            <div class="flex items-center justify-center gap-2 mb-1">
-              <i class="fas fa-book-open"></i>
-              <h3 class="text-lg font-semibold text-white truncate">${escapeHtml(albumName)}</h3>
-            </div>
-            <p class="text-sm text-gray-400 truncate">${escapeHtml(artist)}</p>
-          </div>
-          <div class="w-10"></div>
-        </div>
-        
-        <!-- Summary Content -->
-        <div class="flex-1 overflow-y-auto overflow-x-hidden -webkit-overflow-scrolling-touch p-4">
-          <div data-summary-content class="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">${escapeHtml(summary)}</div>
-          <div data-summary-source class="mt-2 text-xs text-gray-400">${source ? `Source: ${escapeHtml(summarySourceLabel(source))}` : ''}</div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(summaryModal);
+    const summaryModal = mountDialog({
+      id: 'albumSummaryModal',
+      size: 'md',
+      eyebrow: dialogEyebrow('Summary', escapeHtml(artist)),
+      title: escapeHtml(albumName),
+      closeLabel: 'Close summary',
+      body: `
+        <div data-summary-content class="dialog-text whitespace-pre-wrap">${escapeHtml(summary)}</div>
+        <div data-summary-source class="dialog-hint-text">${source ? `Source: ${escapeHtml(summarySourceLabel(source))}` : ''}</div>
+      `,
+    });
     const unsubscribe = stateEvents.subscribe(`album:${albumId}`, () => {
       const album = Object.values(getLists())
         .flatMap((list) => list._data || [])
@@ -1176,8 +1146,10 @@ export function createMobileUI(deps = {}) {
       if (!album) return;
       summaryModal.querySelector('[data-summary-content]').textContent =
         album.summary || 'No summary available';
-      summaryModal.querySelector('h3').textContent = album.album || '';
-      summaryModal.querySelector('p').textContent = album.artist || '';
+      summaryModal.querySelector('.dialog-title').textContent =
+        album.album || '';
+      summaryModal.querySelector('.dialog-eyebrow-subject').textContent =
+        album.artist || '';
       const updatedSource = summarySourceLabel(
         album.summary_source || album.summarySource
       );
@@ -1189,9 +1161,9 @@ export function createMobileUI(deps = {}) {
     // restore the FAB on close.
     const summaryController = createModal({
       element: summaryModal,
-      backdrop: summaryModal.querySelector('[data-backdrop]'),
-      closeButton: summaryModal.querySelector('[data-close-summary]'),
-      label: 'Album summary',
+      backdrop: summaryModal,
+      dialog: summaryModal.querySelector('.dialog'),
+      labelledBy: 'albumSummaryModalTitle',
       onClose: () => {
         unsubscribe();
         summaryModal.remove();

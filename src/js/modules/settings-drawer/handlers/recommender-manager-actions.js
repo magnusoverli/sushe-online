@@ -20,17 +20,16 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
   async function createRecommenderModal(year) {
     const { modal, close, open } = createSettingsModalBase({
       id: `recommender-modal-${year}`,
-      title:
-        '<i class="fas fa-thumbs-up text-blue-400 mr-2"></i>Manage Recommenders - ' +
-        year,
+      eyebrow: `Recommenders · ${year}`,
+      title: 'Manage recommenders',
       bodyHtml: `
           <div class="text-center py-4">
             <i class="fas fa-spinner fa-spin text-ornament"></i>
             <p class="text-gray-400 mt-2">Loading users...</p>
           </div>`,
       footerHtml: `
-          <button id="cancelRecommenderBtn-${year}" class="settings-button">Cancel</button>
-          <button id="saveRecommenderBtn-${year}" class="settings-button" disabled>Save Changes</button>`,
+          <button id="cancelRecommenderBtn-${year}" class="btn-modal-cancel">Cancel</button>
+          <button id="saveRecommenderBtn-${year}" class="btn-primary" disabled>Save changes</button>`,
       maxWidth: '600px',
       startHidden: true,
     });
@@ -128,7 +127,7 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
             currentState.get(userId) !== originalValue
         );
         saveBtn.disabled = !hasChanges;
-        saveBtn.textContent = hasChanges ? 'Save Changes' : 'No Changes';
+        saveBtn.textContent = hasChanges ? 'Save changes' : 'No changes';
       };
 
       modal.querySelectorAll('.recommender-checkbox').forEach((checkbox) => {
@@ -195,7 +194,7 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
             error.data?.error || error.message || 'Failed to save access list';
           showToast(errorMsg, 'error');
           saveBtn.disabled = false;
-          saveBtn.textContent = 'Save Changes';
+          saveBtn.textContent = 'Save changes';
         }
       });
     } catch (error) {

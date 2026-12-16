@@ -28,7 +28,7 @@
   .settings-drawer,
   .modal-overlay > *,
   [data-backdrop] ~ *,
-  .settings-modal-content,
+  .dialog,
   .auth-shell,
   .empty-state
 ) {

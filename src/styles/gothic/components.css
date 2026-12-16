@@ -79,8 +79,13 @@ html[data-ui='gothic'] .g-btn-block {
    phone's Add album seal. A border can't follow a clip-path, so the frame
    is two clipped layers: the edge colour, and the fill 1.2px inside it.
    .g-btn-hex is a pointy-top hexagon for one icon; .g-btn-hex-wide
-   stretches it sideways with pointed ends for a labelled button. */
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide) {
+   stretches it sideways with pointed ends for a labelled button. A
+   dialog's primary and danger actions take the wide shape too
+   (gothic/dialog.css sets their colours). */
+html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide),
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary) {
   --g-hex-edge: var(--hairline-strong);
   --g-hex-fill: var(--g-ground);
   --g-hex-shape: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
@@ -97,7 +102,10 @@ html[data-ui='gothic'] .g-btn-hex {
   padding: 0;
 }
 
-html[data-ui='gothic'] .g-btn-hex-wide {
+html[data-ui='gothic'] .g-btn-hex-wide,
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary) {
   --g-hex-cut: 12px;
   --g-hex-shape: polygon(
     var(--g-hex-cut) 0,
@@ -111,7 +119,13 @@ html[data-ui='gothic'] .g-btn-hex-wide {
 }
 
 html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::before,
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after {
+html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after,
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary)::before,
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary)::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -120,12 +134,18 @@ html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after {
   transition: background-color 0.15s ease;
 }
 
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::before {
+html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::before,
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary)::before {
   inset: 0;
   background: var(--g-hex-edge);
 }
 
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after {
+html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after,
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary)::after {
   inset: 1.2px;
   background: var(--g-hex-fill);
 }

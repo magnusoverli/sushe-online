@@ -193,7 +193,7 @@ describe('settings recommender manager actions', () => {
     checkbox.checked = true;
     checkbox.listeners.change();
     assert.strictEqual(saveBtn.disabled, false);
-    assert.strictEqual(saveBtn.textContent, 'Save Changes');
+    assert.strictEqual(saveBtn.textContent, 'Save changes');
     assert.match(countContainer.innerHTML, /1<\/span> of 1 users selected/);
 
     await saveBtn.listeners.click();

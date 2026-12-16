@@ -31,7 +31,9 @@ export function createSettingsAdminHistoricalImportActions(deps = {}) {
     const { modal, close } = createSettingsModalBase({
       id: 'historicalListImportModal',
       appendToBody: true,
-      title: 'Historical List Import',
+      eyebrow: 'Admin · Import',
+      size: 'lg',
+      title: 'Historical list import',
       maxWidth: '64rem',
       maxHeight: '90vh',
       bodyStyle: 'overflow-y: auto;',
@@ -46,9 +48,9 @@ export function createSettingsAdminHistoricalImportActions(deps = {}) {
           <div id="historicalImportRows" class="space-y-3"></div>
         </div>`,
       footerHtml: `
-        <button id="cancelHistoricalImportBtn" class="settings-button">Cancel</button>
+        <button id="cancelHistoricalImportBtn" class="btn-modal-cancel">Cancel</button>
         <button id="previewHistoricalImportBtn" class="settings-button" disabled>Preview</button>
-        <button id="commitHistoricalImportBtn" class="settings-button" disabled>Commit Import</button>`,
+        <button id="commitHistoricalImportBtn" class="btn-primary" disabled>Commit import</button>`,
       onClose: () => {
         disposed = true;
         fileGeneration += 1;

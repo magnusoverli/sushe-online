@@ -7,13 +7,16 @@
 
 import { createModal, destroyModalForElement } from './modal-factory.js';
 import { getCurrentListId } from './app-state.js';
+import { dialogPanel } from '../../../utils/dialog-shell.mjs';
 
 /**
  * Create a settings modal with standard structure and close behavior.
  *
  * @param {Object} options
  * @param {string} options.id - Modal element ID
- * @param {string} options.title - Modal title (can include HTML for icons)
+ * @param {string} options.title - Modal title (trusted HTML)
+ * @param {string} [options.eyebrow] - Small label over the title (trusted HTML)
+ * @param {'sm'|'md'|'lg'} [options.size='md'] - Dialog width; md and lg are full-screen sheets on phones
  * @param {string} options.bodyHtml - Inner HTML for the modal body
  * @param {string} [options.footerHtml] - Inner HTML for the modal footer
  * @param {string} [options.maxWidth] - CSS max-width value (e.g. '32rem', '600px')
@@ -27,6 +30,8 @@ import { getCurrentListId } from './app-state.js';
 export function createSettingsModal({
   id,
   title,
+  eyebrow = '',
+  size = 'md',
   bodyHtml,
   footerHtml = '',
   maxWidth,
@@ -39,32 +44,36 @@ export function createSettingsModal({
   const modal = document.createElement('div');
   // Always build hidden; the controller's open() reveals it (and applies scroll
   // lock, focus trap and Escape/backdrop handling).
-  modal.className = 'settings-modal hidden';
+  modal.className = `settings-modal dialog-overlay hidden${size === 'sm' ? '' : ' dialog-overlay--sheet'}`;
   modal.id = id;
   const titleId = `${id}-title`;
 
-  const contentStyle = [
+  const panelStyle = [
     maxWidth ? `max-width: ${maxWidth}` : '',
     maxHeight ? `max-height: ${maxHeight}` : '',
   ]
     .filter(Boolean)
     .join('; ');
 
-  const bodyStyleAttr = bodyStyle ? ` style="${bodyStyle}"` : '';
-
+  // settings-modal-body stays as a hook for the handlers that query it.
   modal.innerHTML = `
     <div class="settings-modal-backdrop"></div>
-    <div class="settings-modal-content"${contentStyle ? ` style="${contentStyle}"` : ''}>
-      <div class="settings-modal-header">
-        <h3 class="settings-modal-title display-title" id="${titleId}">${title}</h3>
-        <button class="settings-modal-close" aria-label="Close">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="settings-modal-body"${bodyStyleAttr}>${bodyHtml}</div>
-      ${footerHtml ? `<div class="settings-modal-footer">${footerHtml}</div>` : ''}
-    </div>
+    ${dialogPanel({
+      id,
+      titleId,
+      title,
+      eyebrow,
+      size,
+      body: bodyHtml,
+      bodyClass: 'settings-modal-body',
+      footer: footerHtml,
+      panelClass: 'settings-dialog',
+      panelStyle,
+    })}
   `;
+  if (bodyStyle) {
+    modal.querySelector('.settings-modal-body').style.cssText += bodyStyle;
+  }
 
   if (appendToBody) {
     document.body.appendChild(modal);
@@ -72,9 +81,8 @@ export function createSettingsModal({
 
   const controller = createModal({
     element: modal,
-    dialog: modal.querySelector('.settings-modal-content'),
+    dialog: modal.querySelector('.dialog'),
     backdrop: modal.querySelector('.settings-modal-backdrop'),
-    closeButton: modal.querySelector('.settings-modal-close'),
     labelledBy: titleId,
     onClose: () => {
       // Keep the exit animation: hide first (createModal added .hidden), then
