@@ -9,6 +9,8 @@ import { showToast } from './toast.js';
 import { apiCall } from './api-client.js';
 import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
+import { buildDialog } from './dialog-mount.js';
+import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { markAlbumsDistinct } from '../utils/album-api.js';
 
 let modalElement = null;
@@ -83,72 +85,43 @@ export async function openManualAlbumAudit(
 }
 
 function createModalDOM() {
-  modalElement = document.createElement('div');
-  modalElement.id = 'manualAlbumAuditModal';
-  modalElement.className =
-    'hidden fixed inset-0 modal-overlay modal-layer-elevated flex items-center justify-center p-4 safe-area-modal';
-  modalElement.innerHTML = `
-    <div class="bg-gray-900 border border-gray-700 rounded-lg shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
-      <!-- Header -->
-      <div class="p-5 border-b border-gray-800 flex items-center justify-between">
-        <div>
-          <h3 class="display-title text-xl">Manual album reconciliation</h3>
-          <p class="text-gray-400 text-sm mt-1" id="auditProgress">Loading...</p>
-        </div>
-        <button id="auditCloseBtn" aria-label="Close album audit" class="text-gray-400 hover:text-white transition-colors">
-          <i class="fas fa-times text-xl" aria-hidden="true"></i>
-        </button>
+  modalElement = buildDialog({
+    id: 'manualAlbumAuditModal',
+    size: 'lg',
+    hidden: true,
+    layer: 'elevated',
+    eyebrow: dialogEyebrow('Admin', 'Loading...', 'auditProgress'),
+    title: 'Manual album reconciliation',
+    closeLabel: 'Close album audit',
+    bodyId: 'auditContent',
+    body: `
+      <div id="auditLoading" class="flex flex-col items-center justify-center py-12 gap-4">
+        <i class="fas fa-spinner fa-spin text-2xl text-ornament" aria-hidden="true"></i>
+        <p class="dialog-text-quiet">Scanning manual albums...</p>
       </div>
-      
-      <!-- Content -->
-      <div class="flex-1 overflow-y-auto p-5" id="auditContent">
-        <!-- Loading state -->
-        <div id="auditLoading" class="flex flex-col items-center justify-center py-12">
-          <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500 mb-4"></div>
-          <p class="text-gray-400">Scanning manual albums...</p>
-        </div>
-        
-        <!-- Empty state -->
-        <div id="auditEmpty" class="hidden flex flex-col items-center justify-center py-12">
-          <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
-          <p class="text-xl text-white font-semibold mb-2">All Clear!</p>
-          <p class="text-gray-400 text-center">No manual albums found that match existing albums.</p>
-        </div>
-        
-        <!-- Comparison view -->
-        <div id="auditComparison" class="hidden">
-          <!-- Populated dynamically -->
-        </div>
+      <div id="auditEmpty" class="hidden flex flex-col items-center justify-center py-12 gap-2 text-center">
+        <i class="fas fa-check-circle text-4xl text-green-500 mb-2" aria-hidden="true"></i>
+        <p class="dialog-text"><strong>All clear</strong></p>
+        <p class="dialog-text-quiet">No manual albums found that match existing albums.</p>
       </div>
-      
-      <!-- Footer -->
-      <div id="auditFooter" class="hidden p-5 border-t border-gray-800 flex flex-col lg:flex-row gap-3">
-        <button id="auditMergeBtn" class="flex-1 px-4 py-3 bg-green-700 hover:bg-green-600 text-white rounded font-semibold transition-colors flex items-center justify-center gap-2">
-          <i class="fas fa-compress-arrows-alt"></i>
-          Merge Albums
-        </button>
-        <button id="auditDistinctBtn" class="flex-1 px-4 py-3 bg-blue-700 hover:bg-blue-600 text-white rounded font-semibold transition-colors flex items-center justify-center gap-2">
-          <i class="fas fa-not-equal"></i>
-          Different Albums
-        </button>
-        <button id="auditSkipBtn" class="control-edge px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors flex items-center justify-center gap-2">
-          <i class="fas fa-forward"></i>
-          Skip
-        </button>
-      </div>
-    </div>
-  `;
+      <div id="auditComparison" class="hidden"></div>
+    `,
+    footerId: 'auditFooter',
+    footerClass: 'hidden',
+    footer: `
+      <button type="button" id="auditSkipBtn" class="btn-modal-cancel">Skip</button>
+      <button type="button" id="auditDistinctBtn" class="btn-secondary">Different albums</button>
+      <button type="button" id="auditMergeBtn" class="btn-primary">Merge albums</button>
+    `,
+  });
 
   document.body.appendChild(modalElement);
 }
 
 function setupModalController() {
-  const closeBtn = modalElement.querySelector('#auditCloseBtn');
-
   modalController = createModal({
     element: modalElement,
     backdrop: modalElement, // Click on the overlay itself closes (the outer div IS the backdrop)
-    closeButton: closeBtn,
     closeOnEscape: true,
     closeOnBackdrop: true,
     // Accessible dialog: focus trap + focus restore (Escape/backdrop still work)
@@ -370,16 +343,12 @@ function showIntegrityIssues() {
     });
 
   footerEl.classList.remove('hidden');
-  footerEl.innerHTML = `
-    <button id="auditCloseIntegrityBtn" class="control-edge px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded transition-colors">
-      Close
-    </button>
+  footerEl.querySelector('.dialog-actions').innerHTML = `
+    <button type="button" id="auditCloseIntegrityBtn" class="btn-modal-cancel">Close</button>
     ${
       currentData.totalWithMatches > 0
         ? `
-      <button id="auditProceedBtn" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors">
-        Proceed to Reconciliation
-      </button>
+      <button type="button" id="auditProceedBtn" class="btn-primary">Proceed to reconciliation</button>
     `
         : ''
     }
@@ -671,9 +640,8 @@ function setButtonsLoading(loading) {
   skipBtn.disabled = loading;
 
   if (loading) {
-    mergeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    mergeBtn.textContent = 'Processing...';
   } else {
-    mergeBtn.innerHTML =
-      '<i class="fas fa-compress-arrows-alt"></i> Merge Albums';
+    mergeBtn.textContent = 'Merge albums';
   }
 }

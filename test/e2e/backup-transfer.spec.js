@@ -67,6 +67,7 @@ test.beforeAll(async () => {
     const file = path.resolve(root, `.${url.pathname}`);
     if (!(
       file.startsWith(path.join(root, 'src/js/')) ||
+      file === path.join(root, 'utils/dialog-shell.mjs') ||
       file.startsWith(path.join(root, 'public/vendor/fontawesome/')) ||
       file === path.join(root, 'public/styles/global.css')
     )) {

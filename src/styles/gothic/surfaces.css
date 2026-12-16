@@ -128,37 +128,31 @@ html[data-ui='gothic'] .toast.info {
 }
 
 /* ---------- Dialogs ----------
-   The dialog box is the overlay's child (or the sibling of its
-   [data-backdrop]), or a .settings-modal-content panel. */
+   The dialog box is the overlay's child, or the sibling of its
+   [data-backdrop]. The shared dialog shell: gothic/dialog.css. */
 html[data-ui='gothic'] .modal-overlay > *,
-html[data-ui='gothic'] [data-backdrop] ~ *,
-html[data-ui='gothic'] .settings-modal-content {
+html[data-ui='gothic'] [data-backdrop] ~ * {
   border-color: var(--hairline-strong);
   background-color: var(--g-panel);
   box-shadow: var(--shadow-lift);
 }
 
 /* The title row: the display serif over a hairline. */
-html[data-ui='gothic'] .modal-overlay .display-title,
-html[data-ui='gothic'] .settings-modal-title {
+html[data-ui='gothic'] .modal-overlay .display-title {
   font-size: 28px;
   line-height: 1.15;
 }
 
 html[data-ui='gothic'] .modal-overlay .border-b,
-html[data-ui='gothic'] .modal-overlay .border-t,
-html[data-ui='gothic'] .settings-modal-header,
-html[data-ui='gothic'] .settings-modal-footer {
+html[data-ui='gothic'] .modal-overlay .border-t {
   border-color: var(--hairline);
 }
 
-html[data-ui='gothic'] .modal-close,
-html[data-ui='gothic'] .settings-modal-close {
+html[data-ui='gothic'] .modal-close {
   color: var(--g-ornament);
 }
 
-html[data-ui='gothic'] .modal-close:hover,
-html[data-ui='gothic'] .settings-modal-close:hover {
+html[data-ui='gothic'] .modal-close:hover {
   color: var(--g-ink-strong);
 }
 

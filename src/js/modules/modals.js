@@ -27,6 +27,7 @@ function renderReasoningCover(container, albumId, alternateUrl, sizeClasses) {
 /**
  * @typedef {Object} ConfirmationOptions
  * @property {string} [checkboxLabel] - If provided, shows a checkbox that must be checked
+ * @property {string} [eyebrow] - Small label over the title, e.g. 'Delete list'
  */
 
 /**
@@ -94,6 +95,7 @@ function setupConfirmationModal({
  * @param {Function|null} [onConfirm=null] - Callback for confirmation (if null, returns Promise)
  * @param {Object} [options] - Additional options
  * @param {string} [options.checkboxLabel] - If provided, shows a checkbox that must be checked to confirm
+ * @param {string} [options.eyebrow] - Small label over the title
  * @returns {Promise<boolean>|void} Promise resolving to true/false if no callback provided
  */
 export function showConfirmation(
@@ -115,8 +117,10 @@ export function showConfirmation(
   );
   const checkbox = document.getElementById('confirmationCheckbox');
   const checkboxLabel = document.getElementById('confirmationCheckboxLabel');
+  const eyebrowEl = document.getElementById('confirmationEyebrow');
 
   titleEl.textContent = title;
+  if (eyebrowEl) eyebrowEl.textContent = options.eyebrow || '';
   messageEl.textContent = message;
   subMessageEl.textContent = subMessage || '';
   confirmBtn.textContent = confirmText;
@@ -313,7 +317,7 @@ export function showViewReasoningModal(rec) {
   reasoningTextEl.textContent = rec.reasoning || 'No reasoning provided';
 
   // Set cover art
-  renderReasoningCover(albumCoverEl, rec.album_id, null, 'w-10 h-10');
+  renderReasoningCover(albumCoverEl, rec.album_id, null, 'w-12 h-12');
 
   const modalController = createModal({
     element: modal,

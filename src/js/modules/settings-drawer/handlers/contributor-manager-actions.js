@@ -20,15 +20,16 @@ export function createSettingsContributorManagerActions(deps = {}) {
   async function createContributorModal(year) {
     const { modal, close, open } = createSettingsModalBase({
       id: `contributor-modal-${year}`,
-      title: '<i class="fas fa-users mr-2"></i>Manage Contributors - ' + year,
+      eyebrow: `Contributors · ${year}`,
+      title: 'Manage contributors',
       bodyHtml: `
           <div class="text-center py-4">
             <i class="fas fa-spinner fa-spin text-ornament"></i>
             <p class="text-gray-400 mt-2">Loading eligible users...</p>
           </div>`,
       footerHtml: `
-          <button id="cancelContributorBtn-${year}" class="settings-button">Cancel</button>
-          <button id="saveContributorBtn-${year}" class="settings-button" disabled>Save Changes</button>`,
+          <button id="cancelContributorBtn-${year}" class="btn-modal-cancel">Cancel</button>
+          <button id="saveContributorBtn-${year}" class="btn-primary" disabled>Save changes</button>`,
       maxWidth: '600px',
       startHidden: true,
     });
@@ -112,7 +113,7 @@ export function createSettingsContributorManagerActions(deps = {}) {
             currentState.get(userId) !== originalValue
         );
         saveBtn.disabled = !hasChanges;
-        saveBtn.textContent = hasChanges ? 'Save Changes' : 'No Changes';
+        saveBtn.textContent = hasChanges ? 'Save changes' : 'No changes';
       };
 
       body.querySelectorAll('.contributor-checkbox').forEach((checkbox) => {
@@ -197,7 +198,7 @@ export function createSettingsContributorManagerActions(deps = {}) {
             error.data?.error || error.message || 'Failed to save contributors';
           showToast(errorMsg, 'error');
           saveBtn.disabled = false;
-          saveBtn.textContent = 'Save Changes';
+          saveBtn.textContent = 'Save changes';
         }
       });
     } catch (error) {

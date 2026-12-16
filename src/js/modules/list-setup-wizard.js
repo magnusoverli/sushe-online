@@ -68,6 +68,11 @@ function showListSetupWizard() {
   if (dismissBtn) {
     dismissBtn.onclick = handleDismiss;
   }
+
+  // The dialog shell's close and back buttons dismiss like "Remind me later".
+  modal.querySelectorAll('[data-dialog-close]').forEach((button) => {
+    button.onclick = handleDismiss;
+  });
 }
 
 /**

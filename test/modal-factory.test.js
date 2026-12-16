@@ -442,6 +442,29 @@ describe('modal-factory', async () => {
       assert.strictEqual(event.stopPropagation.mock.calls.length, 1);
       restore();
     });
+
+    it("closes from the dialog shell's [data-dialog-close] buttons", () => {
+      const { restore } = setupMockDocument();
+      const element = createMockElement();
+      const back = createMockElement();
+      const close = createMockElement();
+      element.querySelectorAll = mock.fn((selector) =>
+        selector === '[data-dialog-close]' ? [back, close] : []
+      );
+      const controller = createModal({ element, closeButton: close });
+
+      controller.open();
+
+      // The explicit closeButton is wired once, not twice.
+      const clicks = (button) =>
+        button.addEventListener.mock.calls.filter(
+          (c) => c.arguments[0] === 'click'
+        );
+      assert.strictEqual(clicks(close).length, 1);
+      clicks(back)[0].arguments[1]({ stopPropagation() {} });
+      assert.strictEqual(controller.isOpen(), false);
+      restore();
+    });
   });
 
   describe('toggle', () => {

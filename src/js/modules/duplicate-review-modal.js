@@ -10,6 +10,8 @@ import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
 import { showToast } from './toast.js';
 import { apiCall } from './api-client.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
+import { buildDialog } from './dialog-mount.js';
+import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { markAlbumsDistinct } from '../utils/album-api.js';
 
 let modalElement = null;
@@ -125,56 +127,38 @@ function createModalDOM() {
     modalController = null;
   }
 
-  modalElement = document.createElement('div');
-  modalElement.id = 'duplicateReviewModal';
-  modalElement.className =
-    'fixed inset-0 modal-layer-top flex items-center justify-center p-4 safe-area-modal duplicate-review-modal hidden';
-  modalElement.innerHTML = `
-    <div class="settings-modal-backdrop"></div>
-    <div class="settings-modal-content duplicate-review-modal-content max-w-5xl w-full">
-      <div class="settings-modal-header">
-        <div class="flex items-center gap-2">
-          <h3 class="settings-modal-title display-title">Review duplicate clusters</h3>
-          <span id="duplicateProgress" class="px-2 py-0.5 bg-gray-700 text-gray-300 text-xs lg:text-sm rounded">
-            1 / 1
-          </span>
-        </div>
-        <button class="settings-modal-close" id="duplicateModalClose" type="button" aria-label="Close duplicate review">
-          <i class="fas fa-times" aria-hidden="true"></i>
-        </button>
-      </div>
-      <div class="settings-modal-body duplicate-review-modal-body" id="duplicateReviewContent"></div>
-      <div class="settings-modal-footer duplicate-review-modal-footer">
-        <div class="flex gap-2 flex-wrap">
-          <button id="previewClusterBtn" class="settings-button" type="button">
-            <i class="fas fa-search mr-1"></i>Preview
-          </button>
-          <button id="mergeClusterBtn" class="settings-button bg-green-700 hover:bg-green-600" type="button">
-            <i class="fas fa-code-branch mr-1"></i>Merge Selected
-          </button>
-          <button id="skipClusterBtn" class="settings-button" type="button">
-            <i class="fas fa-forward mr-1"></i>Skip Cluster
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
+  modalElement = buildDialog({
+    id: 'duplicateReviewModal',
+    size: 'lg',
+    hidden: true,
+    layer: 'top',
+    overlayClass: 'duplicate-review-modal',
+    eyebrow: dialogEyebrow('Duplicates', '1 / 1', 'duplicateProgress'),
+    title: 'Review duplicate clusters',
+    closeLabel: 'Close duplicate review',
+    bodyId: 'duplicateReviewContent',
+    bodyClass: 'duplicate-review-modal-body',
+    body: '',
+    hint: 'S to skip · Enter to merge',
+    footer: `
+      <button id="skipClusterBtn" class="btn-modal-cancel" type="button">Skip cluster</button>
+      <button id="previewClusterBtn" class="btn-secondary" type="button">Preview</button>
+      <button id="mergeClusterBtn" class="btn-primary" type="button">Merge selected</button>
+    `,
+  });
 
   document.body.appendChild(modalElement);
 }
 
 function setupModalController() {
-  const backdrop = modalElement.querySelector('.settings-modal-backdrop');
-  const closeBtn = modalElement.querySelector('#duplicateModalClose');
-
   modalController = createModal({
     element: modalElement,
-    backdrop,
-    closeButton: closeBtn,
+    backdrop: modalElement,
+    dialog: modalElement.querySelector('.dialog'),
     closeOnEscape: false,
     // Accessible dialog: focus trap + restore. Tab is not among the remapped
     // keys (Escape/s/Enter), so the trap does not conflict.
-    label: 'Review duplicate albums',
+    labelledBy: 'duplicateReviewModalTitle',
     onClose: () => {
       if (onComplete) onComplete();
     },
@@ -591,7 +575,7 @@ function handleSkip() {
 function renderComplete() {
   const content = modalElement.querySelector('#duplicateReviewContent');
   const progress = modalElement.querySelector('#duplicateProgress');
-  const footer = modalElement.querySelector('.settings-modal-footer');
+  const footer = modalElement.querySelector('.dialog-actions');
 
   if (progress) progress.textContent = 'Complete';
 
@@ -612,9 +596,7 @@ function renderComplete() {
 
   if (footer) {
     footer.innerHTML = `
-      <button id="closeCompleteBtn" class="settings-button bg-green-700 hover:bg-green-600 px-6" type="button">
-        <i class="fas fa-check mr-2"></i>Done
-      </button>
+      <button id="closeCompleteBtn" class="btn-primary" type="button">Done</button>
     `;
 
     const closeBtn = footer.querySelector('#closeCompleteBtn');

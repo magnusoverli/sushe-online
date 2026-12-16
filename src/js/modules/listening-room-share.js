@@ -1,4 +1,9 @@
 import { createModal } from './modal-factory.js';
+import {
+  dialogEyebrow,
+  dialogOverlayClasses,
+  dialogPanel,
+} from '../../../utils/dialog-shell.mjs';
 
 const COPIED_DURATION_MS = 2000;
 
@@ -30,29 +35,32 @@ export function openListeningRoomShare(share, listId, deps = {}) {
   } = deps;
   const modal = doc.createElement('div');
   modal.id = 'listeningRoomShareModal';
-  modal.className =
-    'fixed inset-0 modal-overlay modal-layer flex items-center justify-center p-4 safe-area-modal';
-  modal.innerHTML = `
-    <div class="bg-gray-900 border border-gray-800 rounded-lg w-full max-w-md max-h-full flex flex-col">
-      <div class="p-6 border-b border-gray-800 shrink-0">
-        <h3 class="display-title text-xl">Shared with Doom Room.</h3>
-      </div>
-      <div data-share-details class="p-6 space-y-4 text-sm text-gray-300 overflow-y-auto min-h-0">
-        <label class="block">Share link
-          <input data-share-url type="text" readonly class="mt-2 w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-sm text-white focus:outline-hidden focus:border-gray-500">
+  const dialog = { id: modal.id, size: 'sm', hidden: false };
+  modal.className = dialogOverlayClasses(dialog);
+  modal.innerHTML = dialogPanel({
+    ...dialog,
+    eyebrow: dialogEyebrow('Listening room'),
+    title: 'Shared with Doom Room.',
+    closeLabel: 'Close share window',
+    bodyClass: 'dialog-text-quiet',
+    body: `
+      <div data-share-details class="flex flex-col gap-4">
+        <label class="dialog-field">
+          <span class="form-label">Share link</span>
+          <input data-share-url type="text" readonly class="form-input-modal">
         </label>
-        <p data-share-summary></p>
+        <p data-share-summary class="dialog-text"></p>
         <p data-share-expiry></p>
         <p>Anyone with this link can see these picks until it expires.</p>
         <p>In Doom Room, open Your playlist → Import list and paste the link.</p>
         <p data-share-status role="status" aria-live="polite"></p>
-      </div>
-      <div class="p-6 border-t border-gray-800 flex flex-wrap gap-3 justify-end shrink-0">
-        <button data-stop-sharing class="btn-modal-cancel text-danger">Stop sharing</button>
-        <button data-close-share class="btn-modal-cancel">Close</button>
-        <button data-copy-share class="btn-primary">Copy link</button>
-      </div>
-    </div>`;
+      </div>`,
+    footer: `
+      <button type="button" data-stop-sharing class="btn-modal-cancel text-danger mr-auto">Stop sharing</button>
+      <button type="button" data-close-share class="btn-modal-cancel">Close</button>
+      <button type="button" data-copy-share class="btn-primary">Copy link</button>`,
+    hint: false,
+  });
   doc.body.appendChild(modal);
   const input = modal.querySelector('[data-share-url]');
   const copyButton = modal.querySelector('[data-copy-share]');
@@ -125,7 +133,8 @@ export function openListeningRoomShare(share, listId, deps = {}) {
     element: modal,
     backdrop: modal,
     closeButton: modal.querySelector('[data-close-share]'),
-    label: 'Shared with Doom Room.',
+    dialog: modal.querySelector('.dialog'),
+    labelledBy: `${modal.id}Title`,
     onOpen: () => {
       if (!stopped) {
         controller.addListener(copyButton, 'click', () => copyLink());

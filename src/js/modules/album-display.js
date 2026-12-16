@@ -38,6 +38,8 @@ import {
   renderTaxonomyTrigger,
 } from './album-display/taxonomy-details.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
+import { mountDialog } from './dialog-mount.js';
+import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import {
   renderDesktopAlbumRow,
   renderDesktopAlbumHeader,
@@ -1246,43 +1248,27 @@ export function createAlbumDisplay(deps = {}) {
       fab.style.display = 'none';
     }
 
-    const modal = document.createElement('div');
-    modal.className =
-      'fixed inset-0 modal-layer flex items-center justify-center p-4 safe-area-modal';
-    modal.setAttribute('data-recommendation-modal', 'true');
-    modal.innerHTML = `
-      <div class="absolute inset-0 modal-overlay" data-backdrop></div>
-      <div class="relative bg-gray-900 rounded-lg shadow-2xl flex flex-col w-full max-w-lg overflow-hidden">
-        <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-          <button data-close-rec aria-label="Close recommendation" class="p-2 -m-2 text-gray-400 hover:text-white active:text-white">
-            <i class="fas fa-times text-xl" aria-hidden="true"></i>
-          </button>
-          <div class="flex-1 text-center px-4">
-            <div class="flex items-center justify-center gap-2 mb-1">
-              <i class="fas fa-thumbs-up text-blue-400"></i>
-              <h3 class="text-lg font-semibold text-white truncate">${escapeHtml(albumName)}</h3>
-            </div>
-            <p class="text-sm text-gray-400 truncate">${escapeHtml(artist)}</p>
-          </div>
-          <div class="w-10"></div>
-        </div>
-        <div class="p-4">
-          <p class="text-sm text-gray-300 leading-relaxed">
-            Recommended by <strong class="text-blue-300">${escapeHtml(recommendedBy)}</strong>${dateDisplay ? ` on ${dateDisplay}` : ''}
-          </p>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
+    const modal = mountDialog({
+      id: 'recommendationDetailModal',
+      size: 'sm',
+      overlayAttrs: 'data-recommendation-modal="true"',
+      eyebrow: dialogEyebrow('Recommended', escapeHtml(artist)),
+      title: escapeHtml(albumName),
+      body: `
+        <p class="dialog-text">
+          Recommended by <strong>${escapeHtml(recommendedBy)}</strong>${dateDisplay ? ` on ${escapeHtml(dateDisplay)}` : ''}
+        </p>
+      `,
+      closeLabel: 'Close recommendation',
+    });
 
     // Backdrop, close button, Escape and scroll lock via the shared controller;
     // restore the FAB on close.
     const controller = createModal({
       element: modal,
-      backdrop: modal.querySelector('[data-backdrop]'),
-      closeButton: modal.querySelector('[data-close-rec]'),
-      label: 'Recommendation',
+      backdrop: modal,
+      dialog: modal.querySelector('.dialog'),
+      labelledBy: 'recommendationDetailModalTitle',
       onClose: () => {
         modal.remove();
         const fabEl = document.getElementById('addAlbumFAB');
@@ -1304,37 +1290,21 @@ export function createAlbumDisplay(deps = {}) {
     const fab = document.getElementById('addAlbumFAB');
     if (fab) fab.style.display = 'none';
 
-    const modal = document.createElement('div');
-    modal.className =
-      'fixed inset-0 modal-layer flex items-center justify-center p-4 safe-area-modal';
-    modal.setAttribute('data-taxonomy-modal', 'true');
-    modal.innerHTML = `
-      <div class="absolute inset-0 modal-overlay" data-backdrop></div>
-      <div class="relative bg-gray-900 rounded-lg shadow-2xl flex flex-col w-full max-w-lg max-h-[85vh] overflow-hidden">
-        <div class="flex items-center justify-between p-4 border-b border-gray-800 shrink-0">
-          <button data-close-taxonomy class="p-2 -m-2 text-gray-400 hover:text-white active:text-white" aria-label="Close taxonomy">
-            <i class="fas fa-times text-xl"></i>
-          </button>
-          <div class="flex-1 text-center px-4 min-w-0">
-            <div class="flex items-center justify-center gap-2 mb-1">
-              <i class="fas fa-tags taxonomy-modal-icon"></i>
-              <h3 class="text-lg font-semibold text-white truncate">${escapeHtml(trigger.dataset.albumName)}</h3>
-            </div>
-            <p class="text-sm text-gray-400 truncate">${escapeHtml(trigger.dataset.artist)}</p>
-          </div>
-          <div class="w-10"></div>
-        </div>
-        <div class="taxonomy-modal-content flex-1 overflow-y-auto overflow-x-hidden -webkit-overflow-scrolling-touch p-4">
-          ${renderTaxonomyContent(taxonomy)}
-        </div>
-      </div>
-    `;
-    document.body.appendChild(modal);
+    const modal = mountDialog({
+      id: 'albumTaxonomyModal',
+      size: 'md',
+      overlayAttrs: 'data-taxonomy-modal="true"',
+      eyebrow: dialogEyebrow('Genres', escapeHtml(trigger.dataset.artist)),
+      title: escapeHtml(trigger.dataset.albumName),
+      bodyClass: 'taxonomy-modal-content',
+      body: renderTaxonomyContent(taxonomy),
+      closeLabel: 'Close genres',
+    });
     const controller = createModal({
       element: modal,
-      backdrop: modal.querySelector('[data-backdrop]'),
-      closeButton: modal.querySelector('[data-close-taxonomy]'),
-      label: 'Album taxonomy',
+      backdrop: modal,
+      dialog: modal.querySelector('.dialog'),
+      labelledBy: 'albumTaxonomyModalTitle',
       onClose: () => {
         modal.remove();
         const fabEl = document.getElementById('addAlbumFAB');

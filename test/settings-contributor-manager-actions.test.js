@@ -193,7 +193,7 @@ describe('settings contributor manager actions', () => {
     checkbox.checked = true;
     checkbox.listeners.change({ target: checkbox });
     assert.strictEqual(saveBtn.disabled, false);
-    assert.strictEqual(saveBtn.textContent, 'Save Changes');
+    assert.strictEqual(saveBtn.textContent, 'Save changes');
     assert.strictEqual(countEl.textContent, 1);
 
     await saveBtn.listeners.click();

@@ -1,4 +1,5 @@
 const { escapeHtml } = require('./escape-html');
+const { dialogShell } = require('./dialog-shell.mjs');
 
 function createAssetHelper(assetVersion, options = {}) {
   const hashedAssets = options.hashedAssets || {};
@@ -19,35 +20,12 @@ function safeJsonStringify(obj) {
     .replace(/&/g, '\\u0026');
 }
 
-function modalShell({
-  id,
-  body,
-  maxWidth = 'max-w-md',
-  title,
-  subtitle,
-  footer,
-  extraContainerClass = '',
-  extraOverlayClass = '',
-}) {
-  const header =
-    title != null
-      ? `<div class="p-6 border-b border-gray-800">
-        <h3 class="text-xl font-semibold text-white">${title}</h3>
-        ${subtitle ? `<p class="text-sm text-gray-400 mt-1">${subtitle}</p>` : ''}
-      </div>`
-      : '';
-
-  const footerHtml = footer
-    ? `<div class="p-6 border-t border-gray-800 flex gap-3 justify-end">${footer}</div>`
-    : '';
-
-  return `<div id="${id}" class="hidden fixed inset-0 modal-overlay modal-layer flex items-center justify-center p-4 safe-area-modal${extraOverlayClass ? ' ' + extraOverlayClass : ''}">
-    <div class="bg-gray-800 border border-gray-800 rounded-lg shadow-2xl w-full ${maxWidth}${extraContainerClass ? ' ' + extraContainerClass : ''}">
-      ${header}
-      <div class="p-6${title ? '' : ' pt-6'}">${body}</div>
-      ${footerHtml}
-    </div>
-  </div>`;
+/**
+ * A server-rendered modal in the shared dialog shell, hidden until opened.
+ * See utils/dialog-shell.mjs for the options.
+ */
+function modalShell(options) {
+  return dialogShell(options);
 }
 
 function menuItem({

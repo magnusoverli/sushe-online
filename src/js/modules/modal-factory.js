@@ -197,6 +197,13 @@ export function createModal(options) {
     if (closeButton) {
       addListener(closeButton, 'click', handleCloseButton);
     }
+
+    // The shared dialog shell's close and back buttons (utils/dialog-shell.mjs).
+    element.querySelectorAll?.('[data-dialog-close]').forEach((button) => {
+      if (button !== closeButton) {
+        addListener(button, 'click', handleCloseButton);
+      }
+    });
   }
 
   /**

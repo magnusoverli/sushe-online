@@ -1,0 +1,132 @@
+/* Gothic Precision: the shared dialog (base: global/dialog.css). The panel
+   in graphite, fields on obsidian, tracked labels, the title rule in the
+   accent, and hexagonal primary and danger actions (shape in
+   gothic/components.css). */
+html[data-ui='gothic'] .dialog {
+  background: var(--g-panel);
+  border-color: var(--hairline-strong);
+}
+
+html[data-ui='gothic'] .dialog-head::after {
+  background: linear-gradient(
+    90deg,
+    var(--g-accent),
+    color-mix(in srgb, var(--g-accent) 0%, transparent)
+  );
+}
+
+html[data-ui='gothic'] .dialog-eyebrow {
+  letter-spacing: var(--g-tracking-label);
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .dialog-eyebrow-subject,
+html[data-ui='gothic'] .dialog-subject-title,
+html[data-ui='gothic'] .dialog-text strong {
+  color: var(--g-ink-bright);
+}
+
+/* Beats surfaces.css's generic overlay title size. */
+html[data-ui='gothic'] .modal-overlay .dialog-title,
+html[data-ui='gothic'] .dialog-title {
+  font-size: var(--dialog-title-size);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .dialog-icon-btn {
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .dialog-icon-btn:hover {
+  color: var(--g-ink-strong);
+  border-color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .dialog .form-input-modal,
+html[data-ui='gothic'] .dialog-subject-cover {
+  background-color: var(--g-ground);
+}
+
+html[data-ui='gothic'] .dialog-text {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .dialog-hint,
+html[data-ui='gothic'] .dialog-hint-text,
+html[data-ui='gothic'] .dialog-text-quiet,
+html[data-ui='gothic'] .dialog-subject-sub {
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .dialog-choice {
+  background: var(--g-ground);
+}
+
+html[data-ui='gothic'] .dialog-choice:hover {
+  border-color: var(--g-ink);
+}
+
+/* Actions: Cancel as quiet text, primary framed in the accent, danger in
+   red, both over a faint tint of their colour. */
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  .btn-modal-cancel {
+  border-color: transparent;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  .btn-modal-cancel:hover {
+  border-color: transparent;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary) {
+  min-height: 40px;
+  padding: 0 26px;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  .btn-primary {
+  --g-hex-edge: var(--g-accent);
+  --g-hex-fill: color-mix(in srgb, var(--g-accent) 10%, var(--g-ground));
+}
+
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  .btn-primary:hover:not(:disabled) {
+  --g-hex-edge: var(--g-accent-hover);
+  --g-hex-fill: color-mix(in srgb, var(--g-accent) 18%, var(--g-ground));
+  background: transparent;
+}
+
+html[data-ui='gothic'] .dialog-foot .btn-secondary {
+  --g-hex-edge: var(--g-ornament);
+  background: transparent;
+}
+
+html[data-ui='gothic'] .dialog-foot .btn-secondary:hover:not(:disabled) {
+  --g-hex-edge: var(--g-ink);
+}
+
+html[data-ui='gothic'] .dialog-foot .btn-danger {
+  --g-hex-edge: var(--danger);
+  --g-hex-fill: color-mix(in srgb, var(--danger) 12%, var(--g-ground));
+}
+
+html[data-ui='gothic'] .dialog-foot .btn-danger:hover:not(:disabled) {
+  --g-hex-fill: color-mix(in srgb, var(--danger) 22%, var(--g-ground));
+  background: transparent;
+}
+
+html[data-ui='gothic']
+  :is(.dialog-foot, .add-album-footer-buttons)
+  :is(.btn-primary, .btn-danger, .btn-secondary):focus-visible {
+  outline: none;
+  --g-hex-edge: var(--g-ink-bright);
+}

@@ -11,6 +11,11 @@
 import { APP_ACTIONS, defineAppAction } from './app-actions.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
+import {
+  dialogEyebrow,
+  dialogOverlayClasses,
+  dialogPanel,
+} from '../../../utils/dialog-shell.mjs';
 import changelogData from '../../data/changelog.json';
 
 /**
@@ -167,16 +172,16 @@ function renderGroup(group) {
 
   return `
     <div class="py-2.5 px-1">
-      <p class="text-xs font-medium text-gray-400 underline underline-offset-4 decoration-gray-700 mb-1.5">${dateLabel}</p>
+      <p class="form-label mb-1.5">${dateLabel}</p>
       ${rows}
     </div>`;
 }
 
 /**
- * Render the full modal inner content (header + body + footer).
+ * Render the changelog: the dialog's body.
  * @returns {string} HTML
  */
-function renderContent() {
+function renderBody() {
   const entries = Array.isArray(changelogData) ? changelogData : [];
   const visible = entries.slice(0, INITIAL_COUNT);
   const hasMore = entries.length > INITIAL_COUNT;
@@ -184,41 +189,24 @@ function renderContent() {
   const groups = groupByDate(visible);
   const entriesHtml =
     groups.length > 0
-      ? groups
-          .map(renderGroup)
-          .join('<div class="border-t border-gray-800/50"></div>')
+      ? groups.map(renderGroup).join('<div class="border-t"></div>')
       : `<div class="text-center py-8">
            <i class="fas fa-clipboard-list text-2xl text-ornament mb-2"></i>
-           <p class="text-faint text-sm">No updates yet</p>
+           <p class="dialog-text-quiet">No updates yet</p>
          </div>`;
 
   return `
-    <!-- Header -->
-    <div class="p-5 pb-4 border-b border-gray-800/50 shrink-0">
-      <div class="flex items-center justify-between">
-        <h3 class="display-title text-xl">What's new</h3>
-        <button id="aboutModalClose" aria-label="Close About" class="p-2 -m-2 text-faint hover:text-gray-300 transition">
-          <i class="fas fa-times text-lg" aria-hidden="true"></i>
-        </button>
-      </div>
+    <div id="aboutChangelogList">
+      ${entriesHtml}
     </div>
-
-    <!-- Changelog -->
-    <div class="overflow-y-auto flex-1 min-h-0 overscroll-contain" id="aboutModalScroll">
-      <div class="px-4 pt-2 pb-2" id="aboutChangelogList">
-        ${entriesHtml}
-      </div>
-      ${
-        hasMore
-          ? `<div class="px-4 pb-4">
-               <button id="aboutShowMore" class="w-full py-2 text-sm text-faint hover:text-gray-300 transition flex items-center justify-center gap-2 border border-gray-800 rounded-md hover:border-gray-700">
-                 <span>Show older</span>
-                 <i class="fas fa-chevron-down text-xs"></i>
-               </button>
-             </div>`
-          : ''
-      }
-    </div>
+    ${
+      hasMore
+        ? `<button type="button" id="aboutShowMore" class="dialog-choice justify-center">
+             <span>Show older</span>
+             <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i>
+           </button>`
+        : ''
+    }
   `;
 }
 
@@ -228,17 +216,25 @@ function renderContent() {
  */
 export function initAboutModal() {
   const modal = document.getElementById('aboutModal');
-  const content = document.getElementById('aboutModalContent');
-  if (!modal || !content) return;
+  if (!modal) return;
 
-  // Render initial content
-  content.innerHTML = renderContent();
+  const dialog = { id: 'aboutModal', size: 'md' };
+  modal.className = dialogOverlayClasses(dialog);
+  modal.innerHTML = dialogPanel({
+    ...dialog,
+    eyebrow: dialogEyebrow('SuShe'),
+    title: "What's new",
+    closeLabel: 'Close About',
+    bodyId: 'aboutModalScroll',
+    body: renderBody(),
+  });
+  const content = modal.querySelector('.dialog-body');
 
   const controller = createModal({
     element: modal,
     backdrop: modal,
-    closeButton: document.getElementById('aboutModalClose'),
-    label: "What's New",
+    dialog: modal.querySelector('.dialog'),
+    labelledBy: 'aboutModalTitle',
   });
 
   /**
@@ -269,10 +265,7 @@ export function initAboutModal() {
         if (list && remaining.length > 0) {
           const groups = groupByDate(remaining, INITIAL_COUNT);
           const extraHtml = groups
-            .map(
-              (group) =>
-                `<div class="border-t border-gray-800/50"></div>${renderGroup(group)}`
-            )
+            .map((group) => `<div class="border-t"></div>${renderGroup(group)}`)
             .join('');
           list.insertAdjacentHTML('beforeend', extraHtml);
         }

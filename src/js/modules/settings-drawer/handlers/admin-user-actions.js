@@ -92,7 +92,8 @@ export function createSettingsAdminUserActions(deps = {}) {
     const { modal, close } = createSettingsModalBase({
       id: 'userListsModal',
       appendToBody: true,
-      title: 'User Lists',
+      eyebrow: 'Admin · Users',
+      title: 'User lists',
       bodyHtml: `
           ${
             lists.length === 0
@@ -120,7 +121,7 @@ export function createSettingsAdminUserActions(deps = {}) {
           `
           }`,
       footerHtml: `
-          <button id="closeUserListsBtn" class="settings-button">Close</button>`,
+          <button id="closeUserListsBtn" class="btn-modal-cancel">Close</button>`,
       maxWidth: '32rem',
     });
 
