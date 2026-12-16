@@ -596,28 +596,6 @@ test.describe('Cache Middleware', () => {
       const res2 = await request(app).get('/api/proxy/test');
       assert.strictEqual(res2.body.count, 1); // Cached
     });
-
-    test('should cache /api/unfurl requests', async () => {
-      const app = express();
-      let callCount = 0;
-
-      app.get(
-        '/api/unfurl',
-        (req, res, next) => {
-          req.path = '/api/unfurl';
-          next();
-        },
-        cacheConfigs.public,
-        (req, res) => {
-          callCount++;
-          res.json({ unfurled: true, count: callCount });
-        }
-      );
-
-      await request(app).get('/api/unfurl');
-      const res2 = await request(app).get('/api/unfurl');
-      assert.strictEqual(res2.body.count, 1); // Cached
-    });
   });
 
   test.describe('cacheConfigs.images', () => {

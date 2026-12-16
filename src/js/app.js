@@ -47,7 +47,6 @@ import {
   computeListDiff,
   createDebouncedSave,
 } from './utils/save-optimizer.js';
-import { createLinkPreview } from './modules/link-preview.js';
 import { createRecommendations } from './modules/recommendations.js';
 import { createTrackSelection } from './modules/track-selection.js';
 import { createListCrud } from './modules/list-crud.js';
@@ -268,14 +267,6 @@ const appListOperations = createAppListOperations({
   computeListDiff,
   logger: console,
 });
-
-/**
- * Get or initialize the link preview module
- * Uses lazy initialization since it depends on apiCall
- */
-const getLinkPreviewModule = createLazyModule(() =>
-  createLinkPreview({ apiCall })
-);
 
 const getEmojiAutocompleteModule = createLazyModule(() =>
   createEmojiAutocomplete()
@@ -519,8 +510,6 @@ const getAlbumDisplayModule = createLazyModule(() =>
     makeGenreEditable,
     makeCommentEditable,
     makeComment2Editable,
-    attachLinkPreview: (...args) =>
-      getLinkPreviewModule().attachLinkPreview(...args),
     showTrackSelectionMenu,
     showMobileAlbumMenu,
     showMobileSummarySheet,

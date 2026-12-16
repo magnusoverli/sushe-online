@@ -11,11 +11,6 @@ import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
 import { summarySourceLabel } from './summary-source.js';
 import { patchAlbumCopies } from './app-state.js';
-import {
-  formatReleaseDate,
-  isYearMismatch,
-  extractYearFromDate,
-} from '../utils/date-utils.js';
 import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { isListLocked, showYearLockUI, clearYearLockUI } from './year-lock.js';
 import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
@@ -35,10 +30,7 @@ import {
   PLACEHOLDER_GIF,
 } from './album-display-shared.js';
 import { detectUpdateType } from './album-display/incremental-update-detector.js';
-import {
-  createAlbumDataProcessor,
-  processTrackPick,
-} from './album-display/album-data.js';
+import { createAlbumDataProcessor } from './album-display/album-data.js';
 import { renderAvailabilityBadges } from './album-display/availability-badges.js';
 import { getPositionBadgeColor } from './album-display/position-badge.js';
 import {
@@ -52,6 +44,11 @@ import {
   renderDesktopTracks,
 } from './album-display/desktop-layout.js';
 import { renderMobileAlbumCard } from './album-display/mobile-layout.js';
+import {
+  attachMobileTrackPlayback,
+  updateMobileTracks,
+} from './album-display/mobile-tracks.js';
+import { attachMobileMenuZone } from './album-display/mobile-menu-zone.js';
 import {
   renderDisqualificationBadge,
   getDisplayCoverSources,
@@ -123,7 +120,6 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.makeGenreEditable - Make genre cell editable
  * @param {Function} deps.makeCommentEditable - Make comment cell editable
  * @param {Function} deps.makeComment2Editable - Make comment 2 cell editable
- * @param {Function} deps.attachLinkPreview - Attach link preview to element
  * @param {Function} deps.showTrackSelectionMenu - Show track selection menu
  * @param {Function} deps.showMobileAlbumMenu - Show mobile album menu
  * @param {Function} deps.showMobileSummarySheet - Show mobile summary sheet
@@ -151,7 +147,6 @@ export function createAlbumDisplay(deps = {}) {
     makeGenreEditable,
     makeCommentEditable,
     makeComment2Editable,
-    attachLinkPreview,
     showTrackSelectionMenu,
     showMobileAlbumMenu,
     showMobileSummarySheet,
@@ -187,137 +182,6 @@ export function createAlbumDisplay(deps = {}) {
     formatTrackTime,
   });
 
-  /**
-   * Extract only the fields needed for DOM field updates (updateAlbumFields).
-   * Lightweight data for updating an existing row without rebuilding it.
-   * @param {Object} album - Raw album data
-   * @param {number} index - Album index in list
-   * @returns {Object} Lightweight field data for DOM updates
-   */
-  function extractFieldUpdateData(album, index) {
-    const currentList = getCurrentList();
-    const listMeta = getListMetadata(currentList);
-    const isMain = listMeta?.isMain || false;
-    const position = isMain ? index + 1 : null;
-
-    const rawReleaseDate = album.release_date || '';
-    const releaseDate = formatReleaseDate(rawReleaseDate);
-    const listYear = listMeta?.year || null;
-    const yearMismatch = isYearMismatch(rawReleaseDate, listYear);
-    const releaseYear = extractYearFromDate(rawReleaseDate);
-    const yearMismatchTooltip = yearMismatch
-      ? `Release year (${releaseYear}) doesn't match list year (${listYear})`
-      : '';
-
-    const artist = album.artist || 'Unknown Artist';
-    const albumName = album.album || 'Unknown Album';
-    const country = album.country || '';
-    const genre1 = album.genre_1 || '';
-    let genre2 = album.genre_2 || '';
-    if (genre2 === 'Genre 2' || genre2 === '-') genre2 = '';
-    let comment = album.comments || '';
-    if (comment === 'Comment') comment = '';
-    let comment2 = album.comments_2 || '';
-    if (comment2 === 'Comment 2') comment2 = '';
-    const availability = Array.isArray(album.availability)
-      ? album.availability
-      : [];
-    const availabilityLinks = Array.isArray(album.availability_links)
-      ? album.availability_links
-      : [];
-    const taxonomy = album.taxonomy || null;
-    const inlineCover = album.cover_image
-      ? `data:image/${album.cover_image_format || 'PNG'};base64,${album.cover_image}`
-      : '';
-    const coverImageUrl = album.cover_image_url || inlineCover;
-    const coverThumbUrl = inlineCover || album.cover_thumb_url || coverImageUrl;
-    const summary = album.summary || '';
-    const summarySource = album.summary_source || album.summarySource || '';
-    const recommendedBy = album.recommended_by || null;
-    const recommendedAt = album.recommended_at || null;
-    const isDisqualified = album.is_disqualified === true;
-    const disqualificationReason = album.disqualification_reason || '';
-
-    const primaryTrack = album.primary_track || '';
-
-    const primaryTrackData = processTrackPick(primaryTrack, album.tracks, {
-      getTrackName,
-      getTrackLength,
-      formatTrackTime,
-    });
-    const primaryTrackDisplay = primaryTrackData.display || 'Select Track';
-    const primaryTrackClass = primaryTrackData.class;
-    const primaryTrackDuration = primaryTrackData.duration;
-
-    const secondaryTrack = album.secondary_track || '';
-    const secondaryTrackData = processTrackPick(secondaryTrack, album.tracks, {
-      getTrackName,
-      getTrackLength,
-      formatTrackTime,
-    });
-    const secondaryTrackDisplay = secondaryTrackData.display;
-    const secondaryTrackDuration = secondaryTrackData.duration;
-
-    return {
-      position,
-      albumName,
-      artist,
-      releaseDate,
-      yearMismatch,
-      yearMismatchTooltip,
-      country,
-      countryDisplay: country || 'Country',
-      countryClass: country ? 'text-gray-300' : EMPTY_FIELD_CLASS,
-      genre1,
-      genre1Display: genre1 || 'Genre 1',
-      genre1Class: genre1 ? 'text-gray-300' : EMPTY_FIELD_CLASS,
-      genre2,
-      genre2Display: genre2 || 'Genre 2',
-      genre2Class: genre2 ? 'text-gray-300' : EMPTY_FIELD_CLASS,
-      comment,
-      comment2,
-      primaryTrack,
-      primaryTrackDisplay,
-      primaryTrackClass,
-      primaryTrackDuration,
-      albumId: album.album_id,
-      secondaryTrack,
-      secondaryTrackDisplay,
-      secondaryTrackDuration,
-      availability,
-      availabilityLinks,
-      taxonomy,
-      coverImageUrl,
-      coverThumbUrl,
-      summary,
-      summarySource,
-      recommendedBy,
-      recommendedAt,
-      isDisqualified,
-      disqualificationReason,
-    };
-  }
-
-  function updateTrackDuration(trackText, duration, field, className) {
-    const trackLine = trackText?.parentElement;
-    if (!trackLine) return;
-
-    const existingDuration = trackLine.querySelector(`[data-field="${field}"]`);
-    if (duration) {
-      if (existingDuration) {
-        existingDuration.textContent = `(${duration})`;
-      } else {
-        const durationSpan = document.createElement('span');
-        durationSpan.className = className;
-        durationSpan.dataset.field = field;
-        durationSpan.textContent = `(${duration})`;
-        trackLine.appendChild(durationSpan);
-      }
-    } else if (existingDuration) {
-      existingDuration.remove();
-    }
-  }
-
   function getMobileBadgeData(data) {
     const badges = [
       renderSummaryBadge(data, { mobile: true }),
@@ -334,6 +198,8 @@ export function createAlbumDisplay(deps = {}) {
   }
 
   function updateMobileBadgePadding(row, cache, paddingRight) {
+    // Gothic cards keep their icons in a rail of their own.
+    if (isGothicUi(document)) return;
     if (cache.titleRow) {
       cache.titleRow.style.paddingRight = paddingRight;
     }
@@ -389,6 +255,8 @@ export function createAlbumDisplay(deps = {}) {
     availabilityLinks,
     isMobile
   ) {
+    // Gothic phone cards list services in the album menu, not on the card.
+    if (isMobile && isGothicUi(document)) return;
     const html = renderAvailabilityBadges(
       availability,
       isMobile
@@ -437,7 +305,7 @@ export function createAlbumDisplay(deps = {}) {
 
   function playTrackButton(index, trackIdentifier) {
     if (!trackIdentifier) return;
-    if (trackIdentifier && typeof playSpecificTrack === 'function') {
+    if (typeof playSpecificTrack === 'function') {
       playSpecificTrack(index, trackIdentifier);
       return;
     }
@@ -499,17 +367,14 @@ export function createAlbumDisplay(deps = {}) {
     row.innerHTML = layout.html;
 
     attachDesktopCoverPreview(row.querySelector('.album-cover'));
-    attachCommentPreview(row, 'comment', data.comment);
-    attachCommentPreview(row, 'comment-2', data.comment2);
+    attachCommentTooltip(row, 'comment', data.comment);
+    attachCommentTooltip(row, 'comment-2', data.comment2);
     if (!readOnly) attachDesktopEventHandlers(row);
     return row;
   }
 
-  function attachCommentPreview(row, field, comment) {
-    const cell = row.querySelector(`.${field}-cell`);
-    if (!cell) return;
-    attachLinkPreview(cell, comment);
-    const text = cell.querySelector(`.${field}-text`);
+  function attachCommentTooltip(row, field, comment) {
+    const text = row.querySelector(`.${field}-text`);
     if (!text || !comment) return;
     setTimeout(() => {
       if (isTextTruncated(text)) text.setAttribute('data-comment', comment);
@@ -624,51 +489,7 @@ export function createAlbumDisplay(deps = {}) {
     });
   }
 
-  /**
-   * Create mobile album card
-   * @param {Object} data - Processed album data
-   * @param {number} index - Album index
-   * @returns {HTMLElement} Card element
-   */
-  /**
-   * Create mobile album card
-   *
-   * LAYOUT STRUCTURE:
-   * ┌────────────────────────────────────────────────────────────────────────┐
-   * │ cardWrapper (.album-card-wrapper) - h-[145px]                         │
-   * │  └─ card (.album-card.album-row) - relative, h-[145px]               │
-   * │     ├─ positionBadge (absolute, top-right of card)                   │
-   * │     └─ contentRow (flex row, h-full)                                  │
-   * │        ├─ coverSection (w-[88px], flex-shrink-0)                     │
-   * │        │   ├─ albumCover (.mobile-album-cover, 80x80)                │
-   * │        │   │   ├─ coverImage (75x75, .album-cover-blur)              │
-   * │        │   │   └─ summaryBadge (absolute, top-right of cover)        │
-   * │        │   ├─ releaseDate (below cover)                              │
-   * │        │   └─ availabilityBadges (.album-availability--mobile)        │
-   * │        ├─ infoSection (flex-1, min-w-0 for truncation)               │
-   * │        │   ├─ albumName                                               │
-   * │        │   ├─ artist                                                  │
-   * │        │   ├─ country                                                 │
-   * │        │   ├─ genres                                                  │
-   * │        │   ├─ primaryTrack                                           │
-   * │        │   └─ secondaryTrack (optional)                              │
-   * │        └─ menuSection (w-[25px], border-left separator)              │
-   * │            └─ menuButton (three-dot)                                  │
-   * └────────────────────────────────────────────────────────────────────────┘
-   *
-   * CSS DEPENDENCIES (from input.css):
-   * - .album-card-wrapper: Sortable drag states (lines 311-438)
-   * - .album-card: Touch feedback, transitions (lines 171-240, 500-502)
-   * - .album-row: Inset box-shadow separators (lines 492-499)
-   * - .mobile-album-cover: Now-playing animated border (lines 511-592)
-   * - .album-cover-blur: Glow effect on cover (lines 505-513)
-   * - .summary-badge-mobile: AI badge styling (lines 2092-2160)
-   * - .no-drag: Prevents drag on interactive elements (lines 482-488)
-   *
-   * @param {Object} data - Processed album data
-   * @param {number} index - Album index
-   * @returns {HTMLElement} Card wrapper element
-   */
+  // Sortable moves the wrapper; playback and menu handlers read the inner card's index.
   function createMobileAlbumCard(data, index, readOnly, album) {
     const cardWrapper = document.createElement('div');
     const card = document.createElement('div');
@@ -682,6 +503,7 @@ export function createAlbumDisplay(deps = {}) {
       badgeState: mobileBadgeData.state,
       badgePaddingRight: mobileBadgeData.paddingRight,
       includeAvailabilityLinks: true,
+      layout: isGothicUi(document) ? 'gothic' : 'classic',
     });
     cardWrapper.className = layout.wrapperClassName;
     card.className = layout.className;
@@ -723,11 +545,6 @@ export function createAlbumDisplay(deps = {}) {
    * @param {Object} album - Source album
    */
   function attachMobileEventHandlers(card, album, readOnly) {
-    // Attach link preview to content area
-    const comment = album ? album.comments || '' : '';
-    const contentDiv = card.querySelector('.flex-1.min-w-0');
-    if (contentDiv) attachLinkPreview(contentDiv, comment);
-
     if (album) {
       attachMobileCoverPlayback(card, () => playAlbumFromMobileCover(album));
     }
@@ -759,36 +576,12 @@ export function createAlbumDisplay(deps = {}) {
         e.preventDefault();
         showMobileAlbumMenu(menuBtn);
       });
+      attachMobileMenuZone(card.querySelector('[data-album-menu-zone]'), () =>
+        showMobileAlbumMenu(menuBtn)
+      );
     }
 
-    // Attach track play button handlers (for both primary and secondary tracks)
-    const trackPlayBtns = card.querySelectorAll('[data-track-play-btn="true"]');
-    trackPlayBtns.forEach((trackPlayBtn) => {
-      trackPlayBtn.addEventListener(
-        'touchstart',
-        (e) => {
-          e.stopPropagation();
-        },
-        { passive: true }
-      );
-
-      trackPlayBtn.addEventListener(
-        'touchend',
-        (e) => {
-          e.stopPropagation();
-        },
-        { passive: true }
-      );
-
-      trackPlayBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        playTrackButton(
-          Number(card.dataset.index),
-          trackPlayBtn.dataset.trackIdentifier
-        );
-      });
-    });
+    attachMobileTrackPlayback(card, playTrackButton);
   }
 
   function attachMobileBadgeHandlers(card) {
@@ -860,10 +653,6 @@ export function createAlbumDisplay(deps = {}) {
     const data = processAlbumData(album, index);
     const readOnly = mainRanks !== null;
     if (readOnly) data.position = mainRanks[index];
-    data.availabilityLinks = Array.isArray(album.availability_links)
-      ? album.availability_links
-      : [];
-    data.taxonomy = album.taxonomy || null;
 
     const item = isMobile
       ? createMobileAlbumCard(data, index, readOnly, album)
@@ -1009,7 +798,7 @@ export function createAlbumDisplay(deps = {}) {
           return;
 
         row.dataset.index = index;
-        const data = extractFieldUpdateData(album, index);
+        const data = processAlbumData(album, index);
 
         // Get cached element references (creates cache if missing)
         const cache = getCachedElements(row, isMobile);
@@ -1146,140 +935,7 @@ export function createAlbumDisplay(deps = {}) {
             cache.genreText.textContent = genreDisplay;
           }
 
-          const trackMobile = cache.trackText;
-          if (trackMobile) {
-            const trackDisplay =
-              data.primaryTrack && data.primaryTrackDisplay !== 'Select Track'
-                ? data.primaryTrackDisplay
-                : '';
-            trackMobile.textContent = trackDisplay;
-            updateTrackDuration(
-              trackMobile,
-              data.primaryTrackDuration,
-              'primary-track-mobile-duration',
-              'shrink-0 ml-1 tabular-nums'
-            );
-
-            const trackPlayBtn = trackMobile.closest('[data-track-play-btn]');
-            if (trackPlayBtn) {
-              const hasTrack =
-                data.primaryTrack &&
-                data.primaryTrackDisplay !== 'Select Track';
-              trackPlayBtn.setAttribute(
-                'data-track-play-btn',
-                hasTrack ? 'true' : ''
-              );
-              if (hasTrack) {
-                trackPlayBtn.dataset.trackIdentifier = data.primaryTrack;
-              } else {
-                delete trackPlayBtn.dataset.trackIdentifier;
-              }
-
-              if (hasTrack) {
-                trackPlayBtn.classList.add(
-                  'cursor-pointer',
-                  'active:opacity-70'
-                );
-                const newBtn = trackPlayBtn.cloneNode(true);
-                trackPlayBtn.parentNode.replaceChild(newBtn, trackPlayBtn);
-                cache.trackText = newBtn.querySelector(
-                  '[data-field="track-mobile-text"]'
-                );
-
-                newBtn.addEventListener(
-                  'touchstart',
-                  (e) => e.stopPropagation(),
-                  { passive: true }
-                );
-                newBtn.addEventListener(
-                  'touchend',
-                  (e) => e.stopPropagation(),
-                  {
-                    passive: true,
-                  }
-                );
-                newBtn.addEventListener('click', (e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  playTrackButton(
-                    Number(row.dataset.index),
-                    newBtn.dataset.trackIdentifier
-                  );
-                });
-              } else {
-                trackPlayBtn.classList.remove(
-                  'cursor-pointer',
-                  'active:opacity-70'
-                );
-              }
-            }
-          }
-
-          const secondaryTrackMobile = cache.secondaryTrackText;
-          if (secondaryTrackMobile) {
-            secondaryTrackMobile.textContent = data.secondaryTrackDisplay || '';
-            updateTrackDuration(
-              secondaryTrackMobile,
-              data.secondaryTrackDuration,
-              'secondary-track-mobile-duration',
-              'shrink-0 ml-1 tabular-nums'
-            );
-
-            const secondaryPlayBtn = secondaryTrackMobile.closest(
-              '[data-track-play-btn]'
-            );
-            if (secondaryPlayBtn) {
-              const hasSecondary = !!data.secondaryTrackDisplay;
-              secondaryPlayBtn.setAttribute(
-                'data-track-play-btn',
-                hasSecondary ? 'true' : ''
-              );
-              if (hasSecondary) {
-                secondaryPlayBtn.dataset.trackIdentifier = data.secondaryTrack;
-              } else {
-                delete secondaryPlayBtn.dataset.trackIdentifier;
-              }
-
-              if (hasSecondary) {
-                secondaryPlayBtn.classList.add(
-                  'cursor-pointer',
-                  'active:opacity-70'
-                );
-                const newSecondaryBtn = secondaryPlayBtn.cloneNode(true);
-                secondaryPlayBtn.parentNode.replaceChild(
-                  newSecondaryBtn,
-                  secondaryPlayBtn
-                );
-                cache.secondaryTrackText = newSecondaryBtn.querySelector(
-                  '[data-field="secondary-track-mobile-text"]'
-                );
-
-                newSecondaryBtn.addEventListener(
-                  'touchstart',
-                  (e) => e.stopPropagation(),
-                  { passive: true }
-                );
-                newSecondaryBtn.addEventListener(
-                  'touchend',
-                  (e) => e.stopPropagation(),
-                  { passive: true }
-                );
-                newSecondaryBtn.addEventListener('click', (e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  playTrackButton(
-                    Number(row.dataset.index),
-                    newSecondaryBtn.dataset.trackIdentifier
-                  );
-                });
-              } else {
-                secondaryPlayBtn.classList.remove(
-                  'cursor-pointer',
-                  'active:opacity-70'
-                );
-              }
-            }
-          }
+          updateMobileTracks(cache, data, { plainNames: isGothicUi(document) });
         }
       });
 
@@ -1398,6 +1054,7 @@ export function createAlbumDisplay(deps = {}) {
         if (positionEl.classList.contains('mobile-position-badge')) {
           const c = getPositionBadgeColor(position);
           positionEl.style.borderColor = c.border;
+          positionEl.style.setProperty('--rank-ink', c.ink);
         }
       }
     }
@@ -2452,7 +2109,6 @@ export function createAlbumDisplay(deps = {}) {
               { mobile: isMobile }
             );
 
-            // Mobile badges belong in the title-row overlay, not beside the cover.
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = badgeHtml;
             const newBadge = tempDiv.firstElementChild;

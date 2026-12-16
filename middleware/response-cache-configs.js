@@ -16,8 +16,7 @@ function createResponseCacheConfigs({ createCacheMiddleware, logger }) {
     public: createCacheMiddleware({
       ttl: 600000,
       keyGenerator: (req) => `public:${req.method}:${req.originalUrl}`,
-      shouldCache: (req) =>
-        req.path.includes('/api/proxy/') || req.path.includes('/api/unfurl'),
+      shouldCache: (req) => req.path.includes('/api/proxy/'),
     }),
     aggregate: createCacheMiddleware({
       ttl: 600000,

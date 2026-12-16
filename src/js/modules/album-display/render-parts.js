@@ -149,7 +149,7 @@ export function renderMobilePositionBadge(position) {
     style="position: absolute; top: 5.5px; right: 5.5px; z-index: 10;
       width: 19px; height: 19px;
       display: flex; align-items: center; justify-content: center;
-      border: 1px solid ${color.border}; border-radius: 50%;
+      border: 1px solid ${color.border}; border-radius: 50%; --rank-ink: ${color.ink};
       background: color-mix(in srgb, var(--surface-1) 70%, transparent);
       color: var(--text-strong); font-size: 10px; font-weight: 500; line-height: 1;
       font-variant-numeric: tabular-nums; pointer-events: none;"
@@ -184,7 +184,7 @@ export function renderMobileTitleRow(data, options = {}) {
     <h3 class="${titleClass}"${titleStyleAttr}>
       <i class="${iconClass}"></i><span data-field="album-mobile-title"${titleSpanClass} title="${escapeHtml(data.albumName)}">${escapeHtml(data.albumName)}</span>
     </h3>
-    <div data-mobile-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="${badgeClass}" style="${badgeStyle}">${badgesHtml}</div>
+    ${options.omitBadges ? options.trailingHtml || '' : `<div data-mobile-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="${badgeClass}" style="${badgeStyle}">${badgesHtml}</div>`}
   </div>`;
 }
 

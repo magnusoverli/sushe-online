@@ -10,6 +10,7 @@
 import { loadSortable as defaultLoadSortable } from './sortable-loader.js';
 import { stateEvents } from './state-events.js';
 import { createDragGhostLayer } from './drag-ghost-layer.js';
+import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 
 /**
  * Factory function to create the sorting module with injected dependencies
@@ -120,11 +121,7 @@ export function createSorting(deps = {}) {
 
       // Touch-and-hold configuration for mobile
       ...(isMobile && {
-        delay: 300, // 300ms touch-and-hold delay
-        delayOnTouchOnly: true,
-        touchStartThreshold: 10, // Allow 10px movement before cancelling drag
-        forceFallback: true,
-        fallbackTolerance: 5,
+        ...MOBILE_DRAG_OPTIONS,
         // Keep the ghost out of the scroller: see drag-ghost-layer.js
         fallbackOnBody: true,
       }),
@@ -248,10 +245,7 @@ export function createSorting(deps = {}) {
     // Store reference for cleanup
     container._sortable = sortable;
 
-    // Mobile: Allow scroll initially, then block it after a delay.
-    // - 0-200ms: Scroll is ALLOWED (user can start scrolling naturally)
-    // - 200ms+: Scroll is BLOCKED (user committed to holding for drag)
-    // - 300ms: SortableJS starts the drag
+    // Allow natural scrolling initially, then block it just before a drag.
     if (isMobile) {
       const SCROLL_GRACE_PERIOD = 200; // ms - allow scroll during this initial period
       let touchState = null;

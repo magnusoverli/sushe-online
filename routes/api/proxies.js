@@ -7,7 +7,6 @@
  * - Wikidata
  * - iTunes
  * - Image proxy (for cover art)
- * - URL unfurl
  * - MusicBrainz tracks
  */
 
@@ -21,7 +20,6 @@ const {
 const { RateBudgetExceededError } = require('../../utils/rate-budget');
 
 const { createItunesFetch } = require('../../utils/itunes-fetch');
-const { validateUnfurlTarget } = require('../../utils/unfurl-url');
 const {
   publicRequest: defaultPublicRequest,
 } = require('../../utils/public-request');
@@ -522,52 +520,6 @@ module.exports = (app, deps) => {
       res.set('Cache-Control', 'private, max-age=3600');
       res.json(result);
     }, 'proxying image')
-  );
-
-  // Fetch metadata for link previews
-  app.get(
-    '/api/unfurl',
-    ensureAuthAPI,
-    cacheConfigs.public,
-    asyncHandler(async (req, res) => {
-      const { url } = req.query;
-      const validation = validateUnfurlTarget(url);
-      if (!validation.valid) {
-        return res.status(400).json({ error: validation.error });
-      }
-
-      const { buffer } = await requestPublicForClient(
-        req,
-        res,
-        validation.url,
-        {
-          headers: { 'User-Agent': 'Mozilla/5.0 (SuSheBot)' },
-          contentTypes: ['text/html', 'application/xhtml+xml'],
-        }
-      );
-      const html = buffer.toString('utf8');
-
-      const getMeta = (name) => {
-        const metaTag =
-          new RegExp(
-            `<meta[^>]+property=["']og:${name}["'][^>]+content=["']([^"']+)["']`,
-            'i'
-          ).exec(html) ||
-          new RegExp(
-            `<meta[^>]+name=["']${name}["'][^>]+content=["']([^"']+)["']`,
-            'i'
-          ).exec(html);
-        return metaTag ? metaTag[1] : '';
-      };
-
-      const titleTag = /<title[^>]*>([^<]*)<\/title>/i.exec(html);
-
-      res.json({
-        title: getMeta('title') || (titleTag ? titleTag[1] : ''),
-        description: getMeta('description'),
-        image: getMeta('image'),
-      });
-    }, 'unfurling URL')
   );
 
   // Fetch track list for a release group from MusicBrainz
