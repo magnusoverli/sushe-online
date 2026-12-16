@@ -35,16 +35,94 @@ function votersHtml(album) {
     .join('');
 }
 
+/** True when the page runs the Gothic Precision interface. */
+export function isGothicUi() {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement?.dataset?.ui === 'gothic'
+  );
+}
+
+/** Key that identifies an album across re-rankings. */
+export function albumKey(album) {
+  return album.albumId
+    ? `id:${album.albumId}`
+    : `${album.artist || ''}::${album.album || ''}`;
+}
+
+/** Rank movement against the official result: ▲ up, ▼ down, blank same. */
+function deltaHtml(delta) {
+  if (!delta) return '';
+  return delta > 0
+    ? `<span class="up" aria-label="Up ${delta}">▲${delta}</span>`
+    : `<span class="down" aria-label="Down ${-delta}">▼${-delta}</span>`;
+}
+
+function gothicVotersHtml(album) {
+  return album.voters
+    .map(
+      (v) =>
+        `<span class="agg-voter"><span class="agg-voter-name">${escapeHtml(v.username)}</span> ${v.position}</span>`
+    )
+    .join('<span class="agg-sep" aria-hidden="true">·</span>');
+}
+
+/**
+ * Inner markup of a Gothic Precision row: rank diamond (with the movement
+ * slot beneath it, always reserved so rows keep their height), cover, title
+ * over artist, a mono data line and voter line, and the points column.
+ */
+export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
+  const avg = formatPosition(Math.round(album.averagePosition));
+  const lists = `${album.voters.length} list${album.voters.length === 1 ? '' : 's'}`;
+  const sep = '<span class="agg-sep" aria-hidden="true">·</span>';
+  return (
+    '<div class="agg-rank">' +
+    `<div class="position-badge ${medalClass(album.rank)}">${album.rank}</div>` +
+    `<span class="agg-delta">${deltaHtml(delta)}</span>` +
+    '</div>' +
+    `<div class="agg-cover">${coverHtml(album)}</div>` +
+    '<div class="agg-body">' +
+    `<h3 class="agg-title">${escapeHtml(album.album || 'Unknown Album')}</h3>` +
+    `<div class="agg-artist">${escapeHtml(album.artist || 'Unknown Artist')}</div>` +
+    `<div class="agg-meta"><span class="agg-points">${album.totalPoints}</span> pts${sep}avg ${avg}${sep}${lists}</div>` +
+    `<div class="agg-voters">${gothicVotersHtml(album)}</div>` +
+    '</div>' +
+    '<div class="agg-score" aria-hidden="true">' +
+    `<div class="agg-points">${album.totalPoints}</div>` +
+    '<div class="agg-points-label">points</div>' +
+    `<div class="agg-avg">avg ${avg}${sep}${lists}</div>` +
+    '</div>'
+  );
+}
+
+/** Class list of a Gothic row; the podium gets its points in the accent. */
+export function gothicRowClass(album) {
+  return `album-card agg-row${album.rank <= 3 ? ' agg-podium' : ''}`;
+}
+
+function gothicAlbumCardHtml(album, fadeIn, style) {
+  return (
+    `<div class="${gothicRowClass(album)}${fadeIn ? ' animate-fade-in' : ''}" data-rank="${album.rank}" data-key="${escapeHtml(albumKey(album))}"${style}>` +
+    gothicRowInnerHtml(album) +
+    '</div>'
+  );
+}
+
 /**
  * Compact album card. Pass `fadeInDelayMs` to fade the card in (revealed
  * list); reveal-mode cards are shown by burning their overlay away instead.
  */
-export function albumCardHtml(album, { fadeInDelayMs } = {}) {
+export function albumCardHtml(
+  album,
+  { fadeInDelayMs, gothic = isGothicUi() } = {}
+) {
   const fadeIn = fadeInDelayMs !== undefined;
-  const className = `album-card album-card-compact bg-gray-800/50 rounded-lg p-3${fadeIn ? ' animate-fade-in' : ''}`;
   const style = fadeIn
     ? ` style="animation-delay: ${fadeInDelayMs}ms; opacity: 0;"`
     : '';
+  if (gothic) return gothicAlbumCardHtml(album, fadeIn, style);
+  const className = `album-card album-card-compact bg-gray-800/50 rounded-lg p-3${fadeIn ? ' animate-fade-in' : ''}`;
   return (
     `<div class="${className}" data-rank="${album.rank}"${style}>` +
     '<div class="flex items-center gap-3">' +

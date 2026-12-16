@@ -7,7 +7,8 @@
 import { escapeHtml } from './utils/html-utils.js';
 import { readPageData } from './modules/page-data.js';
 import { createAggregateListApi } from './aggregate-list/api.js';
-import { renderAggregateList } from './aggregate-list/cards.js';
+import { isGothicUi, renderAggregateList } from './aggregate-list/cards.js';
+import { mountAggregateList } from './aggregate-list/contributor-filter.js';
 import { renderPendingReveal } from './aggregate-list/pending.js';
 import { renderDramaticReveal } from './aggregate-list/reveal.js';
 
@@ -20,12 +21,18 @@ async function markRevealAsSeen(api) {
   }
 }
 
+/** The plain revealed list; Gothic adds the contributor filter. */
+function renderList(container, data) {
+  if (isGothicUi()) mountAggregateList(container, data);
+  else renderAggregateList(container, data);
+}
+
 async function renderRevealed(container, api) {
   const data = await api.getList();
   try {
     const seenStatus = await api.hasSeen();
     if (seenStatus.hasSeen) {
-      renderAggregateList(container, data.data);
+      renderList(container, data.data);
     } else {
       renderDramaticReveal(container, data.data, {
         onComplete: () => markRevealAsSeen(api),
@@ -36,7 +43,7 @@ async function renderRevealed(container, api) {
       'Could not check reveal status, using normal render:',
       seenErr
     );
-    renderAggregateList(container, data.data);
+    renderList(container, data.data);
   }
 }
 

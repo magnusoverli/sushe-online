@@ -1,6 +1,8 @@
 /* Gothic Precision AOTY page: an obsidian ground, the title under a
    spaced eyebrow and over a thorned rule, ranked albums as hairline rows
-   with diamond rank marks. The reveal celebration keeps its own effects. */
+   with diamond rank marks, title over artist, a quiet mono data line and a
+   points column. A contributor filter sits above the list. The reveal
+   celebration keeps its own effects. */
 html[data-ui='gothic'] body.g-aoty {
   background: var(--g-ground);
 }
@@ -40,6 +42,7 @@ html[data-ui='gothic'] .g-aoty .album-card:hover {
 /* The rank sits in a diamond drawn behind the number. */
 html[data-ui='gothic'] .g-aoty .position-badge {
   position: relative;
+  color: var(--g-ink-strong);
   width: 2.75rem;
   height: 2.75rem;
   border: 0;
@@ -70,16 +73,314 @@ html[data-ui='gothic'] .g-aoty .position-badge.bronze::before {
   border-color: var(--medal-bronze);
 }
 
-html[data-ui='gothic'] .g-aoty .voter-chip {
-  border: 1px solid var(--hairline);
-  border-radius: 0;
-  background: transparent;
-  color: var(--g-ink);
-}
-
 html[data-ui='gothic'] .g-aoty .reveal-button {
   border: 1px solid var(--g-accent);
   border-radius: 0;
   font-weight: 500;
   letter-spacing: 0.02em;
+}
+
+html[data-ui='gothic'] .g-aoty main {
+  max-width: 960px;
+}
+
+/* ---- Album rows ------------------------------------------------------ */
+
+html[data-ui='gothic'] .g-aoty .agg-row {
+  display: grid;
+  grid-template-columns: 2.75rem 80px minmax(0, 1fr) auto;
+  gap: 0 20px;
+  align-items: center;
+  padding: 18px 12px;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Movement against the official rank. The slot is always there, so a row
+   keeps its height when the filter adds or clears the marks. */
+html[data-ui='gothic'] .g-aoty .agg-delta {
+  height: 14px;
+  margin-top: 2px;
+  font-family: var(--font-data);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-delta .up {
+  color: var(--palette-green-400);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-delta .down {
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-cover img,
+html[data-ui='gothic'] .g-aoty .agg-cover > div {
+  width: 80px;
+  height: 80px;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-title,
+html[data-ui='gothic'] .g-aoty .agg-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--g-ink-bright);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-artist {
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-meta,
+html[data-ui='gothic'] .g-aoty .agg-voters,
+html[data-ui='gothic'] .g-aoty .agg-score {
+  font-family: var(--font-data);
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-meta {
+  display: none;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-voters {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-voter {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-voter-name {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-sep {
+  margin: 0 6px;
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-score {
+  min-width: 84px;
+  text-align: right;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-score .agg-points {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-points-label {
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-avg {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-meta .agg-points {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-podium .agg-points {
+  color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-empty {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--g-ink-muted);
+}
+
+/* ---- Contributor filter --------------------------------------------- */
+
+html[data-ui='gothic'] .g-aoty .agg-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+  padding: 0 12px 14px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-filter-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Chips keep the same box whether on or off: only colour and the dash of
+   the border change, so toggling never reflows the row. */
+html[data-ui='gothic'] .g-aoty .agg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--g-ink);
+  font-family: var(--font-data);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--g-accent);
+  transform: rotate(45deg);
+  transition: background-color 0.15s ease;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-chip:hover {
+  border-color: var(--g-edge);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-chip:focus-visible,
+html[data-ui='gothic'] .g-aoty .agg-filter-reset:focus-visible {
+  outline: 1px solid var(--g-accent);
+  outline-offset: 2px;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-chip[aria-pressed='false'] {
+  border-style: dashed;
+  color: var(--g-ink-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-chip[aria-pressed='false']::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--g-ornament);
+}
+
+/* Reset keeps its place while hidden, so the chips never shift. */
+html[data-ui='gothic'] .g-aoty .agg-filter-reset {
+  border: 0;
+  background: none;
+  color: var(--g-accent);
+  font-size: 12px;
+  cursor: pointer;
+  visibility: hidden;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-filtered .agg-filter-reset {
+  visibility: visible;
+}
+
+html[data-ui='gothic'] .g-aoty .agg-filter-status {
+  margin: 0;
+  padding: 10px 12px 0;
+  font-family: var(--font-data);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: right;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-aoty .agg-filtered .agg-filter-status {
+  color: var(--g-amber);
+}
+
+/* The page container spaces its children; the filter sets its own. */
+html[data-ui='gothic'] .g-aoty #aggregateListContent > * {
+  margin-top: 0;
+}
+
+/* ---- Phone ------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  html[data-ui='gothic'] .g-aoty .agg-row {
+    grid-template-columns: 2.25rem 64px minmax(0, 1fr);
+    gap: 0 12px;
+    align-items: start;
+    padding: 14px 4px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-row .position-badge {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-top: 14px;
+    font-size: 13px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-cover img,
+  html[data-ui='gothic'] .g-aoty .agg-cover > div {
+    width: 64px;
+    height: 64px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-title {
+    font-size: 16px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-artist {
+    font-size: 14px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-meta {
+    display: block;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-voters {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-score {
+    display: none;
+  }
+
+  /* Label and Reset share the top line; the chips wrap below it. */
+  html[data-ui='gothic'] .g-aoty .agg-filter {
+    justify-content: space-between;
+    padding: 0 4px 12px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-chips {
+    order: 2;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-filter-status {
+    padding: 10px 4px 0;
+    text-align: left;
+  }
 }
