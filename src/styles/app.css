@@ -5,6 +5,7 @@
    ============================================================ */
 @import './app/header.css';
 @import './app/album-search.css';
+@import './app/add-album-modal.css';
 @import './app/mobile-album-search.css';
 @import './app/album-grid.css';
 @import './app/album-rows.css';

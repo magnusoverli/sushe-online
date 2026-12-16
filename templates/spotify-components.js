@@ -379,232 +379,127 @@ function createSpotifyComponents(deps) {
   </div>
 `;
 
-  // Component: Add Album Modal - Consolidated Version
+  // Component: Add Album Modal. One layout for every viewport: a full-screen
+  // sheet on phones, a fixed-height dialog from lg up. Header, search, a
+  // trail band (where you are, back, type filter), results, and a footer
+  // that always offers manual entry. Styles: app/add-album-modal.css.
   const addAlbumModalComponent = () => `
   <div id="addAlbumModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center lg:p-4">
-    <div class="bg-gray-900 border border-gray-800 lg:rounded-lg shadow-2xl w-full h-full lg:h-auto lg:max-w-4xl lg:max-h-[90vh] flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
-      <!-- Unified Header -->
-      <div class="flex items-center justify-between p-4 lg:p-6 border-b border-gray-800">
-        <button id="closeModalBtn" aria-label="Close Add Album" class="lg:hidden p-2 -m-2 text-gray-400 hover:text-white">
-          <i class="fas fa-arrow-left text-xl" aria-hidden="true"></i>
+    <div class="add-album-dialog" data-view="search">
+      <div class="add-album-header">
+        <button type="button" id="addAlbumHeaderBack" class="add-album-icon-btn add-album-header-back" aria-label="Close Add Album">
+          <i class="fas fa-arrow-left" aria-hidden="true"></i>
         </button>
-        <h3 class="display-title text-xl lg:text-2xl flex-1 lg:flex-none text-center lg:text-left">
-          Add album
-        </h3>
-        <button id="closeModalBtnDesktop" aria-label="Close Add Album" class="hidden lg:block text-gray-400 hover:text-white transition duration-200">
-          <i class="fas fa-times text-xl" aria-hidden="true"></i>
-        </button>
-        <div class="lg:hidden w-10"></div>
-      </div>
-      
-      <!-- Unified Content -->
-      <div class="flex-1 overflow-hidden flex flex-col">
-        <!-- Search Section -->
-        <div id="searchSection" class="p-4 lg:p-6 border-b border-gray-800">
-          <div class="max-w-2xl mx-auto space-y-3">
-            <!-- Search mode toggle -->
-            <div class="flex justify-center">
-              <div class="inline-flex bg-gray-800 rounded-lg p-1">
-                <button class="search-mode-btn px-4 py-2 text-sm font-medium rounded-md transition-colors active" data-mode="artist">
-                  <i class="fas fa-user mr-2"></i>Artist
-                </button>
-                <button class="search-mode-btn px-4 py-2 text-sm font-medium rounded-md transition-colors" data-mode="album">
-                  <i class="fas fa-compact-disc mr-2"></i>Album
-                </button>
-              </div>
-            </div>
-            
-            <div class="flex flex-col lg:flex-row gap-3">
-              <input 
-                type="text" 
-                id="artistSearchInput" 
-                placeholder="Search for an artist..." 
-                class="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-placeholder focus:outline-hidden focus:border-gray-500 transition duration-200"
-              >
-              <button 
-                id="searchArtistBtn" 
-                class="btn-primary px-6 py-3 rounded-lg whitespace-nowrap"
-              >
-                <i class="fas fa-search mr-2"></i>Search
-              </button>
-            </div>
-            
-            <button id="manualEntryBtn" class="w-full text-gray-400 hover:text-accent text-sm transition-colors py-2">
-              Can't find your album? Add it manually →
-            </button>
-          </div>
+        <div class="add-album-heading">
+          <p class="add-album-eyebrow" id="addAlbumTargetLine">Add to <span id="addAlbumTarget" class="add-album-target"></span></p>
+          <h3 class="display-title add-album-title">Add album</h3>
         </div>
-        
-        <!-- Results Section -->
-        <div class="flex-1 overflow-y-auto">
-          <!-- Artist Results -->
-          <div id="artistResults" class="hidden p-4 lg:p-6">
-            <div class="max-w-4xl mx-auto">
-              <h4 class="text-base lg:text-lg font-semibold text-gray-300 mb-3 lg:mb-4">Select an Artist</h4>
-              <div id="artistList" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <!-- Artist results will be populated here -->
-              </div>
+        <button type="button" id="closeModalBtn" class="add-album-icon-btn add-album-close" aria-label="Close Add Album">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="searchSection" class="add-album-search">
+        <div class="add-album-tabs" role="group" aria-label="Search by">
+          <button type="button" class="search-mode-btn add-album-tab active" data-mode="artist" aria-pressed="true">By artist</button>
+          <button type="button" class="search-mode-btn add-album-tab" data-mode="album" aria-pressed="false">By album title</button>
+        </div>
+        <div class="add-album-field">
+          <i class="fas fa-search add-album-field-icon" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="artistSearchInput"
+            class="add-album-input"
+            placeholder="Search for an artist…"
+            aria-label="Search"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          >
+          <button type="button" id="searchArtistBtn" class="add-album-search-btn" aria-label="Search">
+            <span class="add-album-kbd" aria-hidden="true">↵</span><span>Search</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="addAlbumTrail" class="add-album-trail hidden">
+        <div class="add-album-crumbs">
+          <button type="button" id="backToArtists" class="add-album-crumb-back hidden">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Artists</span>
+          </button>
+          <button type="button" id="backToSearch" class="add-album-crumb-back hidden">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Search</span>
+          </button>
+          <span id="addAlbumTrailSep" class="add-album-crumb-sep hidden" aria-hidden="true">/</span>
+          <span id="addAlbumTrailLabel" class="add-album-crumb-current" aria-live="polite"></span>
+        </div>
+        <div id="addAlbumTypeFilter" class="add-album-filter hidden" role="group" aria-label="Release type"></div>
+      </div>
+
+      <div class="add-album-body">
+        <div id="artistResults" class="hidden">
+          <div id="artistList" class="add-album-list"></div>
+        </div>
+
+        <div id="albumResults" class="hidden">
+          <div id="albumList" class="add-album-list" data-filter="all"></div>
+        </div>
+
+        <div id="manualEntryForm" class="hidden">
+          <form id="manualAlbumForm" class="add-album-manual">
+            <div class="add-album-manual-cover">
+              <span class="add-album-label">Cover art</span>
+              <label for="manualCoverArt" id="coverPreview" class="add-album-dropzone"></label>
+              <input type="file" id="manualCoverArt" name="cover_art" accept="image/*" class="sr-only">
+              <span class="add-album-hint">JPG or PNG, max 5 MB</span>
             </div>
-          </div>
-          
-          <!-- Album Results -->
-          <div id="albumResults" class="hidden">
-            <div class="sticky top-0 bg-gray-900 p-4 lg:p-6 border-b border-gray-800 z-10">
-              <div class="max-w-4xl mx-auto">
-                <button id="backToArtists" class="text-gray-400 hover:text-white flex items-center gap-2 transition-colors">
-                  <i class="fas fa-arrow-left"></i>
-                  <span>Back to artists</span>
-                </button>
-              </div>
+            <div class="add-album-manual-fields">
+              <label class="add-album-span-2">
+                <span class="add-album-label">Artist <span class="text-danger">*</span></span>
+                <input type="text" id="manualArtist" name="artist" class="add-album-text" placeholder="Enter artist name" required>
+              </label>
+              <label class="add-album-span-2">
+                <span class="add-album-label">Album title <span class="text-danger">*</span></span>
+                <input type="text" id="manualAlbum" name="album" class="add-album-text" placeholder="Enter album title" required>
+              </label>
+              <label>
+                <span class="add-album-label">Release date <span class="text-danger">*</span></span>
+                <input type="date" id="manualReleaseDate" name="release_date" class="add-album-text add-album-date" required max="9999-12-31">
+              </label>
+              <label>
+                <span class="add-album-label">Country</span>
+                <select id="manualCountry" name="country" class="add-album-text">
+                  <option value="">Select a country…</option>
+                </select>
+              </label>
+              <p class="add-album-hint add-album-span-2">Genres, tracks and comments can be filled in from the list afterwards.</p>
             </div>
-            
-            <div class="p-4 lg:p-6">
-              <div class="max-w-4xl mx-auto">
-                <h4 class="text-base lg:text-lg font-semibold text-gray-300 mb-3 lg:mb-4">Select an Album</h4>
-                <div id="albumList" class="grid grid-cols-2 lg:space-y-3 gap-3 lg:gap-0 lg:block">
-                  <!-- Album results will be populated here -->
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Manual Entry Form -->
-          <div id="manualEntryForm" class="hidden p-4 lg:p-6">
-            <div class="max-w-2xl mx-auto">
-              <div class="mb-4 lg:mb-6">
-                <button id="backToSearch" class="text-gray-400 hover:text-white flex items-center gap-2 transition-colors">
-                  <i class="fas fa-arrow-left"></i>
-                  <span>Back to search</span>
-                </button>
-              </div>
-              
-              <h4 class="text-base lg:text-lg font-semibold text-gray-300 mb-4 lg:mb-6">Add Album Manually</h4>
-              
-              <form id="manualAlbumForm" class="space-y-4">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <!-- Artist Name -->
-                  <div>
-                    <label class="block text-gray-400 text-sm font-medium mb-2" for="manualArtist">
-                      Artist Name <span class="text-danger">*</span>
-                    </label>
-                    <input 
-                      type="text" 
-                      id="manualArtist" 
-                      name="artist"
-                      class="form-input-lg"
-                      placeholder="Enter artist name"
-                      required
-                    >
-                  </div>
-                  
-                  <!-- Album Title -->
-                  <div>
-                    <label class="block text-gray-400 text-sm font-medium mb-2" for="manualAlbum">
-                      Album Title <span class="text-danger">*</span>
-                    </label>
-                    <input 
-                      type="text" 
-                      id="manualAlbum" 
-                      name="album"
-                      class="form-input-lg"
-                      placeholder="Enter album title"
-                      required
-                    >
-                  </div>
-                  
-                  <!-- Release Date -->
-                  <div>
-                    <label class="block text-gray-400 text-sm font-medium mb-2" for="manualReleaseDate">
-                      Release Date
-                    </label>
-                    <input 
-                      type="date" 
-                      id="manualReleaseDate" 
-                      name="release_date"
-                      class="form-input-lg"
-                    >
-                  </div>
-                  
-                  <!-- Country -->
-                  <div>
-                    <label class="block text-gray-400 text-sm font-medium mb-2" for="manualCountry">
-                      Country
-                    </label>
-                    <select 
-                      id="manualCountry" 
-                      name="country"
-                      class="form-input-lg"
-                    >
-                      <option value="">Select a country...</option>
-                    </select>
-                  </div>
-                </div>
-                
-                <!-- Cover Art Upload -->
-                <div>
-                  <label class="block text-gray-400 text-sm font-medium mb-2">
-                    Cover Art
-                  </label>
-                  <div class="flex items-start gap-4">
-                    <div id="coverPreview" class="w-20 h-20 lg:w-32 lg:h-32 bg-gray-800 rounded-lg flex items-center justify-center border border-gray-700 shrink-0">
-                      <i class="fas fa-image text-2xl text-ornament lg:hidden"></i>
-                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-ornament hidden lg:block">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                        <polyline points="21 15 16 10 5 21"></polyline>
-                      </svg>
-                    </div>
-                    <div class="flex-1">
-                      <input 
-                        type="file" 
-                        id="manualCoverArt" 
-                        name="cover_art"
-                        accept="image/*"
-                        class="hidden"
-                      >
-                      <button 
-                        type="button"
-                        id="manualCoverArtBtn"
-                        class="w-full lg:w-auto px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition duration-200"
-                      >
-                        <i class="fas fa-camera lg:fas lg:fa-upload mr-2"></i>Choose Image
-                      </button>
-                      <p class="text-xs text-faint mt-1 lg:mt-2">Max 5MB</p>
-                    </div>
-                  </div>
-                </div>
-                
-                <!-- Submit Buttons -->
-                <div class="flex gap-3 justify-end pt-4 pb-safe">
-                  <button 
-                    type="button"
-                    id="cancelManualEntry" 
-                    class="flex-1 lg:flex-none px-4 lg:px-6 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition duration-200"
-                  >
-                    Cancel
-                  </button>
-                  <button 
-                    type="submit"
-                    class="flex-1 lg:flex-none px-6 lg:px-8 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition duration-200 font-semibold"
-                  >
-                    Add Album
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-          
-          <!-- Loading State -->
-          <div id="searchLoading" class="hidden text-center py-20">
-            <div class="inline-block animate-spin rounded-full h-10 w-10 lg:h-12 lg:w-12 border-b-2 border-accent"></div>
-            <p class="text-gray-400 mt-4">Searching...</p>
-          </div>
-          
-          <!-- Empty State -->
-          <div id="searchEmpty" class="text-center py-20 text-faint px-4">
-            <i class="fas fa-search text-4xl lg:text-5xl mb-4 opacity-50"></i>
-            <p class="text-base lg:text-lg">Search for an artist or album to add to your list</p>
-            <p class="text-sm mt-2">Or add an album manually</p>
+          </form>
+        </div>
+
+        <div id="searchLoading" class="hidden" aria-busy="true" aria-label="Searching">
+          <div class="add-album-skeleton"></div>
+          <div class="add-album-skeleton"></div>
+          <div class="add-album-skeleton"></div>
+          <div class="add-album-skeleton"></div>
+        </div>
+
+        <div id="searchEmpty" class="add-album-empty">
+          <p>Search by artist to browse a discography, or by album title to find a release directly.</p>
+        </div>
+      </div>
+
+      <div class="add-album-footer">
+        <div id="addAlbumSearchFooter" class="add-album-footer-row">
+          <p class="add-album-footer-text">Can't find it? <button type="button" id="manualEntryBtn" class="add-album-link">Add album manually <span aria-hidden="true">→</span></button></p>
+          <span class="add-album-kbd-hint" aria-hidden="true">Esc to close</span>
+        </div>
+        <div id="addAlbumManualFooter" class="add-album-footer-row add-album-footer-actions hidden">
+          <span class="add-album-kbd-hint" aria-hidden="true">* required</span>
+          <div class="add-album-footer-buttons">
+            <button type="button" id="cancelManualEntry" class="btn-modal-cancel add-album-footer-btn">Cancel</button>
+            <button type="submit" form="manualAlbumForm" class="btn-primary add-album-footer-btn">Add album</button>
           </div>
         </div>
       </div>

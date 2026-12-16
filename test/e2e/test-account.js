@@ -1,0 +1,40 @@
+const { test, expect } = require('@playwright/test');
+const { Pool } = require('pg');
+const bcrypt = require('bcryptjs');
+const { randomUUID } = require('node:crypto');
+const { sessionApi } = require('./session-api');
+
+function useTestAccount() {
+  test.skip(!process.env.DATABASE_URL, 'Requires the local test database');
+  let pool;
+  const id = randomUUID();
+  const email = `reactive-${id}@example.com`;
+  const password = 'ReactiveTest123!';
+
+  test.beforeEach(async () => {
+    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    await pool.query(
+      `INSERT INTO users (_id, email, username, hash, role, approval_status, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, 'user', 'approved', NOW(), NOW())`,
+      [id, email, `reactive-${id.slice(0, 8)}`, await bcrypt.hash(password, 12)]
+    );
+  });
+  test.afterEach(async () => {
+    if (!pool) return;
+    await pool.query('DELETE FROM users WHERE _id = $1', [id]);
+    await pool.end();
+  });
+
+  async function signIn(page) {
+    await page.goto('/login');
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', password);
+    await page.click('button[type="submit"]');
+    await expect(page).toHaveURL(/\/$/);
+    return sessionApi(page);
+  }
+
+  return { id, signIn };
+}
+
+module.exports = { useTestAccount };
