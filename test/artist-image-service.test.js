@@ -140,6 +140,24 @@ describe('artist image service', () => {
     assert.deepEqual(failed.saved, []);
   });
 
+  it('does not store a miss when Wikidata answers 200 with an error', async () => {
+    for (const body of [
+      { error: { code: 'maxlag', info: 'Waiting for a database server' } },
+      {},
+    ]) {
+      const f = fixture({
+        deezer: { data: [] },
+        musicbrainz: wikidataArtist,
+        wikidata: body,
+      });
+      assert.deepEqual(
+        await f.service.resolve({ mbid: MBID, name: 'Some Band' }),
+        { url: null, source: null }
+      );
+      assert.deepEqual(f.saved, []);
+    }
+  });
+
   it('treats a MusicBrainz 404 as no picture rather than a failure', async () => {
     const f = fixture({
       deezer: { data: [] },

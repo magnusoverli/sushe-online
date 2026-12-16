@@ -116,7 +116,12 @@ function createArtistImageService(deps) {
       `https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${entity}&property=P18&format=json`,
       signal
     );
-    const filename = data?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+    // MediaWiki answers errors such as maxlag with HTTP 200 and an `error`
+    // body; that is a failure to retry, not "no picture".
+    if (data?.error || !data?.claims || typeof data.claims !== 'object') {
+      throw new Error('Invalid Wikidata response');
+    }
+    const filename = data.claims.P18?.[0]?.mainsnak?.datavalue?.value;
     if (typeof filename !== 'string' || !filename) return null;
     const file = encodeURIComponent(filename.replace(/ /g, '_'));
     return `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${IMAGE_WIDTH}`;
