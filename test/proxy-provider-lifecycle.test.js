@@ -193,11 +193,7 @@ it('MusicBrainz shares semantic URLs across scheduling priorities, with authenti
 });
 
 it('metadata providers cache positives but not logical errors or non-2xx responses', async () => {
-  for (const path of [
-    '/api/proxy/deezer/artist?q=Bjork',
-    '/api/proxy/wikidata?entity=Q42&property=P18',
-    '/api/proxy/itunes?term=Bjork',
-  ]) {
+  for (const path of ['/api/proxy/itunes?term=Bjork']) {
     let calls = 0;
     const app = appFor(async () => {
       calls++;
@@ -280,8 +276,6 @@ it('malformed JSON is retried rather than cached and unsafe query shapes never f
     '/api/proxy/musicbrainz?endpoint=artist%00',
     '/api/proxy/musicbrainz?endpoint=artist/../../oauth2/token',
     '/api/proxy/musicbrainz?endpoint=artist&endpoint=release',
-    '/api/proxy/deezer/artist?q=a&q=b',
-    '/api/proxy/wikidata?entity=Q42&property=P18%26other=value',
     '/api/proxy/itunes?term=a&limit=10%26other=value',
   ]) {
     assert.equal((await get(app, path)).status, 400);

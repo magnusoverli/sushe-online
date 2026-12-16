@@ -20,6 +20,7 @@ const { ensureDb } = require('../db/postgres');
 const logger = require('../utils/logger');
 const { normalizeForExternalApi } = require('../utils/normalization');
 const { nameSimilarity } = require('../utils/entity-matching');
+const { SUSHE_USER_AGENT } = require('../utils/musicbrainz-helpers');
 const {
   processCoverImageVariants,
   upscaleItunesArtworkUrl,
@@ -84,7 +85,7 @@ function createCoverProviders(fetchFn) {
           const response = await fetchFn(url, {
             signal: controller.signal,
             headers: {
-              'User-Agent': 'SuSheOnline/1.0 (cover-fetch-queue)',
+              'User-Agent': SUSHE_USER_AGENT,
             },
           });
 
@@ -132,7 +133,7 @@ function createCoverProviders(fetchFn) {
           const searchResponse = await fetchFn(searchUrl, {
             signal: controller.signal,
             headers: {
-              'User-Agent': 'SuSheOnline/1.0 (cover-fetch-queue)',
+              'User-Agent': SUSHE_USER_AGENT,
               Accept: 'application/json',
             },
           });
@@ -182,7 +183,7 @@ function createCoverProviders(fetchFn) {
           const imageResponse = await fetchFn(artworkUrl, {
             signal: controller.signal,
             headers: {
-              'User-Agent': 'SuSheOnline/1.0 (cover-fetch-queue)',
+              'User-Agent': SUSHE_USER_AGENT,
             },
           });
 
