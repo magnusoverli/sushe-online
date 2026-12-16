@@ -61,6 +61,12 @@ function element() {
     setAttribute(name, value) {
       this.attributes = { ...this.attributes, [name]: String(value) };
     },
+    getAttribute(name) {
+      return this.attributes?.[name] ?? null;
+    },
+    focus() {},
+    addEventListener() {},
+    setCustomValidity() {},
     reset() {},
   };
 }
@@ -76,6 +82,13 @@ async function harness({ useListAdder = false } = {}) {
   const mbClient = await import('../src/js/modules/musicbrainz-client.js');
   const mbQuery = await import('../src/js/utils/musicbrainz-query.js');
   const view = await import('../src/js/modules/add-album-modal-view.js');
+  const { createAlbumRows } =
+    await import('../src/js/modules/add-album-rows.js');
+  const { createManualCover } =
+    await import('../src/js/modules/manual-album-cover.js');
+  const { isCompleteReleaseDate } = await import('../utils/release-date.mjs');
+  const { createStateEvents } =
+    await import('../src/js/modules/state-events.js');
   const elements = new Map();
   const getElement = (id) => {
     if (!elements.has(id)) elements.set(id, element());
@@ -91,6 +104,10 @@ async function harness({ useListAdder = false } = {}) {
     ...normalization,
     ...mbQuery,
     ...view,
+    createAlbumRows,
+    createManualCover,
+    isCompleteReleaseDate,
+    stateEvents: createStateEvents(),
     providerFailureMessage: mbClient.providerFailureMessage,
     createMusicBrainzClient: () =>
       mbClient.createMusicBrainzClient({
@@ -691,7 +708,6 @@ describe('MusicBrainz search ownership', () => {
         data = albums;
       },
       getListSaveState: () => ({ pending: true }),
-      isAlbumInList: () => false,
       displayAlbums() {},
       apiCall: assert.fail,
       saveList: async (_id, albums) => saved.resolve(albums),
@@ -812,7 +828,7 @@ describe('MusicBrainz discography pagination', () => {
     const button = list.children.at(-1);
     assert.equal(button.innerHTML, 'Load more releases');
     const loading = button.onclick();
-    assert.equal(button.disabled, true);
+    assert.equal(button.getAttribute('aria-disabled'), 'true');
     await button.onclick();
     assert.equal(h.requests.length, 2);
     assert.equal(list.children.length, 101);
@@ -847,7 +863,7 @@ describe('MusicBrainz discography pagination', () => {
     await failed;
     assert.equal(list.children[0], row);
     assert.equal(list.children[1], button);
-    assert.equal(button.disabled, false);
+    assert.equal(button.getAttribute('aria-disabled'), 'false');
     assert.match(button.innerHTML, /Retry/);
     assert.match(h.toasts.at(-1)[0], /Could not load more albums/);
     const retry = button.onclick();
@@ -936,6 +952,54 @@ describe('MusicBrainz discography pagination', () => {
 describe('MusicBrainz manual-add context', () => {
   const album = { album_id: 'manual-test', album: 'Album', artist: 'Artist' };
 
+  it('keeps managed recommendations on the reasoning flow and restores manual entry for lists', async () => {
+    const h = await harness();
+    const footer = h.getElement('addAlbumSearchFooter');
+    const calls = [];
+    Object.assign(h.context, {
+      isViewingRecommendations: () => true,
+      getCurrentListId: () => '',
+      getCurrentRecommendationsYear: () => 2025,
+      showReasoningModal: async (...args) => {
+        calls.push(args);
+        return null;
+      },
+      apiCall: assert.fail,
+    });
+    h.context.openAddAlbumModal();
+    assert.ok(footer.classList.contains('hidden'));
+    await h.context.addAlbumToCurrentList(album);
+    assert.deepEqual(calls, [[album, 2025]]);
+    h.context.isViewingRecommendations = () => false;
+    h.context.getCurrentListId = () => 'list-1';
+    h.context.getCurrentRecommendationsYear = () => null;
+    h.context.openAddAlbumModal();
+    assert.ok(!footer.classList.contains('hidden'));
+  });
+
+  it('rejects missing, partial and impossible dates even on direct submit', async () => {
+    const h = await manualHarness();
+    const fields = { artist: 'Artist', album: 'Record' };
+    h.context.FormData = class {
+      get(name) {
+        return fields[name];
+      }
+    };
+    for (const date of [
+      '',
+      '2024',
+      '2024-02',
+      '2025-02-29',
+      '2024-04-31',
+      '0000-01-01',
+    ]) {
+      fields.release_date = date;
+      await h.getElement('manualAlbumForm').onsubmit({ preventDefault() {} });
+      assert.match(h.toasts.at(-1)[0], /valid release date/);
+    }
+    assert.equal(h.attempts.length, 0);
+  });
+
   async function manualHarness() {
     const h = await harness();
     const { createAlbumListAdder } =
@@ -950,7 +1014,6 @@ describe('MusicBrainz manual-add context', () => {
       setListData: (_listId, albums) => {
         data = albums;
       },
-      isAlbumInList: () => false,
       saveList: async (listId, albums) => {
         saves.push({ listId, albums });
       },
@@ -995,6 +1058,18 @@ describe('MusicBrainz manual-add context', () => {
       h.getElement('manualEntryBtn').onclick();
     }
   }
+
+  it('rechecks release identity if a renamed copy arrives during deduplication', async () => {
+    const h = await manualHarness();
+    const pending = h.context.finishManualAdd(album);
+    await h.started.promise;
+    h.context.setListData('list-1', [{ ...album, album: 'Renamed' }]);
+    h.dedup.resolve();
+    await pending;
+    assert.equal(h.saves.length, 0);
+    assert.equal(h.data().length, 1);
+    assert.match(h.toasts.at(-1)[0], /already in this list/);
+  });
 
   it('keeps a normal null-request manual context valid through delayed completion', async () => {
     const h = await manualHarness();
@@ -1065,6 +1140,7 @@ describe('MusicBrainz manual-add context', () => {
         const fields = {
           artist: 'Original artist',
           album: 'Original album',
+          release_date: '2024-02-29',
           cover_art: file,
         };
         Object.assign(h.context, {

@@ -447,7 +447,7 @@ function createSpotifyComponents(deps) {
         </div>
 
         <div id="manualEntryForm" class="hidden">
-          <form id="manualAlbumForm" class="add-album-manual" novalidate>
+          <form id="manualAlbumForm" class="add-album-manual">
             <div class="add-album-manual-cover">
               <span class="add-album-label">Cover art</span>
               <label for="manualCoverArt" id="coverPreview" class="add-album-dropzone"></label>
@@ -464,8 +464,8 @@ function createSpotifyComponents(deps) {
                 <input type="text" id="manualAlbum" name="album" class="add-album-text" placeholder="Enter album title" required>
               </label>
               <label>
-                <span class="add-album-label">Release date</span>
-                <input type="date" id="manualReleaseDate" name="release_date" class="add-album-text add-album-date">
+                <span class="add-album-label">Release date <span class="text-danger">*</span></span>
+                <input type="date" id="manualReleaseDate" name="release_date" class="add-album-text add-album-date" required max="9999-12-31">
               </label>
               <label>
                 <span class="add-album-label">Country</span>

@@ -79,9 +79,6 @@ export function albumRowHTML({
           data-release-group-id="${escapeHtmlAttr(releaseGroupId)}"
           data-index="${index}"
           alt="" class="add-album-cover-img" src="${BLANK_IMAGE}">`;
-  const action = inList
-    ? '<span class="add-album-in-list"><i class="fas fa-check" aria-hidden="true"></i><span>In list</span></span>'
-    : '<span class="add-album-add" aria-hidden="true"><i class="fas fa-plus"></i><span class="add-album-add-label">Add</span></span>';
   return `
     <span class="album-cover-container add-album-cover${coverUrl ? '' : ' is-loading'}">${img}</span>
     <div class="add-album-row-main">
@@ -93,8 +90,14 @@ export function albumRowHTML({
         <span class="add-album-row-artist">${escapeHtml(artist)}</span>
       </div>
     </div>
-    ${action}
+    ${albumRowActionHTML(inList)}
   `;
+}
+
+export function albumRowActionHTML(inList) {
+  return inList
+    ? '<span class="add-album-in-list"><i class="fas fa-check" aria-hidden="true"></i><span>In list</span></span>'
+    : '<span class="add-album-add" aria-hidden="true"><i class="fas fa-plus"></i><span class="add-album-add-label">Add</span></span>';
 }
 
 /** Accessible name for an album row (the row itself is the button). */

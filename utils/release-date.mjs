@@ -5,17 +5,27 @@ export function releaseDay(value, year, format) {
   const partial = date.match(/^(\d{1,2})\/(\d{4})$/);
   const input = partial ? `${partial[2]}-${partial[1].padStart(2, '0')}` : date;
   const iso = normalizeCalendarDate(input, format);
-  if (!iso.startsWith(`${year}-`)) return null;
+  return iso.startsWith(`${year}-`) && isCompleteReleaseDate(iso) ? iso : null;
+}
+
+const FULL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isCompleteReleaseDate(iso) {
+  if (
+    typeof iso !== 'string' ||
+    !FULL_DATE.test(iso) ||
+    iso.startsWith('0000-')
+  )
+    return false;
   const parsed = new Date(iso);
-  return Number.isFinite(parsed.getTime()) &&
-    parsed.toISOString().startsWith(iso)
-    ? iso
-    : null;
+  return (
+    Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(iso)
+  );
 }
 
 export function normalizeCalendarDate(date, format) {
   if (/^\d{4}-\d{2}$/.test(date)) return `${date}-01`;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  if (FULL_DATE.test(date)) return date;
 
   const parts = date.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (!parts) return '';

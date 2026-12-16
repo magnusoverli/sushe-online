@@ -3,11 +3,14 @@
 import { isMobileViewport } from '../utils/viewport.js';
 import { createModal } from './modal-factory.js';
 import { APP_ACTIONS, defineAppAction } from './app-actions.js';
-import { isAlbumInList } from '../utils/album-list-utils.js';
 import { showToast } from './toast.js';
 import { checkAndPromptSimilar } from './similar-album-modal.js';
 import { createAlbumListAdder } from './album-list-add.js';
 import { createArtistDiscography } from './artist-discography.js';
+import { createAlbumRows } from './add-album-rows.js';
+import { createManualCover } from './manual-album-cover.js';
+import { stateEvents } from './state-events.js';
+import { isCompleteReleaseDate } from '../../../utils/release-date.mjs';
 import {
   createAlbumCoverLoader,
   createAlbumCoverObserver,
@@ -17,8 +20,6 @@ import {
   formatArtistDisplayName,
 } from './musicbrainz-artist-name.js';
 import {
-  albumRowHTML,
-  albumRowLabel,
   artistRowHTML,
   countLabel,
   coverPlaceholderHTML,
@@ -81,6 +82,15 @@ async function mergeMetadataToCanonical(album) {
   } catch (err) {
     console.warn('Failed to merge album metadata:', err);
   }
+}
+
+// Recheck the same identities as the result rows after asynchronous prompts.
+function isAlbumInList(album, list) {
+  return createListMembership(list).has({
+    id: album.album_id,
+    artist: album.artist,
+    title: album.album,
+  });
 }
 
 /**
@@ -420,6 +430,8 @@ function disconnectImageObservers() {
 let currentArtist = null;
 let modal = null;
 let modalElements = {};
+let albumRows;
+let manualCover;
 let addAlbumController = null;
 let currentLoadingController = null;
 let albumModalSession = 0;
@@ -666,19 +678,33 @@ function updateAddTarget() {
  * The band under the search: an optional back link, where you are, and the
  * release-type chips for album results. `back` is 'artists', 'search' or null.
  */
-function setTrail({ back = null, label = '', types = null } = {}) {
+function setTrail({
+  back = null,
+  label = '',
+  types = null,
+  active = 'all',
+} = {}) {
   const el = modalElements;
   if (!el.trail) return;
   el.trail.classList.toggle('hidden', !label);
   el.backToArtists?.classList.toggle('hidden', back !== 'artists');
   el.backToSearch?.classList.toggle('hidden', back !== 'search');
+  if (el.headerBack) {
+    const target = { artists: el.backToArtists, search: el.backToSearch }[back];
+    el.headerBack.onclick = target ? () => target.click() : closeAddAlbumModal;
+    el.headerBack.setAttribute(
+      'aria-label',
+      target ? `Back to ${back}` : 'Close Add Album'
+    );
+  }
   el.trailSep?.classList.toggle('hidden', !back);
   if (el.trailLabel) el.trailLabel.textContent = label;
-  setTypeFilter(types ? typeFilterOptions(types) : []);
+  setTypeFilter(types ? typeFilterOptions(types) : [], active);
 }
 
 function setTypeFilter(options, active = 'all') {
   const filter = modalElements.typeFilter;
+  if (!options.some((option) => option.value === active)) active = 'all';
   if (modalElements.albumList) modalElements.albumList.dataset.filter = active;
   if (!filter) return;
   filter.classList.toggle('hidden', options.length === 0);
@@ -693,33 +719,6 @@ function onTypeFilterClick(event) {
   modalElements.typeFilter.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn === chip));
   });
-}
-
-/**
- * Build one album result row. The row is the button; rows already in the
- * list render as disabled and never call `onSelect`.
- */
-function createAlbumRow(row, onSelect) {
-  const el = document.createElement('div');
-  el.className = 'add-album-row';
-  el.dataset.albumIndex = row.index;
-  el.dataset.albumId = row.releaseGroupId;
-  el.dataset.type = row.type || '';
-  el.innerHTML = albumRowHTML(row);
-  el.setAttribute('role', 'button');
-  el.setAttribute('aria-label', albumRowLabel(row));
-  if (row.inList) {
-    el.setAttribute('aria-disabled', 'true');
-    return el;
-  }
-  el.tabIndex = 0;
-  el.onclick = onSelect;
-  el.onkeydown = (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    onSelect();
-  };
-  return el;
 }
 
 /** Swap a row's cover for a spinner while its album is being added. */
@@ -765,7 +764,7 @@ async function performSearch() {
 
       // Prioritize results to show Latin-script and better matches first
       const prioritizedArtists = prioritizeSearchResults(artists, query);
-      await displayArtistResults(prioritizedArtists);
+      displayArtistResults(prioritizedArtists);
     } else {
       // Album search mode
       const albums = await searchAlbums(query, request.signal);
@@ -812,7 +811,7 @@ async function displayDirectAlbumResults(releaseGroups, request) {
     rg._artistDisplay = artistDisplay;
     rg._artistCredit = artistCredits[0]; // Use first artist for metadata
 
-    const albumEl = createAlbumRow(
+    const albumEl = albumRows.createRow(
       {
         title: rg.title,
         artist: artistDisplay,
@@ -821,12 +820,8 @@ async function displayDirectAlbumResults(releaseGroups, request) {
         releaseGroupId: rg.id,
         index,
         isNew: isNewRelease(rg['first-release-date']),
-        inList: membership.has({
-          id: rg.id,
-          artist: artistDisplay,
-          title: rg.title,
-        }),
       },
+      membership,
       async () => {
         if (!isSearchRequestCurrent(request)) return;
         // The last album clicked wins. Unlike starting a new search, this
@@ -942,17 +937,12 @@ function initializeAddAlbumFeature() {
   }
 
   modalElements.closeModalBtn.onclick = closeAddAlbumModal;
-  // Phones: the header arrow steps back like the trail's back link, and
-  // closes when there is nowhere to go back to.
-  if (modalElements.headerBack) {
-    modalElements.headerBack.onclick = () => {
-      const back = [modalElements.backToSearch, modalElements.backToArtists]
-        .filter(Boolean)
-        .find((btn) => !btn.classList.contains('hidden'));
-      if (back) back.onclick();
-      else closeAddAlbumModal();
-    };
-  }
+  albumRows = createAlbumRows({
+    doc: document,
+    list: modalElements.albumList,
+    stateEvents,
+    getListData,
+  });
   if (modalElements.typeFilter) {
     modalElements.typeFilter.onclick = onTypeFilterClick;
   }
@@ -965,6 +955,7 @@ function initializeAddAlbumFeature() {
     label: 'Add album',
     initialFocus: '#artistSearchInput',
     onClose: () => {
+      albumRows.stop();
       resetModalState();
     },
   });
@@ -980,11 +971,7 @@ function initializeAddAlbumFeature() {
 
   // Back to artists button
   if (modalElements.backToArtists) {
-    modalElements.backToArtists.onclick = () => {
-      invalidateSearchWork();
-      displayArtistResults(currentArtistResults);
-      modalElements.albumResults.classList.add('hidden');
-    };
+    modalElements.backToArtists.onclick = returnToArtists;
   }
 
   // Manual entry handlers - unified
@@ -1004,9 +991,12 @@ function initializeAddAlbumFeature() {
     modalElements.form.onsubmit = handleManualSubmit;
   }
 
-  if (modalElements.coverArtInput) {
-    modalElements.coverArtInput.onchange = handleCoverArtUpload;
-    setupCoverDropzone();
+  if (modalElements.coverArtInput && modalElements.coverPreview) {
+    manualCover = createManualCover({
+      input: modalElements.coverArtInput,
+      zone: modalElements.coverPreview,
+      showToast,
+    });
   }
 
   // Initialize search mode toggle - unified buttons
@@ -1071,9 +1061,6 @@ function clearSearchResults() {
   setTrail();
 }
 
-// Unified manual entry form functions
-
-// Unified open modal function
 function openAddAlbumModal() {
   const currentListId = getCurrentListId();
 
@@ -1104,11 +1091,11 @@ function openAddAlbumModal() {
 
   console.log('Opening modal...');
   updateAddTarget();
+  albumRows.watch(currentListId);
   addAlbumController.open();
 
   // Reset search mode to artist when opening the modal
   searchMode = 'artist';
-  updateSearchMode('artist');
 
   // Clear the search input (the controller has moved focus into it)
   if (modalElements.artistSearchInput) {
@@ -1122,18 +1109,9 @@ function openAddAlbumModal() {
 }
 defineAppAction(APP_ACTIONS.OPEN_ADD_ALBUM, openAddAlbumModal);
 
-// Unified close modal function
-
-// Unified display functions that handle both mobile and desktop layouts
-
-// New functions for manual entry
 function showManualEntryForm() {
   albumModalSession++;
   clearSearchResults();
-  // Hide all other views
-  modalElements.artistResults.classList.add('hidden');
-  modalElements.albumResults.classList.add('hidden');
-  modalElements.searchLoading.classList.add('hidden');
   modalElements.searchEmpty.classList.add('hidden');
 
   setManualView(true);
@@ -1145,6 +1123,7 @@ function showManualEntryForm() {
 
   // Populate country dropdown (in case it wasn't populated yet)
   populateCountryDropdown();
+  modalElements.form.querySelector('#manualArtist')?.focus();
 }
 
 function hideManualEntryForm() {
@@ -1156,13 +1135,18 @@ function hideManualEntryForm() {
   // Reset form
   modalElements.form.reset();
   resetCoverPreview();
+  modalElements.artistSearchInput.focus();
 }
 
 /** Switch the search UI (search box, footer link) for the manual-entry form. */
 function setManualView(manual) {
   modalElements.searchSection?.classList.toggle('hidden', manual);
   modalElements.manualEntryForm?.classList.toggle('hidden', !manual);
-  modalElements.searchFooter?.classList.toggle('hidden', manual);
+  // Managed recommendations must go through the recommendation prompt.
+  modalElements.searchFooter?.classList.toggle(
+    'hidden',
+    manual || isViewingRecommendations()
+  );
   modalElements.manualFooter?.classList.toggle('hidden', !manual);
 }
 
@@ -1188,61 +1172,13 @@ function populateCountryDropdown() {
 }
 
 function resetCoverPreview() {
+  manualCover?.reset();
   if (!modalElements.coverPreview) return;
   modalElements.coverPreview.innerHTML = `
     <span class="add-album-dropzone-empty">
       <i class="fas fa-image" aria-hidden="true"></i>
       <span>${isMobileViewport() ? 'Add cover' : 'Drop image or choose file'}</span>
     </span>`;
-}
-
-/** Let an image be dropped on the cover preview as well as chosen. */
-function setupCoverDropzone() {
-  const zone = modalElements.coverPreview;
-  const input = modalElements.coverArtInput;
-  if (!zone?.addEventListener || !input) return;
-  const setOver = (over) => zone.classList.toggle('is-dragover', over);
-  zone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    setOver(true);
-  });
-  zone.addEventListener('dragleave', () => setOver(false));
-  zone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    setOver(false);
-    if (!e.dataTransfer?.files?.length) return;
-    input.files = e.dataTransfer.files;
-    handleCoverArtUpload({ target: input });
-  });
-}
-
-async function handleCoverArtUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  // Validate file size (5MB max)
-  if (file.size > 5 * 1024 * 1024) {
-    showToast('Image file size must be less than 5MB', 'error');
-    e.target.value = '';
-    return;
-  }
-
-  // Validate file type
-  if (!file.type.startsWith('image/')) {
-    showToast('Please select a valid image file', 'error');
-    e.target.value = '';
-    return;
-  }
-
-  // Show preview
-  const reader = new FileReader();
-  reader.onload = function (event) {
-    const img = document.createElement('img');
-    img.src = event.target.result;
-    img.alt = 'Cover preview';
-    modalElements.coverPreview.replaceChildren(img);
-  };
-  reader.readAsDataURL(file);
 }
 
 async function handleManualSubmit(e) {
@@ -1254,9 +1190,14 @@ async function handleManualSubmit(e) {
   // Validate required fields
   const artist = formData.get('artist').trim();
   const albumTitle = formData.get('album').trim();
+  const releaseDate = formData.get('release_date');
 
   if (!artist || !albumTitle) {
     showToast('Artist and Album title are required', 'error');
+    return;
+  }
+  if (!isCompleteReleaseDate(releaseDate)) {
+    showToast('Enter a complete, valid release date', 'error');
     return;
   }
 
@@ -1265,7 +1206,7 @@ async function handleManualSubmit(e) {
     artist: artist,
     album: albumTitle,
     album_id: 'manual-' + globalThis.crypto.randomUUID(), // Generate a unique ID for manual entries
-    release_date: formData.get('release_date') || '',
+    release_date: releaseDate,
     country: formData.get('country') || '',
     genre_1: '',
     genre_2: '',
@@ -1389,7 +1330,7 @@ function showAlbumResults() {
 }
 
 // Display artist results with lazy-loaded images
-async function displayArtistResults(artists) {
+function displayArtistResults(artists) {
   currentArtistResults = artists;
   // Abort any previous artist image searches
   if (artistImageAbortController) {
@@ -1550,6 +1491,16 @@ async function loadArtistImageInto({
   await load();
 }
 
+function returnToArtists() {
+  const index = currentArtistResults.findIndex(
+    (artist) => artist.id === currentArtist?.id
+  );
+  invalidateSearchWork();
+  displayArtistResults(currentArtistResults);
+  const row = modalElements.artistList.children[index];
+  (row || modalElements.artistSearchInput).focus();
+}
+
 async function selectArtist(artist) {
   const request = beginSearchRequest();
 
@@ -1566,6 +1517,7 @@ async function selectArtist(artist) {
   showLoading();
   modalElements.albumList.innerHTML = '';
   setTrail({ back: 'artists', label: selectedArtist.name });
+  modalElements.backToArtists.focus();
 
   try {
     const result = await searchArtistAlbums(
@@ -1601,8 +1553,41 @@ async function selectArtist(artist) {
       `Could not load albums. ${providerFailureMessage(error)}`,
       'error'
     );
-    await displayArtistResults(currentArtistResults);
+    returnToArtists();
   }
+}
+
+// Pagination re-sorts all results. Restore the control the user was on at
+// completion, including when they moved away from Load more during the request.
+function capturePageFocus(button) {
+  const { albumList, typeFilter, backToArtists } = modalElements;
+  const active = document.activeElement;
+  if (active === button) {
+    const previous = new Set(
+      Array.from(albumList.children, (row) => row.dataset.albumId)
+    );
+    return () => {
+      const visible = Array.from(albumList.children).filter(
+        (row) => row.tabIndex === 0 && row.getClientRects().length
+      );
+      const next = visible.find((row) => !previous.has(row.dataset.albumId));
+      (next || visible.at(-1) || backToArtists).focus();
+    };
+  }
+  if (
+    active?.parentElement === typeFilter ||
+    active?.parentElement === albumList
+  ) {
+    const key = active.parentElement === typeFilter ? 'filter' : 'albumId';
+    const parent = active.parentElement;
+    return () => {
+      const match = Array.from(parent.children).find(
+        (row) => row.dataset[key] === active.dataset[key]
+      );
+      (match || backToArtists).focus();
+    };
+  }
+  return () => {};
 }
 
 function appendDiscographyPageButton(result, artist, request) {
@@ -1612,8 +1597,12 @@ function appendDiscographyPageButton(result, artist, request) {
   button.className = 'add-album-more';
   button.textContent = 'Load more releases';
   button.onclick = async () => {
-    if (button.disabled || !isSearchRequestCurrent(request)) return;
-    button.disabled = true;
+    if (
+      button.getAttribute('aria-disabled') === 'true' ||
+      !isSearchRequestCurrent(request)
+    )
+      return;
+    button.setAttribute('aria-disabled', 'true');
     button.textContent = 'Loading…';
     try {
       const page = await searchArtistAlbums(
@@ -1633,6 +1622,7 @@ function appendDiscographyPageButton(result, artist, request) {
         b.releaseDate.localeCompare(a.releaseDate)
       );
       result.nextOffset = page.nextOffset;
+      const restoreFocus = capturePageFocus(button);
       displayAlbumResultsWithProvider(
         result.albums,
         result.name,
@@ -1640,9 +1630,10 @@ function appendDiscographyPageButton(result, artist, request) {
         request
       );
       appendDiscographyPageButton(result, artist, request);
+      restoreFocus();
     } catch (error) {
       if (!isSearchRequestCurrent(request)) return;
-      button.disabled = false;
+      button.setAttribute('aria-disabled', 'false');
       button.textContent = 'Retry loading more releases';
       showToast(
         `Could not load more albums. ${providerFailureMessage(error)}`,
@@ -1747,6 +1738,7 @@ function displayAlbumResultsWithProvider(
     back: 'artists',
     label: artist.name,
     types: albums.map((album) => album.type),
+    active: modalElements.albumList.dataset.filter,
   });
 
   // Convert to format compatible with addAlbumToList
@@ -1765,7 +1757,7 @@ function displayAlbumResultsWithProvider(
 
   normalizedAlbums.forEach((album, index) => {
     const hasCover = !!album.coverArt;
-    const albumEl = createAlbumRow(
+    const albumEl = albumRows.createRow(
       {
         title: album.title,
         artist: artist.name,
@@ -1775,12 +1767,8 @@ function displayAlbumResultsWithProvider(
         index,
         coverUrl: album.coverArt,
         isNew: isNewRelease(album['first-release-date']),
-        inList: membership.has({
-          id: album.id,
-          artist: artist.name,
-          title: album.title,
-        }),
       },
+      membership,
       async () => {
         if (!isSearchRequestCurrent(request)) return;
         showRowBusy(albumEl);
