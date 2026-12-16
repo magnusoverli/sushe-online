@@ -19,6 +19,7 @@ const PACKAGE_FILES = [
   'rym-presence-badges.js',
   'content-script.js',
   'auth-listener.js',
+  'server-access.js',
   'auth-state.js',
   'login-flow.js',
   'token-renewal.js',

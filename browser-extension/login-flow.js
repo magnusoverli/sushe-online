@@ -1,15 +1,21 @@
 (function () {
   const PENDING_KEY = 'pendingExtensionLogin';
+  // A login waiting for the user to allow access to their server.
+  const AWAITING_ACCESS_KEY = 'loginAwaitingServerAccess';
   const LOGIN_TTL_MS = 10 * 60 * 1000;
+  // Long enough to answer Chrome's prompt, short enough that a later,
+  // unrelated grant does not open a login the user already gave up on.
+  const ACCESS_WAIT_TTL_MS = 2 * 60 * 1000;
   const VALIDATION_TIMEOUT_MS = 10000;
   // Long enough to read the success message on the authorization page.
-  const CLOSE_AFTER_SUCCESS_MS = 1200;
+  const CLOSE_AFTER_SUCCESS_MS = 4000;
 
   function createLoginFlow({
     chrome,
     getApiBase,
     fetch = globalThis.SharedUtils.fetchApiWithTimeout,
     saveAuth,
+    access,
     setTimer = (callback, ms) => setTimeout(callback, ms),
   }) {
     const serialize = globalThis.SharedUtils.createSerialQueue();
@@ -35,6 +41,16 @@
 
     async function begin() {
       const url = loginUrl();
+      if (access && !(await access.syncAuthScript(getApiBase()))) {
+        await chrome.storage.session.set({
+          [AWAITING_ACCESS_KEY]: {
+            origin: url.origin,
+            expiresAt: Date.now() + ACCESS_WAIT_TTL_MS,
+          },
+        });
+        return { success: true, waitingForAccess: true };
+      }
+      await chrome.storage.session.remove(AWAITING_ACCESS_KEY);
       const returnTabId = await activeTabId();
       const tab = await chrome.tabs.create({ url: 'about:blank' });
       await chrome.storage.session.set({
@@ -52,6 +68,23 @@
         throw error;
       }
       return { success: true };
+    }
+
+    // Continue a login once the user allows access, even if the popup that
+    // asked has closed in the meantime.
+    async function resumeAfterAccess() {
+      const waiting = (await chrome.storage.session.get(AWAITING_ACCESS_KEY))[
+        AWAITING_ACCESS_KEY
+      ];
+      if (
+        !waiting ||
+        waiting.expiresAt <= Date.now() ||
+        waiting.origin !== loginUrl().origin ||
+        !(await access?.has(getApiBase()))
+      )
+        return { success: true, resumed: false };
+      await begin();
+      return { success: true, resumed: true };
     }
 
     async function readPending() {
@@ -154,7 +187,16 @@
     return {
       isPending: (sender) => isPending(sender),
       begin: () => serialize(begin),
-      cancel: () => serialize(() => chrome.storage.session.remove(PENDING_KEY)),
+      resumeAfterAccess: () => serialize(resumeAfterAccess),
+      cancelAccessWait: () =>
+        serialize(async () => {
+          await chrome.storage.session.remove(AWAITING_ACCESS_KEY);
+          return { success: true };
+        }),
+      cancel: () =>
+        serialize(() =>
+          chrome.storage.session.remove([PENDING_KEY, AWAITING_ACCESS_KEY])
+        ),
       complete: (message, sender) => serialize(() => complete(message, sender)),
     };
   }

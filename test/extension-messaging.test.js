@@ -30,8 +30,8 @@ function harness(overrides = {}) {
       session: {
         get: async () => ({ ...session }),
         set: async (data) => Object.assign(session, data),
-        remove: async (key) => {
-          delete session[key];
+        remove: async (keys) => {
+          for (const key of [keys].flat()) delete session[key];
         },
       },
       local: { set: async (data) => Object.assign(local, data) },
@@ -46,6 +46,7 @@ function harness(overrides = {}) {
     'extension-constants.js',
     'shared-utils.js',
     'message-policy.js',
+    'server-access.js',
     'login-flow.js',
   ]) {
     vm.runInContext(
@@ -70,7 +71,7 @@ test('extension controls accept their own top-level pages with or without tabs',
     for (const tab of [undefined, { id: 12 }]) {
       for (const action of [
         ACTIONS.UPDATE_API_URL,
-        ACTIONS.START_LOGIN,
+        ACTIONS.CONNECT,
         ACTIONS.LOGOUT,
         ACTIONS.GET_POPUP_STATE,
       ]) {
@@ -105,7 +106,7 @@ test('privileged messages reject content scripts, other extensions, subframes an
   ]) {
     for (const action of [
       'updateApiUrl',
-      'startExtensionLogin',
+      'connectExtension',
       'logout',
       'getPopupState',
     ]) {
@@ -187,7 +188,7 @@ test('UI requests surface negative responses, absent responses and transport fai
   const send = context.SharedUtils.sendCheckedMessage;
   for (const response of [undefined, { success: false, error: 'Denied' }]) {
     runtime.sendMessage = async () => response;
-    await assert.rejects(send('startExtensionLogin'));
+    await assert.rejects(send('connectExtension'));
   }
   runtime.sendMessage = async () => {
     throw new Error('Worker unavailable');
@@ -375,4 +376,193 @@ test('an open SuShe tab is recognised by its web app manifest', async () => {
   ])
     assert.equal(await detect(url, serve({ short_name: 'SuShe' })), null);
   assert.equal(probes.length, 0);
+});
+
+function fakeServerAccess(granted = new Set()) {
+  const scripts = [];
+  const chrome = {
+    permissions: {
+      contains: async ({ origins }) => origins.every((o) => granted.has(o)),
+      request: async ({ origins }) => origins.every((o) => granted.has(o)),
+    },
+    scripting: {
+      getRegisteredContentScripts: async ({ ids }) =>
+        scripts.filter((script) => ids.includes(script.id)),
+      unregisterContentScripts: async ({ ids }) => {
+        for (const id of ids)
+          scripts.splice(
+            scripts.findIndex((script) => script.id === id),
+            1
+          );
+      },
+      registerContentScripts: async (added) => scripts.push(...added),
+    },
+  };
+  return { chrome, scripts, granted };
+}
+
+test('server access is asked for per server, without the port', () => {
+  const { context } = harness();
+  const { serverPattern, authPagePatterns, serverHost } = context.ServerAccess;
+  assert.equal(serverPattern('https://sushe.test'), 'https://sushe.test/*');
+  assert.equal(serverPattern('http://localhost:3000'), 'http://localhost/*');
+  assert.equal(serverHost('http://localhost:3000'), 'localhost:3000');
+  assert.deepEqual(Array.from(authPagePatterns('https://sushe.test:8443')), [
+    'https://sushe.test/extension/auth',
+    'https://sushe.test/extension/auth*',
+  ]);
+});
+
+test('a refused or failed access request resolves false', async () => {
+  const { context } = harness();
+  const { requestServerAccess } = context.ServerAccess;
+  assert.equal(
+    await requestServerAccess('https://sushe.test', {
+      request: async () => false,
+    }),
+    false
+  );
+  assert.equal(
+    await requestServerAccess('https://sushe.test', {
+      request: () => Promise.reject(new Error('not optional')),
+    }),
+    false
+  );
+  assert.equal(
+    await requestServerAccess('not a url', { request: async () => true }),
+    false
+  );
+});
+
+test('the authorization page script follows the server and its access', async () => {
+  const { context } = harness();
+  const fake = fakeServerAccess(new Set(['https://sushe.test/*']));
+  const access = context.ServerAccess.createServerAccess({
+    chrome: fake.chrome,
+  });
+  assert.equal(await access.syncAuthScript('https://sushe.test'), true);
+  assert.deepEqual(
+    fake.scripts.map((script) => Array.from(script.matches)),
+    [
+      [
+        'https://sushe.test/extension/auth',
+        'https://sushe.test/extension/auth*',
+      ],
+    ]
+  );
+  // Another server without access: the old registration goes away.
+  assert.equal(await access.syncAuthScript('https://other.test'), false);
+  assert.deepEqual(fake.scripts, []);
+  assert.equal(await access.syncAuthScript(null), false);
+});
+
+test('login waits for server access and resumes once it is allowed', async () => {
+  const fake = fakeServerAccess();
+  const created = [];
+  const { context, chrome, session } = harness();
+  chrome.tabs.create = async (tab) => {
+    created.push(tab);
+    return { id: 42 };
+  };
+  const access = context.ServerAccess.createServerAccess({
+    chrome: fake.chrome,
+  });
+  const flow = context.ExtensionLoginFlow.createLoginFlow({
+    chrome,
+    access,
+    getApiBase: () => 'https://sushe.test',
+    setTimer: () => {},
+  });
+  const waiting = await flow.begin();
+  assert.equal(waiting.waitingForAccess, true);
+  assert.equal(created.length, 0);
+  assert.equal(session.loginAwaitingServerAccess.origin, 'https://sushe.test');
+  // Unrelated permission changes do not start a login.
+  assert.equal((await flow.resumeAfterAccess()).resumed, false);
+  fake.granted.add('https://sushe.test/*');
+  assert.equal((await flow.resumeAfterAccess()).resumed, true);
+  assert.equal(created.length, 1);
+  assert.equal(session.loginAwaitingServerAccess, undefined);
+  assert.equal(session.pendingExtensionLogin.origin, 'https://sushe.test');
+  assert.equal(fake.scripts.length, 1);
+  // Only once.
+  assert.equal((await flow.resumeAfterAccess()).resumed, false);
+});
+
+test('a waiting login expires and can be cancelled', async () => {
+  const fake = fakeServerAccess();
+  const { context, chrome, session } = harness();
+  const access = context.ServerAccess.createServerAccess({
+    chrome: fake.chrome,
+  });
+  const flow = context.ExtensionLoginFlow.createLoginFlow({
+    chrome,
+    access,
+    getApiBase: () => 'https://sushe.test',
+  });
+  await flow.begin();
+  await flow.cancel();
+  assert.equal(session.loginAwaitingServerAccess, undefined);
+  await flow.begin();
+  session.loginAwaitingServerAccess.expiresAt = 0;
+  fake.granted.add('https://sushe.test/*');
+  assert.equal((await flow.resumeAfterAccess()).resumed, false);
+});
+
+test('connecting sends one message during the click and cancels a declined wait', async () => {
+  const { context, runtime } = harness();
+  const { ACTIONS } = context.ExtensionConstants;
+  const sent = [];
+  let answer;
+  context.chrome.permissions = {
+    request: () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  };
+  const pending = context.ServerAccess.signInWithAccess(
+    'https://sushe.test',
+    async (action, data) => {
+      sent.push(action);
+      return action === ACTIONS.CONNECT
+        ? { success: true, waitingForAccess: true, apiUrl: data.apiUrl }
+        : { success: true };
+    }
+  );
+  // Sent synchronously, so a popup closed by the prompt has already asked.
+  assert.deepEqual(sent, [ACTIONS.CONNECT]);
+  const result = await pending;
+  assert.equal(result.outcome, 'waiting');
+  answer(false);
+  assert.equal(await result.granted, false);
+  assert.deepEqual(sent, [ACTIONS.CONNECT, ACTIONS.CANCEL_ACCESS_WAIT]);
+  for (const action of [ACTIONS.CONNECT, ACTIONS.CANCEL_ACCESS_WAIT])
+    assert.equal(
+      context.ExtensionMessagePolicy.isAllowedMessage(
+        { action },
+        { id: runtime.id, url: runtime.getURL('popup.html'), frameId: 0 },
+        runtime
+      ),
+      true
+    );
+});
+
+test('a cancelled access wait is not resumed by a later grant', async () => {
+  const fake = fakeServerAccess();
+  const { context, chrome, session } = harness();
+  const access = context.ServerAccess.createServerAccess({
+    chrome: fake.chrome,
+  });
+  const flow = context.ExtensionLoginFlow.createLoginFlow({
+    chrome,
+    access,
+    getApiBase: () => 'https://sushe.test',
+  });
+  await flow.begin();
+  assert.ok(
+    session.loginAwaitingServerAccess.expiresAt <= Date.now() + 2 * 60 * 1000
+  );
+  await flow.cancelAccessWait();
+  fake.granted.add('https://sushe.test/*');
+  assert.equal((await flow.resumeAfterAccess()).resumed, false);
 });

@@ -37,7 +37,8 @@
   };
 
   const ACTIONS = {
-    START_LOGIN: 'startExtensionLogin',
+    CONNECT: 'connectExtension',
+    CANCEL_ACCESS_WAIT: 'cancelServerAccessWait',
     COMPLETE_LOGIN: 'completeExtensionLogin',
     CHECK_LOGIN_PENDING: 'checkExtensionLoginPending',
     EXTRACT_ALBUM_IDENTITY: 'extractAlbumIdentity',
@@ -61,10 +62,6 @@
     EXTEND_TOKEN: '/api/auth/extension-token/extend',
   };
 
-  const NOTIFICATIONS = {
-    WELCOME_ID: 'sushe-welcome',
-  };
-
   globalThis.ExtensionConstants = {
     STORAGE_KEYS,
     LIST_CACHE_DURATION_MS,
@@ -74,6 +71,5 @@
     MENU,
     ACTIONS,
     API,
-    NOTIFICATIONS,
   };
 })();

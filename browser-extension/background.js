@@ -7,6 +7,7 @@ importScripts(
   'album-identity-service.js',
   'auth-state.js',
   'extension-state.js',
+  'server-access.js',
   'login-flow.js',
   'token-renewal.js',
   'context-menu-service.js',
@@ -19,12 +20,7 @@ importScripts(
   'background-messages.js'
 );
 
-const {
-  ACTIONS,
-  STORAGE_KEYS: K,
-  MENU,
-  NOTIFICATIONS,
-} = globalThis.ExtensionConstants;
+const { ACTIONS, STORAGE_KEYS: K, MENU } = globalThis.ExtensionConstants;
 const {
   showNotification,
   showNotificationWithImage,
@@ -57,8 +53,10 @@ const navigation = globalThis.SusheTabNavigation.createSusheTabNavigation({
   chrome,
   getApiBase: () => state.get()?.apiUrl,
 });
+const access = globalThis.ServerAccess.createServerAccess({ chrome });
 const login = globalThis.ExtensionLoginFlow.createLoginFlow({
   chrome,
+  access,
   getApiBase: () => state.get()?.apiUrl,
   fetch: fetchApiWithTimeout,
   saveAuth: async (token, expiry) => {
@@ -186,7 +184,12 @@ async function handleMenuClick(info, tab) {
   await ensureStateLoaded();
   if (info.menuItemId === MENU.SETUP_ID)
     return chrome.runtime.openOptionsPage();
-  if (info.menuItemId === MENU.LOGIN_ID) return login.begin();
+  if (info.menuItemId === MENU.LOGIN_ID) {
+    // Access can only be granted from a page, so send the user to Settings.
+    const result = await login.begin();
+    if (result.waitingForAccess) await chrome.runtime.openOptionsPage();
+    return result;
+  }
   if (info.menuItemId === MENU.REFRESH_ID) return lists.refresh(true);
   const list = menus.findListForMenuId(
     info.menuItemId,
@@ -207,21 +210,21 @@ chrome.contextMenus.onClicked.addListener((info, tab) =>
 chrome.runtime.onInstalled.addListener((details) =>
   run(async () => {
     await ensureStateLoaded();
-    if (details.reason === 'install')
-      await showNotification(
-        'Welcome to SuShe Online!',
-        'Open Settings to configure your instance and login.',
-        NOTIFICATIONS.WELCOME_ID
-      );
-    if (state.get().authToken) await lists.refresh();
+    await access.syncAuthScript(state.get().apiUrl);
     await createContextMenus();
+    // A new install goes straight to setup, when there is a window to show it.
+    if (details.reason === 'install')
+      await chrome.runtime.openOptionsPage().catch(() => {});
+    if (state.get().authToken) await lists.refresh();
+  })
+);
+chrome.permissions.onAdded.addListener(() =>
+  run(async () => {
+    await ensureStateLoaded();
+    await login.resumeAfterAccess();
   })
 );
 chrome.runtime.onStartup.addListener(() => run(createContextMenus));
-chrome.notifications.onClicked.addListener((id) => {
-  if (id === NOTIFICATIONS.WELCOME_ID)
-    run(() => chrome.runtime.openOptionsPage());
-});
 let refreshAfterMenu = false;
 if (chrome.contextMenus.onShown && chrome.contextMenus.onHidden) {
   chrome.contextMenus.onShown.addListener((info) => {
@@ -258,6 +261,7 @@ globalThis.BackgroundMessages.install({
   presence,
   navigation,
   login,
+  access,
   renewal,
   getAuthStatusResponse,
   performLogout,

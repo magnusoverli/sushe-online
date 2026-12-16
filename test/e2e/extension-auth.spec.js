@@ -1,6 +1,7 @@
 /* global chrome, albumAdd, lists, state, presence */
 const { test, expect, chromium } = require('@playwright/test');
 const { once } = require('node:events');
+const fs = require('node:fs');
 const path = require('node:path');
 const {
   createExtensionAuthApp,
@@ -9,6 +10,21 @@ const {
   SESSION_USER,
 } = require('../helpers/extension-auth-app');
 const extensionDir = path.resolve(__dirname, '../../browser-extension');
+
+// A copy of the extension. With serverAccess, server access is already granted,
+// as for users who installed a version that required it. Without it, the
+// extension starts as a new install does, with only RateYourMusic access.
+function extensionCopy(testInfo, { serverAccess }) {
+  const dir = testInfo.outputPath('extension');
+  fs.cpSync(extensionDir, dir, { recursive: true });
+  if (serverAccess) {
+    const file = path.join(dir, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+    manifest.host_permissions.push(...manifest.optional_host_permissions);
+    fs.writeFileSync(file, JSON.stringify(manifest));
+  }
+  return dir;
+}
 
 async function expireToken(worker) {
   await worker.evaluate(() =>
@@ -84,8 +100,9 @@ function addFromRym(fixture, info) {
 async function startExtension(
   testInfo,
   overrides,
-  { authenticate = true } = {}
+  { authenticate = true, serverAccess = true } = {}
 ) {
+  const dir = extensionCopy(testInfo, { serverAccess });
   const fixture = createExtensionAuthApp(overrides);
   const server = fixture.app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -106,8 +123,8 @@ async function startExtension(
         headless: true,
         ignoreDefaultArgs: ['--disable-extensions'],
         args: [
-          `--disable-extensions-except=${extensionDir}`,
-          `--load-extension=${extensionDir}`,
+          `--disable-extensions-except=${dir}`,
+          `--load-extension=${dir}`,
           // Avoid Chromium's new-tab renderer/DevTools attachment race.
           // https://github.com/microsoft/playwright/issues/42142
           '--disable-features=RenderDocument',
@@ -469,16 +486,12 @@ test('content scripts cannot change settings or logout, and popup login errors a
         target: { tabId: tabs.at(-1).id },
         func: async () =>
           Promise.all(
-            [
-              'updateApiUrl',
-              'startExtensionLogin',
-              'logout',
-              'getPopupState',
-            ].map((action) =>
-              chrome.runtime.sendMessage({
-                action,
-                apiUrl: 'https://other.test',
-              })
+            ['updateApiUrl', 'connectExtension', 'logout', 'getPopupState'].map(
+              (action) =>
+                chrome.runtime.sendMessage({
+                  action,
+                  apiUrl: 'https://other.test',
+                })
             )
           ),
       });
@@ -494,7 +507,7 @@ test('content scripts cannot change settings or logout, and popup login errors a
     await popup.evaluate(() => {
       const original = chrome.runtime.sendMessage.bind(chrome.runtime);
       chrome.runtime.sendMessage = async (message) =>
-        message.action === 'startExtensionLogin'
+        message.action === 'connectExtension'
           ? { success: false, error: '<b>Login failed</b>' }
           : original(message);
     });
@@ -602,8 +615,10 @@ test('expiry of the previous token does not cancel a replacement authorization i
     const authPagePromise = fixture.context.waitForEvent('page');
     expect(
       (
-        await options.evaluate(() =>
-          chrome.runtime.sendMessage({ action: 'startExtensionLogin' })
+        await options.evaluate(
+          (apiUrl) =>
+            chrome.runtime.sendMessage({ action: 'connectExtension', apiUrl }),
+          fixture.apiBase
         )
       ).success
     ).toBe(true);
@@ -978,6 +993,94 @@ test('the popup never scrolls: older years fold away and the rest is summarised'
     expect(await fits()).toBe(true);
     await expect(popup.locator('#refreshBtn')).toBeInViewport();
     await popup.screenshot({ path: testInfo.outputPath('popup-fits.png') });
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('signing in registers the authorization script for the connected server only', async ({
+  browserName: _browserName,
+}, testInfo) => {
+  const fixture = await startExtension(testInfo);
+  try {
+    const scripts = await fixture.worker.evaluate(() =>
+      chrome.scripting.getRegisteredContentScripts()
+    );
+    expect(scripts).toEqual([
+      expect.objectContaining({
+        id: 'sushe-auth-listener',
+        matches: [
+          'http://127.0.0.1/extension/auth',
+          'http://127.0.0.1/extension/auth*',
+        ],
+        js: ['extension-constants.js', 'auth-listener.js'],
+      }),
+    ]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('a new install has no server access and connecting asks for it first', async ({
+  browserName: _browserName,
+}, testInfo) => {
+  const fixture = await startExtension(
+    testInfo,
+    {},
+    { authenticate: false, serverAccess: false }
+  );
+  try {
+    const { worker, context, apiBase } = fixture;
+    expect(
+      await worker.evaluate(() => chrome.permissions.getAll())
+    ).toMatchObject({ origins: ['*://*.rateyourmusic.com/*'] });
+    const popup = await context.newPage();
+    await popup.goto(new URL('popup.html', worker.url()).href);
+    await popup.locator('#setupUrl').fill(apiBase);
+    await popup.locator('#setupForm button[type="submit"]').click();
+    // Chrome's prompt is open; no authorization tab until the user allows.
+    await expect(popup.locator('#status')).toContainText(
+      'Choose Allow so the extension can reach 127.0.0.1'
+    );
+    expect(context.pages().map((page) => page.url())).not.toContain(
+      `${apiBase}/extension/auth`
+    );
+    const session = await worker.evaluate(() =>
+      chrome.storage.session.get(null)
+    );
+    expect(session.loginAwaitingServerAccess).toMatchObject({
+      origin: apiBase,
+    });
+    expect(session.pendingExtensionLogin).toBeUndefined();
+    expect(
+      await worker.evaluate(() =>
+        chrome.scripting.getRegisteredContentScripts()
+      )
+    ).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('a new install opens Settings, where saving the server continues into sign-in', async ({
+  browserName: _browserName,
+}, testInfo) => {
+  const fixture = await startExtension(testInfo, {}, { authenticate: false });
+  try {
+    const { context, worker, apiBase } = fixture;
+    const settingsUrl = new URL('options.html', worker.url()).href;
+    await expect
+      .poll(() => context.pages().some((page) => page.url() === settingsUrl))
+      .toBe(true);
+    const options = context.pages().find((page) => page.url() === settingsUrl);
+    await options.locator('#apiUrl').fill(apiBase);
+    await expect(options.locator('#saveBtn')).toHaveText('Save and sign in');
+    const authPagePromise = context.waitForEvent('page');
+    await options.locator('#saveBtn').click();
+    const authPage = await authPagePromise;
+    await authPage.waitForURL(`${apiBase}/extension/auth`);
+    await expect(options.locator('#authStatus')).toContainText('Logged in');
+    await expect(options.locator('#saveBtn')).toHaveText('Save');
   } finally {
     await fixture.close();
   }

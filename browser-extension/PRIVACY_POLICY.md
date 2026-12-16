@@ -20,17 +20,17 @@ Lists normally refresh after one minute and presence indexes after five minutes;
 
 ## Permissions
 
-| Permission                      | Purpose                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| `contextMenus`                  | Show album-add and list-selection actions on RYM.                            |
-| `storage`                       | Store settings, authentication, and account caches.                          |
-| `notifications`                 | Report album-add outcomes and errors.                                        |
-| `scripting`                     | Restore RYM content-script communication and navigate an existing SuShe tab. |
-| RYM host access                 | Read album content and display membership badges.                            |
-| Localhost/127.0.0.1 HTTP access | Connect to local development instances.                                      |
-| HTTPS host access               | Support user-configured SuShe origins and their authorization pages.         |
+| Permission                | Purpose                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `activeTab`               | When you open the popup before connecting, read the current tab's address to suggest it.              |
+| `contextMenus`            | Show album-add and list-selection actions on RYM.                                                     |
+| `storage`                 | Store settings, authentication, and account caches.                                                   |
+| `notifications`           | Report album-add outcomes and errors.                                                                 |
+| `scripting`               | Run the authorization listener on your server, restore RYM page scripts, navigate a SuShe tab.        |
+| RYM host access           | Read album content and display membership badges.                                                     |
+| Your SuShe server (asked) | Asked for when you connect, for that server only. Localhost and 127.0.0.1 are asked for the same way. |
 
-An authorization listener is installed on matching `/extension/auth` pages. The worker accepts token completion only from the pending top-level tab at the configured origin. Broad HTTPS permission supports configurable instances; it is not used to scan arbitrary websites. Only while no instance is configured, opening the popup reads the active tab's address and requests that site's `/manifest.json` (without cookies) to recognise an open SuShe instance and suggest its address; nothing is stored unless you connect. The extension does not request the `cookies` permission.
+The extension asks for access to your SuShe server when you connect, and only for that server; installs of earlier versions keep the access they already granted. An authorization listener is registered for that server's `/extension/auth` page. The worker accepts token completion only from the pending top-level tab at the configured origin. Only while no instance is configured, opening the popup reads the active tab's address and requests that site's `/manifest.json` (without cookies) to recognise an open SuShe instance and suggest its address; nothing is stored unless you connect. The extension does not request the `cookies` permission.
 
 ## Your controls
 
