@@ -103,7 +103,9 @@
 .add-album-search-btn:focus-visible,
 .add-album-row:focus-visible,
 .add-album-more:focus-visible,
-.add-album-dropzone:focus-within {
+/* The file input is visually hidden beside the drop zone, so the zone
+   shows its focus. */
+.add-album-manual-cover:has(> input:focus-visible) .add-album-dropzone {
   outline: 2px solid var(--accent-color, var(--accent-default));
   outline-offset: -2px;
 }

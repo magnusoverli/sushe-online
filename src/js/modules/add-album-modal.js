@@ -683,16 +683,16 @@ function setTypeFilter(options, active = 'all') {
   if (!filter) return;
   filter.classList.toggle('hidden', options.length === 0);
   filter.innerHTML = typeFilterHTML(options, active);
-  filter.typeOptions = options;
 }
 
+// Update the chips in place so a keyboard user keeps focus on the chip.
 function onTypeFilterClick(event) {
   const chip = event.target.closest?.('[data-filter]');
   if (!chip) return;
-  setTypeFilter(
-    modalElements.typeFilter.typeOptions || [],
-    chip.dataset.filter
-  );
+  modalElements.albumList.dataset.filter = chip.dataset.filter;
+  modalElements.typeFilter.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn === chip));
+  });
 }
 
 /**
