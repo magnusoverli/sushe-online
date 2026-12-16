@@ -1061,3 +1061,27 @@ test('a new install has no server access and connecting asks for it first', asyn
     await fixture.close();
   }
 });
+
+test('a new install opens Settings, where saving the server continues into sign-in', async ({
+  browserName: _browserName,
+}, testInfo) => {
+  const fixture = await startExtension(testInfo, {}, { authenticate: false });
+  try {
+    const { context, worker, apiBase } = fixture;
+    const settingsUrl = new URL('options.html', worker.url()).href;
+    await expect
+      .poll(() => context.pages().some((page) => page.url() === settingsUrl))
+      .toBe(true);
+    const options = context.pages().find((page) => page.url() === settingsUrl);
+    await options.locator('#apiUrl').fill(apiBase);
+    await expect(options.locator('#saveBtn')).toHaveText('Save and sign in');
+    const authPagePromise = context.waitForEvent('page');
+    await options.locator('#saveBtn').click();
+    const authPage = await authPagePromise;
+    await authPage.waitForURL(`${apiBase}/extension/auth`);
+    await expect(options.locator('#authStatus')).toContainText('Logged in');
+    await expect(options.locator('#saveBtn')).toHaveText('Save');
+  } finally {
+    await fixture.close();
+  }
+});

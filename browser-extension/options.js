@@ -9,6 +9,8 @@ const CONNECTION_TEST_TIMEOUT_MS = 10000;
 let statusTimer;
 let authStatusRequest = 0;
 let urlEdited = false;
+// While signed in to the saved server, Save only saves.
+let signedInTo = null;
 
 const byId = (id) => document.getElementById(id);
 
@@ -45,8 +47,22 @@ function showLogoutConfirm(visible) {
   if (visible) byId('logoutCancelBtn').focus();
 }
 
+function needsSignIn() {
+  try {
+    return normalizeApiUrl(byId('apiUrl').value) !== signedInTo;
+  } catch {
+    return true;
+  }
+}
+
+function updateSaveLabel() {
+  byId('saveBtn').textContent = needsSignIn() ? 'Save and sign in' : 'Save';
+}
+
 async function onSave(event) {
   event.preventDefault();
+  // Setting up or switching servers continues straight into sign-in.
+  if (needsSignIn()) return signIn(byId('saveBtn'));
   try {
     // Ask during the click; signing in asks again if this is declined.
     void requestServerAccess(normalizeApiUrl(byId('apiUrl').value));
@@ -61,8 +77,7 @@ async function onSave(event) {
   }
 }
 
-async function onLogin() {
-  const button = byId('loginBtn');
+async function signIn(button) {
   button.disabled = true;
   const opening =
     'Opening login page. Authorize the extension there, then return here.';
@@ -102,6 +117,7 @@ async function onLogoutConfirmed() {
 function useExample(event) {
   byId('apiUrl').value = event.currentTarget.textContent.trim();
   urlEdited = true;
+  updateSaveLabel();
   byId('apiUrl').focus();
 }
 
@@ -143,6 +159,8 @@ async function updateAuthStatus() {
     const state = await sendCheckedMessage(ACTIONS.GET_POPUP_STATE);
     if (request !== authStatusRequest) return;
     const loggedIn = !!state.auth?.isAuthenticated;
+    signedInTo = loggedIn ? state.auth.apiUrl : null;
+    updateSaveLabel();
     const count = state.count || 0;
     setStatusLine(
       status,
@@ -169,10 +187,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     `Extension ${chrome.runtime.getManifest().version}`;
   byId('apiUrl').addEventListener('input', () => {
     urlEdited = true;
+    updateSaveLabel();
   });
   byId('settingsForm').addEventListener('submit', onSave);
   byId('testBtn').addEventListener('click', testConnection);
-  byId('loginBtn').addEventListener('click', onLogin);
+  byId('loginBtn').addEventListener('click', () => signIn(byId('loginBtn')));
   byId('logoutBtn').addEventListener('click', () => showLogoutConfirm(true));
   byId('logoutCancelBtn').addEventListener('click', () =>
     showLogoutConfirm(false)

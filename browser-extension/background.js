@@ -20,12 +20,7 @@ importScripts(
   'background-messages.js'
 );
 
-const {
-  ACTIONS,
-  STORAGE_KEYS: K,
-  MENU,
-  NOTIFICATIONS,
-} = globalThis.ExtensionConstants;
+const { ACTIONS, STORAGE_KEYS: K, MENU } = globalThis.ExtensionConstants;
 const {
   showNotification,
   showNotificationWithImage,
@@ -216,12 +211,8 @@ chrome.runtime.onInstalled.addListener((details) =>
   run(async () => {
     await ensureStateLoaded();
     await access.syncAuthScript(state.get().apiUrl);
-    if (details.reason === 'install')
-      await showNotification(
-        'Welcome to SuShe Online!',
-        'Open Settings to configure your instance and login.',
-        NOTIFICATIONS.WELCOME_ID
-      );
+    // A new install goes straight to setup.
+    if (details.reason === 'install') await chrome.runtime.openOptionsPage();
     if (state.get().authToken) await lists.refresh();
     await createContextMenus();
   })
@@ -233,10 +224,6 @@ chrome.permissions.onAdded.addListener(() =>
   })
 );
 chrome.runtime.onStartup.addListener(() => run(createContextMenus));
-chrome.notifications.onClicked.addListener((id) => {
-  if (id === NOTIFICATIONS.WELCOME_ID)
-    run(() => chrome.runtime.openOptionsPage());
-});
 let refreshAfterMenu = false;
 if (chrome.contextMenus.onShown && chrome.contextMenus.onHidden) {
   chrome.contextMenus.onShown.addListener((info) => {

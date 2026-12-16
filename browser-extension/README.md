@@ -6,7 +6,7 @@ This Manifest V3 Chromium extension adds albums from RateYourMusic to your confi
 
 1. Open `chrome://extensions`, enable developer mode, choose **Load unpacked**, and select `browser-extension`.
 2. Open the popup (or Settings) and enter your instance origin, such as `https://sushe.example.com`. HTTP is supported only for `localhost` and `127.0.0.1`.
-3. Choose **Connect and sign in** (or **Sign in** in Settings). Chrome asks once to allow access to that server; choose **Allow**, then sign in to your instance if asked. The extension authorizes itself in the tab it opens, closes it and returns you to where you were. Website login alone does not authenticate the extension. If a SuShe tab is active when you open the popup, its address is suggested.
+3. Choose **Connect and sign in** in the popup (or **Save and sign in** in Settings, which opens by itself after install). Chrome asks once to allow access to that server; choose **Allow**, then sign in to your instance if asked. The extension authorizes itself in the tab it opens, closes it and returns you to where you were. Website login alone does not authenticate the extension. If a SuShe tab is active when you open the popup, its address is suggested.
 4. On RYM, right-click an album image or album link and choose a SuShe list. The popup shows your lists by year and provides refresh, a shortcut to your instance, and sign out.
 
 The interface follows the app's Gothic Precision design; its fonts are bundled in `fonts/` (SIL Open Font License). The connection test checks server reachability; the Account section separately reports extension sign-in status.

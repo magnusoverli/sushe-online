@@ -62,10 +62,6 @@
     EXTEND_TOKEN: '/api/auth/extension-token/extend',
   };
 
-  const NOTIFICATIONS = {
-    WELCOME_ID: 'sushe-welcome',
-  };
-
   globalThis.ExtensionConstants = {
     STORAGE_KEYS,
     LIST_CACHE_DURATION_MS,
@@ -75,6 +71,5 @@
     MENU,
     ACTIONS,
     API,
-    NOTIFICATIONS,
   };
 })();
