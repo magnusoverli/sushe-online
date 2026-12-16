@@ -88,17 +88,4 @@ export function createToastService(deps = {}) {
   };
 }
 
-// Default instance for backwards compatibility
-const defaultToastService = createToastService();
-
-/**
- * Show toast notification (default instance)
- * Backwards compatible convenience export
- *
- * @param {string} message - Message to display
- * @param {string} [type='success'] - Type of toast ('success', 'error', 'info')
- * @param {number|null} [duration=null] - Duration in ms (auto-calculated if null)
- */
-export function showToast(message, type = 'success', duration = null) {
-  defaultToastService.show(message, type, duration);
-}
+export const { show: showToast } = createToastService();

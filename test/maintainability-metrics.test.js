@@ -26,7 +26,7 @@ test('buildFileRecord computes path, lines, and legacy marker count', () => {
     [
       '// legacy adapter',
       'function x() { return true; }',
-      '// fallback branch',
+      '// backward-compat adapter',
     ].join('\n')
   );
 
@@ -35,6 +35,32 @@ test('buildFileRecord computes path, lines, and legacy marker count', () => {
   assert.strictEqual(record.lines, 3);
   assert.strictEqual(record.isJavascript, true);
   assert.strictEqual(record.legacyMarkers, 2);
+});
+
+test('ordinary fallbacks do not consume the compatibility budget', () => {
+  const defaults = buildFileRecord(
+    'config/limits.js',
+    'function limit(value, fallback) { return value ?? fallback; }'
+  );
+  const retry = buildFileRecord(
+    'services/search.js',
+    '// Fallback to a second provider on timeout'
+  );
+  const adapter = buildFileRecord(
+    'src/js/adapter.mjs',
+    '// Legacy fallback for older clients'
+  );
+  const metrics = calculateMaintainabilityMetrics([defaults, retry, adapter]);
+
+  assert.strictEqual(metrics.totals.appJavascriptLegacyMarkers, 1);
+  assert.deepStrictEqual(
+    evaluateThresholds(metrics, { maxLegacyMarkers: 1 }),
+    []
+  );
+  assert.strictEqual(
+    evaluateThresholds(metrics, { maxLegacyMarkers: 0 }).length,
+    1
+  );
 });
 
 test('calculateMaintainabilityMetrics aggregates totals and hot spots', () => {

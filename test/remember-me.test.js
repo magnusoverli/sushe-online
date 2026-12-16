@@ -25,7 +25,6 @@ require.cache[require.resolve('../utils/metrics')] = {
     observeDbQuery: mock.fn(),
     incWebsocketConnections: mock.fn(),
     decWebsocketConnections: mock.fn(),
-    updateDbPoolMetrics: mock.fn(),
     metricsMiddleware: () => (req, res, next) => next(),
   },
 };

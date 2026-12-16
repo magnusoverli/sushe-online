@@ -254,13 +254,6 @@ export function showReasoningModal(
   });
 }
 
-export function hideReasoningModal() {
-  const modal = document.getElementById('recommendReasoningModal');
-  if (modal) {
-    modal.classList.add('hidden');
-  }
-}
-
 export function showDisqualificationReasonModal(album) {
   const modal = document.getElementById('disqualificationReasonModal');
   const albumName = document.getElementById('disqualificationAlbumName');

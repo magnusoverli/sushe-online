@@ -26,8 +26,10 @@ const DEFAULT_IGNORED_PREFIXES = [
   'plans/',
 ];
 
+// Default values and retry paths also use "fallback"; only count explicit
+// references to supporting older behavior.
 const LEGACY_MARKER_REGEX =
-  /\blegacy\b|\bbackward(?:s)?[- ]compat(?:ibility)?\b|\bfallback\b|\bcompatibility\b/gi;
+  /\blegacy\b|\bbackward(?:s)?[- ]compat(?:ibility)?\b|\bcompatibility\b/gi;
 
 function normalizePath(inputPath) {
   return inputPath.split(path.sep).join('/');

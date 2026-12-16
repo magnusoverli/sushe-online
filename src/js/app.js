@@ -14,7 +14,6 @@ import { showToast } from './modules/toast.js';
 import {
   showConfirmation,
   showReasoningModal,
-  hideReasoningModal,
   showViewReasoningModal,
   showDisqualificationReasonModal,
 } from './modules/modals.js';
@@ -34,7 +33,7 @@ import {
   showYearLockUI,
   clearYearLockUI,
 } from './modules/year-lock.js';
-import { formatTrackTime } from './utils/time-utils.js';
+import { formatTime as formatTrackTime } from './utils/time-utils.js';
 import { parseStaticList } from './utils/static-data.js';
 import { groupListsByYear } from './utils/list-grouping.js';
 import {
@@ -136,9 +135,6 @@ import {
   yearHasRecommendations,
   getCurrentUser,
 } from './modules/app-state.js';
-
-// Re-export UI utilities for backward compatibility
-export { showToast, showConfirmation, showReasoningModal, hideReasoningModal };
 
 // Initialize centralized state: computed values
 setAvailableGenres(parseStaticList(genresText));

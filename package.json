@@ -45,7 +45,7 @@
     "changelog:setup": "bash scripts/setup-git-hooks.sh",
     "report:maintainability": "node scripts/maintainability-report.js",
     "report:maintainability:json": "node scripts/maintainability-report.js --json",
-    "lint:structure:baseline": "node scripts/maintainability-report.js --max-js-files-over-350=79 --max-js-files-over-700=21 --max-legacy-markers=102"
+    "lint:structure:baseline": "node scripts/maintainability-report.js --max-js-files-over-350=79 --max-js-files-over-700=21 --max-legacy-markers=47"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
