@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-16",
+    "category": "ui",
+    "description": "Redesigned the add album modal with an improved desktop and mobile layout.",
+    "hash": "1f07f82e340fb362903dfdf0c215f0bca43f2fab",
+    "commitMessage": "Redesign the add album modal (Gothic Precision, desktop + mobile aligned) (#428)\n\n* Redesign the add album modal for Gothic Precision, one layout on desktop and mobile\n\n- Same structure on every viewport: header naming the target list, underlined\n  By artist / By album title tabs, one search field (Enter searches), a trail\n  band with back link and Album/EP filter, hairline result rows, and a footer\n  that always offers manual entry\n- Rows show year, type and a New tag; releases already in the list are\n  marked 'In list' and can't be added twice (release-group id or artist/title)\n- Row markup and the membership/filter rules move to add-album-modal-view.js\n  so both search paths share them; rows are keyboard-operable buttons\n- Manual entry gets a cover drop zone and the shared label/field styling\n- Skeleton rows replace the spinner; the dialog keeps a fixed height on desktop\n- Styles in app/add-album-modal.css with Gothic refinements in gothic/add-album.css\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wp6fZeF35ZAAphzzC\n\n* Keep focus on the type filter chip and show focus on the cover drop zone\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wp6fZeF35ZAAphzzC\n\n* Fix add-album validation, live list updates and keyboard navigation\n\n- Require a complete calendar date and preserve the last valid cover during replacement\n- Refresh membership in place and recheck release IDs before saving\n- Keep filters and focus through pagination, restore focus on back, and label the mobile action\n- Keep managed recommendations on the reasoning flow and cover these interactions in Chromium\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-16",
     "category": "fix",
     "description": "Album search is now more reliable when looking up artists.",
     "hash": "e51bcdfa378f00b30ac4dd40f8a8f6e8b9837ab8",
