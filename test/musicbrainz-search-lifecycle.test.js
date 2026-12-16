@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { Response } = globalThis;
 const { escapeHtml } = require('../utils/escape-html');
 
 // Execute the real browser module without its app-wide import side effects.
@@ -61,7 +62,7 @@ function element() {
   };
 }
 
-async function harness() {
+async function harness({ useListAdder = false } = {}) {
   const artistNames =
     await import('../src/js/modules/musicbrainz-artist-name.js');
   const artistImages = await import('../src/js/modules/artist-image-loader.js');
@@ -69,6 +70,8 @@ async function harness() {
   const { createArtistDiscography } =
     await import('../src/js/modules/artist-discography.js');
   const normalization = await import('../src/js/utils/normalization.js');
+  const mbClient = await import('../src/js/modules/musicbrainz-client.js');
+  const mbQuery = await import('../src/js/utils/musicbrainz-query.js');
   const elements = new Map();
   const getElement = (id) => {
     if (!elements.has(id)) elements.set(id, element());
@@ -82,6 +85,14 @@ async function harness() {
     ...artistNames,
     ...artistImages,
     ...normalization,
+    ...mbQuery,
+    providerFailureMessage: mbClient.providerFailureMessage,
+    createMusicBrainzClient: () =>
+      mbClient.createMusicBrainzClient({
+        fetchImpl: (...args) => context.fetch(...args),
+        wait: async () => {},
+      }),
+    URLSearchParams,
     createArtistDiscography,
     createAlbumCoverLoader: () =>
       covers.createAlbumCoverLoader({
@@ -156,11 +167,13 @@ async function harness() {
       }),
   });
   vm.runInContext(source, context);
-  vm.runInContext(
-    `initializeAddAlbumFeature();
-     addAlbumToList = (album) => recordAddition(album, currentArtist);`,
-    context
-  );
+  vm.runInContext('initializeAddAlbumFeature()', context);
+  if (!useListAdder) {
+    vm.runInContext(
+      'addAlbumToList = (album) => recordAddition(album, currentArtist);',
+      context
+    );
+  }
   context.openAddAlbumModal();
   return {
     context,
@@ -218,9 +231,12 @@ describe('MusicBrainz search ownership', () => {
       await h.context.displayArtistResults([artist]);
       const observer = h.observers.at(-1);
       const selection = h.context.selectArtist(artist);
-      if (outcome === 'error')
-        h.requests[0].reject(new Error('Upstream failed'));
-      else if (outcome === 'malformed') h.requests[0].resolve({});
+      if (outcome === 'error') {
+        // A dropped connection is retried once before it counts as a failure.
+        h.requests[0].reject(new TypeError('Load failed'));
+        await new Promise((resolve) => setImmediate(resolve));
+        h.requests[1].reject(new TypeError('Load failed'));
+      } else if (outcome === 'malformed') h.requests[0].resolve({});
       else if (outcome === 'logical')
         h.requests[0].resolve({ error: 'Busy', 'release-groups': [] });
       else h.requests[0].resolve({ 'release-groups': [] });
@@ -247,145 +263,57 @@ describe('MusicBrainz search ownership', () => {
       const search = h.search('query', mode);
       h.requests[0].resolve({ error: 'Service temporarily unavailable' });
       await search;
-      assert.match(h.toasts.at(-1)[0], /Error searching/);
+      assert.match(h.toasts.at(-1)[0], /isn't answering properly/);
     });
   }
-  it('retries provider logical errors even when empty result fields are present', async () => {
-    for (const [index, data] of [
-      [0, { error: { code: 4, message: 'Quota exceeded' }, data: [] }],
-      [1, { errorMessage: 'Service unavailable', results: [] }],
-    ]) {
-      const h = await harness();
-      let calls = 0;
-      h.context.fetch = async () => {
-        calls++;
-        return { ok: true, json: async () => data };
-      };
-      h.run(
-        `artistImageProviders.splice(0, artistImageProviders.length, artistImageProviders[${index}])`
-      );
-      await h.run("artistImageLoader.search('Artist')");
-      await h.run("artistImageLoader.search('Artist')");
-      assert.equal(calls, 2);
-    }
-  });
-
-  it('rejects MusicBrainz and Wikidata logical errors instead of caching misses', async () => {
+  it('asks the server for one artist image by MusicBrainz ID and name', async () => {
     const h = await harness();
-    h.context.rateLimitedFetch = async () => ({
-      error: 'unavailable',
-      relations: [],
-    });
-    await assert.rejects(
-      h.run("artistImageProviders[2].search('Artist', 'id', null, new Set())"),
-      /MusicBrainz provider error/
-    );
-    h.context.rateLimitedFetch = async (_endpoint, priority) => {
-      assert.equal(priority, 'low');
-      return {
-        relations: [
-          {
-            type: 'wikidata',
-            url: { resource: 'https://wikidata.org/wiki/Q1' },
-          },
-        ],
-      };
+    const urls = [];
+    h.context.fetch = async (url) => {
+      urls.push(url);
+      return { ok: true, json: async () => ({ url: 'https://img/a.jpg' }) };
     };
-    h.context.fetch = async () => ({
-      ok: true,
-      json: async () => ({ error: { code: 'maxlag' }, claims: {} }),
-    });
-    await assert.rejects(
-      h.run("artistImageProviders[2].search('Artist', 'id', null, new Set())"),
-      /Wikidata provider error/
-    );
-  });
-
-  it('artist providers preserve normalized matching, smaller images, and album-art alternatives', async () => {
-    const h = await harness();
-    const verified = [];
-    h.context.firstWorkingArtistImage = async (urls) => {
-      verified.push([...urls]);
-      return urls[0];
-    };
-    h.context.fetch = async () => ({
-      ok: true,
-      json: async () => ({
-        data: [
-          {
-            id: 1,
-            name: 'Bjork',
-            picture_medium: 'medium',
-            picture_small: 'small',
-          },
-          { id: 2, name: 'Bjork Tribute', picture_medium: 'unrelated' },
-        ],
-      }),
-    });
     assert.equal(
       await h.run(
         "artistImageProviders[0].search('Bj\u00f6rk', 'mb-id', null, new Set())"
       ),
-      'medium'
+      'https://img/a.jpg'
     );
-    assert.deepEqual(verified[0].filter(Boolean), ['medium', 'small']);
-    h.context.fetch = async () => ({
-      ok: true,
-      json: async () => ({
-        results: [
-          {
-            artistId: 1,
-            artistName: 'Bjork',
-            artworkUrl100: 'https://img/100x100bb.jpg',
-          },
-          {
-            artistId: 1,
-            artistName: 'Bjork',
-            artworkUrl100: 'https://other/100x100bb.jpg',
-          },
-          {
-            artistId: 2,
-            artistName: 'Tribute to Bjork',
-            artworkUrl100: 'unrelated',
-          },
-        ],
-      }),
-    });
+    const params = new URL(urls[0], 'https://example.test').searchParams;
+    assert.equal(
+      new URL(urls[0], 'https://example.test').pathname,
+      '/api/artist-image'
+    );
+    assert.equal(params.get('mbid'), 'mb-id');
+    assert.equal(params.get('name'), 'Bj\u00f6rk');
     assert.equal(
       await h.run(
-        "artistImageProviders[1].search('Bj\u00f6rk', 'mb-id', null, new Set())"
+        "artistImageProviders[0].search('Bj\u00f6rk', 'mb-id', null, new Set(['https://img/a.jpg']))"
       ),
-      'https://img/300x300bb.jpg'
+      null
     );
-    assert.deepEqual(verified[1], [
-      'https://img/300x300bb.jpg',
-      'https://img/100x100bb.jpg',
-      'https://other/300x300bb.jpg',
-      'https://other/100x100bb.jpg',
-    ]);
+    assert.equal(
+      await h.run("artistImageProviders[0].search('A', null, null, new Set())"),
+      null
+    );
+    assert.equal(urls.length, 2);
   });
 
-  it('artist providers surface HTTP and malformed response failures rather than misses', async () => {
+  it('artist image failures are failures, not cached misses', async () => {
     const h = await harness();
-    for (const provider of [0, 1]) {
-      h.context.fetch = async () => ({ ok: false, status: 429 });
-      await assert.rejects(
-        h.run(
-          `artistImageProviders[${provider}].search('Artist', null, null, new Set())`
-        ),
-        /429/
-      );
-      h.context.fetch = async () => ({
-        ok: true,
-        json: async () => ({ unexpected: 'unavailable' }),
-      });
-      await assert.rejects(
-        h.run(
-          `artistImageProviders[${provider}].search('Artist', null, null, new Set())`
-        ),
-        /Invalid/
-      );
-    }
+    h.context.fetch = async () => ({ ok: false, status: 429 });
+    await assert.rejects(
+      h.run("artistImageProviders[0].search('Artist', 'id', null, new Set())"),
+      /429/
+    );
+    h.context.fetch = async () => ({
+      ok: true,
+      json: async () => ({ unexpected: 'unavailable' }),
+    });
+    await assert.rejects(
+      h.run("artistImageProviders[0].search('Artist', 'id', null, new Set())"),
+      /Invalid/
+    );
   });
 
   it('re-arms unfinished and unseen artist images on Back without eager requests', async () => {
@@ -408,31 +336,96 @@ describe('MusicBrainz search ownership', () => {
     assert.equal(h.requests.length, 0);
   });
 
-  it('evicts failed rendered images, retries once, and excludes broken URLs', async () => {
+  async function imageHarness() {
+    const request = require('supertest');
+    const app = require('express')();
+    const logger = require('./helpers').createMockLogger();
+    const {
+      createArtistImageService,
+    } = require('../services/artist-image-service');
+    const cache = new Map();
+    const broken = 'https://img/broken.jpg';
+    const service = createArtistImageService({
+      logger,
+      repository: {
+        find: async ({ nameKey }) => cache.get(nameKey),
+        save: async ({ nameKey }, image) =>
+          cache.set(nameKey, { ...image, checkedAt: new Date() }),
+      },
+      mbFetch: async () =>
+        Response.json({
+          relations: [
+            {
+              type: 'wikidata',
+              url: { resource: 'https://www.wikidata.org/wiki/Q42' },
+            },
+          ],
+        }),
+      fetch: async (url) =>
+        url.startsWith('https://api.deezer.com/')
+          ? Response.json({
+              data: [{ id: 1, name: 'A', picture_medium: broken }],
+            })
+          : Response.json({
+              claims: {
+                P18: [{ mainsnak: { datavalue: { value: 'Band.jpg' } } }],
+              },
+            }),
+    });
+    require('../routes/api/artist-images')(app, {
+      ensureAuthAPI: (_req, _res, next) => next(),
+      logger,
+      artistImageService: service,
+    });
     const h = await harness();
-    const exclusions = [];
-    h.context.imageSearch = async (_name, _id, _signal, excluded) => {
-      exclusions.push([...excluded]);
-      return excluded.size ? 'small' : 'large';
+    const urls = [];
+    h.context.fetch = async (url) => {
+      urls.push(url);
+      const res = await request(app).get(url);
+      return Response.json(res.body, { status: res.status });
     };
-    h.run(
-      'artistImageProviders.splice(0, artistImageProviders.length, { search: imageSearch })'
+    return {
+      h,
+      urls,
+      service,
+      broken,
+      artist: { id: '5f6ab597-f57a-40da-be9e-adad48708203', name: 'A' },
+    };
+  }
+
+  it('retries a broken Deezer photo through the real Wikidata fallback and stops after one retry', async () => {
+    const { h, urls, service, broken, artist } = await imageHarness();
+    const row = element();
+    const container = row.querySelector('.artist-image-container');
+    const controller = new AbortController();
+    await h.context.loadArtistImageInto({
+      artistEl: row,
+      displayName: { primary: 'A' },
+      searchName: artist.name,
+      artistId: artist.id,
+      signal: controller.signal,
+    });
+    assert.equal(container.children[0].src, broken);
+    const retried = Promise.withResolvers();
+    const append = container.appendChild.bind(container);
+    container.appendChild = (img) => {
+      append(img);
+      retried.resolve(img);
+    };
+    container.children[0].onerror();
+    const fallback = await retried.promise;
+    assert.match(
+      fallback.src,
+      /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/Band\.jpg\?/
     );
-    await h.context.displayArtistResults([{ id: 'A', name: 'A' }]);
-    const row = h.getElement('artistList').children[0];
-    const observer = h.observers.at(-1);
-    observer.callback([{ isIntersecting: true, target: row }], observer);
+    fallback.onerror();
     await new Promise((resolve) => setImmediate(resolve));
-    const container = row.imageContainer;
-    assert.equal(container.children[0].src, 'large');
-    container.children[0].onerror();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(container.children[0].src, 'small');
-    container.children[0].onerror();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(exclusions, [[], ['large']]);
+    assert.equal(urls.length, 2);
     assert.equal(container.children.length, 0);
-    h.context.closeAddAlbumModal();
+    assert.equal(
+      (await service.resolve({ mbid: artist.id, name: artist.name })).url,
+      broken
+    );
   });
 
   it('does not render late artist images into an invalidated view', async () => {
@@ -503,12 +496,14 @@ describe('MusicBrainz search ownership', () => {
     it(`${mode}: shows errors and empty results for the current request only`, async () => {
       const h = await harness();
       const failed = h.search('broken', mode);
-      h.requests[0].reject(new Error('Offline'));
+      h.requests[0].reject(new TypeError('Offline'));
+      await new Promise((resolve) => setImmediate(resolve));
+      h.requests[1].reject(new TypeError('Offline'));
       await failed;
-      assert.equal(h.toasts[0][0], `Error searching ${mode}s`);
-      assert.ok(h.getElement('searchEmpty').innerHTML.includes('Try again.'));
+      assert.match(h.toasts[0][0], /Couldn't reach SuShe/);
+      assert.ok(h.getElement('searchEmpty').innerHTML.includes('Check your'));
       const empty = h.search('empty', mode);
-      h.requests[1].resolve(response(mode, null));
+      h.requests[2].resolve(response(mode, null));
       await empty;
       assert.ok(
         h.getElement('searchEmpty').innerHTML.includes(`No ${mode}s found`)
@@ -660,7 +655,8 @@ describe('MusicBrainz search ownership', () => {
     const [a, b] = h.getElement('albumList').children;
     const first = a.onclick();
     const second = b.onclick();
-    assert.equal(h.requests[1].signal.aborted, true);
+    // Choosing an album must not cancel the search (and its covers).
+    assert.equal(h.requests[1].signal.aborted, false);
     h.requests[2].resolve({ country: 'GB' });
     await second;
     h.requests[1].resolve({ country: 'US' });
@@ -669,6 +665,56 @@ describe('MusicBrainz search ownership', () => {
     assert.equal(h.additions[0].album.title, 'Album B');
     assert.equal(h.additions[0].artist.name, 'Artist B');
     assert.equal(h.additions[0].artist.country, 'GB');
+  });
+
+  it('only saves the latest direct album when the first similarity check is still pending', async () => {
+    const h = await harness({ useListAdder: true });
+    const { createAlbumListAdder } =
+      await import('../src/js/modules/album-list-add.js');
+    const checking = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const saved = Promise.withResolvers();
+    let data = [];
+    Object.assign(h.context, {
+      createAlbumListAdder,
+      isViewingRecommendations: () => false,
+      getListData: () => data,
+      setListData: (_id, albums) => {
+        data = albums;
+      },
+      getListSaveState: () => ({ pending: true }),
+      isAlbumInList: () => false,
+      displayAlbums() {},
+      apiCall: assert.fail,
+      saveList: async (_id, albums) => saved.resolve(albums),
+      checkAndPromptSimilar: async ({ album }) => {
+        if (album === 'A') {
+          checking.resolve();
+          await resume.promise;
+        }
+        return { action: 'add_new' };
+      },
+    });
+    const search = h.search('album', 'album');
+    h.requests[0].resolve({
+      'release-groups': [release('A', 'First'), release('B', 'Second')],
+    });
+    await search;
+    const [a, b] = h.getElement('albumList').children;
+    const first = a.onclick();
+    h.requests[1].resolve({ country: 'US' });
+    await first;
+    await checking.promise;
+    const second = b.onclick();
+    h.requests[2].resolve({ country: 'GB' });
+    await second;
+    resume.resolve();
+    const albums = await saved.promise;
+    assert.deepEqual(
+      albums.map((album) => album.album),
+      ['B']
+    );
+    assert.equal(albums[0].country, 'GB');
   });
 
   it('never writes a late cover into the same index of a different result set', async () => {

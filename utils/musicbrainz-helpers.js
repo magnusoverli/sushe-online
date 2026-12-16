@@ -12,7 +12,8 @@
 /**
  * User-Agent string for MusicBrainz and related API requests
  */
-const SUSHE_USER_AGENT = 'SuSheBot/1.0 (kvlt.example.com)';
+const { buildUserAgent } = require('./user-agent');
+const SUSHE_USER_AGENT = buildUserAgent({ baseUrl: process.env.BASE_URL });
 
 /**
  * EU + UK + MusicBrainz "Europe" country codes.

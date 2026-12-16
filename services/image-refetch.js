@@ -14,6 +14,7 @@ const { normalizeForLookup } = require('../utils/normalization');
 const { upscaleItunesArtworkUrl } = require('../utils/image-processing');
 const { wait } = require('../utils/request-queue');
 const { mbFetch } = require('../utils/mb-queue-singleton');
+const { SUSHE_USER_AGENT } = require('../utils/musicbrainz-helpers');
 const { createAlbumCoverService } = require('./album-cover-service');
 const fetch = require('./cover-transport').createCoverTransport();
 const {
@@ -43,7 +44,7 @@ async function fetchAndProcessImage(url) {
   try {
     const response = await fetch(url, {
       headers: {
-        'User-Agent': 'SuSheBot/1.0 (album-art-fetcher)',
+        'User-Agent': SUSHE_USER_AGENT,
       },
       signal: globalThis.AbortSignal.timeout(10000), // 10 second timeout
     });
@@ -86,7 +87,7 @@ async function fetchFromCoverArtArchive(artist, album) {
       mbUrl,
       {
         headers: {
-          'User-Agent': 'SuSheBot/1.0 (album-art-fetcher)',
+          'User-Agent': SUSHE_USER_AGENT,
         },
       },
       'low'
@@ -129,7 +130,7 @@ async function fetchFromItunes(artist, album) {
 
     const response = await fetch(url, {
       headers: {
-        'User-Agent': 'SuSheBot/1.0 (album-art-fetcher)',
+        'User-Agent': SUSHE_USER_AGENT,
       },
       signal: globalThis.AbortSignal.timeout(10000),
     });

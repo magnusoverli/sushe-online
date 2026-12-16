@@ -13,6 +13,14 @@
 
 const { createAsyncHandler } = require('../../middleware/async-handler');
 const { SUSHE_USER_AGENT } = require('../../utils/musicbrainz-helpers');
+const {
+  PROVIDER_ERROR_CODES,
+  providerErrorCode,
+  isNetworkError,
+} = require('../../utils/provider-error');
+const { RateBudgetExceededError } = require('../../utils/rate-budget');
+
+const { createItunesFetch } = require('../../utils/itunes-fetch');
 const { validateUnfurlTarget } = require('../../utils/unfurl-url');
 const {
   publicRequest: defaultPublicRequest,
@@ -76,7 +84,6 @@ module.exports = (app, deps) => {
     sharp,
     mbFetch,
     imageProxyQueue,
-    itunesProxyQueue,
     cacheConfigs,
   } = deps;
   const fetch = require('../../utils/bounded-fetch').createBoundedFetch({
@@ -101,7 +108,14 @@ module.exports = (app, deps) => {
       res.removeListener('close', abort);
     }
   }
-  const trackService = createTrackResolutionService({ fetch, mbFetch, logger });
+  const itunesFetch =
+    deps.itunesFetch || createItunesFetch({ fetch: rawFetch });
+  const trackService = createTrackResolutionService({
+    fetch: rawFetch,
+    mbFetch,
+    logger,
+    itunesFetch,
+  });
   const providerRequests = createPublicProviderRequests(
     deps.providerRequestOptions
   );
@@ -113,7 +127,10 @@ module.exports = (app, deps) => {
     } catch (err) {
       if (res.destroyed || req.aborted) return;
       if (err.name === 'TimeoutError') {
-        res.status(504).json({ error: 'Provider request timed out' });
+        res.status(504).json({
+          error: 'Provider request timed out',
+          code: PROVIDER_ERROR_CODES.TIMEOUT,
+        });
         return;
       }
       throw err;
@@ -142,9 +159,38 @@ module.exports = (app, deps) => {
       try {
         await fn(req, res);
       } catch (err) {
+        if (isNetworkError(err)) {
+          logger.warn(`Could not reach ${serviceName}`, {
+            error: err.message,
+            code: err.code || err.cause?.code,
+            userId: req.user?._id,
+          });
+          if (!res.headersSent) {
+            res.status(502).json({
+              error: `Could not reach ${serviceName}`,
+              code: PROVIDER_ERROR_CODES.UNREACHABLE,
+            });
+          }
+          return;
+        }
+
         const status = Number(err?.status);
         const isUpstreamStatus =
           Number.isInteger(status) && status >= 400 && status <= 599;
+
+        // Our own per-minute budget is working as intended; not worth a warning.
+        if (err instanceof RateBudgetExceededError) {
+          logger.debug(`${serviceName} request budget exhausted`, {
+            retryAfterMs: err.retryAfterMs,
+          });
+          if (!res.headersSent) {
+            res.status(503).json({
+              error: `${serviceName} is busy`,
+              code: PROVIDER_ERROR_CODES.BUSY,
+            });
+          }
+          return;
+        }
 
         // These are collected at the throw site and are the only record of why
         // a response was unusable, so log them whether or not the status is one
@@ -168,6 +214,7 @@ module.exports = (app, deps) => {
         if (!res.headersSent) {
           res.status(status).json({
             error: `${serviceName} request failed`,
+            code: providerErrorCode(status),
             upstreamStatus: status,
           });
         }
@@ -196,32 +243,6 @@ module.exports = (app, deps) => {
         return response.json();
       });
     }, 'fetching from Deezer')
-  );
-
-  // Deezer artist search proxy for direct artist image fetching
-  app.get(
-    '/api/proxy/deezer/artist',
-    ensureAuthAPI,
-    asyncHandler(async (req, res) => {
-      const { q } = req.query;
-      if (typeof q !== 'string' || !q.trim()) {
-        return res.status(400).json({ error: 'Query parameter q is required' });
-      }
-
-      const url = `https://api.deezer.com/search/artist?q=${encodeURIComponent(q)}&limit=30`;
-      await publicJson(req, res, url, async (signal) => {
-        const response = await fetch(url, { signal });
-
-        if (!response.ok) {
-          throw new Error(
-            `Deezer API responded with status ${response.status}`
-          );
-        }
-
-        const data = await response.json();
-        return data;
-      });
-    }, 'fetching artist from Deezer')
   );
 
   // Deezer artist albums proxy - get all albums for an artist
@@ -301,7 +322,7 @@ module.exports = (app, deps) => {
               {
                 signal,
                 headers: {
-                  'User-Agent': `SuSheOnline/1.0 ( ${process.env.BASE_URL || 'https://github.com/yourusername/sushe-online'} )`,
+                  'User-Agent': SUSHE_USER_AGENT,
                   Accept: 'application/json',
                 },
               },
@@ -382,48 +403,8 @@ module.exports = (app, deps) => {
     )
   );
 
-  // Proxy for Wikidata API to avoid CORS issues
-  app.get(
-    '/api/proxy/wikidata',
-    ensureAuthAPI,
-    asyncHandler(async (req, res) => {
-      const { entity, property } = req.query;
-      if (
-        typeof entity !== 'string' ||
-        !/^Q\d+$/.test(entity) ||
-        typeof property !== 'string' ||
-        !/^P\d+$/.test(property)
-      ) {
-        return res.status(400).json({
-          error: 'Query parameters entity and property are required',
-        });
-      }
-
-      const url = `https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${encodeURIComponent(entity)}&property=${encodeURIComponent(property)}&format=json`;
-      await publicJson(req, res, url, async (signal) => {
-        const response = await fetch(url, {
-          signal,
-          headers: {
-            'User-Agent': SUSHE_USER_AGENT,
-            Accept: 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            `Wikidata API responded with status ${response.status}`
-          );
-        }
-
-        const data = await response.json();
-        return data;
-      });
-    }, 'fetching from Wikidata')
-  );
-
   // Proxy for iTunes Search API (album artwork)
-  // Public API, no key required, ~20 req/min rate limit.
-  // Uses itunesProxyQueue to limit concurrent outbound requests and avoid 403/5xx.
+  // The shared transport charges only cache misses, once per coalesced request.
   app.get(
     '/api/proxy/itunes',
     ensureAuthAPI,
@@ -449,19 +430,7 @@ module.exports = (app, deps) => {
         }
         const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&country=us&limit=${Number(limit)}`;
         await publicJson(req, res, url, async (signal) => {
-          const response = await itunesProxyQueue.add(
-            async () => {
-              signal.throwIfAborted();
-              return fetch(url, {
-                signal,
-                headers: {
-                  'User-Agent': 'SuSheOnline/1.0',
-                  Accept: 'application/json',
-                },
-              });
-            },
-            { signal }
-          );
+          const response = await itunesFetch(url, { signal });
 
           if (!response.ok) {
             const err = /** @type {Error & { status?: number }} */ (

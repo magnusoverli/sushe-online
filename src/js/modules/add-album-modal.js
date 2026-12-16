@@ -9,7 +9,6 @@ import { escapeHtml, escapeHtmlAttr } from '../utils/html-utils.js';
 import { checkAndPromptSimilar } from './similar-album-modal.js';
 import { createAlbumListAdder } from './album-list-add.js';
 import { createArtistDiscography } from './artist-discography.js';
-import { normalizeForExternalApi } from '../utils/normalization.js';
 import {
   createAlbumCoverLoader,
   createAlbumCoverObserver,
@@ -34,14 +33,18 @@ import {
   selectRecommendations,
 } from './list-actions.js';
 import { showReasoningModal } from './modals.js';
+import { createArtistImageLoader } from './artist-image-loader.js';
 import {
-  createArtistImageLoader,
-  qualifiedArtistCandidates,
-  firstWorkingArtistImage,
-} from './artist-image-loader.js';
+  createMusicBrainzClient,
+  providerFailureMessage,
+} from './musicbrainz-client.js';
+import {
+  albumSearchEndpoint,
+  artistSearchEndpoint,
+  formatArtistCredit,
+} from '../utils/musicbrainz-query.js';
 
-const MUSICBRAINZ_PROXY = '/api/proxy/musicbrainz'; // Using our proxy
-const WIKIDATA_PROXY = '/api/proxy/wikidata'; // Using our proxy
+const musicBrainz = createMusicBrainzClient();
 
 // ============================================================================
 // SHARED HELPERS
@@ -80,9 +83,10 @@ async function mergeMetadataToCanonical(album) {
  *
  * @param {Object} album - Raw album to add
  * @param {Array} currentListData - Current list albums
+ * @param {() => boolean} isCurrent - Whether this add still owns the modal
  * @returns {Promise<{resolved: Object|null, cancelled: boolean, alreadyInList: boolean, usedExisting: boolean}>}
  */
-async function resolveAndDedup(album, currentListData) {
+async function resolveAndDedup(album, currentListData, isCurrent) {
   // Exact duplicate check
   if (isAlbumInList(album, currentListData)) {
     return {
@@ -94,9 +98,9 @@ async function resolveAndDedup(album, currentListData) {
   }
 
   // Fuzzy similar-album check
-  const similarCheck = await checkAndPromptSimilar(album);
+  const similarCheck = await checkAndPromptSimilar(album, isCurrent);
 
-  if (similarCheck.action === 'cancelled') {
+  if (!isCurrent() || similarCheck.action === 'cancelled') {
     return {
       resolved: null,
       cancelled: true,
@@ -164,144 +168,45 @@ let searchMode = 'artist';
 let artistImageAbortController = null;
 
 // =============================================================================
-// ARTIST IMAGE PROVIDER SYSTEM
-// Same architecture as album covers - parallel racing with verified loads
+// ARTIST IMAGES
+// The server resolves and stores one picture per MusicBrainz artist (Deezer,
+// then Wikidata), so the browser makes a single request per artist row.
 // =============================================================================
 
+// The server may need a low-priority MusicBrainz lookup for the Wikidata
+// fallback, so allow it more time than a direct provider call.
+const ARTIST_IMAGE_TIMEOUT_MS = 15000;
+
 const artistImageProviders = [
-  // Deezer - fast, good commercial coverage
   {
-    name: 'Deezer',
-    search: async (artistName, _artistId, signal, excluded) => {
-      // Normalize artist name for better API matching (strips diacritics)
-      const searchQuery = normalizeForExternalApi(artistName);
-      const url = `/api/proxy/deezer/artist?q=${encodeURIComponent(searchQuery)}`;
-
-      const response = await fetch(url, { signal, credentials: 'same-origin' });
-      if (!response.ok) throw new Error(`Deezer HTTP ${response.status}`);
-
-      const data = await response.json();
-      if (data?.error) throw new Error('Deezer provider error');
-      if (!Array.isArray(data.data)) throw new Error('Invalid Deezer response');
-      const candidates = qualifiedArtistCandidates(
-        artistName,
-        data.data,
-        (a) => a.name,
-        (a) => a.id
-      );
-      return firstWorkingArtistImage(
-        candidates
-          .flatMap((a) => [
-            a.picture_medium,
-            a.picture_small,
-            a.picture_big,
-            a.picture_xl,
-          ])
-          .filter((url) => !excluded.has(url)),
-        signal
-      );
-    },
-  },
-
-  // iTunes/Apple Music - good coverage, high quality images
-  {
-    name: 'iTunes',
-    search: async (artistName, _artistId, signal, excluded) => {
-      // Normalize artist name for better API matching (strips diacritics)
-      const searchTerm = normalizeForExternalApi(artistName);
-      const url = `/api/proxy/itunes?term=${encodeURIComponent(searchTerm)}&limit=10`;
-
-      const response = await fetch(url, { signal, credentials: 'same-origin' });
-      if (!response.ok) throw new Error(`iTunes HTTP ${response.status}`);
-
-      const data = await response.json();
-      if (data?.error || data?.errorMessage)
-        throw new Error('iTunes provider error');
-      if (!Array.isArray(data.results))
-        throw new Error('Invalid iTunes response');
-      const candidates = qualifiedArtistCandidates(
-        artistName,
-        data.results,
-        (a) => a.artistName,
-        (a) => a.artistId
-      );
-      // Keep album artwork as the fallback, with the original small size available.
-      return firstWorkingArtistImage(
-        candidates
-          .flatMap((a) =>
-            a.artworkUrl100
-              ? [
-                  a.artworkUrl100.replace(/\/\d+x\d+bb\./, '/300x300bb.'),
-                  a.artworkUrl100,
-                ]
-              : []
-          )
-          .filter((url) => !excluded.has(url)),
-        signal
-      );
-    },
-  },
-
-  // Wikidata via MusicBrainz - slower but good for notable artists.
-  // Marked `lastResort` so it only runs when Deezer/iTunes both miss: it hits
-  // the rate-limited MusicBrainz queue, which we reserve for the album-list fetch.
-  {
-    name: 'Wikidata',
-    lastResort: true,
+    name: 'SuShe',
     search: async (artistName, artistId, signal, excluded) => {
       if (!artistId) return null;
-
-      // Get Wikidata ID from MusicBrainz
-      const endpoint = `artist/${artistId}?inc=url-rels&fmt=json`;
-      const mbData = await rateLimitedFetch(endpoint, 'low', signal);
-
-      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      if (mbData?.error) throw new Error('MusicBrainz provider error');
-      if (!Array.isArray(mbData.relations))
-        throw new Error('Invalid MusicBrainz artist response');
-
-      const wikidataRel = mbData.relations.find(
-        (r) => r.type === 'wikidata' && r.url?.resource
-      );
-      if (!wikidataRel) return null;
-
-      const wikidataId = wikidataRel.url.resource.split('/').pop();
-
-      // Get image from Wikidata
-      const wikidataUrl = `${WIKIDATA_PROXY}?entity=${encodeURIComponent(wikidataId)}&property=P18`;
-      const wdResponse = await fetch(wikidataUrl, {
+      const params = new URLSearchParams({ mbid: artistId, name: artistName });
+      if (excluded.size) params.set('fallback', 'wikidata');
+      const response = await fetch(`/api/artist-image?${params}`, {
         signal,
         credentials: 'same-origin',
       });
-
-      if (!wdResponse.ok) throw new Error(`Wikidata HTTP ${wdResponse.status}`);
-
-      const wdData = await wdResponse.json();
-      if (wdData?.error) throw new Error('Wikidata provider error');
-      if (!wdData.claims || typeof wdData.claims !== 'object')
-        throw new Error('Invalid Wikidata response');
-      if (!wdData.claims?.P18?.[0]?.mainsnak?.datavalue?.value) return null;
-
-      const filename = wdData.claims.P18[0].mainsnak.datavalue.value;
-      const encodedFilename = encodeURIComponent(filename.replace(/ /g, '_'));
-      const imageUrl = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodedFilename}?width=500`;
-
-      return firstWorkingArtistImage(
-        [imageUrl.replace('width=500', 'width=200'), imageUrl].filter(
-          (url) => !excluded.has(url)
-        ),
-        signal
-      );
+      if (!response.ok) throw new Error(`Artist image HTTP ${response.status}`);
+      const data = await response.json();
+      if (!data || typeof data !== 'object' || !('url' in data))
+        throw new Error('Invalid artist image response');
+      const url = typeof data.url === 'string' ? data.url : null;
+      return url && !excluded.has(url) ? url : null;
     },
   },
 ];
 
-const artistImageLoader = createArtistImageLoader(artistImageProviders);
+const artistImageLoader = createArtistImageLoader(artistImageProviders, {
+  timeoutMs: ARTIST_IMAGE_TIMEOUT_MS,
+  fastProviderTimeoutMs: ARTIST_IMAGE_TIMEOUT_MS,
+});
 const searchArtistImageRacing = artistImageLoader.search;
 
 // =============================================================================
 // COVER ART PROVIDER SYSTEM
-// CAA starts immediately; iTunes is hedged after 200ms. First verified cover wins.
+// CAA starts immediately; iTunes is hedged after 500ms. First verified cover wins.
 // =============================================================================
 
 const albumCoverLoader = createAlbumCoverLoader();
@@ -506,20 +411,24 @@ let modal = null;
 let modalElements = {};
 let addAlbumController = null;
 let currentLoadingController = null;
-let currentReleaseGroups = [];
 let albumModalSession = 0;
 let albumListAdder = null;
 let currentArtistResults = [];
 let searchEmptyHTML = '';
+let directAlbumSelection = 0;
 
 function captureAlbumAddContext() {
   const listId = getCurrentListId();
   const session = albumModalSession;
   const request = currentLoadingController;
+  // Row clicks share the search controller so other covers keep loading.
+  // The selection must still own the add after the async similarity check.
+  const selection = directAlbumSelection;
   return {
     listId,
     isCurrent: () =>
       session === albumModalSession &&
+      selection === directAlbumSelection &&
       request === currentLoadingController &&
       getCurrentListId() === listId &&
       !modal.classList.contains('hidden'),
@@ -550,7 +459,6 @@ function invalidateSearchWork() {
   artistImageAbortController = null;
   disconnectImageObservers();
   currentArtist = null;
-  currentReleaseGroups = [];
 }
 
 function beginSearchRequest() {
@@ -621,40 +529,21 @@ function warmupConnections() {
   });
 }
 
-// Fetch via MusicBrainz proxy (rate limiting handled on backend)
-// priority: 'high' (user searches), 'normal' (displayed data), 'low' (background images)
-async function rateLimitedFetch(endpoint, priority = 'normal', signal = null) {
-  // Check if already aborted
-  if (signal?.aborted) {
-    throw new DOMException('Aborted', 'AbortError');
-  }
-
-  const url = `${MUSICBRAINZ_PROXY}?endpoint=${encodeURIComponent(endpoint)}&priority=${priority}`;
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    signal: signal,
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`);
-  }
-
-  const data = await response.json();
-  if (!data || typeof data !== 'object' || data.error || data.errors) {
-    throw new Error('Invalid MusicBrainz response');
-  }
-  Object.defineProperty(data, '_providerCache', {
-    value: response.headers?.get('X-Provider-Cache'),
-  });
-  return data;
+// Fetch via the server's MusicBrainz proxy (rate limiting handled there).
+// priority: 'high' (user searches), 'normal' (displayed data), 'low' (background)
+function rateLimitedFetch(endpoint, priority = 'normal', signal = null) {
+  return musicBrainz.fetchJson(endpoint, priority, signal);
 }
 
 // Search for artists
 async function searchArtists(query, signal) {
-  // Request aliases and tags for better popularity scoring
-  const endpoint = `artist/?query=${encodeURIComponent(query)}&fmt=json&limit=20&inc=aliases+tags`;
+  // Search results already carry aliases and tags; `inc` has no effect here.
   // HIGH priority: user-initiated search
-  const data = await rateLimitedFetch(endpoint, 'high', signal);
+  const data = await rateLimitedFetch(
+    artistSearchEndpoint(query),
+    'high',
+    signal
+  );
   if (!Array.isArray(data.artists)) {
     throw new Error('Invalid MusicBrainz artist response');
   }
@@ -797,10 +686,12 @@ async function performSearch() {
     }
   } catch (error) {
     if (!isSearchRequestCurrent(request) || error.name === 'AbortError') return;
-    showToast(`Error searching ${mode}s`, 'error');
+    console.warn(`Searching ${mode}s failed:`, error);
+    const message = providerFailureMessage(error);
+    showToast(message, 'error');
     modalElements.searchLoading.classList.add('hidden');
     modalElements.searchEmpty.classList.remove('hidden');
-    modalElements.searchEmpty.textContent = `Error searching ${mode}s. Try again.`;
+    modalElements.searchEmpty.textContent = message;
   }
 }
 
@@ -813,8 +704,6 @@ async function displayDirectAlbumResults(releaseGroups, request) {
   if (modalElements.backToArtists) {
     modalElements.backToArtists.style.display = 'none';
   }
-
-  currentReleaseGroups = releaseGroups;
 
   resetAlbumCoverObserver();
 
@@ -829,10 +718,7 @@ async function displayDirectAlbumResults(releaseGroups, request) {
 
     // Get artist credits for this release group
     const artistCredits = rg['artist-credit'] || [];
-    const artistNames = artistCredits.map(
-      (credit) => credit.name || credit.artist?.name || 'Unknown Artist'
-    );
-    const artistDisplay = artistNames.join(', ');
+    const artistDisplay = formatArtistCredit(artistCredits);
 
     const releaseDate = formatReleaseDate(rg['first-release-date']);
     const albumType = rg['primary-type'];
@@ -877,9 +763,10 @@ async function displayDirectAlbumResults(releaseGroups, request) {
 
     // Click handler
     albumEl.onclick = async () => {
-      if (currentReleaseGroups !== releaseGroups) return;
-      const selectionRequest = beginSearchRequest();
-      currentReleaseGroups = releaseGroups;
+      if (!isSearchRequestCurrent(request)) return;
+      // The last album clicked wins. Unlike starting a new search, this keeps
+      // the other rows' covers loading.
+      const selection = ++directAlbumSelection;
       const coverContainer = albumEl.querySelector('.album-cover-container');
       const existingImg = coverContainer.querySelector('img');
 
@@ -900,27 +787,22 @@ async function displayDirectAlbumResults(releaseGroups, request) {
       `;
 
       const primaryArtist = artistCredits[0];
-      let combinedCountries;
+      let country;
       try {
-        combinedCountries = await getCombinedArtistCountries(
-          artistCredits,
-          selectionRequest.signal
-        );
-      } catch (error) {
-        if (
-          !isSearchRequestCurrent(selectionRequest) ||
-          error.name === 'AbortError'
-        )
-          return;
-        showToast('Error fetching artist countries', 'error');
+        country = await primaryArtistCountry(artistCredits, request.signal);
+      } catch (_aborted) {
         return;
       }
-      if (!isSearchRequestCurrent(selectionRequest)) return;
+      if (
+        !isSearchRequestCurrent(request) ||
+        selection !== directAlbumSelection
+      )
+        return;
 
       currentArtist = {
         name: artistDisplay,
         id: primaryArtist?.artist?.id || null,
-        country: combinedCountries,
+        country,
       };
 
       addAlbumToList(rg);
@@ -1683,8 +1565,9 @@ async function selectArtist(artist) {
       // Album loading cancelled - expected behavior
       return;
     }
+    console.warn('Loading albums failed:', error);
     showToast(
-      'Could not load albums from MusicBrainz. Please try again.',
+      `Could not load albums. ${providerFailureMessage(error)}`,
       'error'
     );
     await displayArtistResults(currentArtistResults);
@@ -1726,11 +1609,14 @@ function appendDiscographyPageButton(result, artist, request) {
         request
       );
       appendDiscographyPageButton(result, artist, request);
-    } catch (_error) {
+    } catch (error) {
       if (!isSearchRequestCurrent(request)) return;
       button.disabled = false;
       button.textContent = 'Retry loading more albums';
-      showToast('Could not load more albums. Please try again.', 'error');
+      showToast(
+        `Could not load more albums. ${providerFailureMessage(error)}`,
+        'error'
+      );
     }
   };
   modalElements.albumList.appendChild(button);
@@ -1751,38 +1637,36 @@ function formatCountryCode(countryCode) {
   return specialCodes[countryCode] || countryCode;
 }
 
-// Get combined country names for multiple artists
-async function getCombinedArtistCountries(artistCredits, signal) {
-  const countries = [];
-
-  for (const credit of artistCredits) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const id = credit.artist?.id;
-    if (!id) continue;
-
-    try {
-      const endpoint = `artist/${id}?fmt=json`;
-      // NORMAL priority: needed for display but not critical
-      const artistData = await rateLimitedFetch(endpoint, 'normal', signal);
-      if (artistData && artistData.country) {
-        const name = formatCountryCode(artistData.country);
-        if (name && !countries.includes(name)) {
-          countries.push(name);
-        }
-      }
-    } catch (error) {
-      if (signal?.aborted || error.name === 'AbortError') throw error;
-      // Error fetching artist country - non-critical
-    }
+/**
+ * Country code of a release's primary (first credited) artist. A list entry
+ * has one country, and the server turns a two-letter code into its name, so a
+ * collaboration takes its first artist's country rather than a joined string.
+ * Not knowing the country never blocks adding the album.
+ */
+async function primaryArtistCountry(artistCredits, signal) {
+  const id = artistCredits?.[0]?.artist?.id;
+  if (!id) return '';
+  try {
+    const artist = await rateLimitedFetch(
+      `artist/${id}?fmt=json`,
+      'high',
+      signal
+    );
+    return typeof artist?.country === 'string' ? artist.country : '';
+  } catch (error) {
+    if (signal?.aborted || error.name === 'AbortError') throw error;
+    console.warn('Could not look up the artist country:', error);
+    return '';
   }
-
-  return countries.join(' / ');
 }
 
 async function searchAlbums(query, signal) {
-  const endpoint = `release-group/?query=${encodeURIComponent(query)}&type=album|ep&fmt=json&limit=20`;
   // HIGH priority: user-initiated album search
-  const data = await rateLimitedFetch(endpoint, 'high', signal);
+  const data = await rateLimitedFetch(
+    albumSearchEndpoint(query),
+    'high',
+    signal
+  );
 
   if (!Array.isArray(data['release-groups'])) {
     throw new Error('Invalid MusicBrainz album response');
@@ -1838,8 +1722,6 @@ function displayAlbumResultsWithProvider(
     _source: album.source,
     _artistName: album.artistName,
   }));
-
-  currentReleaseGroups = normalizedAlbums;
 
   resetAlbumCoverObserver();
 
@@ -1973,28 +1855,8 @@ async function addAlbumToList(releaseGroup) {
 
   console.debug('Album object being saved:', album);
 
-  // Enhanced cover art retrieval
-  let coverArtUrl = releaseGroup.coverArt;
-
-  // If not in the data structure, check if it's already loaded in the DOM
-  if (!coverArtUrl) {
-    // Find the album element in the list
-    const albumElements = document.querySelectorAll('[data-album-index]');
-    for (const el of albumElements) {
-      if (
-        parseInt(el.dataset.albumIndex) ===
-        currentReleaseGroups.indexOf(releaseGroup)
-      ) {
-        const imgEl = el.querySelector('.album-cover-container img');
-        if (imgEl && imgEl.src && !imgEl.src.includes('data:image/svg')) {
-          coverArtUrl = imgEl.src;
-          // Store it back in the releaseGroup for consistency
-          releaseGroup.coverArt = coverArtUrl;
-          break;
-        }
-      }
-    }
-  }
+  // Set by the cover loader once this row's cover has loaded.
+  const coverArtUrl = releaseGroup.coverArt;
 
   if (coverArtUrl) {
     album.external_cover_url = coverArtUrl;

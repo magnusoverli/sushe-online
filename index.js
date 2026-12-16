@@ -380,6 +380,14 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 const httpServer = http.createServer(app);
+// Node closes idle keep-alive connections after 5 s by default. Browsers (iOS
+// Safari especially) and reverse proxies keep them longer, and a request sent
+// on a socket Node is closing fails with "Load failed" before reaching the app.
+// Outlive the usual 60 s proxy/browser idle timeout instead.
+const KEEP_ALIVE_TIMEOUT_MS = 65 * 1000;
+httpServer.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
+// Must exceed keepAliveTimeout, or Node can drop a slow-starting request.
+httpServer.headersTimeout = KEEP_ALIVE_TIMEOUT_MS + 1000;
 
 // startSyncServices() is declared as returning a bare `Function`, so the
 // handle is typed that loosely here rather than as the async cleanup it is.

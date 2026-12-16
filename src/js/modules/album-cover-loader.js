@@ -61,7 +61,7 @@ export function createCoverProviders({
 export function createAlbumCoverLoader({
   providers = createCoverProviders(),
   concurrency = 8,
-  hedgeMs = 200,
+  hedgeMs = 500,
   providerTimeoutMs = 3000,
   timeoutMs = 6000,
   positiveTtl = 30 * 60 * 1000,

@@ -6,7 +6,7 @@ const { selectBestCandidate } = require('./entity-matching');
 const { mbFetch: sharedMbFetch } = require('./mb-queue-singleton');
 
 const MUSICBRAINZ_API = 'https://musicbrainz.org/ws/2';
-const USER_AGENT = 'SusheOnline/1.0 (https://sushe.online)';
+const { SUSHE_USER_AGENT: USER_AGENT } = require('./musicbrainz-helpers');
 
 // Country code to full name mapping (ISO 3166-1 alpha-2)
 // Complete coverage of all ISO 3166-1 codes for MusicBrainz artist country resolution

@@ -40,6 +40,14 @@ const {
 } = require('../../services/external-identity-service');
 const { createAlbumCoverCache } = require('../../services/album-cover-cache');
 const {
+  createArtistImageService,
+} = require('../../services/artist-image-service');
+const {
+  createArtistImagesRepository,
+} = require('../../db/repositories/artist-images-repository');
+const { createBoundedFetch } = require('../../utils/bounded-fetch');
+const { SUSHE_USER_AGENT } = require('../../utils/musicbrainz-helpers');
+const {
   createRecommendationService,
 } = require('../../services/recommendation-service');
 const {
@@ -61,7 +69,6 @@ const { createHelpers } = require('./_helpers');
 // Create queue instances (shared across routes); MusicBrainz traffic rides
 // the process-wide queue from utils/mb-queue-singleton
 const imageProxyQueue = new RequestQueue(10); // Max 10 concurrent image fetches
-const itunesProxyQueue = new RequestQueue(5); // Limit iTunes API concurrency (~20 req/min)
 
 /**
  * Register all API routes
@@ -194,6 +201,14 @@ module.exports = (app, deps) => {
     upsertAlbumRecord: helpers.upsertAlbumRecord,
   });
 
+  const artistImageService = createArtistImageService({
+    repository: createArtistImagesRepository(db),
+    fetch: createBoundedFetch({ fetch }),
+    mbFetch,
+    userAgent: SUSHE_USER_AGENT,
+    logger,
+  });
+
   // Create album search service (cross-list substring search)
   const searchService = createAlbumSearchService({ db, logger });
   const communityListService = createCommunityListService({ db });
@@ -232,6 +247,7 @@ module.exports = (app, deps) => {
     sourceObservationService,
     recommendationService,
     searchService,
+    artistImageService,
     communityListService,
     externalIdentityService,
     coverCache,
@@ -247,7 +263,6 @@ module.exports = (app, deps) => {
     sharp,
     mbFetch,
     imageProxyQueue,
-    itunesProxyQueue,
     validateYear,
     URLSearchParams,
 
@@ -270,6 +285,7 @@ module.exports = (app, deps) => {
   require('./track-picks')(app, sharedDeps);
   require('./password-reset')(app, sharedDeps);
   require('./proxies')(app, sharedDeps);
+  require('./artist-images')(app, sharedDeps);
   require('./spotify')(app, sharedDeps);
   require('./tidal')(app, sharedDeps);
   require('./qobuz')(app, sharedDeps);

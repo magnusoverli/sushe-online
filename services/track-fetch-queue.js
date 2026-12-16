@@ -10,6 +10,8 @@
  */
 
 const { RequestQueue } = require('../utils/request-queue');
+const { createItunesFetch } = require('../utils/itunes-fetch');
+const { firstTrackList } = require('../utils/track-fallbacks');
 const logger = require('../utils/logger');
 const { normalizeForExternalApi } = require('../utils/normalization');
 const { selectBestCandidate } = require('../utils/entity-matching');
@@ -58,6 +60,7 @@ function sanitizeQuery(str = '') {
  * @param {Object} [deps] - Dependencies
  * @param {import("../db/types").DbFacade} [deps.db] - Canonical datastore
  * @param {Function} [deps.fetch] - Fetch function (for testing)
+ * @param {Function} [deps.itunesFetch] - Budgeted iTunes transport
  * @param {number} [deps.maxConcurrent] - Max concurrent fetches (default: 2)
  * @param {Object} [deps.logger] - Logger instance (defaults to utils/logger)
  * @param {InstanceType<typeof import("../middleware/response-cache").ResponseCache>} [deps.responseCache] - Response cache to invalidate for affected users
@@ -67,6 +70,8 @@ function sanitizeQuery(str = '') {
 function createTrackFetchQueue(deps = {}) {
   const maxConcurrent = deps.maxConcurrent || 2;
   const queue = new RequestQueue(maxConcurrent);
+  const itunesFetch =
+    deps.itunesFetch || createItunesFetch({ fetch: deps.fetch });
   const fetchFn = require('../utils/bounded-fetch').createBoundedFetch({
     fetch: deps.fetch,
   });
@@ -131,7 +136,7 @@ function createTrackFetchQueue(deps = {}) {
       // artistClean and albumClean are already normalized via sanitizeQuery
       const term = `${artistClean} ${albumClean}`;
       const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=5`;
-      const resp = await fetchFn(searchUrl);
+      const resp = await itunesFetch(searchUrl);
       if (!resp.ok) return null;
       const data = await resp.json();
       if (!data.results || !data.results.length) return null;
@@ -143,7 +148,7 @@ function createTrackFetchQueue(deps = {}) {
         (r) => r.collectionName
       );
       if (!best || !best.collectionId) return null;
-      const lookup = await fetchFn(
+      const lookup = await itunesFetch(
         `https://itunes.apple.com/lookup?id=${best.collectionId}&entity=song`
       );
       if (!lookup.ok) return null;
@@ -230,24 +235,11 @@ function createTrackFetchQueue(deps = {}) {
       albumClean,
     });
 
-    // Try both sources in parallel and use first successful result
-    // Wrap each fetch to reject on null so Promise.any waits for actual data
-    const wrapFetch = async (fetchFn) => {
-      const result = await fetchFn();
-      if (!result || !result.tracks || result.tracks.length === 0) {
-        throw new Error('No tracks found');
-      }
-      return result;
-    };
-
-    let result;
-    try {
-      result = await Promise.any([
-        wrapFetch(() => fetchDeezerTracks(artistClean, albumClean)),
-        wrapFetch(() => fetchItunesTracks(artistClean, albumClean)),
-      ]);
-    } catch (_err) {
-      // All sources failed or returned null
+    const result = await firstTrackList([
+      fetchDeezerTracks(artistClean, albumClean),
+      fetchItunesTracks(artistClean, albumClean),
+    ]);
+    if (!result) {
       log.debug('No tracks found from any source', { albumId, artist, album });
       return;
     }

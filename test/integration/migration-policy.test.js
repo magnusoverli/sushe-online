@@ -9,6 +9,48 @@ const { createMigrationPool } = require('../../db/migration-policy');
 const MigrationManager = require('../../db/migrations');
 const initialSchema = require('../../db/migrations/migrations/001_initial_schema');
 const reconcileColumns = require('../../db/migrations/migrations/091_reconcile_initial_column_definitions');
+const artistImages = require('../../db/migrations/migrations/095_add_artist_images');
+const scopeImages = require('../../db/migrations/migrations/096_scope_artist_images_by_name');
+const {
+  createArtistImagesRepository,
+} = require('../../db/repositories/artist-images-repository');
+
+test('096 isolates artist image hits, misses and render retries after upgrading the old cache', async () => {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const client = await pool.connect();
+  const schema = `images_${randomUUID().replaceAll('-', '')}`;
+  const mbid = randomUUID();
+  const repo = createArtistImagesRepository({ raw: client.query.bind(client) });
+  const first = { mbid, nameKey: 'first' };
+  const second = { mbid, nameKey: 'second' };
+  const fallback = { mbid, nameKey: '' };
+  try {
+    await client.query('BEGIN');
+    await client.query(`CREATE SCHEMA ${schema}`);
+    await client.query(`SET LOCAL search_path TO ${schema}`);
+    await artistImages.up(client);
+    await client.query('INSERT INTO artist_images (artist_mbid) VALUES ($1)', [
+      mbid,
+    ]);
+    await scopeImages.up(client);
+    assert.equal(await repo.find(fallback), null);
+    await repo.save(first, { imageUrl: 'first.jpg', source: 'deezer' });
+    await repo.save(second, { imageUrl: null, source: null });
+    await repo.save(fallback, { imageUrl: 'other.jpg', source: 'wikidata' });
+    await repo.save(first, { imageUrl: 'updated.jpg', source: 'deezer' });
+    assert.equal((await repo.find(first)).imageUrl, 'updated.jpg');
+    assert.equal((await repo.find(second)).imageUrl, null);
+    assert.equal((await repo.find(fallback)).imageUrl, 'other.jpg');
+    await scopeImages.down(client);
+    await client.query('INSERT INTO artist_images (artist_mbid) VALUES ($1)', [
+      mbid,
+    ]);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+    await pool.end();
+  }
+});
 
 test('091 restores legacy column definitions without rewriting existing rows', async () => {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });

@@ -156,7 +156,7 @@ describe('musicbrainz', () => {
       await mbFetch('artist/test');
 
       assert.strictEqual(capturedHeaders['Accept'], 'application/json');
-      assert.ok(capturedHeaders['User-Agent'].includes('SusheOnline'));
+      assert.ok(capturedHeaders['User-Agent'].startsWith('SuSheOnline/'));
     });
 
     it('should call correct API URL', async () => {

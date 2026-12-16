@@ -10,6 +10,7 @@
  */
 
 const defaultLogger = require('../../utils/logger');
+const { createItunesFetch } = require('../../utils/itunes-fetch');
 const { normalizeForExternalApi } = require('../../utils/normalization');
 const { selectBestCandidate } = require('../../utils/entity-matching');
 
@@ -26,9 +27,7 @@ function clean(value) {
 }
 
 function createSeedProviders(deps = {}) {
-  const fetchFn = require('../../utils/bounded-fetch').createBoundedFetch({
-    fetch: deps.fetch,
-  });
+  const fetchFn = deps.itunesFetch || createItunesFetch({ fetch: deps.fetch });
   const logger = deps.logger || defaultLogger;
   const externalIdentityService = deps.externalIdentityService;
   const itunesTimeoutMs = deps.itunesTimeoutMs ?? ITUNES_SEED_TIMEOUT_MS;

@@ -198,9 +198,45 @@ function selectBestCandidate({
   return { best, isConfident, scores };
 }
 
+/**
+ * Provider candidates whose name is the same artist as `name`. Exact canonical
+ * matching preserves non-Latin letters and rejects empty keys. A name alone
+ * cannot tell apart distinct provider artists that share it, so when the
+ * exact matches belong to more than one identity none of them qualifies.
+ * @template T
+ * @param {string} name
+ * @param {T[]} candidates
+ * @param {(candidate: T) => string} getName
+ * @param {(candidate: T) => any} [getIdentity]
+ * @returns {T[]} at most three candidates
+ */
+function qualifiedArtistCandidates(
+  name,
+  candidates,
+  getName,
+  getIdentity = () => null
+) {
+  const key = externalMatchKey(name);
+  if (!key) return [];
+  const exact = candidates.filter(
+    (candidate) => externalMatchKey(getName(candidate)) === key
+  );
+  const identities = new Set(exact.map(getIdentity).filter(Boolean));
+  return identities.size > 1 ? [] : exact.slice(0, 3);
+}
+
+// Cache identities must preserve punctuation and diacritics, even where the
+// external provider uses a looser comparison for matching candidates.
+/** @param {string} name */
+function artistImageNameKey(name) {
+  return name.trim().normalize('NFC').toLowerCase();
+}
+
 module.exports = {
+  artistImageNameKey,
   generateQueryForms,
   externalMatchKey,
+  qualifiedArtistCandidates,
   nameSimilarity,
   selectBestCandidate,
 };
