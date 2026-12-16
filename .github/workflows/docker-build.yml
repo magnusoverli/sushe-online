@@ -209,7 +209,8 @@ jobs:
       - *node
       - *npm
       - *install
-      - run: npx playwright install --with-deps --only-shell chromium
+      # Extension tests launch the full Chromium channel, not the headless shell.
+      - run: npx playwright install --with-deps chromium
       - *extensions
       - *server
       - name: Run Playwright e2e tests
