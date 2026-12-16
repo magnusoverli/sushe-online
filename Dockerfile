@@ -3,7 +3,7 @@
 # This layer is cached and reused, saving ~8-9 seconds per build
 ARG NODE_VERSION=26.13.0
 ARG NPM_VERSION=12.2.2
-FROM node:${NODE_VERSION}-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS base
+FROM public.ecr.aws/docker/library/node:${NODE_VERSION}-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS base
 
 # Update npm to specific version (done once, inherited by both stages)
 ARG NPM_VERSION
