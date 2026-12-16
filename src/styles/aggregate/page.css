@@ -846,6 +846,12 @@
     animation: none !important;
   }
 
+  /* Fade-in rows start at opacity 0 inline; without the animation they
+     must still show. */
+  .animate-fade-in {
+    opacity: 1 !important;
+  }
+
   .burn-overlay.burning,
   .screen-flash,
   .firework,

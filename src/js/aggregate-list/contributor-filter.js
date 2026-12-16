@@ -169,7 +169,7 @@ export function mountAggregateList(container, data, { win = window } = {}) {
   };
 
   render(false);
-  fadeInFirstRender(rowsEl);
+  if (!prefersReducedMotion(win)) fadeInFirstRender(rowsEl);
   if (!filterable) return;
 
   container.querySelector('.agg-filter').addEventListener('click', (e) => {

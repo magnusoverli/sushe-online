@@ -88,7 +88,7 @@ export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
     `<div class="agg-meta"><span class="agg-points">${album.totalPoints}</span> pts${sep}avg ${avg}${sep}${lists}</div>` +
     `<div class="agg-voters">${gothicVotersHtml(album)}</div>` +
     '</div>' +
-    '<div class="agg-score" aria-hidden="true">' +
+    '<div class="agg-score">' +
     `<div class="agg-points">${album.totalPoints}</div>` +
     '<div class="agg-points-label">points</div>' +
     `<div class="agg-avg">avg ${avg}${sep}${lists}</div>` +
