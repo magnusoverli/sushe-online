@@ -12,11 +12,15 @@ function formatTrackPickDuration(duration) {
   return match ? `${match[1].padStart(2, '0')}:${match[2]}` : duration;
 }
 
-function formatTrackPickDisplay(trackName, trackNumber) {
+/**
+ * A picked track as "#n - Name" (display) and as the bare name, which the
+ * Gothic phone card shows without the number.
+ */
+function formatTrackPick(trackName, trackNumber) {
   const match = trackName.match(/^(\d+)(?:\.\s+|\s+-\s+)(.+)$/);
-  const displayName = match?.[2] || trackName;
+  const name = match?.[2] || trackName;
   const number = trackNumber || match?.[1] || null;
-  return number ? `#${number} - ${displayName}` : displayName;
+  return { display: number ? `#${number} - ${name}` : name, name };
 }
 
 /**
@@ -26,7 +30,7 @@ export function processTrackPick(trackIdentifier, tracks, deps = {}) {
   const { getTrackName, getTrackLength, formatTrackTime } = deps;
 
   if (!trackIdentifier) {
-    return { display: '', class: EMPTY_FIELD_CLASS, duration: '' };
+    return { display: '', name: '', class: EMPTY_FIELD_CLASS, duration: '' };
   }
 
   if (Array.isArray(tracks)) {
@@ -40,7 +44,7 @@ export function processTrackPick(trackIdentifier, tracks, deps = {}) {
         formatTrackTime(getTrackLength(trackMatch))
       );
       return {
-        display: formatTrackPickDisplay(trackName, trackNumber),
+        ...formatTrackPick(trackName, trackNumber),
         class: 'text-gray-300',
         duration,
       };
@@ -51,13 +55,14 @@ export function processTrackPick(trackIdentifier, tracks, deps = {}) {
     const number = trackIdentifier.replace(/^#/, '');
     return {
       display: `#${number} - Track ${number}`,
+      name: `Track ${number}`,
       class: 'text-gray-300',
       duration: '',
     };
   }
 
   return {
-    display: formatTrackPickDisplay(trackIdentifier),
+    ...formatTrackPick(trackIdentifier),
     class: 'text-gray-300',
     duration: '',
   };
@@ -170,12 +175,14 @@ export function createAlbumDataProcessor(deps = {}) {
         ? primaryData.class
         : EMPTY_FIELD_CLASS,
       primaryTrackDuration: primaryData.duration,
+      primaryTrackName: primaryData.name,
       secondaryTrack,
       secondaryTrackDisplay: secondaryData.display,
       secondaryTrackClass: secondaryData.display
         ? secondaryData.class
         : EMPTY_FIELD_CLASS,
       secondaryTrackDuration: secondaryData.duration,
+      secondaryTrackName: secondaryData.name,
       hasSecondaryTrack: !!secondaryTrack,
       summary,
       summarySource,

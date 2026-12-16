@@ -51,7 +51,11 @@ import {
   renderDesktopAlbumHeader,
   renderDesktopTracks,
 } from './album-display/desktop-layout.js';
-import { renderMobileAlbumCard } from './album-display/mobile-layout.js';
+import {
+  getMobileTrackLabel,
+  renderMobileAlbumCard,
+} from './album-display/mobile-layout.js';
+import { attachMobileMenuZone } from './album-display/mobile-menu-zone.js';
 import {
   renderDisqualificationBadge,
   getDisplayCoverSources,
@@ -280,10 +284,12 @@ export function createAlbumDisplay(deps = {}) {
       primaryTrackDisplay,
       primaryTrackClass,
       primaryTrackDuration,
+      primaryTrackName: primaryTrackData.name,
       albumId: album.album_id,
       secondaryTrack,
       secondaryTrackDisplay,
       secondaryTrackDuration,
+      secondaryTrackName: secondaryTrackData.name,
       availability,
       availabilityLinks,
       taxonomy,
@@ -334,6 +340,8 @@ export function createAlbumDisplay(deps = {}) {
   }
 
   function updateMobileBadgePadding(row, cache, paddingRight) {
+    // Gothic cards keep their icons in a rail of their own.
+    if (isGothicUi(document)) return;
     if (cache.titleRow) {
       cache.titleRow.style.paddingRight = paddingRight;
     }
@@ -389,6 +397,8 @@ export function createAlbumDisplay(deps = {}) {
     availabilityLinks,
     isMobile
   ) {
+    // Gothic phone cards list services in the album menu, not on the card.
+    if (isMobile && isGothicUi(document)) return;
     const html = renderAvailabilityBadges(
       availability,
       isMobile
@@ -682,6 +692,7 @@ export function createAlbumDisplay(deps = {}) {
       badgeState: mobileBadgeData.state,
       badgePaddingRight: mobileBadgeData.paddingRight,
       includeAvailabilityLinks: true,
+      layout: isGothicUi(document) ? 'gothic' : 'classic',
     });
     cardWrapper.className = layout.wrapperClassName;
     card.className = layout.className;
@@ -759,6 +770,9 @@ export function createAlbumDisplay(deps = {}) {
         e.preventDefault();
         showMobileAlbumMenu(menuBtn);
       });
+      attachMobileMenuZone(card.querySelector('[data-album-menu-zone]'), () =>
+        showMobileAlbumMenu(menuBtn)
+      );
     }
 
     // Attach track play button handlers (for both primary and secondary tracks)
@@ -1150,7 +1164,11 @@ export function createAlbumDisplay(deps = {}) {
           if (trackMobile) {
             const trackDisplay =
               data.primaryTrack && data.primaryTrackDisplay !== 'Select Track'
-                ? data.primaryTrackDisplay
+                ? getMobileTrackLabel(
+                    data.primaryTrackDisplay,
+                    data.primaryTrackName,
+                    { plainNames: isGothicUi(document) }
+                  )
                 : '';
             trackMobile.textContent = trackDisplay;
             updateTrackDuration(
@@ -1217,7 +1235,11 @@ export function createAlbumDisplay(deps = {}) {
 
           const secondaryTrackMobile = cache.secondaryTrackText;
           if (secondaryTrackMobile) {
-            secondaryTrackMobile.textContent = data.secondaryTrackDisplay || '';
+            secondaryTrackMobile.textContent = getMobileTrackLabel(
+              data.secondaryTrackDisplay,
+              data.secondaryTrackName,
+              { plainNames: isGothicUi(document) }
+            );
             updateTrackDuration(
               secondaryTrackMobile,
               data.secondaryTrackDuration,
@@ -1398,6 +1420,7 @@ export function createAlbumDisplay(deps = {}) {
         if (positionEl.classList.contains('mobile-position-badge')) {
           const c = getPositionBadgeColor(position);
           positionEl.style.borderColor = c.border;
+          positionEl.style.setProperty('--rank-ink', c.ink);
         }
       }
     }

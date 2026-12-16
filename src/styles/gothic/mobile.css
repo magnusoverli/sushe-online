@@ -102,166 +102,237 @@
   }
 
   /* ---------- Album cards ---------- */
+  /* The Gothic card (renderGothicMobileAlbumCard in
+     src/js/modules/album-display/mobile-layout.js): rank gutter, 80px cover,
+     info block, and a rail of three fixed icon slots. 120px tall. */
   html[data-ui='gothic'] .mobile-album-list {
     background: var(--g-ground);
   }
 
-  html[data-ui='gothic'] .mobile-album-list .album-card-wrapper,
-  html[data-ui='gothic'] .mobile-album-list .album-card {
-    height: 124px;
-  }
-
   html[data-ui='gothic'] .mobile-album-list .album-card {
     background: var(--g-ground);
   }
 
-  /* The info column: top-aligned rows, the empty ones left out. */
-  html[data-ui='gothic'] .mobile-album-list .album-card .h-\[130px\] {
-    height: 100%;
-    justify-content: flex-start;
-    gap: 1px;
-    padding-top: 9px;
-    padding-left: 6px;
+  /* .album-row > div centres its children; the card's row stretches them
+     so cover, info and rail all start at the top. */
+  html[data-ui='gothic'] .mobile-album-list .g-mcard {
+    align-items: stretch;
   }
 
-  html[data-ui='gothic']
-    .mobile-album-list
-    .album-card
-    div:has(> span > [data-field='secondary-track-mobile-text']:empty) {
-    display: none;
+  /* Rank: a bare mono numeral in a 26px gutter, in the medal colour. */
+  html[data-ui='gothic'] .g-mcard-rank {
+    flex: none;
+    width: 26px;
   }
 
-  /* Genres stay on desktop; the phone card keeps title, artist, country
-     and tracks. */
-  html[data-ui='gothic']
-    .mobile-album-list
-    .album-card
-    div:has(> span > [data-field='genre-mobile-text']) {
-    display: none;
-  }
-
-  /* No row icons: the type and position say what each line is. */
-  html[data-ui='gothic']
-    .mobile-album-list
-    .album-card
-    :is(.fa-compact-disc, .fa-user, .fa-globe, .fa-music).fa-xs {
-    display: none;
-  }
-
-  /* Rank: a square mono box in the card's top-right corner, above the
-     menu column. The medal colour stays on its border. */
   html[data-ui='gothic'] .mobile-album-list .mobile-position-badge {
-    top: 10px !important;
-    right: 3px !important;
-    left: auto !important;
-    width: auto !important;
-    min-width: 24px;
-    height: 17px !important;
-    padding: 0 4px;
+    top: 14px !important;
+    right: auto !important;
+    left: 0 !important;
+    width: 26px !important;
+    height: 16px !important;
+    padding-right: 2px;
+    border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
-    color: var(--g-ink) !important;
+    color: var(--rank-ink, var(--g-ornament)) !important;
     font-family: var(--font-data);
-    font-size: 10px !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
   }
 
-  html[data-ui='gothic'] .mobile-album-list [data-mobile-title-row] h3 {
+  html[data-ui='gothic'] .g-mcard-cover {
+    padding-top: 12px;
+  }
+
+  html[data-ui='gothic'] .g-mcard-cover .mobile-album-cover img {
+    border-radius: 0;
+  }
+
+  /* Info: title, artist, date · country, genres, then the two tracks. */
+  html[data-ui='gothic'] .g-mcard-info {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0 0 10px;
+    overflow: hidden;
+  }
+
+  html[data-ui='gothic'] .g-mcard-head {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-ui='gothic'] .g-mcard-head[data-album-menu-zone] {
+    cursor: pointer;
+  }
+
+  html[data-ui='gothic'] .g-mcard [data-mobile-title-row] {
+    padding-right: 0 !important;
+  }
+
+  html[data-ui='gothic'] .g-mcard [data-mobile-title-row] h3 {
+    flex: 1;
     color: var(--g-ink-strong);
     font-size: 15px !important;
     font-weight: 500 !important;
-    line-height: 20px;
+    line-height: 19px;
   }
 
-  html[data-ui='gothic'] .mobile-album-list [data-field='artist-mobile-text'] {
+  /* No row icons: the position and type say what each line is. */
+  html[data-ui='gothic']
+    .g-mcard
+    :is(.fa-compact-disc, .fa-user, .fa-music).fa-xs {
+    display: none;
+  }
+
+  /* The menu glyph closes the title line; the whole head is its target. */
+  html[data-ui='gothic'] .g-mcard-menu,
+  html[data-ui='gothic'] .g-mcard [data-mobile-title-row] > .fa-star {
+    flex: none;
+    width: 20px;
+    height: 19px;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    color: var(--g-ornament);
+    font-size: 13px;
+  }
+
+  html[data-ui='gothic'] .g-mcard p:has(> [data-field='artist-mobile-text']) {
     color: var(--g-ink);
+    font-size: 13px;
+    line-height: 18px;
   }
 
-  html[data-ui='gothic'] .mobile-album-list .album-card .text-\[12px\] {
+  /* Date first: fixed width in mono, so it sits in the same place on every
+     card; the country follows and is cut short when long. */
+  html[data-ui='gothic'] .g-mcard-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
     color: var(--g-ink-muted);
+    font-family: var(--font-data);
+    font-size: 10.5px;
+    line-height: 16px;
+    white-space: nowrap;
   }
 
-  /* Tracks: silver names, ornament numerals, mono durations. */
+  html[data-ui='gothic'] .g-mcard-meta .release-date-display {
+    flex: none;
+    color: var(--g-ink-muted);
+    font-family: var(--font-data);
+    font-size: 10.5px;
+    line-height: 16px;
+  }
+
+  html[data-ui='gothic'] .g-mcard-meta .release-date-display.text-danger {
+    color: var(--g-amber);
+  }
+
+  html[data-ui='gothic'] .g-mcard-meta [data-field='country-mobile-text'] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-ui='gothic'] .g-mcard-meta [data-field='country-mobile-text']:empty,
   html[data-ui='gothic']
-    .mobile-album-list
-    .album-card
-    .mobile-track-row
+    .g-mcard-meta
+    .release-date-display:empty
+    + .g-mcard-sep,
+  html[data-ui='gothic']
+    .g-mcard-meta
+    .g-mcard-sep:has(+ [data-field='country-mobile-text']:empty) {
+    display: none;
+  }
+
+  html[data-ui='gothic'] .g-mcard-sep {
+    color: var(--g-ornament);
+  }
+
+  /* Genres: one quiet line, kept in place even when empty. */
+  html[data-ui='gothic']
+    .g-mcard
+    div:has(> span > [data-field='genre-mobile-text'])
     > span {
-    color: var(--g-ink);
+    display: block;
+    min-height: 16px;
+    color: var(--g-ink-muted);
+    font-size: 11.5px;
+    line-height: 16px;
   }
 
-  html[data-ui='gothic']
-    .mobile-album-list
-    .album-card
-    .mobile-track-row
-    > span
-    > span:first-child {
-    width: auto;
-    min-width: 11.25px;
+  html[data-ui='gothic'] .g-mcard-head + .mobile-track-row {
+    margin-top: 3px;
+  }
+
+  /* Tracks: "I: Name (9:11)", ornament numerals, mono durations. */
+  html[data-ui='gothic'] .g-mcard .mobile-track-row > span {
+    color: var(--g-ink);
+    line-height: 16px;
+  }
+
+  html[data-ui='gothic'] .g-mcard .mobile-track-row > span > span:first-child {
+    width: 20px;
+    margin-right: 4px;
     text-align: left;
     color: var(--g-ornament);
     font-family: var(--font-data);
+    font-size: 10.5px;
     font-weight: 400;
   }
 
-  html[data-ui='gothic']
-    .mobile-album-list
-    [data-field$='-track-mobile-duration'] {
+  html[data-ui='gothic'] .g-mcard [data-field$='-track-mobile-duration'] {
     color: var(--g-ornament);
     font-family: var(--font-data);
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
   html[data-ui='gothic']
-    .mobile-album-list
+    .g-mcard
     [data-field='track-mobile-text']:empty::after {
     content: 'No track';
     color: var(--text-empty-field);
   }
 
-  /* Cover column: the release date in mono under the cover; amber when the
-     year is off, as on desktop. */
-  html[data-ui='gothic'] .mobile-album-list .release-date-display {
-    color: var(--g-ink-muted);
-    font-family: var(--font-data);
-    font-size: 10px;
+  /* Rail: three 40x40 slots, one per icon kind, so an icon always sits in
+     the same place whether or not the others are there. */
+  html[data-ui='gothic'] .g-mcard-rail {
+    flex: none;
+    display: grid;
+    grid-template-rows: repeat(3, 40px);
+    width: 40px;
+    height: 100%;
   }
 
-  html[data-ui='gothic'] .mobile-album-list .release-date-display.text-danger {
-    color: var(--g-amber);
+  html[data-ui='gothic'] .g-mcard-rail > * {
+    width: 100%;
+    height: 100%;
   }
 
-  /* Badge stack: compact rows, so up to three icons end above the tracks
-     now that the genre line is gone. */
-  html[data-ui='gothic'] .mobile-album-list [data-mobile-album-badges] > * {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 0;
-    height: 19px;
-    padding-top: 0;
-    padding-bottom: 0;
+  html[data-ui='gothic'] .g-mcard-rail > .summary-badge-mobile {
+    grid-row: 1;
   }
 
-  /* Badge stack: the same fixed colours as on desktop. */
-  html[data-ui='gothic'] .mobile-album-list .summary-badge i {
+  html[data-ui='gothic'] .g-mcard-rail > .recommendation-badge-mobile {
+    grid-row: 2;
+  }
+
+  html[data-ui='gothic'] .g-mcard-rail > .taxonomy-trigger-mobile {
+    grid-row: 3;
+  }
+
+  html[data-ui='gothic'] .g-mcard-rail .summary-badge i {
     color: var(--g-badge-summary);
   }
 
-  html[data-ui='gothic'] .mobile-album-list .recommendation-badge i {
+  html[data-ui='gothic'] .g-mcard-rail .recommendation-badge i {
     color: var(--g-badge-recommendation);
   }
 
-  html[data-ui='gothic'] .mobile-album-list .taxonomy-trigger i {
+  html[data-ui='gothic'] .g-mcard-rail .taxonomy-trigger i {
     color: var(--g-badge-taxonomy);
-  }
-
-  /* The menu column keeps its full-height hairline. */
-  html[data-ui='gothic'] .mobile-album-list .album-card .border-l {
-    border-color: var(--hairline);
-  }
-
-  html[data-ui='gothic'] .mobile-album-list [data-album-menu-btn] {
-    color: var(--g-ink-muted);
   }
 
   /* ---------- Add button: a quiet square in the accent's tint ---------- */
@@ -371,6 +442,12 @@
     font-weight: 500;
     line-height: 1.15;
     color: var(--g-ink-strong);
+  }
+
+  /* The service chips the Gothic card leaves out, under the byline. */
+  html[data-ui='gothic'] .g-sheet-head .album-availability {
+    justify-content: flex-start;
+    margin-top: 6px;
   }
 
   html[data-ui='gothic'] .g-sheet-byline {

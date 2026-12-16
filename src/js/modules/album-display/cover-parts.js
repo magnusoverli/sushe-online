@@ -108,6 +108,13 @@ export function renderDesktopCoverCell(data, index, options = {}) {
   </div>`;
 }
 
+/** The phone card's release date: amber-flagged when the year is off. */
+export function renderMobileReleaseDate(data, options = {}) {
+  const dateText = options.dateText ?? data.releaseDate;
+  return `<span class="${options.dateClass || `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-faint'}`}"
+    ${data.yearMismatch ? `title="${escapeHtml(data.yearMismatchTooltip || '')}"` : ''}>${escapeHtml(dateText || '')}</span>`;
+}
+
 export function renderMobileCoverSection(data, index, options = {}) {
   const cover = getDisplayCoverSources(data);
   const loadMode = data.isDisqualified
@@ -125,11 +132,17 @@ export function renderMobileCoverSection(data, index, options = {}) {
           variant: 'mobile',
           links: options.includeAvailabilityLinks ? data.availabilityLinks : [],
         });
-  const dateHtml = `<span class="${options.dateClass || `release-date-display text-xs leading-none whitespace-nowrap ${data.yearMismatch ? 'text-danger' : 'text-faint'}`}"
-    ${data.yearMismatch ? `title="${escapeHtml(data.yearMismatchTooltip || '')}"` : ''}>${escapeHtml(dateText || '')}</span>`;
-  const wrappedDateHtml = options.dateWrapperClass
-    ? `<div class="${options.dateWrapperClass}">${dateHtml}</div>`
-    : dateHtml;
+  const dateHtml =
+    options.includeDate === false
+      ? ''
+      : renderMobileReleaseDate(data, {
+          dateText,
+          dateClass: options.dateClass,
+        });
+  const wrappedDateHtml =
+    dateHtml && options.dateWrapperClass
+      ? `<div class="${options.dateWrapperClass}">${dateHtml}</div>`
+      : dateHtml;
 
   return `<div class="${options.wrapperClass || 'h-full shrink-0 w-[88px] flex flex-col items-center justify-evenly pl-0.5'}">
     <div class="${options.coverClass || `mobile-album-cover relative w-20 h-20 flex items-center justify-center ${!cover.src ? 'bg-gray-800 rounded-lg' : ''}`}">

@@ -3,6 +3,7 @@ import {
   renderDesktopAlbumRow,
 } from './album-display/desktop-layout.js';
 import { renderMobileAlbumCard } from './album-display/mobile-layout.js';
+import { isGothicUi } from '../utils/ui-variant.js';
 import { getAllColumns, getVisibleColumns } from './column-config.js';
 import { formatReleaseDate } from '../utils/date-utils.js';
 import { stateEvents } from './state-events.js';
@@ -75,6 +76,7 @@ export function renderCommunityList(detail = {}) {
     editable: false,
     includeAvailability: false,
     coverOptions: { loadMode: 'lazy' },
+    layout: isGothicUi() ? 'gothic' : 'classic',
   };
   return `<div class="community-list-view w-full" data-read-only="true">
     <div class="hidden lg:block">

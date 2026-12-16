@@ -1,6 +1,7 @@
 import { escapeHtml, escapeHtmlAttr } from '../../utils/html-utils.js';
 import { formatReleaseDate } from '../../utils/date-utils.js';
 import { getDisplayCoverSources } from '../album-display/cover-parts.js';
+import { renderAvailabilityBadges } from '../album-display/availability-badges.js';
 
 const CLASSIC_LABELS = {
   edit: 'Edit Details',
@@ -45,7 +46,8 @@ function getAlbumThumbSrc(album) {
 }
 
 /**
- * Gothic sheet head: cover thumbnail, title and an "artist · date" line.
+ * Gothic sheet head: cover thumbnail, title, an "artist · date" line and
+ * the streaming-service chips, which the Gothic phone card leaves out.
  * @param {Object} album
  * @returns {string}
  */
@@ -62,6 +64,10 @@ export function buildGothicActionHeadHtml(album) {
             <div class="g-sheet-head-text">
               <h3 class="g-sheet-title truncate">${escapeHtml(album.album)}</h3>
               <p class="g-sheet-byline truncate">${escapeHtml(byline)}</p>
+              ${renderAvailabilityBadges(album.availability, {
+                variant: 'mobile',
+                links: album.availability_links,
+              })}
             </div>
           </div>`;
 }
