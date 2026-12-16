@@ -135,7 +135,9 @@ jobs:
     runs-on: ubuntu-26.04
     services: &services
       postgres:
-        image: postgres:19.0-trixie@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1
+        # Docker Hub's official image via AWS's public mirror: same digest,
+        # without Hub's anonymous pull limit on shared runner IPs.
+        image: public.ecr.aws/docker/library/postgres:19.0-trixie@sha256:aaa10f7ba7328b4a221a6c3184d83eef885bd16bf1f6de864757863156b0a4d1
         env:
           POSTGRES_PASSWORD: example
           POSTGRES_DB: sushe
