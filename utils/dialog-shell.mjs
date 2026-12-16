@@ -48,6 +48,41 @@ export function dialogEyebrow(action, subject = '', subjectId = '') {
   return `${action}${subjectHtml}`;
 }
 
+/**
+ * @typedef {Object} DialogPanelOptions
+ * @property {string} id - Base id; the title gets `${id}Title` unless titleId is given
+ * @property {string} title - Trusted HTML
+ * @property {string} [eyebrow] - Trusted HTML (see dialogEyebrow)
+ * @property {string} [eyebrowId]
+ * @property {string} [titleId]
+ * @property {string} body - Trusted HTML
+ * @property {string} [bodyId]
+ * @property {string} [bodyClass]
+ * @property {string} [footer] - Action buttons, trusted HTML
+ * @property {string} [footerId]
+ * @property {string} [footerClass]
+ * @property {string|false} [hint] - Footer hint; false hides it
+ * @property {'sm'|'md'|'lg'} [size='md']
+ * @property {string} [panelClass]
+ * @property {string} [panelStyle]
+ * @property {string} [closeLabel]
+ * @property {string} [role='dialog']
+ */
+
+/**
+ * @typedef {Object} DialogOverlayOptions
+ * @property {'sm'|'md'|'lg'} [size='md']
+ * @property {boolean} [hidden=true] - Start hidden (Tailwind .hidden)
+ * @property {'base'|'elevated'|'top'} [layer='base']
+ * @property {boolean} [sheet] - Full screen on phones; defaults to size !== 'sm'
+ * @property {string} [overlayClass]
+ */
+
+/**
+ * @typedef {DialogPanelOptions & DialogOverlayOptions & { overlayAttrs?: string }} DialogShellOptions
+ */
+
+/** @param {DialogPanelOptions} options */
 function headerHtml({ id, eyebrow, eyebrowId, title, titleId, closeLabel }) {
   const eyebrowHtml =
     eyebrow || eyebrowId
@@ -64,6 +99,7 @@ function headerHtml({ id, eyebrow, eyebrowId, title, titleId, closeLabel }) {
     </header>`;
 }
 
+/** @param {DialogPanelOptions} options */
 function footerHtml({ footer, footerId, footerClass, hint }) {
   if (!footer) return '';
   const hintHtml =
@@ -80,24 +116,7 @@ function footerHtml({ footer, footerId, footerClass, hint }) {
  * Build a dialog's inner panel (no overlay). For modals whose overlay is
  * built elsewhere, such as createSettingsModal.
  *
- * @param {Object} options
- * @param {string} options.id - Base id; the title gets `${id}Title` unless titleId is given
- * @param {string} options.title - Trusted HTML
- * @param {string} [options.eyebrow] - Trusted HTML (see dialogEyebrow)
- * @param {string} [options.eyebrowId]
- * @param {string} [options.titleId]
- * @param {string} options.body - Trusted HTML
- * @param {string} [options.bodyId]
- * @param {string} [options.bodyClass]
- * @param {string} [options.footer] - Action buttons, trusted HTML
- * @param {string} [options.footerId]
- * @param {string} [options.footerClass]
- * @param {string|false} [options.hint] - Footer hint; false hides it
- * @param {'sm'|'md'|'lg'} [options.size='md']
- * @param {string} [options.panelClass]
- * @param {string} [options.panelStyle]
- * @param {string} [options.closeLabel]
- * @param {string} [options.role='dialog']
+ * @param {DialogPanelOptions} options
  * @returns {string}
  */
 export function dialogPanel(options) {
@@ -125,12 +144,7 @@ export function dialogPanel(options) {
 /**
  * The overlay's classes: the dimmed full-viewport layer a dialog sits in.
  *
- * @param {Object} options
- * @param {'sm'|'md'|'lg'} [options.size='md']
- * @param {boolean} [options.hidden=true] - Start hidden (Tailwind .hidden)
- * @param {'base'|'elevated'|'top'} [options.layer='base']
- * @param {boolean} [options.sheet] - Full screen on phones; defaults to size !== 'sm'
- * @param {string} [options.overlayClass]
+ * @param {DialogOverlayOptions} [options]
  * @returns {string}
  */
 export function dialogOverlayClasses({
@@ -151,10 +165,9 @@ export function dialogOverlayClasses({
 
 /**
  * Build a whole modal: the dimmed overlay and the dialog panel in it.
- * Takes dialogPanel's and dialogOverlayClasses' options and this:
+ * overlayAttrs adds raw attributes to the overlay, e.g. data markers.
  *
- * @param {Object} options
- * @param {string} [options.overlayAttrs] - Extra raw attributes, e.g. data markers
+ * @param {DialogShellOptions} options
  * @returns {string}
  */
 export function dialogShell(options) {
