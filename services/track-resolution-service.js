@@ -10,6 +10,8 @@
  */
 
 const { normalizeForExternalApi } = require('../utils/normalization');
+const { createItunesFetch } = require('../utils/itunes-fetch');
+const { firstTrackList } = require('../utils/track-fallbacks');
 const {
   SUSHE_USER_AGENT,
   selectBestRelease,
@@ -43,12 +45,15 @@ function sanitizeForSearch(str = '') {
 /**
  * @param {Object} [deps]
  * @param {Function} [deps.fetch] - Fetch implementation (defaults to globalThis.fetch)
+ * @param {Function} [deps.itunesFetch] - Budgeted iTunes transport
  * @param {Function} [deps.mbFetch] - MusicBrainz rate-limited fetch.
  *   Required at runtime for every MusicBrainz-backed lookup.
  * @param {Object} [deps.logger] - Logger instance
  * @returns {Object} Track resolution service methods
  */
 function createTrackResolutionService(deps = {}) {
+  const itunesFetch =
+    deps.itunesFetch || createItunesFetch({ fetch: deps.fetch });
   const fetch = require('../utils/bounded-fetch').createBoundedFetch({
     fetch: deps.fetch,
   });
@@ -67,13 +72,13 @@ function createTrackResolutionService(deps = {}) {
     try {
       const term = `${artistClean} ${albumClean}`;
       const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=5`;
-      const resp = await fetch(searchUrl);
+      const resp = await itunesFetch(searchUrl);
       if (!resp.ok) return null;
       const data = await resp.json();
       if (!data.results || !data.results.length) return null;
       const best = data.results[0];
       if (!best.collectionId) return null;
-      const lookup = await fetch(
+      const lookup = await itunesFetch(
         `https://itunes.apple.com/lookup?id=${best.collectionId}&entity=song`
       );
       if (!lookup.ok) return null;
@@ -88,7 +93,8 @@ function createTrackResolutionService(deps = {}) {
         ? { tracks, releaseId: `itunes:${best.collectionId}` }
         : null;
     } catch (err) {
-      logger.error('iTunes fallback error', { error: err.message });
+      if (err.code !== 'PROVIDER_BUSY')
+        logger.error('iTunes fallback error', { error: err.message });
       return null;
     }
   }
@@ -130,14 +136,10 @@ function createTrackResolutionService(deps = {}) {
    * @returns {Promise<{ tracks: Array, releaseId: string } | null>}
    */
   async function runFallbacks(artistClean, albumClean) {
-    try {
-      return await Promise.any([
-        fetchItunesTracks(artistClean, albumClean),
-        fetchDeezerTracks(artistClean, albumClean),
-      ]);
-    } catch (_err) {
-      return null;
-    }
+    return firstTrackList([
+      fetchItunesTracks(artistClean, albumClean),
+      fetchDeezerTracks(artistClean, albumClean),
+    ]);
   }
 
   /**

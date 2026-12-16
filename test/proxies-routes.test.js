@@ -4,6 +4,7 @@ const express = require('express');
 const request = require('supertest');
 
 const registerProxyRoutes = require('../routes/api/proxies');
+const { createItunesFetch } = require('../utils/itunes-fetch');
 const { createMockLogger } = require('./helpers');
 
 const passThrough = (_req, _res, next) => next();
@@ -42,8 +43,7 @@ function createApp({ mbFetch, fetch: fetchDep, itunesBudget }) {
     sharp: mock.fn(),
     mbFetch: mbFetch || mock.fn(),
     imageProxyQueue: { add: (fn) => fn() },
-    itunesProxyQueue: { add: (fn) => fn() },
-    itunesBudget,
+    itunesFetch: createItunesFetch({ fetch: fetchDep, budget: itunesBudget }),
     cacheConfigs: {
       public: passThrough,
       images: passThrough,

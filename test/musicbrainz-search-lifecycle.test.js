@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { Response } = globalThis;
 const { escapeHtml } = require('../utils/escape-html');
 
 // Execute the real browser module without its app-wide import side effects.
@@ -61,7 +62,7 @@ function element() {
   };
 }
 
-async function harness() {
+async function harness({ useListAdder = false } = {}) {
   const artistNames =
     await import('../src/js/modules/musicbrainz-artist-name.js');
   const artistImages = await import('../src/js/modules/artist-image-loader.js');
@@ -166,11 +167,13 @@ async function harness() {
       }),
   });
   vm.runInContext(source, context);
-  vm.runInContext(
-    `initializeAddAlbumFeature();
-     addAlbumToList = (album) => recordAddition(album, currentArtist);`,
-    context
-  );
+  vm.runInContext('initializeAddAlbumFeature()', context);
+  if (!useListAdder) {
+    vm.runInContext(
+      'addAlbumToList = (album) => recordAddition(album, currentArtist);',
+      context
+    );
+  }
   context.openAddAlbumModal();
   return {
     context,
@@ -333,31 +336,96 @@ describe('MusicBrainz search ownership', () => {
     assert.equal(h.requests.length, 0);
   });
 
-  it('evicts failed rendered images, retries once, and excludes broken URLs', async () => {
+  async function imageHarness() {
+    const request = require('supertest');
+    const app = require('express')();
+    const logger = require('./helpers').createMockLogger();
+    const {
+      createArtistImageService,
+    } = require('../services/artist-image-service');
+    const cache = new Map();
+    const broken = 'https://img/broken.jpg';
+    const service = createArtistImageService({
+      logger,
+      repository: {
+        find: async ({ nameKey }) => cache.get(nameKey),
+        save: async ({ nameKey }, image) =>
+          cache.set(nameKey, { ...image, checkedAt: new Date() }),
+      },
+      mbFetch: async () =>
+        Response.json({
+          relations: [
+            {
+              type: 'wikidata',
+              url: { resource: 'https://www.wikidata.org/wiki/Q42' },
+            },
+          ],
+        }),
+      fetch: async (url) =>
+        url.startsWith('https://api.deezer.com/')
+          ? Response.json({
+              data: [{ id: 1, name: 'A', picture_medium: broken }],
+            })
+          : Response.json({
+              claims: {
+                P18: [{ mainsnak: { datavalue: { value: 'Band.jpg' } } }],
+              },
+            }),
+    });
+    require('../routes/api/artist-images')(app, {
+      ensureAuthAPI: (_req, _res, next) => next(),
+      logger,
+      artistImageService: service,
+    });
     const h = await harness();
-    const exclusions = [];
-    h.context.imageSearch = async (_name, _id, _signal, excluded) => {
-      exclusions.push([...excluded]);
-      return excluded.size ? 'small' : 'large';
+    const urls = [];
+    h.context.fetch = async (url) => {
+      urls.push(url);
+      const res = await request(app).get(url);
+      return Response.json(res.body, { status: res.status });
     };
-    h.run(
-      'artistImageProviders.splice(0, artistImageProviders.length, { search: imageSearch })'
+    return {
+      h,
+      urls,
+      service,
+      broken,
+      artist: { id: '5f6ab597-f57a-40da-be9e-adad48708203', name: 'A' },
+    };
+  }
+
+  it('retries a broken Deezer photo through the real Wikidata fallback and stops after one retry', async () => {
+    const { h, urls, service, broken, artist } = await imageHarness();
+    const row = element();
+    const container = row.querySelector('.artist-image-container');
+    const controller = new AbortController();
+    await h.context.loadArtistImageInto({
+      artistEl: row,
+      displayName: { primary: 'A' },
+      searchName: artist.name,
+      artistId: artist.id,
+      signal: controller.signal,
+    });
+    assert.equal(container.children[0].src, broken);
+    const retried = Promise.withResolvers();
+    const append = container.appendChild.bind(container);
+    container.appendChild = (img) => {
+      append(img);
+      retried.resolve(img);
+    };
+    container.children[0].onerror();
+    const fallback = await retried.promise;
+    assert.match(
+      fallback.src,
+      /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/Band\.jpg\?/
     );
-    await h.context.displayArtistResults([{ id: 'A', name: 'A' }]);
-    const row = h.getElement('artistList').children[0];
-    const observer = h.observers.at(-1);
-    observer.callback([{ isIntersecting: true, target: row }], observer);
+    fallback.onerror();
     await new Promise((resolve) => setImmediate(resolve));
-    const container = row.imageContainer;
-    assert.equal(container.children[0].src, 'large');
-    container.children[0].onerror();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(container.children[0].src, 'small');
-    container.children[0].onerror();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(exclusions, [[], ['large']]);
+    assert.equal(urls.length, 2);
     assert.equal(container.children.length, 0);
-    h.context.closeAddAlbumModal();
+    assert.equal(
+      (await service.resolve({ mbid: artist.id, name: artist.name })).url,
+      broken
+    );
   });
 
   it('does not render late artist images into an invalidated view', async () => {
@@ -597,6 +665,56 @@ describe('MusicBrainz search ownership', () => {
     assert.equal(h.additions[0].album.title, 'Album B');
     assert.equal(h.additions[0].artist.name, 'Artist B');
     assert.equal(h.additions[0].artist.country, 'GB');
+  });
+
+  it('only saves the latest direct album when the first similarity check is still pending', async () => {
+    const h = await harness({ useListAdder: true });
+    const { createAlbumListAdder } =
+      await import('../src/js/modules/album-list-add.js');
+    const checking = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const saved = Promise.withResolvers();
+    let data = [];
+    Object.assign(h.context, {
+      createAlbumListAdder,
+      isViewingRecommendations: () => false,
+      getListData: () => data,
+      setListData: (_id, albums) => {
+        data = albums;
+      },
+      getListSaveState: () => ({ pending: true }),
+      isAlbumInList: () => false,
+      displayAlbums() {},
+      apiCall: assert.fail,
+      saveList: async (_id, albums) => saved.resolve(albums),
+      checkAndPromptSimilar: async ({ album }) => {
+        if (album === 'A') {
+          checking.resolve();
+          await resume.promise;
+        }
+        return { action: 'add_new' };
+      },
+    });
+    const search = h.search('album', 'album');
+    h.requests[0].resolve({
+      'release-groups': [release('A', 'First'), release('B', 'Second')],
+    });
+    await search;
+    const [a, b] = h.getElement('albumList').children;
+    const first = a.onclick();
+    h.requests[1].resolve({ country: 'US' });
+    await first;
+    await checking.promise;
+    const second = b.onclick();
+    h.requests[2].resolve({ country: 'GB' });
+    await second;
+    resume.resolve();
+    const albums = await saved.promise;
+    assert.deepEqual(
+      albums.map((album) => album.album),
+      ['B']
+    );
+    assert.equal(albums[0].country, 'GB');
   });
 
   it('never writes a late cover into the same index of a different result set', async () => {

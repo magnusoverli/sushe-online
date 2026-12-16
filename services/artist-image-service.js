@@ -1,6 +1,6 @@
 /**
- * Artist pictures for the add-album artist list, resolved once per MusicBrainz
- * artist and stored for every user.
+ * Artist pictures for the add-album artist list. Name-based searches are
+ * isolated by artist ID and normalized name, including while in flight.
  *
  * Sources, in order:
  * 1. Deezer artist search: real artist photos, fast, matched on exact name.
@@ -13,7 +13,11 @@
  */
 
 const { normalizeForExternalApi } = require('../utils/normalization');
-const { qualifiedArtistCandidates } = require('../utils/entity-matching');
+const { withSignal } = require('../utils/bounded-fetch');
+const {
+  artistImageNameKey,
+  qualifiedArtistCandidates,
+} = require('../utils/entity-matching');
 
 const MBID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,6 +27,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const FOUND_TTL_MS = 30 * DAY_MS;
 const MISSING_TTL_MS = 7 * DAY_MS;
 const IMAGE_WIDTH = 250;
+const RETRY_IMAGE_WIDTH = 500;
 const SOURCES = Object.freeze({ DEEZER: 'deezer', WIKIDATA: 'wikidata' });
 
 /** Deezer answers artists without a photo with an empty-hash placeholder. */
@@ -32,6 +37,34 @@ function isDeezerPlaceholder(url) {
 
 function invalidInput(message) {
   return Object.assign(new Error(message), { status: 400 });
+}
+
+/** @typedef {{mbid: string, name: string, fallback?: string, signal?: AbortSignal}} ImageRequest */
+
+/** @param {ImageRequest} request */
+function imageIdentity({ mbid, name, fallback }) {
+  if (typeof mbid !== 'string' || !MBID_PATTERN.test(mbid)) {
+    throw invalidInput('A MusicBrainz artist ID is required');
+  }
+  if (
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.length > MAX_NAME_LENGTH ||
+    name.includes('\0')
+  ) {
+    throw invalidInput('An artist name is required');
+  }
+  if (fallback !== undefined && fallback !== SOURCES.WIKIDATA) {
+    throw invalidInput('Invalid artist image fallback');
+  }
+  // Empty names are reserved for MBID-only Wikidata retries. They never
+  // replace a name-based result, even if a particular client failed to load it.
+  const searchName = fallback ? '' : name.trim();
+  return {
+    mbid: mbid.toLowerCase(),
+    name: searchName,
+    nameKey: artistImageNameKey(searchName),
+  };
 }
 
 /**
@@ -109,7 +142,7 @@ function createArtistImageService(deps) {
     return id && WIKIDATA_ID_PATTERN.test(id) ? id : null;
   }
 
-  async function fromWikidata(mbid, signal) {
+  async function fromWikidata(mbid, signal, width) {
     const entity = await wikidataIdFor(mbid, signal);
     if (!entity) return null;
     const data = await getJson(
@@ -124,20 +157,29 @@ function createArtistImageService(deps) {
     const filename = data.claims.P18?.[0]?.mainsnak?.datavalue?.value;
     if (typeof filename !== 'string' || !filename) return null;
     const file = encodeURIComponent(filename.replace(/ /g, '_'));
-    return `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${IMAGE_WIDTH}`;
+    return `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${width}`;
   }
 
   /**
    * Try each source in order. A source that fails (rather than finding
    * nothing) makes a miss temporary, so it is not stored.
    */
-  async function lookup(mbid, name, signal) {
+  async function lookup({ mbid, name }, signal) {
     let failed = false;
     /** @type {Array<{ source: string, find: () => Promise<string|null> }>} */
-    const sources = [
-      { source: SOURCES.DEEZER, find: () => fromDeezer(name, signal) },
-      { source: SOURCES.WIKIDATA, find: () => fromWikidata(mbid, signal) },
-    ];
+    const sources = [];
+    if (name)
+      sources.push({
+        source: SOURCES.DEEZER,
+        find: () => fromDeezer(name, signal),
+      });
+    // A render retry skips Deezer. If the original was already from Commons,
+    // request another thumbnail size instead of returning the same broken URL.
+    const width = name ? IMAGE_WIDTH : RETRY_IMAGE_WIDTH;
+    sources.push({
+      source: SOURCES.WIKIDATA,
+      find: () => fromWikidata(mbid, signal, width),
+    });
     for (const { source, find } of sources) {
       try {
         const imageUrl = await find();
@@ -155,9 +197,9 @@ function createArtistImageService(deps) {
     return { imageUrl: null, source: null, failed };
   }
 
-  async function readCache(mbid) {
+  async function readCache(identity) {
     try {
-      const cached = await repository.find(mbid);
+      const cached = await repository.find(identity);
       if (!cached) return null;
       const ttl = cached.imageUrl ? FOUND_TTL_MS : MISSING_TTL_MS;
       return new Date(cached.checkedAt).getTime() + ttl > now() ? cached : null;
@@ -167,18 +209,20 @@ function createArtistImageService(deps) {
     }
   }
 
-  async function resolveUncached(mbid, name, signal) {
-    const cached = await readCache(mbid);
+  async function resolveUncached(identity, signal) {
+    const cached = await readCache(identity);
+    signal.throwIfAborted();
     if (cached) return { url: cached.imageUrl, source: cached.source };
-    const result = await lookup(mbid, name, signal);
-    if (result.imageUrl || !result.failed) {
-      repository
-        .save(mbid, { imageUrl: result.imageUrl, source: result.source })
-        .catch((error) =>
-          logger.warn('Artist image cache write failed', {
-            error: error.message,
-          })
-        );
+    const result = await lookup(identity, signal);
+    signal.throwIfAborted();
+    if (!result.imageUrl && result.failed) return { temporary: true };
+    try {
+      await repository.save(identity, {
+        imageUrl: result.imageUrl,
+        source: result.source,
+      });
+    } catch (error) {
+      logger.warn('Artist image cache write failed', { error: error.message });
     }
     return { url: result.imageUrl, source: result.source };
   }
@@ -187,52 +231,35 @@ function createArtistImageService(deps) {
    * Concurrent requests for one artist share a lookup, which is cancelled
    * once every caller has gone so it stops holding the MusicBrainz queue.
    */
-  function shared(mbid, name) {
-    let entry = pending.get(mbid);
-    if (entry) return entry;
+  function shared(key, identity) {
+    const existing = pending.get(key);
+    if (existing) return existing;
     const controller = new AbortController();
-    entry = { controller, consumers: 0, settled: false, promise: null };
-    const current = entry;
-    current.promise = resolveUncached(mbid, name, controller.signal).finally(
+    const current = { controller, consumers: 0, settled: false, promise: null };
+    current.promise = resolveUncached(identity, controller.signal).finally(
       () => {
         current.settled = true;
-        if (pending.get(mbid) === current) pending.delete(mbid);
+        if (pending.get(key) === current) pending.delete(key);
       }
     );
-    pending.set(mbid, current);
+    pending.set(key, current);
     return current;
   }
 
   /**
-   * @param {{ mbid: string, name: string, signal?: AbortSignal }} request
-   * @returns {Promise<{ url: string|null, source: string|null }>}
+   * @param {ImageRequest} request
+   * @returns {Promise<{ url: string|null, source: string|null }|{temporary: true}>}
    */
-  async function resolve({ mbid, name, signal }) {
-    if (typeof mbid !== 'string' || !MBID_PATTERN.test(mbid)) {
-      throw invalidInput('A MusicBrainz artist ID is required');
-    }
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      name.length > MAX_NAME_LENGTH
-    ) {
-      throw invalidInput('An artist name is required');
-    }
-    const key = mbid.toLowerCase();
-    const entry = shared(key, name.trim());
+  async function resolve(request) {
+    const { signal } = request;
+    const identity = imageIdentity(request);
+    signal?.throwIfAborted();
+    const key = JSON.stringify([identity.mbid, identity.nameKey]);
+    const entry = shared(key, identity);
     entry.consumers++;
-    let onAbort;
     try {
-      return await Promise.race([
-        entry.promise,
-        new Promise((_resolve, reject) => {
-          onAbort = () => reject(signal.reason);
-          if (signal?.aborted) onAbort();
-          signal?.addEventListener('abort', onAbort, { once: true });
-        }),
-      ]);
+      return await (signal ? withSignal(entry.promise, signal) : entry.promise);
     } finally {
-      signal?.removeEventListener('abort', onAbort);
       entry.consumers--;
       if (!entry.consumers && !entry.settled) {
         if (pending.get(key) === entry) pending.delete(key);

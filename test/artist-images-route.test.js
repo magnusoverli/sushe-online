@@ -50,6 +50,13 @@ describe('GET /api/artist-image', () => {
     assert.equal((await request(broken).get('/api/artist-image')).status, 500);
   });
 
+  it('prevents HTTP and loader miss caching on temporary failures', async () => {
+    const app = appWith(async () => ({ temporary: true }));
+    const res = await request(app).get('/api/artist-image').expect(503);
+    assert.equal(res.headers['cache-control'], 'no-store');
+    assert.equal('url' in res.body, false);
+  });
+
   it('requires a signed-in user', async () => {
     const app = appWith(
       async () => {

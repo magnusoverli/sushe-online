@@ -1,23 +1,30 @@
 const { createBoundedFetch } = require('../utils/bounded-fetch');
+const { createItunesFetch } = require('../utils/itunes-fetch');
 const { Response } = globalThis;
 const {
   publicRequest: defaultPublicRequest,
 } = require('../utils/public-request');
 const { shutdownSignal, callerSignal } = require('../utils/outbound-lifecycle');
 
-/** @param {{fetch?: Function, publicRequest?: Function}} [deps] */
+const JSON_TIMEOUT_MS = 5000;
+
+/** @param {{fetch?: Function, publicRequest?: Function, itunesFetch?: Function}} [deps] */
 function createCoverTransport({
   fetch,
   publicRequest = defaultPublicRequest,
+  itunesFetch = createItunesFetch({ fetch, timeoutMs: JSON_TIMEOUT_MS }),
 } = {}) {
-  const jsonFetch = createBoundedFetch({ fetch, timeoutMs: 5000 });
+  const jsonFetch = createBoundedFetch({ fetch, timeoutMs: JSON_TIMEOUT_MS });
   return async (url, options = {}) => {
     const target = new URL(url);
     if (
-      (target.origin === 'https://itunes.apple.com' &&
-        target.pathname === '/search') ||
-      (target.origin === 'https://api.deezer.com' &&
-        target.pathname === '/search/album')
+      target.origin === 'https://itunes.apple.com' &&
+      target.pathname === '/search'
+    )
+      return itunesFetch(url, options);
+    if (
+      target.origin === 'https://api.deezer.com' &&
+      target.pathname === '/search/album'
     )
       return jsonFetch(url, options);
     const result = await publicRequest(url, {

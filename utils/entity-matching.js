@@ -225,7 +225,15 @@ function qualifiedArtistCandidates(
   return identities.size > 1 ? [] : exact.slice(0, 3);
 }
 
+// Cache identities must preserve punctuation and diacritics, even where the
+// external provider uses a looser comparison for matching candidates.
+/** @param {string} name */
+function artistImageNameKey(name) {
+  return name.trim().normalize('NFC').toLowerCase();
+}
+
 module.exports = {
+  artistImageNameKey,
   generateQueryForms,
   externalMatchKey,
   qualifiedArtistCandidates,

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const request = require('supertest');
 const register = require('../routes/api/proxies');
+const { createItunesFetch } = require('../utils/itunes-fetch');
 const { createMockLogger } = require('./helpers');
 
 function appFor(fetch, options = {}) {
@@ -14,7 +15,7 @@ function appFor(fetch, options = {}) {
     logger: createMockLogger(),
     fetch,
     mbFetch: fetch,
-    itunesProxyQueue: { add: (fn) => fn() },
+    itunesFetch: createItunesFetch({ fetch, queue: options.itunesProxyQueue }),
     cacheConfigs: {
       public: () => {
         throw new Error('Generic cache must not run');

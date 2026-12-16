@@ -4,4 +4,8 @@
  */
 import * as matching from '../../../utils/entity-matching.js';
 
-export const { externalMatchKey, qualifiedArtistCandidates } = matching;
+export const {
+  artistImageNameKey,
+  externalMatchKey,
+  qualifiedArtistCandidates,
+} = matching;

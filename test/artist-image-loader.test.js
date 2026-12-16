@@ -137,6 +137,23 @@ describe('artist image matching and verification', () => {
 });
 
 describe('artist image scheduling and cache', () => {
+  it('keeps distinct names on one MBID separate and retries temporary failures immediately', async () => {
+    let calls = 0;
+    const loader = createArtistImageLoader([
+      {
+        search: async (name) => {
+          if (++calls === 1) throw new Error('Artist image HTTP 503');
+          return `https://img/${name}`;
+        },
+      },
+    ]);
+    assert.equal(await loader.search('First', 'id'), null);
+    assert.equal(await loader.search('First', 'id'), 'https://img/First');
+    assert.equal(await loader.search('Second', 'id'), 'https://img/Second');
+    assert.equal(await loader.search(' FIRST ', 'ID'), 'https://img/First');
+    assert.equal(calls, 3);
+  });
+
   it('allows an ID-only fallback for punctuation-only names without empty name matches', async () => {
     const id = '0d1ee40c-8975-4c4a-8e83-6e2983e2fe73';
     const calls = [];

@@ -10,7 +10,6 @@ const sharp = require('sharp');
 
 // Import queue utilities
 const { RequestQueue } = require('../../utils/request-queue');
-const { createRateBudget } = require('../../utils/rate-budget');
 const { mbFetch } = require('../../utils/mb-queue-singleton');
 
 // Deduplication helpers removed - list_items no longer stores album metadata
@@ -70,13 +69,6 @@ const { createHelpers } = require('./_helpers');
 // Create queue instances (shared across routes); MusicBrainz traffic rides
 // the process-wide queue from utils/mb-queue-singleton
 const imageProxyQueue = new RequestQueue(10); // Max 10 concurrent image fetches
-const itunesProxyQueue = new RequestQueue(5); // Limit iTunes API concurrency
-// Apple allows roughly 20 Search API calls a minute per server, not per user.
-const itunesBudget = createRateBudget({
-  name: 'iTunes',
-  limit: 20,
-  windowMs: 60 * 1000,
-});
 
 /**
  * Register all API routes
@@ -271,8 +263,6 @@ module.exports = (app, deps) => {
     sharp,
     mbFetch,
     imageProxyQueue,
-    itunesProxyQueue,
-    itunesBudget,
     validateYear,
     URLSearchParams,
 

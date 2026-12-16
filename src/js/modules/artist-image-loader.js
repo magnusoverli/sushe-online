@@ -1,4 +1,5 @@
 import {
+  artistImageNameKey,
   externalMatchKey,
   qualifiedArtistCandidates,
 } from '../utils/entity-matching.js';
@@ -78,7 +79,10 @@ export function createArtistImageLoader(
   const cache = new Map();
   const queue = [];
   let running = 0;
-  const keyFor = (name, id) => id || externalMatchKey(name);
+  const keyFor = (name, id) =>
+    id
+      ? JSON.stringify([id.toLowerCase(), artistImageNameKey(name)])
+      : externalMatchKey(name);
   const getCached = (key, excluded) => {
     const cached = cache.get(key);
     if (cached && cached.expires > now() && !excluded.has(cached.url))

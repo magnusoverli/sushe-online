@@ -12,6 +12,7 @@
  */
 
 const defaultLogger = require('../../utils/logger');
+const { createItunesFetch } = require('../../utils/itunes-fetch');
 
 const ITUNES_LOOKUP_URL = 'https://itunes.apple.com/lookup';
 const ITUNES_COUNTRY = 'US';
@@ -32,9 +33,7 @@ function cleanAppleUrl(url) {
 }
 
 function createItunesSource(deps = {}) {
-  const fetchFn = require('../../utils/bounded-fetch').createBoundedFetch({
-    fetch: deps.fetch,
-  });
+  const fetchFn = deps.itunesFetch || createItunesFetch({ fetch: deps.fetch });
   const logger = deps.logger || defaultLogger;
   const country = deps.country || ITUNES_COUNTRY;
   const timeoutMs = deps.timeoutMs ?? ITUNES_LOOKUP_TIMEOUT_MS;

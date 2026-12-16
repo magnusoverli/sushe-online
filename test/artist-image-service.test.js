@@ -23,8 +23,8 @@ function fixture({ deezer, musicbrainz, wikidata, cached = null, now } = {}) {
   const calls = { deezer: 0, musicbrainz: 0, wikidata: 0 };
   const repository = {
     find: async () => cached,
-    save: async (mbid, image) => {
-      saved.push({ mbid, ...image });
+    save: async ({ mbid, nameKey }, image) => {
+      saved.push({ mbid, nameKey, ...image });
     },
   };
   const fetch = async (url, options) => {
@@ -88,7 +88,12 @@ describe('artist image service', () => {
     assert.deepEqual(image, { url: DEEZER_PHOTO, source: 'deezer' });
     assert.equal(f.calls.musicbrainz, 0);
     assert.deepEqual(f.saved, [
-      { mbid: MBID, imageUrl: DEEZER_PHOTO, source: 'deezer' },
+      {
+        mbid: MBID,
+        nameKey: 'björk',
+        imageUrl: DEEZER_PHOTO,
+        source: 'deezer',
+      },
     ]);
   });
 
@@ -126,7 +131,7 @@ describe('artist image service', () => {
       { url: null, source: null }
     );
     assert.deepEqual(answered.saved, [
-      { mbid: MBID, imageUrl: null, source: null },
+      { mbid: MBID, nameKey: 'nobody', imageUrl: null, source: null },
     ]);
 
     const failed = fixture({
@@ -135,7 +140,7 @@ describe('artist image service', () => {
     });
     assert.deepEqual(
       await failed.service.resolve({ mbid: MBID, name: 'Nobody' }),
-      { url: null, source: null }
+      { temporary: true }
     );
     assert.deepEqual(failed.saved, []);
   });
@@ -152,7 +157,7 @@ describe('artist image service', () => {
       });
       assert.deepEqual(
         await f.service.resolve({ mbid: MBID, name: 'Some Band' }),
-        { url: null, source: null }
+        { temporary: true }
       );
       assert.deepEqual(f.saved, []);
     }
@@ -222,6 +227,28 @@ describe('artist image service', () => {
     assert.equal(f.calls.deezer, 1);
   });
 
+  it('isolates concurrent searches for different names and shares canonical equivalents', async () => {
+    const f = fixture({
+      deezer: (url) => {
+        const name = new URL(url).searchParams.get('q');
+        return json({
+          data: [{ id: 1, name, picture_medium: `https://img/${name}` }],
+        });
+      },
+    });
+    const results = await Promise.all(
+      ['First', 'Björk', ' BJO\u0308RK '].map((name) =>
+        f.service.resolve({ mbid: MBID, name })
+      )
+    );
+    assert.deepEqual(
+      results.map((r) => r.url),
+      ['https://img/First', 'https://img/Bjork', 'https://img/Bjork']
+    );
+    assert.equal(f.calls.deezer, 2);
+    assert.deepEqual(f.saved.map((r) => r.nameKey).sort(), ['björk', 'first']);
+  });
+
   it('shares one lookup between concurrent callers and cancels it when all leave', async () => {
     let release;
     let seenSignal;
@@ -265,6 +292,8 @@ describe('artist image service', () => {
       { mbid: MBID, name: '' },
       { mbid: MBID, name: ['X'] },
       { mbid: MBID, name: 'x'.repeat(301) },
+      { mbid: MBID, name: 'X\0Y' },
+      { mbid: MBID, name: 'X', fallback: 'unknown' },
     ]) {
       await assert.rejects(f.service.resolve(request), { status: 400 });
     }

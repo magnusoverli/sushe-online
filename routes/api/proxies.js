@@ -20,9 +20,7 @@ const {
 } = require('../../utils/provider-error');
 const { RateBudgetExceededError } = require('../../utils/rate-budget');
 
-// The iTunes cover fallback gives up after ~3 s in the browser, so a request
-// that cannot get a slot within this long is refused instead of queued.
-const ITUNES_MAX_BUDGET_WAIT_MS = 2000;
+const { createItunesFetch } = require('../../utils/itunes-fetch');
 const { validateUnfurlTarget } = require('../../utils/unfurl-url');
 const {
   publicRequest: defaultPublicRequest,
@@ -86,8 +84,6 @@ module.exports = (app, deps) => {
     sharp,
     mbFetch,
     imageProxyQueue,
-    itunesProxyQueue,
-    itunesBudget,
     cacheConfigs,
   } = deps;
   const fetch = require('../../utils/bounded-fetch').createBoundedFetch({
@@ -112,7 +108,14 @@ module.exports = (app, deps) => {
       res.removeListener('close', abort);
     }
   }
-  const trackService = createTrackResolutionService({ fetch, mbFetch, logger });
+  const itunesFetch =
+    deps.itunesFetch || createItunesFetch({ fetch: rawFetch });
+  const trackService = createTrackResolutionService({
+    fetch: rawFetch,
+    mbFetch,
+    logger,
+    itunesFetch,
+  });
   const providerRequests = createPublicProviderRequests(
     deps.providerRequestOptions
   );
@@ -401,8 +404,7 @@ module.exports = (app, deps) => {
   );
 
   // Proxy for iTunes Search API (album artwork)
-  // Public API, no key required. Apple allows ~20 calls a minute per server, so
-  // itunesBudget spaces them out and itunesProxyQueue caps concurrency.
+  // The shared transport charges only cache misses, once per coalesced request.
   app.get(
     '/api/proxy/itunes',
     ensureAuthAPI,
@@ -428,23 +430,7 @@ module.exports = (app, deps) => {
         }
         const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&country=us&limit=${Number(limit)}`;
         await publicJson(req, res, url, async (signal) => {
-          await itunesBudget?.acquire({
-            maxWaitMs: ITUNES_MAX_BUDGET_WAIT_MS,
-            signal,
-          });
-          const response = await itunesProxyQueue.add(
-            async () => {
-              signal.throwIfAborted();
-              return fetch(url, {
-                signal,
-                headers: {
-                  'User-Agent': SUSHE_USER_AGENT,
-                  Accept: 'application/json',
-                },
-              });
-            },
-            { signal }
-          );
+          const response = await itunesFetch(url, { signal });
 
           if (!response.ok) {
             const err = /** @type {Error & { status?: number }} */ (

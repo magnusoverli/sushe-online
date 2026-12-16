@@ -47,7 +47,7 @@ export function createAlbumListAdder(deps) {
           return;
         }
         const { resolved, cancelled, alreadyInList, usedExisting } =
-          await resolveAndDedup(album, data);
+          await resolveAndDedup(album, data, isCurrent);
         if (cancelled || !isCurrent()) return;
 
         // Similarity prompts and remote updates may have changed the list.

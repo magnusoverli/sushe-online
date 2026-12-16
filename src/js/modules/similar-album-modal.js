@@ -24,9 +24,10 @@ let resolveCallback = null;
  * - < 10% confidence: Treat as distinct (no modal shown)
  *
  * @param {Object} newAlbum - The album being added { artist, album, album_id?, cover_image? }
+ * @param {() => boolean} [isCurrent] - Whether to present the match
  * @returns {Promise<{action: 'use_existing'|'add_new'|'cancelled', album?: Object, autoMerged?: boolean}>}
  */
-export async function checkAndPromptSimilar(newAlbum) {
+export async function checkAndPromptSimilar(newAlbum, isCurrent = () => true) {
   try {
     // Call API to check for similar albums
     let data;
@@ -44,6 +45,7 @@ export async function checkAndPromptSimilar(newAlbum) {
       return { action: 'add_new' };
     }
 
+    if (!isCurrent()) return { action: 'cancelled' };
     if (!data.hasSimilar || data.matches.length === 0) {
       return { action: 'add_new' };
     }

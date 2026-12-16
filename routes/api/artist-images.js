@@ -24,8 +24,15 @@ module.exports = (app, deps) => {
         const image = await artistImageService.resolve({
           mbid: req.query.mbid,
           name: req.query.name,
+          fallback: req.query.fallback,
           signal: controller.signal,
         });
+        if (image.temporary) {
+          res.set('Cache-Control', 'no-store');
+          return res
+            .status(503)
+            .json({ error: 'Artist image temporarily unavailable' });
+        }
         res.set('Cache-Control', 'private, max-age=3600');
         res.json(image);
       } catch (error) {

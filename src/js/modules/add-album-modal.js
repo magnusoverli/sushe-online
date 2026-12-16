@@ -83,9 +83,10 @@ async function mergeMetadataToCanonical(album) {
  *
  * @param {Object} album - Raw album to add
  * @param {Array} currentListData - Current list albums
+ * @param {() => boolean} isCurrent - Whether this add still owns the modal
  * @returns {Promise<{resolved: Object|null, cancelled: boolean, alreadyInList: boolean, usedExisting: boolean}>}
  */
-async function resolveAndDedup(album, currentListData) {
+async function resolveAndDedup(album, currentListData, isCurrent) {
   // Exact duplicate check
   if (isAlbumInList(album, currentListData)) {
     return {
@@ -97,9 +98,9 @@ async function resolveAndDedup(album, currentListData) {
   }
 
   // Fuzzy similar-album check
-  const similarCheck = await checkAndPromptSimilar(album);
+  const similarCheck = await checkAndPromptSimilar(album, isCurrent);
 
-  if (similarCheck.action === 'cancelled') {
+  if (!isCurrent() || similarCheck.action === 'cancelled') {
     return {
       resolved: null,
       cancelled: true,
@@ -182,6 +183,7 @@ const artistImageProviders = [
     search: async (artistName, artistId, signal, excluded) => {
       if (!artistId) return null;
       const params = new URLSearchParams({ mbid: artistId, name: artistName });
+      if (excluded.size) params.set('fallback', 'wikidata');
       const response = await fetch(`/api/artist-image?${params}`, {
         signal,
         credentials: 'same-origin',
@@ -419,10 +421,14 @@ function captureAlbumAddContext() {
   const listId = getCurrentListId();
   const session = albumModalSession;
   const request = currentLoadingController;
+  // Row clicks share the search controller so other covers keep loading.
+  // The selection must still own the add after the async similarity check.
+  const selection = directAlbumSelection;
   return {
     listId,
     isCurrent: () =>
       session === albumModalSession &&
+      selection === directAlbumSelection &&
       request === currentLoadingController &&
       getCurrentListId() === listId &&
       !modal.classList.contains('hidden'),
