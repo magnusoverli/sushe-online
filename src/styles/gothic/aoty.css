@@ -377,6 +377,18 @@ html[data-ui='gothic'] .g-aoty #aggregateListContent > * {
     order: 2;
     width: 100%;
     justify-content: flex-start;
+    gap: 4px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-chip {
+    gap: 5px;
+    padding: 3px 7px 3px 6px;
+    font-size: 11px;
+  }
+
+  html[data-ui='gothic'] .g-aoty .agg-chip::before {
+    width: 5px;
+    height: 5px;
   }
 
   html[data-ui='gothic'] .g-aoty .agg-filter-status {
