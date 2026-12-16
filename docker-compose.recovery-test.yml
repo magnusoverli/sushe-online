@@ -14,7 +14,7 @@ x-environment: &environment
   RECOVERY_CAPACITY_PATH: /database-capacity
 
 x-runtime: &runtime
-  image: sushe-recovery-test:local
+  image: ${SMOKE_APP_IMAGE:-sushe-recovery-test:local}
   build:
     context: .
     args:
@@ -24,7 +24,7 @@ x-runtime: &runtime
 
 services:
   db:
-    image: sushe-postgres:local
+    image: ${SMOKE_DB_IMAGE:-sushe-postgres:local}
     build:
       context: .
       dockerfile: Dockerfile.postgres
