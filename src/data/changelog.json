@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-17",
+    "category": "ui",
+    "description": "Button outlines now match the accent color with a hexagon search icon.",
+    "hash": "9beab0a133c0307995a4b43faacdcdbfa15f1fd0",
+    "commitMessage": "Tint button outlines with the accent; hexagon search icon (#445)\n\n* Tint button outlines with the accent; hexagon search icon\n\n- One set of tokens in gothic/foundation.css (--g-control-tint,\n  --g-control-edge, --g-control-edge-strong, --g-icon-frame) gives every\n  framed control a faint trace of the user's accent: square and hexagonal\n  buttons, dialog secondary actions, settings buttons, drawer actions,\n  sheet cancel, filter and search chips, settings glyphs.\n- The header hexagon icons mark their frame with .g-icon-frame, so the\n  frame takes the tint while the glyph keeps the ink colour.\n- The search spyglass sits in the same hexagon frame as About and\n  Settings, on desktop and mobile.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n* Match sidebar Collection and Import outlines to Create list\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "fix",
+    "description": "Year selector now only shows years with an actual aggregate list.",
+    "hash": "9f876591680d9afbe99e752b9dda7e5e08c43ecc",
+    "commitMessage": "Only list AOTY years that have an aggregate list (#444)\n\nRevealed years with an empty aggregate list showed in the sidebar with 0\nalbums. The revealed-years query now counts the stored albums instead of\nreading stats, and leaves out years with none.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8yjBHdudbqzBGGXgUS\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
     "category": "feature",
     "description": "Years and Collections sidebar sections can now be collapsed.",
     "hash": "5feea34183015b2ea1b5165e64e346a6069506e7",
