@@ -4,13 +4,8 @@ const { useTestAccount } = require('./test-account');
 test.describe('Gothic Precision', () => {
   const { id, signIn } = useTestAccount();
 
-  test('sidebar disclosures, community navigation and column changes preserve the current rows', async ({
-    page,
-  }) => {
+  async function openList(page, comments = '') {
     const api = await signIn(page);
-    const comments = 'A long album comment that needs a tooltip. '
-      .repeat(5)
-      .trim();
     const created = await api.post('/api/lists', {
       data: {
         name: 'Gothic list',
@@ -29,6 +24,49 @@ test.describe('Gothic Precision', () => {
     const nav = page.locator('#listNav');
     const button = nav.locator(`[data-list-id="${listId}"]`);
     await button.click();
+    return { nav, button, listId };
+  }
+
+  test('switching list header actions closes the previous menu and its submenu', async ({
+    page,
+  }) => {
+    const { button } = await openList(page);
+    const columns = page.getByRole('button', { name: 'Columns', exact: true });
+    const options = page.getByRole('button', { name: 'List options' });
+    const dropdown = page.locator('.column-toggle-dropdown');
+    const menu = page.locator('#contextMenu');
+    const downloads = page.locator('#downloadListSubmenu');
+
+    await columns.click();
+    await expect(dropdown).toBeVisible();
+    await options.click();
+    await expect(menu).toBeVisible();
+    await expect(dropdown).toBeHidden();
+    await page.locator('#downloadListOption').hover();
+    await expect(downloads).toBeVisible();
+    await columns.click();
+    await expect(dropdown).toBeVisible();
+    await expect(menu).toBeHidden();
+    await expect(downloads).toBeHidden();
+
+    await button.click({ button: 'right' });
+    await expect(menu).toBeVisible();
+    await expect(dropdown).toBeHidden();
+    await columns.press('Enter');
+    await expect(menu).toBeHidden();
+    await expect(dropdown).toBeVisible();
+    await page.locator('[data-g-add-album]').click();
+    await expect(page.locator('#addAlbumModal')).toBeVisible();
+    await expect(dropdown).toBeHidden();
+  });
+
+  test('sidebar disclosures, community navigation and column changes preserve the current rows', async ({
+    page,
+  }) => {
+    const comments = 'A long album comment that needs a tooltip. '
+      .repeat(5)
+      .trim();
+    const { nav, button, listId } = await openList(page, comments);
     const comment = page.locator('.album-row .comment-text');
     await expect(comment).toHaveText(comments);
     const original = await button.elementHandle();
@@ -61,6 +99,64 @@ test.describe('Gothic Precision', () => {
     await page.keyboard.press('Escape');
     await comment.hover();
     await expect(comment).toHaveAttribute('data-comment', comments);
+  });
+
+  test('search options replace the results and switching to About dismisses search', async ({
+    page,
+  }) => {
+    await signIn(page);
+    const toggle = page.locator('#albumSearchToggle');
+    const input = page.locator('#albumSearchInput');
+    const results = page.locator('#albumSearchResults');
+    const options = page.locator('#albumSearchOptions');
+    await toggle.click();
+    await input.fill('Opeth');
+    await expect(results).toBeVisible();
+    await page.locator('#albumSearchOptionsBtn').click();
+    await expect(options).toBeVisible();
+    await expect(results).toBeHidden();
+    await options.locator('input').first().click();
+    await expect(options).toBeVisible();
+    const refreshed = page.waitForRequest('**/api/search/albums?*fields=meta*');
+    await page.locator('#albumSearchOptionsBtn').click();
+    await refreshed;
+    await expect(options).toBeHidden();
+    await expect(results).toBeVisible();
+    await page.locator('#aboutButton').click();
+    await expect(page.locator('#aboutModal')).toBeVisible();
+    await expect(options).toBeHidden();
+    await expect(results).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Escape');
+    await toggle.click();
+    await expect(input).toHaveValue('Opeth');
+    await expect(results).toBeVisible();
+    // Wait for the field to finish expanding before comparing the two widths.
+    await input.hover();
+    const field = page.locator('#albumSearchContainer');
+    await expect(results).toHaveCSS(
+      'width',
+      await field.evaluate((el) => `${el.offsetWidth}px`)
+    );
+  });
+
+  test('a slow About load does not open over Settings', async ({ page }) => {
+    await signIn(page);
+    const about = page.locator('#aboutModal');
+    const settings = page.locator('#settingsDrawer');
+    const delayed = Promise.withResolvers();
+    await page.route('**/about-modal-*.js', delayed.resolve);
+    await page.locator('#aboutButton').click();
+    const route = await delayed.promise;
+    await page.locator('#newSettingsButton').click();
+    await expect(settings).toBeVisible();
+    await route.continue();
+    await expect(page.locator('#aboutModalTitle')).toBeAttached();
+    await expect(about).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    await page.locator('#aboutButton').click();
+    await expect(about).toBeVisible();
   });
 
   test('search options keep the empty field open and Escape returns focus', async ({

@@ -61,6 +61,27 @@ describe('app-actions', () => {
     assert.strictEqual(open.mock.callCount(), 2);
   });
 
+  it('ignores stale panel loads after a header search and reuses the loaded panel', async () => {
+    const doc = fakeElement();
+    const uninstall = actions.installAppActionDelegation(doc);
+    const open = mock.fn();
+    const load = mock.fn(async () => open);
+    actions.definePanelAction('open-about', load, assert.fail);
+    const pending = actions.runAppAction('open-about');
+    doc.fire('click', {
+      target: {
+        closest: (selector) => (selector.includes('header') ? {} : null),
+      },
+    });
+    await pending;
+    assert.strictEqual(open.mock.callCount(), 0);
+    await actions.runAppAction('open-about');
+    assert.strictEqual(open.mock.callCount(), 1);
+    assert.strictEqual(load.mock.callCount(), 1);
+    uninstall();
+    assert.strictEqual(doc.listenerCount('click'), 0);
+  });
+
   it('routes [data-app-action] clicks and optionally closes the drawer', () => {
     const doc = fakeElement();
     const create = mock.fn();

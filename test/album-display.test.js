@@ -915,6 +915,7 @@ describe('album-display module', () => {
     it('removes body column controls and their document listeners on rebuild and deactivation', (t) => {
       const h = ownerLifecycleHarness(t, createAlbumDisplay, { albums });
       const baselineKeydowns = h.docEvents.listenerCount('keydown');
+      const baselineContextMenus = h.docEvents.listenerCount('contextmenu');
       h.module.displayAlbums(albums, { forceFullRebuild: true });
       const dropdown = h.body.querySelector('.column-toggle-dropdown');
       assert.ok(dropdown);
@@ -930,9 +931,17 @@ describe('album-display module', () => {
         1
       );
       assert.strictEqual(h.docEvents.listenerCount('click'), 1);
+      assert.strictEqual(
+        h.docEvents.listenerCount('contextmenu'),
+        baselineContextMenus + 1
+      );
       h.module.deactivate();
       assert.strictEqual(h.body.children.length, 0);
       assert.strictEqual(h.docEvents.listenerCount('click'), 0);
+      assert.strictEqual(
+        h.docEvents.listenerCount('contextmenu'),
+        baselineContextMenus
+      );
       assert.strictEqual(
         h.docEvents.listenerCount('keydown'),
         baselineKeydowns

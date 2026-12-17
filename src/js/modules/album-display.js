@@ -1744,9 +1744,8 @@ export function createAlbumDisplay(deps = {}) {
         dropdown.style.left = `${rect.right - dropdown.offsetWidth}px`;
       }
 
-      // Toggle dropdown on button click
-      toggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
+      // Let the document click handler dismiss any open context menu.
+      toggleBtn.addEventListener('click', () => {
         const wasHidden = dropdown.classList.contains('hidden');
         dropdown.classList.toggle('hidden');
         if (wasHidden) positionDropdown();
@@ -1768,17 +1767,15 @@ export function createAlbumDisplay(deps = {}) {
         });
       });
 
-      // Close dropdown on outside click
+      // List options stops propagation and dispatches a sidebar contextmenu.
+      // Capture both interactions before their handlers consume them.
       const closeDropdown = (e) => {
-        if (
-          !dropdown.contains(e.target) &&
-          e.target !== toggleBtn &&
-          !toggleBtn.contains(e.target)
-        ) {
+        if (!dropdown.contains(e.target) && !toggleBtn.contains(e.target)) {
           dropdown.classList.add('hidden');
         }
       };
-      document.addEventListener('click', closeDropdown);
+      document.addEventListener('click', closeDropdown, true);
+      document.addEventListener('contextmenu', closeDropdown, true);
 
       // Close on Escape
       const escHandler = (e) => {
@@ -1788,7 +1785,8 @@ export function createAlbumDisplay(deps = {}) {
       };
       document.addEventListener('keydown', escHandler);
       cleanupColumnControls = () => {
-        document.removeEventListener('click', closeDropdown);
+        document.removeEventListener('click', closeDropdown, true);
+        document.removeEventListener('contextmenu', closeDropdown, true);
         document.removeEventListener('keydown', escHandler);
         dropdown.remove();
         cleanupColumnControls = () => {};

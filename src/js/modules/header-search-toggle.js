@@ -4,7 +4,8 @@
  *
  * Opens on a spyglass click (focusing the field). Closes again when the
  * field is empty and focus leaves the search, or on Escape in an empty
- * field. A field with a query stays open so its results can be revisited.
+ * field. Switching header actions collapses even a populated field, keeping
+ * the query available when the user returns.
  * The search itself (results, options, clear) is album-search.js; this only
  * owns the open/closed state. Does nothing on pages without the spyglass.
  *
@@ -47,6 +48,14 @@ export function createHeaderSearchToggle(deps = {}) {
   }
 
   function handleClick(event) {
+    if (
+      isOpen() &&
+      event.target?.closest?.('header button') &&
+      !container().contains(event.target)
+    ) {
+      close();
+      return;
+    }
     if (!event.target?.closest?.('#albumSearchToggle')) return;
     event.preventDefault();
     if (!isOpen()) open();
@@ -86,7 +95,7 @@ export function createHeaderSearchToggle(deps = {}) {
 
   function initialize() {
     if (!toggle()) return;
-    doc.addEventListener('click', handleClick);
+    doc.addEventListener('click', handleClick, true);
     doc.addEventListener('focusout', handleFocusOut);
     doc.addEventListener('keydown', handleKeydown);
   }
