@@ -10,12 +10,10 @@
 import { showToast } from './toast.js';
 import { getAlbumKey } from '../utils/album-list-utils.js';
 import { apiCall } from './api-client.js';
+import { getCurrentUser, getListMetadata } from './app-state.js';
 import { setYearLockDisabled } from './list-lock-controls.js';
 import { createModal } from './modal-factory.js';
 import { APP_ACTIONS, defineAppAction } from './app-actions.js';
-// jsPDF is imported dynamically inside downloadListAsPDF so the ~127KB-gzipped
-// PDF library stays out of the eagerly-loaded bundle and is fetched only when
-// a user actually exports a list as PDF.
 
 /**
  * Trigger a browser file download from a Blob.
@@ -367,177 +365,21 @@ export async function downloadListAsPDF(listId) {
     // Fetch list with embedded base64 images from server
     showToast('Preparing PDF export...', 'info', 2000);
 
-    const exportData = await apiCall(
-      `/api/lists/${encodeURIComponent(listId)}?export=true`
-    );
-
-    // Get list name from metadata for filename
-    const listName = exportData._metadata?.list_name || listId;
-
-    // Filter out comments and points as specified
-    // Export data structure: { _metadata: {...}, albums: [...] }
-    const rawAlbums = exportData.albums || [];
-    const albums = rawAlbums.map((album) => {
-      const {
-        comments: _unusedComments,
-        points: _unusedPoints,
-        ...albumData
-      } = album;
-      // _unusedComments and _unusedPoints are intentionally unused (filtered out)
-      return albumData;
+    const [{ _metadata, albums = [] }, { createListPDF }] = await Promise.all([
+      apiCall(`/api/lists/${encodeURIComponent(listId)}?export=true`),
+      import('./list-pdf/document.js'),
+    ]);
+    const name = _metadata?.list_name || listId;
+    const user = getCurrentUser();
+    const doc = await createListPDF({
+      name,
+      year: _metadata?.year,
+      isMain: getListMetadata(listId)?.isMain,
+      username: user?.username,
+      dateFormat: user?.dateFormat,
+      albums,
     });
-
-    // Load the PDF library on demand (keeps it out of the boot bundle)
-    const { jsPDF } = await import('jspdf');
-
-    // Create PDF document
-    const doc = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
-
-    // Page dimensions
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 15;
-    const contentWidth = pageWidth - 2 * margin;
-    let yPos = margin;
-
-    // Header
-    doc.setFontSize(20);
-    doc.setFont('helvetica', 'bold');
-    doc.text(listName, margin, yPos);
-    yPos += 8;
-
-    // Export date
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const exportDate = new Date().toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    doc.text(`Exported on ${exportDate}`, margin, yPos);
-    yPos += 10;
-
-    // Album list
-    const coverSize = 20; // mm
-    const coverSpacing = 5; // mm between cover and text
-    const rowHeight = coverSize + 4; // mm per row
-    const textStartX = margin + coverSize + coverSpacing;
-    const textWidth = contentWidth - coverSize - coverSpacing;
-
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
-
-    for (let i = 0; i < albums.length; i++) {
-      const album = albums[i];
-      const disqualificationLabel = getDisqualificationPDFLabel(album);
-      const disqualificationLines = disqualificationLabel
-        ? doc.splitTextToSize(disqualificationLabel, textWidth)
-        : [];
-      const itemRowHeight = Math.max(
-        rowHeight,
-        18 + disqualificationLines.length * 4
-      );
-
-      // Check if we need a new page
-      if (yPos + itemRowHeight > pageHeight - margin) {
-        doc.addPage();
-        yPos = margin;
-      }
-
-      // Rank (left side, before cover)
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      const rankX = 5; // Fixed position from left edge
-      doc.text(`#${album.rank || i + 1}`, rankX, yPos + coverSize / 2);
-
-      // Cover image
-      if (album.cover_image && album.cover_image_format) {
-        try {
-          const imageFormat = album.cover_image_format.toLowerCase();
-          const dataUrl = `data:image/${imageFormat};base64,${album.cover_image}`;
-
-          // Add image with error handling
-          doc.addImage(
-            dataUrl,
-            imageFormat,
-            margin,
-            yPos,
-            coverSize,
-            coverSize
-          );
-        } catch (imgError) {
-          console.warn('Failed to add cover image:', imgError);
-          // Draw placeholder rectangle if image fails
-          doc.setDrawColor(200);
-          doc.setFillColor(240);
-          doc.rect(margin, yPos, coverSize, coverSize, 'FD');
-        }
-      } else {
-        // Draw placeholder rectangle if no cover
-        doc.setDrawColor(200);
-        doc.setFillColor(240);
-        doc.rect(margin, yPos, coverSize, coverSize, 'FD');
-      }
-
-      // Album info (right side of cover)
-      let textY = yPos + 5;
-
-      // Artist and Album (bold)
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      const artistAlbumText = `${album.artist || 'Unknown Artist'} - ${album.album || 'Unknown Album'}`;
-      const artistAlbumLines = doc.splitTextToSize(artistAlbumText, textWidth);
-      doc.text(artistAlbumLines, textStartX, textY);
-      textY += artistAlbumLines.length * 5 + 2;
-
-      // Release date and country
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      const details = [];
-      if (album.release_date) details.push(album.release_date);
-      if (album.country) details.push(album.country);
-      if (details.length > 0) {
-        doc.text(details.join(' • '), textStartX, textY);
-        textY += 5;
-      }
-
-      // Genres
-      const genres = [];
-      if (album.genre_1) genres.push(album.genre_1);
-      if (album.genre_2) genres.push(album.genre_2);
-      if (genres.length > 0) {
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(8);
-        doc.setTextColor(100);
-        doc.text(genres.join(' • '), textStartX, textY);
-        doc.setTextColor(0); // Reset to black
-        textY += 4;
-      }
-
-      if (disqualificationLabel) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(185, 28, 28);
-        doc.text(disqualificationLines, textStartX, textY);
-        doc.setTextColor(0);
-      }
-
-      // Move to next row
-      yPos += itemRowHeight;
-
-      // Add subtle separator line (except for last item)
-      if (i < albums.length - 1) {
-        doc.setDrawColor(220);
-        doc.line(margin, yPos - 2, pageWidth - margin, yPos - 2);
-      }
-    }
-
-    // Save PDF
-    doc.save(`${listName}.pdf`);
+    doc.save(`${name}.pdf`);
 
     showToast('PDF exported successfully!', 'success');
   } catch (error) {
@@ -571,13 +413,6 @@ function escapeCSVField(value) {
 
 export function getExportPoints(album) {
   return album.is_disqualified === true ? 0 : (album.points ?? '');
-}
-
-export function getDisqualificationPDFLabel(album) {
-  if (album.is_disqualified !== true) return '';
-  return album.disqualification_reason
-    ? `DISQUALIFIED - ${album.disqualification_reason}`
-    : 'DISQUALIFIED';
 }
 
 export function buildListCSV(albums) {
