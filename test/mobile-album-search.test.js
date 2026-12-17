@@ -287,4 +287,29 @@ describe('mobile album search', () => {
       false
     );
   });
+
+  it('hands focus back to the search button without lighting its ring', async () => {
+    const { focusWithoutRing } =
+      await import('../src/js/modules/mobile-album-search.js');
+    const listeners = {};
+    let focusOptions = null;
+    const attributes = new Set();
+    const button = {
+      setAttribute: (name) => attributes.add(name),
+      removeAttribute: (name) => attributes.delete(name),
+      addEventListener: (type, handler) => (listeners[type] = handler),
+      focus: (options) => (focusOptions = options),
+    };
+
+    focusWithoutRing(button);
+
+    assert.deepStrictEqual(focusOptions, {
+      preventScroll: true,
+      focusVisible: false,
+    });
+    assert.ok(attributes.has('data-quiet-focus'));
+    listeners.keydown();
+    assert.ok(!attributes.has('data-quiet-focus'));
+    assert.ok(listeners.blur);
+  });
 });

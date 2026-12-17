@@ -48,6 +48,23 @@ export function searchFieldChipsHtml(selectedFields) {
     </div>`;
 }
 
+/**
+ * Focus an element without its keyboard ring. Focus handed over from a text
+ * field counts as focus-visible, so after a tapped search result the ring
+ * would stay lit on the search button. The mark (styled in
+ * global/controls.css) clears on blur or the next key press, so keyboard
+ * users get the ring back.
+ * @param {HTMLElement|null} element
+ */
+export function focusWithoutRing(element) {
+  if (!element) return;
+  const clear = () => element.removeAttribute('data-quiet-focus');
+  element.setAttribute('data-quiet-focus', '');
+  element.addEventListener('blur', clear, { once: true });
+  element.addEventListener('keydown', clear, { once: true });
+  element.focus({ preventScroll: true, focusVisible: false });
+}
+
 export function createMobileAlbumSearch(deps = {}) {
   const doc = deps.doc || (typeof document !== 'undefined' ? document : null);
   const win = deps.win || (typeof window !== 'undefined' ? window : null);
@@ -173,7 +190,7 @@ export function createMobileAlbumSearch(deps = {}) {
     // Land focus on the (freshly re-rendered) trigger — the close above ran
     // with restoreFocus=false because selectList rebuilds the header, so
     // without this AT focus would be stranded on <body>.
-    doc.getElementById('mobileAlbumSearchBtn')?.focus({ preventScroll: true });
+    focusWithoutRing(doc.getElementById('mobileAlbumSearchBtn'));
   }
 
   // ---- field filter sheet ---------------------------------------------------
