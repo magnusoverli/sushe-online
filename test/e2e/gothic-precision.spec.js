@@ -181,6 +181,32 @@ test.describe('Gothic Precision', () => {
     await expect(page.locator('#albumSearchToggle')).toBeFocused();
   });
 
+  test('a selected accent tints the header icon frame immediately and after reload', async ({
+    page,
+  }) => {
+    await signIn(page);
+    const frame = page.locator('#aboutButton .g-icon-frame');
+    const frameColor = () =>
+      frame.evaluate(async (el) => {
+        await Promise.all(
+          el.getAnimations().map((animation) => animation.finished)
+        );
+        return globalThis.getComputedStyle(el).stroke;
+      });
+    const original = await frameColor();
+
+    await page.locator('#newSettingsButton').click();
+    await page.locator('.settings-nav-item[data-category="visual"]').click();
+    const frost = page.getByRole('button', { name: 'Frost', exact: true });
+    await frost.click();
+    await expect(frost).toHaveAttribute('aria-pressed', 'true');
+    const tinted = await frameColor();
+    expect(tinted).not.toBe(original);
+
+    await page.reload();
+    await expect(frame).toHaveCSS('stroke', tinted);
+  });
+
   test('phone settings stays open under a dismissed dialog and restores focus on close', async ({
     page,
   }) => {

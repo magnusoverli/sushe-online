@@ -9,11 +9,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const loadNav = () => import('../src/js/modules/settings-drawer/phone-nav.js');
+const STEEL_BLUE = '#86b5e9';
 
 describe('accentName', () => {
   it('names a suggested swatch, case-insensitively', async () => {
     const { accentName } = await loadNav();
-    assert.strictEqual(accentName('#8DB5E2'), 'Steel blue');
+    assert.strictEqual(accentName(STEEL_BLUE.toUpperCase()), 'Steel blue');
   });
 
   it('falls back for other colours', async () => {
@@ -28,7 +29,7 @@ describe('getSectionSummaries', () => {
     const { getSectionSummaries } = await loadNav();
     const s = getSectionSummaries(
       { username: 'magnus', role: 'admin', spotifyAuth: {}, tidalAuth: null },
-      { accent: '#8fc9c4' }
+      { accent: '#87d1cb' }
     );
     assert.strictEqual(s.account, 'magnus · Administrator');
     assert.strictEqual(s.integrations, 'Spotify connected · Tidal off');
@@ -122,7 +123,7 @@ function fakeDom() {
       navItem('visual', 'Visual'),
     ],
     documentElement: {
-      style: { getPropertyValue: () => ' #8db5e2 ' },
+      style: { getPropertyValue: () => ` ${STEEL_BLUE} ` },
     },
   };
   return { doc, drawer, content, header, title };
