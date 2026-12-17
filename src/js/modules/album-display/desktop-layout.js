@@ -49,8 +49,7 @@ const hasTrack = (data, prefix) =>
 
 /**
  * The I and II lines of the desktop track cell. Either may be missing on its
- * own; with neither, an editable cell invites a pick. Two picks get a swap
- * button that appears on hover.
+ * own; with neither, an editable cell invites a pick.
  */
 export function renderDesktopTracks(data, editable = false) {
   const primary = hasTrack(data, 'primary');
@@ -60,14 +59,9 @@ export function renderDesktopTracks(data, editable = false) {
       ? `<div class="flex items-center min-w-0"><span data-field="primary-track-text" class="album-cell-text ${EMPTY_FIELD_CLASS} hover:text-gray-100">${EMPTY_TRACK_TEXT}</span></div>`
       : '';
   }
-  const swap =
-    editable && primary && secondary
-      ? '<button type="button" class="track-swap-btn" data-track-swap aria-label="Swap I and II" title="Swap I and II"><i class="fas fa-arrows-alt-v" aria-hidden="true"></i></button>'
-      : '';
   return (
     (primary ? renderTrack(data, false, editable) : '') +
-    (secondary ? renderTrack(data, true, editable) : '') +
-    swap
+    (secondary ? renderTrack(data, true, editable) : '')
   );
 }
 

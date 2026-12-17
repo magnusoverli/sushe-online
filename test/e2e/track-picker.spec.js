@@ -58,27 +58,33 @@ test.describe('Track picker', () => {
     await expect(primary).toContainText('Third');
     await expect(secondary).toContainText('Second');
 
-    // Swap from the picker, then from the cell's hover button.
+    // Swapping stays in the picker; hovering keeps both durations visible.
     await picker.locator('[data-tp-swap]').click();
     await expect(primary).toContainText('Second');
     await expect(secondary).toContainText('Third');
     await page.keyboard.press('Escape');
     await expect(picker).toHaveCount(0);
     await row.hover();
-    await row.locator('[data-track-swap]').click();
-    await expect(primary).toContainText('Third');
-    await expect(picker).toHaveCount(0);
+    await expect(
+      row.getByRole('button', { name: 'Swap I and II' })
+    ).toHaveCount(0);
+    await expect(
+      row.locator('[data-field="primary-track-duration"]')
+    ).toBeVisible();
+    await expect(
+      row.locator('[data-field="secondary-track-duration"]')
+    ).toBeVisible();
 
-    // Keyboard: the focused row starts on the I pick; 2 makes it II.
+    // Keyboard: focus starts on I; move up one row and pick it for II.
     await row.locator('.track-cell').click();
     await expect(picker.locator('.tp-row.is-focused')).toHaveAttribute(
       'data-tp-row',
-      'Third'
+      'Second'
     );
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('2');
-    await expect(secondary).toContainText('Second');
-    await expect(primary).toContainText('Third');
+    await expect(secondary).toContainText('First');
+    await expect(primary).toContainText('Second');
   });
 
   test('mobile: Pick track opens the sheet, the menu has Pick tracks', async ({

@@ -46,13 +46,13 @@ describe('desktop track cell', () => {
     assert.strictEqual((html.match(/class="np-eq"/g) || []).length, 2);
   });
 
-  it('offers a hover swap only for an owner with two picks', () => {
-    assert.match(renderDesktopTracks(data(), true), /data-track-swap/);
-    assert.doesNotMatch(renderDesktopTracks(data(), false), /data-track-swap/);
-    assert.doesNotMatch(
-      renderDesktopTracks(data(NO_SECONDARY), true),
-      /data-track-swap/
-    );
+  it('shows both picks without an inline swap button', () => {
+    for (const editable of [true, false]) {
+      const html = renderDesktopTracks(data(), editable);
+      assert.match(html, /06:12/);
+      assert.match(html, /05:02/);
+      assert.doesNotMatch(html, /<button\b/);
+    }
   });
 
   it('shows a second pick on its own', () => {
