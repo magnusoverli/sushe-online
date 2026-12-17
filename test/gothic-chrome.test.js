@@ -12,6 +12,11 @@ const {
 const {
   gothicPlayerComponent,
 } = require('../templates/gothic-player-component');
+const {
+  gothicSidebarHead,
+  gothicSidebarActions,
+  gothicDrawerActions,
+} = require('../templates/gothic-sidebar-parts');
 
 const count = (html, id) =>
   (html.match(new RegExp(`id="${id}"`, 'g')) || []).length;
@@ -195,5 +200,34 @@ describe('Gothic Precision mobile chrome', () => {
     }
     assert.ok(gothic.includes('g-drawer-actions'));
     assert.ok(!classic.includes('g-drawer'));
+  });
+
+  it('keeps the sidebar head to the collapse button', () => {
+    const head = gothicSidebarHead();
+    assert.ok(head.includes('id="sidebarToggle"'));
+    assert.ok(!head.includes('>Lists<'));
+  });
+
+  it('labels Create list and leaves Collection and Import as icon buttons', () => {
+    const iconOnly = (html, attr) => {
+      const button = html.match(
+        new RegExp(`<button[^>]*${attr}[^>]*>([\\s\\S]*?)</button>`)
+      );
+      assert.ok(button, attr);
+      assert.match(button[0], /aria-label="[^"]+"/);
+      assert.ok(!button[1].includes('<span'), `${attr} has no visible label`);
+    };
+    const desktop = gothicSidebarActions();
+    assert.match(desktop, /id="createListBtn"[\s\S]*?>Create list</);
+    iconOnly(desktop, 'id="createCollectionBtn"');
+    iconOnly(desktop, 'id="importBtn"');
+
+    const drawer = gothicDrawerActions();
+    assert.match(
+      drawer,
+      /data-app-action="create-list"[\s\S]*?<span>New list</
+    );
+    iconOnly(drawer, 'data-app-action="create-collection"');
+    iconOnly(drawer, 'data-app-action="import-list"');
   });
 });

@@ -255,12 +255,14 @@ html[data-ui='gothic'] .sidebar.collapsed .g-spine {
     opacity 0.2s ease;
 }
 
+/* No "Lists" title: the collapse button floats at the right end of the
+   first section label's row instead of taking a row of its own. */
 html[data-ui='gothic'] .g-sidebar-head {
-  position: relative;
+  position: absolute;
+  top: 18px;
+  right: 6px;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 0 16px 12px;
 }
 
 html[data-ui='gothic'] .g-sidebar-toggle {
@@ -286,28 +288,23 @@ html[data-ui='gothic'] .sidebar.collapsed {
   padding-right: 8px;
 }
 
-/* Title and actions fade with the width change instead of popping. */
-html[data-ui='gothic'] .g-sidebar-title,
+/* Actions fade with the width change instead of popping. */
 html[data-ui='gothic'] .g-sidebar-actions {
   transition:
     opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
     visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title,
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-actions {
   opacity: 0;
   visibility: hidden;
 }
 
-/* Out of the flow while it fades, so the toggle centres in the narrow rail. */
-html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-title {
-  position: absolute;
-}
-
+/* Back in the flow, centred in the narrow rail. */
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-head {
+  position: static;
   justify-content: center;
-  padding-left: 0;
+  padding-bottom: 16px;
 }
 
 html[data-ui='gothic'] .sidebar.collapsed .g-sidebar-toggle {
@@ -323,7 +320,7 @@ html[data-ui='gothic'] .group-section.collection-group {
 }
 
 html[data-ui='gothic'] .sidebar-group-header {
-  min-height: 2.5rem;
+  min-height: 2.25rem;
   padding: 0 10px 0 12px;
   font-weight: 400;
 }
@@ -337,17 +334,21 @@ html[data-ui='gothic'] .sidebar-group-header .sidebar-label {
   color: var(--g-ink-strong);
 }
 
-/* Section labels: tracked small caps trailed by a hairline, the same
-   voice as the "Lists" title above them. */
+/* Section labels: quiet tracked small caps with the disclosure chevron
+   right after the name. Space between sections does the grouping. */
+html[data-ui='gothic'] {
+  --g-sidebar-section-gap: 32px;
+}
+
 html[data-ui='gothic'] .sidebar-section + .sidebar-section {
-  margin-top: 18px;
+  margin-top: var(--g-sidebar-section-gap);
 }
 
 html[data-ui='gothic'] .sidebar-section-label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px 4px 12px;
+  gap: 6px;
+  padding: 0 10px 6px 12px;
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 600;
@@ -355,19 +356,9 @@ html[data-ui='gothic'] .sidebar-section-label {
   color: var(--g-ornament);
 }
 
-html[data-ui='gothic'] .sidebar-section-label::after {
-  content: '';
-  order: 1;
-  flex: 1;
-  height: 1px;
-  background: var(--hairline);
-}
-
-/* The chevron closes the hairline, as on Album of the Year and User lists. */
 html[data-ui='gothic'] .sidebar-section-label .section-chevron {
-  order: 2;
   margin: 0;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--g-ornament);
 }
 
@@ -386,7 +377,7 @@ html[data-ui='gothic'] .sidebar-section-groups {
    year stands as tall as a name. */
 html[data-ui='gothic'] .group-section .sidebar-group-header .sidebar-label {
   overflow: hidden;
-  font-size: 20px;
+  font-size: 17px;
   font-variant-numeric: lining-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -427,12 +418,38 @@ html[data-ui='gothic'] .sidebar-group-count {
   margin-left: 8px;
 }
 
+/* The lock stays muted until the year's row is hovered. */
+html[data-ui='gothic'] .group-section .sidebar-group-lock {
+  font-size: 9px;
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+html[data-ui='gothic'] .sidebar-group-header:hover .sidebar-group-lock {
+  opacity: 1;
+}
+
+/* Counts on demand: only the active row and the row under the pointer (or
+   keyboard focus) show theirs. They fade rather than collapse, so the
+   main-list and recommendations marks keep their column. */
+html[data-ui='gothic'] :is(.sidebar, #mobileListNav) .sidebar-count {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+html[data-ui='gothic']
+  :is(.sidebar, #mobileListNav)
+  :is(.sidebar-leaf, .sidebar-group-header):is(:hover, :focus-visible, .active)
+  .sidebar-count {
+  opacity: 1;
+}
+
 html[data-ui='gothic'] .sidebar-nested {
   padding-left: 22px;
 }
 
 html[data-ui='gothic'] .sidebar-leaf {
-  min-height: 2.125rem;
+  min-height: 2rem;
   padding: 0 10px;
   border-radius: var(--g-radius);
   color: var(--g-ink);
@@ -525,25 +542,25 @@ html[data-ui='gothic'] .sidebar-section-divider {
   border-top-color: var(--hairline);
 }
 
-/* Create list / Collection / Import */
+/* Create list, then Collection and Import as hexagon icon buttons. */
 html[data-ui='gothic'] .g-sidebar-actions {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   padding-top: 16px;
   padding-right: 10px;
   background: none;
   border: 0;
 }
 
-html[data-ui='gothic'] .g-sidebar-actions-row {
-  display: flex;
-  gap: 8px;
+html[data-ui='gothic'] .g-sidebar-create {
+  flex: 1;
+  height: 44px;
+  padding: 0 18px;
 }
 
-html[data-ui='gothic'] .g-sidebar-actions-row .g-btn {
-  flex: 1;
-  padding: 0 14px;
+html[data-ui='gothic'] .g-sidebar-actions .g-btn-hex {
+  flex-shrink: 0;
 }
 
 /* Tidal widget keeps its place in the sidebar, restyled flat. */
@@ -825,11 +842,10 @@ html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
 }
 
 /* "Album of the Year" and "User lists" read as sections like "Years" and
-   "Collections": the same tracked label and hairline, with the disclosure
-   chevron at the hairline's end. */
+   "Collections": the same tracked label with the chevron after it. */
 html[data-ui='gothic'] .aoty-root,
 html[data-ui='gothic'] .community-root {
-  margin-top: 18px;
+  margin-top: var(--g-sidebar-section-gap);
   padding-top: 0;
   border-top: 0;
   background: none;
@@ -837,9 +853,9 @@ html[data-ui='gothic'] .community-root {
 
 html[data-ui='gothic'] .aoty-root > .sidebar-group-header,
 html[data-ui='gothic'] .community-root > .sidebar-group-header {
-  gap: 10px;
+  gap: 6px;
   min-height: 0;
-  padding: 0 10px 4px 12px;
+  padding: 0 10px 6px 12px;
   background: none;
 }
 
@@ -854,20 +870,11 @@ html[data-ui='gothic'] .community-root > .sidebar-group-header .sidebar-label {
   color: var(--g-ornament);
 }
 
-html[data-ui='gothic'] .aoty-root > .sidebar-group-header::after,
-html[data-ui='gothic'] .community-root > .sidebar-group-header::after {
-  content: '';
-  order: 1;
-  flex: 1;
-  height: 1px;
-  background: var(--hairline);
-}
-
 html[data-ui='gothic'] .aoty-root > .sidebar-group-header .fa-fw,
 html[data-ui='gothic'] .community-root > .sidebar-group-header .fa-fw {
-  order: 2;
+  order: 1;
   margin: 0;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--g-ornament);
 }
 

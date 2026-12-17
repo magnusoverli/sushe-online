@@ -477,9 +477,11 @@
     right: 12px;
   }
 
+  /* Same footer as the desktop sidebar: a labelled New list, then
+     Collection and Import as icon squares. */
   html[data-ui='gothic'] .g-drawer-actions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr 48px 48px;
     gap: 8px;
     padding: 12px;
     border-top: 1px solid var(--hairline);
@@ -487,15 +489,14 @@
 
   html[data-ui='gothic'] .g-drawer-action {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: 58px;
+    gap: 8px;
+    height: 48px;
     border: 1px solid var(--g-control-edge);
     background: transparent;
     color: var(--g-ink);
-    font-size: 12px;
+    font-size: 14px;
   }
 
   html[data-ui='gothic'] .g-drawer-action:active {
