@@ -10,6 +10,7 @@
 import { showToast } from './toast.js';
 import { getAlbumKey } from '../utils/album-list-utils.js';
 import { apiCall } from './api-client.js';
+import { setYearLockDisabled } from './list-lock-controls.js';
 import { createModal } from './modal-factory.js';
 import { APP_ACTIONS, defineAppAction } from './app-actions.js';
 // jsPDF is imported dynamically inside downloadListAsPDF so the ~127KB-gzipped
@@ -710,6 +711,7 @@ export function createImportConflictHandler(deps = {}) {
     getListData,
     getLists: _getLists, // Available but not currently used
     findListByName,
+    isListLockedSync = () => false,
     saveList,
     importList,
     selectList,
@@ -771,9 +773,18 @@ export function createImportConflictHandler(deps = {}) {
         showToast('Import cancelled');
       },
     });
-    defineAppAction(APP_ACTIONS.SHOW_IMPORT_CONFLICT, () =>
-      conflictController.open()
-    );
+    function findImportTarget() {
+      const { filename, data } = getPendingImport();
+      return findListByName(filename, data?.metadata?.group_id || null);
+    }
+    function openConflict() {
+      const target = findImportTarget();
+      const locked = isListLockedSync(target?.year, target?.isMain);
+      setYearLockDisabled(importOverwriteBtn, locked);
+      setYearLockDisabled(importMergeBtn, locked);
+      conflictController.open();
+    }
+    defineAppAction(APP_ACTIONS.SHOW_IMPORT_CONFLICT, openConflict);
 
     const renameController = renameModal
       ? createModal({
@@ -786,7 +797,7 @@ export function createImportConflictHandler(deps = {}) {
             const { filename: pendingImportFilename } = getPendingImport();
             document.getElementById('conflictListName').textContent =
               pendingImportFilename;
-            conflictController.open();
+            openConflict();
           },
         })
       : null;
@@ -810,7 +821,7 @@ export function createImportConflictHandler(deps = {}) {
         }
 
         // Find the existing list by name to get its ID
-        const existingList = findListByName(pendingImportFilename);
+        const existingList = findImportTarget();
         if (!existingList) {
           showToast('List not found for overwrite', 'error');
           setPendingImport(null, null);
@@ -911,7 +922,7 @@ export function createImportConflictHandler(deps = {}) {
         }
 
         // Find existing list by name to get its ID
-        const existingListMeta = findListByName(pendingImportFilename);
+        const existingListMeta = findImportTarget();
         if (!existingListMeta) {
           showToast('List not found for merge', 'error');
           setPendingImport(null, null);

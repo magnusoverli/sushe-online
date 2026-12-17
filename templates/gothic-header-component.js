@@ -57,10 +57,6 @@ ${mobileNavButtons(activeSection, gothicIcon('search', { size: 22 }))}
         ${MOBILE_LIST_NAME}
       </div>
 
-      <div class="g-header-center hidden lg:flex items-center min-w-0">
-        <div id="headerLockIndicator" class="g-lock-indicator flex flex-shrink-0 items-center"></div>
-      </div>
-
 ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
 
       <div class="g-header-actions mobile-header-actions flex items-center">

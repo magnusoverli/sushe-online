@@ -50,6 +50,22 @@ describe('year-lock-status-refresh module', () => {
     assert.deepStrictEqual(calls, ['invalidate']);
   });
 
+  it('ignores a late lock response after switching to another list', async () => {
+    let current = 'main';
+    const pending = Promise.withResolvers();
+    const { refreshLockedYearStatus } = createYearLockStatusRefresh({
+      invalidateLockedYearsCache() {},
+      getCurrentListId: () => current,
+      getListMetadata: () => ({ year: 2025, isMain: true }),
+      isListLocked: () => pending.promise,
+      doc: { getElementById: () => assert.fail('Updated the wrong list') },
+    });
+    const refresh = refreshLockedYearStatus();
+    current = 'other';
+    pending.resolve(true);
+    await refresh;
+  });
+
   it('disables sorting and shows lock UI when the year is locked', async () => {
     const calls = [];
     const container = { id: 'albumContainer' };

@@ -307,6 +307,8 @@ async function refreshRecommendationYears() {
  */
 const getRecommendationsModule = createLazyModule(() =>
   createRecommendations({
+    isListLockedSync,
+    getLockedYears,
     apiCall,
     showToast,
     showConfirmation,
@@ -383,6 +385,7 @@ function showTrackSelectionMenu(album, albumIndex, x, y) {
  */
 const getListCrudModule = createLazyModule(() =>
   createListCrud({
+    isListLockedSync,
     apiCall,
     showToast,
     showConfirmation,
@@ -838,6 +841,7 @@ function destroySorting(container) {
  */
 const getImportConflictModule = createLazyModule(() =>
   createImportConflictHandler({
+    isListLockedSync,
     getListData,
     getLists,
     findListByName,
@@ -939,6 +943,7 @@ export async function saveList(listId, data, year = undefined, options = {}) {
 // Select and display a list by ID
 const getListSelectionModule = createLazyModule(() =>
   createListSelection({
+    getLockedYears,
     getListSaveState: appListOperations.getListSaveState,
     waitForListSaves: appListOperations.waitForListSaves,
     setCurrentListId,

@@ -33,6 +33,23 @@ test('track-pick ownership reads reuse the transaction instead of acquiring a se
   assert.deepEqual(result, owner);
 });
 
+test('setup only asks for main lists that can still be chosen', async () => {
+  const { getSetupTasks } =
+    await import('../src/js/modules/list-setup-wizard.js');
+  const status = {
+    listsWithoutYear: [],
+    yearsSummary: [
+      { year: 2024, hasMain: true },
+      { year: 2025, hasMain: false },
+      { year: 2026, hasMain: false },
+    ],
+  };
+  assert.deepEqual(getSetupTasks(status, [2025]).yearsNeedingMain, [
+    status.yearsSummary[2],
+  ]);
+  assert.equal(getSetupTasks(status, [2025, 2026]), null);
+});
+
 test('setup wizard treats rejected bulk entries as failures instead of hiding unsaved changes', async () => {
   const { assertBulkUpdateResult } =
     await import('../src/js/modules/list-setup-wizard.js');

@@ -163,7 +163,7 @@ describe('mobile-drawer', () => {
       'translateX(-100%)'
     );
     assert.strictEqual(t.doc.body.style.overflow, '');
-    assert.strictEqual(t.els.addAlbumFAB.style.opacity, '1');
+    assert.strictEqual(t.els.addAlbumFAB.style.opacity, '');
     assert.strictEqual(t.els.mobileMenuBackdrop.listenerCount('touchmove'), 0);
 
     t.timers.forEach((fn) => fn());

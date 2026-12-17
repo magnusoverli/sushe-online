@@ -1,0 +1,191 @@
+const { test, expect } = require('@playwright/test');
+const { useTestAccount } = require('./test-account');
+
+test.describe('Locked main lists', () => {
+  const { id, signIn } = useTestAccount();
+  const year = 2025;
+
+  async function openMainList(page, listYear = year) {
+    const api = await signIn(page);
+    async function create(name) {
+      const response = await api.post('/api/lists', {
+        data: {
+          name,
+          year: listYear,
+          data: [{ artist: id, album: 'One', comments: 'Keep this visible' }],
+        },
+      });
+      expect(response.status()).toBe(201);
+      return (await response.json())._id;
+    }
+    const main = await create('Final');
+    const other = await create('Listening');
+    const response = await api.post(`/api/lists/${main}/main`, {
+      data: { isMain: true },
+    });
+    expect(response.ok()).toBe(true);
+    // Don't change lock settings for other test accounts.
+    await page.route('**/api/locked-years', (route) =>
+      route.fulfill({ json: { years: [year] } })
+    );
+    await page.reload();
+    const list = (listId) =>
+      page.locator(`#listNav [data-list-id="${listId}"]`);
+    await list(main).click();
+    await expect(page.locator('.album-row .comment-text')).toHaveText(
+      'Keep this visible'
+    );
+    return { main, other: list(other) };
+  }
+
+  test('dims edits while keeping the sidebar lock, downloads and copying available', async ({
+    page,
+  }) => {
+    const { main, other } = await openMainList(page);
+    await expect(page.locator('#listNav .sidebar-group-lock')).toBeVisible();
+    await expect(page.getByText(`Year ${year} is locked`)).toHaveCount(0);
+    const add = page.locator('[data-g-add-album]');
+    await expect(add).toBeDisabled();
+    await expect(add).toHaveCSS('opacity', '0.45');
+    await expect(page.locator('.g-list-head-columns')).toBeEnabled();
+    const row = page.locator('.album-row');
+    await row.locator('.comment-text').click();
+    await expect(row.locator('textarea')).toHaveCount(0);
+    await expect(row.locator('.track-cell .text-empty-field')).toBeHidden();
+    await row.locator('.track-cell').click();
+    await expect(page.locator('#quickTrackMenu')).toHaveCount(0);
+
+    const openAlbumMenu = () =>
+      row.locator('.album-name').click({ button: 'right' });
+    await openAlbumMenu();
+    for (const action of ['edit', 'move', 'remove']) {
+      await expect(page.locator(`#${action}AlbumOption`)).toBeDisabled();
+    }
+    await expect(page.locator('#playAlbumOption')).toBeEnabled();
+    await expect(page.locator('#copyAlbumOption')).toBeEnabled();
+    await page.locator('[data-g-list-menu]').click();
+    for (const action of ['renameList', 'toggleMain', 'deleteList']) {
+      await expect(page.locator(`#${action}Option`)).toBeDisabled();
+    }
+    await expect(page.locator('#downloadListOption')).toBeEnabled();
+
+    await other.click({ button: 'right' });
+    await expect(page.locator('#renameListOption')).toBeEnabled();
+    await expect(page.locator('#deleteListOption')).toBeEnabled();
+    await expect(page.locator('#toggleMainOption')).toBeDisabled();
+    await page.locator('.g-list-head-title').click();
+    await other.click();
+    await expect(add).toBeEnabled();
+    await openAlbumMenu();
+    await expect(page.locator('#editAlbumOption')).toBeEnabled();
+    await page.locator('#copyAlbumOption').hover();
+    await page.locator(`#albumCopySubmenu [data-year="${year}"]`).hover();
+    await expect(
+      page.locator(`#albumCopyListsSubmenu [data-target-list="${main}"]`)
+    ).toBeDisabled();
+  });
+
+  test('disables the mobile add button and write actions in both sheets', async ({
+    page,
+  }) => {
+    const { main } = await openMainList(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.year-locked-banner')).toHaveCount(0);
+    const fab = page.locator('#addAlbumFAB');
+    await expect(fab).toBeVisible();
+    await expect(fab).toBeDisabled();
+    await expect(fab).toHaveCSS('opacity', '0.45');
+    await page.locator('[data-album-menu-btn]').click();
+    const action = (name) =>
+      page.locator(`[data-sheet-panel] [data-action="${name}"]`);
+    for (const name of ['edit', 'move', 'remove']) {
+      await expect(action(name)).toBeDisabled();
+    }
+    await expect(action('copy')).toBeEnabled();
+    await action('cancel').click();
+    await expect(fab).toBeDisabled();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(fab).toHaveCSS('opacity', '0');
+    await page.locator(`#mobileListNav [data-list-menu-btn="${main}"]`).click();
+    for (const name of ['edit', 'toggle-main', 'delete']) {
+      await expect(action(name)).toBeDisabled();
+    }
+    await expect(action('download-toggle')).toBeEnabled();
+  });
+
+  test('only allows importing under a new name on conflict', async ({
+    page,
+  }) => {
+    await openMainList(page);
+    await page.locator('#fileInput').setInputFiles({
+      name: 'Final.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('[]'),
+    });
+    await expect(page.locator('#importConflictModal')).toBeVisible();
+    await expect(page.locator('#importMergeBtn')).toBeDisabled();
+    await expect(page.locator('#importOverwriteBtn')).toBeDisabled();
+    await expect(page.locator('#importRenameBtn')).toBeEnabled();
+  });
+
+  test('prevents moving an unlocked main list into a locked year', async ({
+    page,
+  }) => {
+    await openMainList(page, year + 1);
+    await expect(page.locator('[data-g-add-album]')).toBeEnabled();
+    await page.locator('[data-g-list-menu]').click();
+    await page.locator('#renameListOption').click();
+    const input = page.locator('#editListYear');
+    const save = page.locator('#confirmRenameBtn');
+    await input.fill(String(year));
+    await expect(save).toBeDisabled();
+    await expect(page.locator('#editYearError')).toContainText('locked year');
+    await input.fill(String(year + 1));
+    await expect(save).toBeEnabled();
+  });
+
+  test('recommendations can only be added to editable destinations', async ({
+    page,
+  }) => {
+    await page.route('**/api/app-bootstrap*', async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...json, recommendationYears: [year] },
+      });
+    });
+    await page.route(`**/api/recommendations/${year}`, (route) =>
+      route.fulfill({
+        json: {
+          recommendations: [
+            { artist: 'Artist', album: 'Two', recommended_by: 'Listener' },
+          ],
+          locked: false,
+        },
+      })
+    );
+    const { main } = await openMainList(page);
+    await page
+      .locator(`#listNav [data-recommendations-year="${year}"]`)
+      .click();
+    await page
+      .locator('.recommendations-grid .album-name')
+      .click({ button: 'right' });
+    await page.locator('#addToListOption').hover();
+    await page.locator(`[data-add-year="${year}"]`).hover();
+    await expect(
+      page.locator(`[data-add-target-list="${main}"]`)
+    ).toBeDisabled();
+    await expect(
+      page.locator('[data-add-target-list]').filter({ hasText: 'Listening' })
+    ).toBeEnabled();
+    await page.locator('.recommendations-header').click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-rec-menu-btn]').click();
+    await page.locator('[data-action="add-to-list"]').click();
+    const sheet = page.locator('[data-sheet-panel]');
+    await expect(sheet.locator(`[data-target-list="${main}"]`)).toBeDisabled();
+    await expect(sheet.getByText('Listening')).toBeEnabled();
+  });
+});

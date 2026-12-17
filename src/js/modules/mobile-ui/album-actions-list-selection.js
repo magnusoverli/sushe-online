@@ -8,7 +8,6 @@ export function createMobileListSelectionActions(deps = {}) {
     getLists,
     showMoveConfirmation,
     showCopyConfirmation,
-    showToast = () => {},
     getLockedYears = async () => [],
     isYearLockedSync = () => false,
   } = deps;
@@ -126,8 +125,8 @@ export function createMobileListSelectionActions(deps = {}) {
               const listLocked = yearLocked && list.isMain === true;
               if (listLocked) {
                 return `
-                  <button data-target-list="${escapeHtml(list.id)}" data-locked="true"
-                          class="w-full flex items-center justify-between text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300 opacity-60">
+                  <button disabled data-target-list="${escapeHtml(list.id)}"
+                          class="w-full flex items-center justify-between text-left py-2.5 px-3 rounded-sm text-gray-300 year-lock-disabled">
                     <span>${escapeHtml(list.name)}</span>
                     <i class="fas fa-lock text-xs text-yellow-500/70 ml-3" aria-label="Locked"></i>
                   </button>
@@ -269,12 +268,6 @@ export function createMobileListSelectionActions(deps = {}) {
         e.stopPropagation();
         const targetList = btn.dataset.targetList;
         close();
-
-        if (btn.dataset.locked === 'true') {
-          const lockedYear = btn.closest('[data-year]')?.dataset.year || 'this';
-          showToast(`Main list for ${lockedYear} is locked`, 'error');
-          return;
-        }
 
         onSelect(albumId, targetList);
       });

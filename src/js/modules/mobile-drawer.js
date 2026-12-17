@@ -39,7 +39,7 @@ export function createMobileDrawer(deps = {}) {
     }
     backdrop.removeEventListener('touchmove', preventBackdropScroll);
     if (fab) {
-      fab.style.opacity = '1';
+      fab.style.opacity = '';
       fab.style.pointerEvents = 'auto';
     }
     setTimeoutFn(() => {

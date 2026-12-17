@@ -2,6 +2,7 @@ import { placeSubmenu } from '../utils/submenu-position.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
 import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
+import { setYearLockDisabled } from './list-lock-controls.js';
 import {
   formatInUserListsTooltip as formatInUserListsTooltipBase,
   formatInUserListsAriaLabel,
@@ -73,6 +74,8 @@ export function createRecommendations(deps = {}) {
     getListData,
     setListData,
     getLists,
+    isListLockedSync = () => false,
+    getLockedYears = async () => [],
     getCurrentListId,
     setCurrentListId,
     getCurrentRecommendationsYear,
@@ -550,6 +553,11 @@ export function createRecommendations(deps = {}) {
     return groupListsByYear(getLists());
   }
 
+  function applyTargetLock(button, listId) {
+    const meta = getLists()[listId];
+    setYearLockDisabled(button, isListLockedSync(meta?.year, meta?.isMain));
+  }
+
   // ============ SELECT / DISPLAY RECOMMENDATIONS ============
 
   /**
@@ -956,7 +964,8 @@ export function createRecommendations(deps = {}) {
   /**
    * Show mobile sheet to select list for adding recommendation.
    */
-  function showMobileAddRecommendationToListSheet(rec, year) {
+  async function showMobileAddRecommendationToListSheet(rec, year) {
+    await getLockedYears();
     const {
       listsByYear: lby,
       sortedYears,
@@ -1109,6 +1118,7 @@ export function createRecommendations(deps = {}) {
     });
 
     sheet.querySelectorAll('[data-target-list]').forEach((btn) => {
+      applyTargetLock(btn, btn.dataset.targetList);
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -1451,7 +1461,8 @@ export function createRecommendations(deps = {}) {
   /**
    * Show the add-to-list submenu with years.
    */
-  function showRecommendationAddSubmenu() {
+  async function showRecommendationAddSubmenu() {
+    await getLockedYears();
     const submenu = document.getElementById('recommendationAddSubmenu');
     const listsSubmenu = document.getElementById(
       'recommendationAddListsSubmenu'
@@ -1560,13 +1571,14 @@ export function createRecommendations(deps = {}) {
       .map(
         (listId) => `
         <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap w-full" data-add-target-list="${listId}">
-          <span class="mr-2">\u2022</span>${getLists()[listId]?.name || listId}
+          <span class="mr-2">\u2022</span>${escapeHtml(getLists()[listId]?.name || listId)}
         </button>
       `
       )
       .join('');
 
     listsSubmenu.querySelectorAll('[data-add-target-list]').forEach((btn) => {
+      applyTargetLock(btn, btn.dataset.addTargetList);
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();

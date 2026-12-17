@@ -24,6 +24,11 @@ import {
 } from '../utils/album-identity.js';
 import { isSameListItem } from '../utils/album-list-utils.js';
 import { groupListsByYear } from '../utils/list-grouping.js';
+import {
+  ALBUM_WRITE_ACTIONS,
+  isMainListLocked,
+  setAlbumMenuLock,
+} from './list-lock-controls.js';
 import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
 import {
   hideAllContextMenus as hideAllMenusBase,
@@ -49,10 +54,6 @@ const SINGLE_ALBUM_OPTION_IDS = [
   'reidentifyAlbumOption',
   'regenerateSummaryOption',
 ];
-
-/** Options that change the source list, unavailable while it is locked. */
-const SOURCE_WRITE_OPTION_IDS = ['moveAlbumOption', 'removeAlbumOption'];
-const LOCKED_OPTION_CLASSES = ['opacity-60', 'cursor-not-allowed'];
 
 /** Element ids of the two-level move/copy target submenus. */
 const TRANSFER_MENUS = {
@@ -207,9 +208,7 @@ export function createAlbumContextMenu(deps = {}) {
   function getSourceLock() {
     const meta = getListMetadata(getCurrentListId());
     const year = meta?.year;
-    const locked = Boolean(
-      meta?.isMain && year && isYearLockedSync(Number(year))
-    );
+    const locked = isMainListLocked(meta, isYearLockedSync);
     return { locked, message: `Main list for ${year} is locked` };
   }
 
@@ -339,24 +338,6 @@ export function createAlbumContextMenu(deps = {}) {
     );
   }
 
-  function configureSourceLock() {
-    const { locked, message } = getSourceLock();
-    SOURCE_WRITE_OPTION_IDS.forEach((id) => {
-      const option = document.getElementById(id);
-      if (!option) return;
-      LOCKED_OPTION_CLASSES.forEach((cls) =>
-        option.classList.toggle(cls, locked)
-      );
-      if (locked) {
-        option.setAttribute('aria-disabled', 'true');
-        option.title = message;
-      } else {
-        option.removeAttribute('aria-disabled');
-        option.removeAttribute('title');
-      }
-    });
-  }
-
   /**
    * Show only the options that apply to how many albums the menu acts on.
    * @param {Object} album - Album the menu was opened on
@@ -377,7 +358,9 @@ export function createAlbumContextMenu(deps = {}) {
     } else {
       configureSingleAlbumOptions(album, getListMetadata(getCurrentListId()));
     }
-    configureSourceLock();
+    setAlbumMenuLock(getSourceLock().locked, (_, id) =>
+      document.getElementById(id)
+    );
   }
 
   /**
@@ -550,12 +533,6 @@ export function createAlbumContextMenu(deps = {}) {
    * multi-row selection - every selected album.
    */
   function removeAction(target, { allowBulk = false } = {}) {
-    const sourceLock = getSourceLock();
-    if (sourceLock.locked) {
-      showToast(sourceLock.message, 'error');
-      return;
-    }
-
     const bulkAlbums = allowBulk ? getMenuBulkAlbums() : null;
     if (bulkAlbums) {
       confirmRemoveAlbums(bulkAlbums);
@@ -643,6 +620,13 @@ export function createAlbumContextMenu(deps = {}) {
   function runAlbumAction(name, target, options) {
     const action = ALBUM_ACTIONS[name];
     if (!action) throw new Error(`Unknown album action: ${name}`);
+    if (ALBUM_WRITE_ACTIONS[name]) {
+      const sourceLock = getSourceLock();
+      if (sourceLock.locked) {
+        showToast(sourceLock.message, 'error');
+        return;
+      }
+    }
     return action(target, options);
   }
 
@@ -879,7 +863,7 @@ export function createAlbumContextMenu(deps = {}) {
         const id = escapeHtml(listId);
         if (yearLocked && meta?.isMain === true) {
           return `
-      <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap opacity-60 cursor-not-allowed" data-target-list="${id}" data-locked="true">
+      <button disabled class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 whitespace-nowrap year-lock-disabled" data-target-list="${id}">
         <span><span class="mr-2">&bull;</span>${name}</span>
         <i class="fas fa-lock text-xs text-yellow-500/70 ml-3" aria-label="Locked"></i>
       </button>`;
@@ -944,7 +928,7 @@ export function createAlbumContextMenu(deps = {}) {
     const listsSubmenu = document.getElementById(ids.listsMenuId);
     const option = document.getElementById(ids.optionId);
 
-    if (!submenu || !option) return;
+    if (!submenu || !option || option.disabled) return;
 
     clearListsHideTimeout(mode);
     listsSubmenu?.classList.add('hidden');
@@ -1054,11 +1038,6 @@ export function createAlbumContextMenu(deps = {}) {
         yearSubmenu.classList.add('hidden');
         listsSubmenu.classList.add('hidden');
         option?.classList.remove('bg-gray-700', 'text-white');
-
-        if (btn.dataset.locked === 'true') {
-          showToast(`Main list for ${year} is locked`, 'error');
-          return;
-        }
 
         startTransfer(mode, btn.dataset.targetList);
       });

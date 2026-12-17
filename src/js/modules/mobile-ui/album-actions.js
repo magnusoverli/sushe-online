@@ -5,6 +5,7 @@ import { createMobileListSelectionActions } from './album-actions-list-selection
 import { canManageListItemDisqualification } from '../list-item-disqualification.js';
 import { createAlbumIdentity } from '../../utils/album-identity.js';
 import { getCurrentUser as getAppCurrentUser } from '../app-state.js';
+import { isMainListLocked, setAlbumMenuLock } from '../list-lock-controls.js';
 const SHARED_ALBUM_ACTIONS = [
   'edit',
   'recommend',
@@ -118,6 +119,10 @@ export function createMobileAlbumActions(deps = {}) {
         gothic: isGothicUi(),
       }),
     });
+
+    setAlbumMenuLock(isMainListLocked(listMeta, isYearLockedSync), (action) =>
+      actionSheet.querySelector(`[data-action="${action}"]`)
+    );
 
     // Attach event listeners
     const playToggleBtn = actionSheet.querySelector(
@@ -268,7 +273,6 @@ export function createMobileAlbumActions(deps = {}) {
       getLists,
       showMoveConfirmation,
       showCopyConfirmation,
-      showToast,
       getLockedYears: deps.getLockedYears,
       isYearLockedSync: deps.isYearLockedSync,
     });

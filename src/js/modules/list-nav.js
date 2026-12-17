@@ -9,7 +9,7 @@
 
 import {
   buildListMenuConfig,
-  configureMainToggle,
+  configureListMenuLocks,
 } from './list-menu-shared.js';
 import {
   setSidebarDragActive,
@@ -382,9 +382,7 @@ export function createListNav(deps = {}) {
    * @returns {string} HTML string
    */
   function createGroupHeaderHTML(name, isExpanded, isYearGroup, listCount) {
-    const meta = isGothicUi()
-      ? createGroupMetaHTML(listCount, isYearGroup)
-      : { lock: '', count: '' };
+    const meta = createGroupMetaHTML(listCount, isYearGroup);
     const chevronClass = isExpanded ? 'fa-chevron-down' : 'fa-chevron-right';
     const iconClass = isYearGroup ? 'fa-calendar-alt' : 'fa-folder';
 
@@ -393,7 +391,7 @@ export function createListNav(deps = {}) {
         <i class="fas ${chevronClass} fa-fw mr-1.5 text-xs group-chevron shrink-0" aria-hidden="true"></i>
         <i class="fas ${iconClass} mr-1.5 text-xs text-gray-300 shrink-0" aria-hidden="true"></i>
         <span class="sidebar-label">${escapeHtml(name)}</span>${meta.lock}
-      </div>${meta.count}
+      </div>${isGothicUi() ? meta.count : ''}
     `;
   }
 
@@ -498,6 +496,7 @@ export function createListNav(deps = {}) {
     );
 
     const button = li.querySelector('[data-list-id]');
+    if (isMain) button.dataset.mainList = 'true';
     const menuButton = li.querySelector('[data-list-menu-btn]');
 
     if (!isMobile) {
@@ -548,12 +547,16 @@ export function createListNav(deps = {}) {
       }
 
       const toggleMainOption = document.getElementById('toggleMainOption');
+      const moveListOption = document.getElementById('moveListOption');
       if (toggleMainOption) {
-        configureMainToggle(toggleMainOption, menuConfig, getLockedYears);
+        configureListMenuLocks(toggleMainOption, menuConfig, getLockedYears, [
+          document.getElementById('renameListOption'),
+          document.getElementById('deleteListOption'),
+          moveListOption,
+        ]);
       }
 
       // Show/hide move to collection option based on whether list is in a collection
-      const moveListOption = document.getElementById('moveListOption');
       if (moveListOption) {
         if (menuConfig.isInCollection) {
           moveListOption.classList.remove('hidden');
@@ -921,7 +924,7 @@ export function createListNav(deps = {}) {
   }
 
   /**
-   * Gothic only: flag locked year sections once the locked years are known.
+   * Flag locked year sections once the locked years are known.
    * @param {Array<HTMLElement|null>} [containers] - Sidebar containers
    */
   function refreshYearLockMarks(
@@ -930,7 +933,7 @@ export function createListNav(deps = {}) {
       document.getElementById('mobileListNav'),
     ]
   ) {
-    if (!isGothicUi() || typeof getLockedYears !== 'function') return;
+    if (typeof getLockedYears !== 'function') return;
     Promise.resolve(getLockedYears())
       .then((years) => {
         containers.forEach((container) => {
@@ -1122,9 +1125,15 @@ export function createListNav(deps = {}) {
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
-      filter: '[data-list-menu-btn], .no-drag', // Exclude menu buttons
+      filter:
+        '[data-list-menu-btn], .no-drag, [data-year-locked] [data-main-list]',
       preventOnFilter: false,
       ...mobileOptions,
+      onMove: ({ dragged, to }) =>
+        !(
+          dragged.querySelector('[data-main-list]') &&
+          to.closest('[data-year-locked]')
+        ),
       onStart: function (evt) {
         // Mobile haptic feedback
         if (isMobile && navigator.vibrate) {

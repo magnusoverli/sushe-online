@@ -51,28 +51,37 @@ describe('list-menu-shared module', () => {
   });
 
   it('checks the group year and ignores a late lock check for a previous menu', async () => {
-    const { configureMainToggle } =
+    const { configureListMenuLocks } =
       await import('../src/js/modules/list-menu-shared.js');
     const label = {};
     const button = {
       classList: { toggle() {}, add() {} },
+      setAttribute() {},
+      removeAttribute() {},
       querySelector: () => label,
     };
+    const edit = { ...button };
+    const configure = (config, getYears) =>
+      configureListMenuLocks(button, config, getYears, [edit]);
     const first = buildListMenuConfig({ listMeta: { year: 2026 } });
     const second = buildListMenuConfig({
       listMeta: { groupId: 'g', isMain: true },
       groups: [{ _id: 'g', isYearGroup: true, year: '2025' }],
     });
     const pending = Promise.withResolvers();
-    const previous = configureMainToggle(button, first, () => pending.promise);
+    const previous = configure(first, () => pending.promise);
     assert.strictEqual(button.disabled, true);
-    await configureMainToggle(button, second, async () => [2025]);
+    await configure(second, async () => [2025]);
     pending.resolve([]);
     await previous;
     assert.strictEqual(button.disabled, true);
     assert.match(label.textContent, /Remove Main Status.*locked/);
+    assert.strictEqual(edit.disabled, true);
 
-    await configureMainToggle(button, first, async () => [2025]);
+    await configure(first, async () => [2025, 2026]);
+    assert.strictEqual(button.disabled, true);
+    assert.strictEqual(edit.disabled, false);
+    await configure(first, async () => [2025]);
     assert.strictEqual(button.disabled, false);
     assert.strictEqual(label.textContent, 'Set as Main');
   });

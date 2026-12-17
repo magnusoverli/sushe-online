@@ -23,16 +23,22 @@ export function createYearLockStatusRefresh(deps = {}) {
     // Sidebar lock glyphs follow every lock change, whichever list is open.
     onLocksChanged();
 
-    const currentMeta = getListMetadata(getCurrentListId());
+    const listId = getCurrentListId();
+    const currentMeta = getListMetadata(listId);
     const currentYear = currentMeta?.year;
     const currentIsMain = currentMeta?.isMain || false;
     const targetYear = year ?? currentYear;
 
-    if (!currentYear || currentYear !== targetYear || !currentIsMain) {
+    if (
+      !currentYear ||
+      Number(currentYear) !== Number(targetYear) ||
+      !currentIsMain
+    ) {
       return;
     }
 
     const locked = await isListLocked(currentYear, currentIsMain);
+    if (getCurrentListId() !== listId) return;
 
     const container = doc?.getElementById('albumContainer');
     if (!container) return;
