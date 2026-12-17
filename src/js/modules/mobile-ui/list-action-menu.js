@@ -1,4 +1,7 @@
-import { buildListMenuConfig } from '../list-menu-shared.js';
+import {
+  buildListMenuConfig,
+  configureMainToggle,
+} from '../list-menu-shared.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 
 export function createMobileListActionMenu(deps = {}) {
@@ -6,6 +9,7 @@ export function createMobileListActionMenu(deps = {}) {
     createActionSheet,
     getListMetadata,
     getSortedGroups,
+    getLockedYears,
     getCurrentUser,
     listMenuActions,
     showMobileCollectionPicker,
@@ -64,7 +68,7 @@ export function createMobileListActionMenu(deps = {}) {
               ? `
           <button data-action="toggle-main"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas ${menuConfig.mainIconClass} mr-3 text-yellow-500"></i>${menuConfig.mainToggleText}
+            <i class="fas ${menuConfig.mainIconClass} mr-3 text-yellow-500"></i><span>${menuConfig.mainToggleText}</span>
           </button>
           `
               : ''
@@ -192,6 +196,7 @@ export function createMobileListActionMenu(deps = {}) {
     });
 
     if (toggleMainBtn) {
+      configureMainToggle(toggleMainBtn, menuConfig, getLockedYears);
       toggleMainBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();

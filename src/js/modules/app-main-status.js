@@ -1,3 +1,13 @@
+import { getListYearContext } from './list-menu-shared.js';
+
+function mainStatusError(error) {
+  const reason =
+    typeof error?.error === 'string' ? error.error : error?.error?.message;
+  if (typeof reason === 'string' && reason.trim()) return reason;
+  if (error?.yearLocked && error.year) return `Year ${error.year} is locked.`;
+  return 'Error updating main status';
+}
+
 /**
  * List main-status toggle flow for app composition.
  */
@@ -12,8 +22,23 @@ export function createMainStatusToggler(deps = {}) {
     getCurrentListId,
     getListData,
     displayAlbums,
+    refreshLockedYearStatus,
     logger = console,
   } = deps;
+
+  function refreshLists(listId, isMain, previousMainListId) {
+    updateListMetadata(listId, { isMain });
+    if (previousMainListId) {
+      updateListMetadata(previousMainListId, { isMain: false });
+    }
+    updateListNav();
+
+    const activeId = getCurrentListId();
+    if (activeId && (activeId === listId || activeId === previousMainListId)) {
+      const albums = getListData(activeId);
+      if (albums) displayAlbums(albums, { forceFullRebuild: true });
+    }
+  }
 
   return async function toggleMainStatus(listId) {
     const meta = getListMetadata(listId);
@@ -21,16 +46,8 @@ export function createMainStatusToggler(deps = {}) {
 
     const listName = meta.name || listId;
 
-    let isInYearGroup = false;
-    if (meta.groupId) {
-      const sortedGroups = getSortedGroups();
-      const group = sortedGroups.find(
-        (candidate) => candidate._id === meta.groupId
-      );
-      isInYearGroup = group?.isYearGroup || false;
-    }
-
-    if (!meta.year && !isInYearGroup) {
+    const { year, hasYear } = getListYearContext(meta, getSortedGroups?.());
+    if (!hasYear) {
       showToast(
         'List must be in a year category to be marked as main',
         'error'
@@ -40,48 +57,42 @@ export function createMainStatusToggler(deps = {}) {
 
     const newMainStatus = !meta.isMain;
 
+    let response;
     try {
-      const response = await apiCall(
+      response = await apiCall(
         `/api/lists/${encodeURIComponent(listId)}/main`,
         {
           method: 'POST',
           body: JSON.stringify({ isMain: newMainStatus }),
         }
       );
-
-      updateListMetadata(listId, { isMain: newMainStatus });
-
-      if (response.previousMainListId) {
-        updateListMetadata(response.previousMainListId, { isMain: false });
-      }
-
-      updateListNav();
-
-      const activeId = getCurrentListId();
-      if (
-        activeId &&
-        (activeId === listId || activeId === response.previousMainListId)
-      ) {
-        const albums = getListData(activeId);
-        if (albums) {
-          displayAlbums(albums, { forceFullRebuild: true });
-        }
-      }
-
-      if (newMainStatus) {
-        if (response.previousMainList) {
-          showToast(
-            `"${listName}" is now your main ${meta.year} list (replaced "${response.previousMainList}")`
-          );
-        } else {
-          showToast(`"${listName}" is now your main ${meta.year} list`);
-        }
-      } else {
-        showToast(`"${listName}" is no longer marked as main`);
-      }
     } catch (error) {
       logger.error('Error toggling main status:', error);
-      showToast('Error updating main status', 'error');
+      showToast(mainStatusError(error), 'error');
+      if (error?.yearLocked || error?.code === 'YEAR_LOCKED') {
+        await refreshLockedYearStatus?.(error.year ?? year);
+      }
+      return;
     }
+
+    try {
+      refreshLists(listId, newMainStatus, response.previousMainListId);
+    } catch (error) {
+      logger.error('Error refreshing main status:', error);
+      showToast(
+        'Main status saved. Reload the page to see the change.',
+        'warning'
+      );
+      return;
+    }
+
+    const replacement = response.previousMainList
+      ? ` (replaced "${response.previousMainList}")`
+      : '';
+    showToast(
+      newMainStatus
+        ? `"${listName}" is now your main ${response.year ?? year} list${replacement}`
+        : `"${listName}" is no longer marked as main`
+    );
   };
 }
