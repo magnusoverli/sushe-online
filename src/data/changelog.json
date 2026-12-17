@@ -1,5 +1,26 @@
 [
   {
+    "date": "2026-12-17",
+    "category": "fix",
+    "description": "AOTY scores now refresh correctly when filtering by voters.",
+    "hash": "d9450a571f1695aeacf2ca994aede30f83f8a5f7",
+    "commitMessage": "Refresh AOTY scores when filtering keeps the same voters (#439)\n\n- Compare points, average position and counted lists independently of the displayed voter list.\n- Keep the existing card and cover when updating filtered results.\n- Cover both score displays, zero-point votes, unchanged ranks and resets in Chromium."
+  },
+  {
+    "date": "2026-12-17",
+    "category": "perf",
+    "description": "Faster list loading and fixed stale display across list views.",
+    "hash": "5e73a27645f3592fe4d63448a92f13cc7ad4c25a",
+    "commitMessage": "Speed up Gothic Precision and fix stale UI state across list views (#438)\n\n- Load About on demand and keep standalone pages free of app-only assets\n- Reuse AOTY rows and album snapshots, and share cover loading across batches\n- Keep sidebar, ranks, live edits and selection in sync across view changes\n- Fix search races, nested dialog focus, Settings handlers and account escaping\n- Cover the regressions with unit tests and desktop and phone browser flows"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "fix",
+    "description": "All voters now stay visible on AOTY cards while filtering.",
+    "hash": "fdd67833cbeb180f34190121a707a7a5b3a0c6d8",
+    "commitMessage": "Keep every voter on AOTY cards while filtering (#437)\n\nTurning a contributor off should only change the ranking and points, not\nwhat each card shows. Re-scoring now keeps the album's full voter list\nand scores from the counted voters only; the list count follows the\ncounted voters.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8yagZWKKpNskhoif2W\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
     "date": "2026-12-16",
     "category": "feature",
     "description": "Added a contributor filter to the album of the year list.",
