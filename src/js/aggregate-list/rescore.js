@@ -23,21 +23,24 @@ export function canRescore(albums = []) {
   );
 }
 
+/**
+ * Scores come from the counted voters only; the album keeps its full voter
+ * list, so a card still shows everyone who picked it.
+ */
 function rescoreAlbum(album, excluded) {
-  const voters = album.voters
+  const counted = album.voters
     .filter((v) => !excluded.has(v.username))
     .sort((a, b) => a.position - b.position);
-  const positions = voters.map((v) => v.position);
+  const positions = counted.map((v) => v.position);
   const total = positions.reduce((sum, p) => sum + p, 0);
   return {
     ...album,
-    voters,
-    voterCount: voters.length,
-    totalPoints: voters.reduce((sum, v) => sum + v.points, 0),
-    averagePosition: voters.length
-      ? Math.round((total / voters.length) * 100) / 100
+    voterCount: counted.length,
+    totalPoints: counted.reduce((sum, v) => sum + v.points, 0),
+    averagePosition: counted.length
+      ? Math.round((total / counted.length) * 100) / 100
       : 0,
-    highestPosition: voters.length ? positions[0] : Infinity,
+    highestPosition: counted.length ? positions[0] : Infinity,
   };
 }
 

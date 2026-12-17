@@ -74,7 +74,8 @@ function gothicVotersHtml(album) {
  */
 export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
   const avg = formatPosition(Math.round(album.averagePosition));
-  const lists = `${album.voters.length} list${album.voters.length === 1 ? '' : 's'}`;
+  const count = album.voterCount ?? album.voters.length;
+  const lists = `${count} list${count === 1 ? '' : 's'}`;
   const sep = '<span class="agg-sep" aria-hidden="true">·</span>';
   return (
     '<div class="agg-rank">' +
