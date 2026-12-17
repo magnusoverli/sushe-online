@@ -2,6 +2,13 @@
   {
     "date": "2026-12-17",
     "category": "ui",
+    "description": "Album counts are now always visible in your lists.",
+    "hash": "0d9dbcab11ce27d9e5392d154798f7eda02f2369",
+    "commitMessage": "Always show list album counts, quietly (#456)\n\nList rows show their album count at 55% again; the active and hovered\nrows bring it to full. Year and collection headers keep their list count\non demand.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8yxhPQATL6YtZKoR6A\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "ui",
     "description": "Albums now display side by side with their monthly groupings.",
     "hash": "2d85a5483aa2310ebcb32f97b597b00781f349a4",
     "commitMessage": "Line By Month up with the lists beside it (#455)\n\nIts chevron hangs in the row's left padding, beside the group's hairline,\nso the name starts where the list names do while the chevron still leads\nlike the year and collection headers.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8yxhPQATL6YtZKoR6A\n\nCo-authored-by: Claude <noreply@anthropic.com>"
