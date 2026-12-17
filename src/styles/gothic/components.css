@@ -197,6 +197,11 @@ html[data-ui='gothic'] :is(.g-icon-btn, .g-search-toggle):hover .g-icon-frame {
   stroke: currentColor;
 }
 
+/* Inside the open search field the spyglass is muted as a whole. */
+html[data-ui='gothic'] .g-search.is-open .g-icon-frame {
+  stroke: currentColor;
+}
+
 /* Popover panels: graphite, sharp, a hairline frame. */
 html[data-ui='gothic'] .g-popover {
   background: var(--g-panel);
