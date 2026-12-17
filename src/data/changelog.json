@@ -2,6 +2,20 @@
   {
     "date": "2026-12-17",
     "category": "ui",
+    "description": "Updated RateYourMusic badges to match the Gothic Precision style.",
+    "hash": "320f2f5008961eec34e5e3587909466b621ffa9e",
+    "commitMessage": "Bring RateYourMusic badges in line with Gothic Precision (#447)\n\n- Use the Cormorant wordmark in listings and a compact monogram on album pages\n- Distinguish main lists with the popup’s amber hexagon and announce membership to screen readers\n- Package the shared SVG in extension 1.11.3 and check that the ZIP includes all RYM resources"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "ui",
+    "description": "Search icon frame now matches its glyph color.",
+    "hash": "a7dddf6f73c03eb7a60e36ef0e73aaac8d929955",
+    "commitMessage": "Mute the open search icon's frame with its glyph (#446)\n\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "ui",
     "description": "Button outlines now match the accent color with a hexagon search icon.",
     "hash": "9beab0a133c0307995a4b43faacdcdbfa15f1fd0",
     "commitMessage": "Tint button outlines with the accent; hexagon search icon (#445)\n\n* Tint button outlines with the accent; hexagon search icon\n\n- One set of tokens in gothic/foundation.css (--g-control-tint,\n  --g-control-edge, --g-control-edge-strong, --g-icon-frame) gives every\n  framed control a faint trace of the user's accent: square and hexagonal\n  buttons, dialog secondary actions, settings buttons, drawer actions,\n  sheet cancel, filter and search chips, settings glyphs.\n- The header hexagon icons mark their frame with .g-icon-frame, so the\n  frame takes the tint while the glyph keeps the ink colour.\n- The search spyglass sits in the same hexagon frame as About and\n  Settings, on desktop and mobile.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n* Match sidebar Collection and Import outlines to Create list\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
