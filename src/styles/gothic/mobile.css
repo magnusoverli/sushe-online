@@ -416,12 +416,19 @@
   /* Locked year: the seal stays solid (no see-through opacity, which would
      show cards behind it) and greys out its edge and plus instead. */
   html[data-ui='gothic'] #addAlbumFAB.year-lock-disabled:disabled {
+    --g-add-seal-locked: color-mix(
+      in srgb,
+      var(--g-ornament) 50%,
+      var(--g-ground)
+    );
     opacity: 1;
-    color: var(--g-ornament);
+    color: var(--g-add-seal-locked);
   }
 
-  html[data-ui='gothic'] #addAlbumFAB:disabled .g-add-seal-plus {
-    stroke: var(--g-ornament);
+  html[data-ui='gothic']
+    #addAlbumFAB.year-lock-disabled:disabled
+    .g-add-seal-plus {
+    stroke: var(--g-add-seal-locked);
   }
 
   /* ---------- Lists drawer ---------- */
