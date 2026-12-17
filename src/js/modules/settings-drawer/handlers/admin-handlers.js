@@ -39,7 +39,6 @@ export function createSettingsAdminHandlers(deps = {}) {
     handleHistoricalListImport,
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
-    handleResetAggregateReveal,
     handleRecomputeAggregateList,
     handleAuditAggregateList,
     handleShowContributorManager,
@@ -260,13 +259,6 @@ export function createSettingsAdminHandlers(deps = {}) {
       btn.addEventListener('click', async () => {
         const year = parseInt(btn.dataset.year, 10);
         await handleRevokeAggregateConfirm(year);
-      });
-    });
-
-    doc.querySelectorAll('.aggregate-reset-reveal').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const year = parseInt(btn.dataset.year, 10);
-        await handleResetAggregateReveal(year);
       });
     });
 

@@ -108,11 +108,13 @@
   border-radius: var(--radius-control);
 }
 
-.community-root {
+.community-root,
+.aoty-root {
   background-color: color-mix(in srgb, var(--palette-gray-600) 8%, transparent);
 }
 
-.community-list-btn.active {
+.community-list-btn.active,
+.aoty-year-btn.active {
   background-color: color-mix(
     in srgb,
     var(--palette-gray-600) 55%,
@@ -122,13 +124,18 @@
 }
 
 @media (hover: hover) {
-  .community-root button:hover {
+  .community-root button:hover,
+  .aoty-root button:hover {
     background-color: color-mix(
       in srgb,
       var(--palette-gray-600) 25%,
       transparent
     );
   }
+}
+
+.aoty-root-mark {
+  color: var(--medal-gold);
 }
 
 /* Spacing from category border */

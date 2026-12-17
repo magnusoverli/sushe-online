@@ -17,6 +17,7 @@ import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
 import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 import { createCommunityListNav } from './community-list-nav.js';
+import { createAotyNav } from './aoty-nav.js';
 import { isGothicUi } from '../utils/ui-variant.js';
 
 /**
@@ -74,6 +75,8 @@ export function markLockedYearSections(sections, lockedYears) {
  * @param {Function} deps.getCurrentRecommendationsYear - Get active recommendations year
  * @param {Function} deps.selectCommunityList - Select a read-only community list
  * @param {Function} deps.getActiveCommunityListId - Get the active community list ID
+ * @param {Function} [deps.selectAotyYear] - Show a year's Album of the Year
+ * @param {Function} [deps.getActiveAotyYear] - The Album of the Year shown, or null
  * @param {Function} [deps.getLockedYears] - Resolve locked years (Gothic header lock glyph)
  * @returns {Object} List navigation module API
  */
@@ -101,6 +104,8 @@ export function createListNav(deps = {}) {
     getCurrentRecommendationsYear,
     selectCommunityList,
     getActiveCommunityListId = () => null,
+    selectAotyYear,
+    getActiveAotyYear = () => null,
     releaseMonths,
     getLockedYears,
   } = deps;
@@ -118,6 +123,14 @@ export function createListNav(deps = {}) {
         communityListNav.renderRoot(root, !!root.closest('#mobileListNav'));
       }
     },
+  });
+
+  const aotyNav = createAotyNav({
+    apiCall,
+    getCurrentUser,
+    getActiveYear: getActiveAotyYear,
+    selectYear: (year) => selectAotyYear?.(year),
+    toggleMobileLists,
   });
 
   // Track sortable instances for cleanup
@@ -844,6 +857,7 @@ export function createListNav(deps = {}) {
     for (const group of sections) {
       container.appendChild(createGroupSection(group, isMobile, container));
     }
+    aotyNav.appendRoot(container, isMobile);
     communityListNav.appendCommunityRoot(container, isMobile);
   }
 
@@ -1011,7 +1025,9 @@ export function createListNav(deps = {}) {
       preventOnFilter: false,
       ...mobileOptions,
       onMove(evt) {
-        return !evt.related?.closest?.('[data-community-root-shell]');
+        return !evt.related?.closest?.(
+          '[data-community-root-shell], [data-aoty-root-shell]'
+        );
       },
       onStart: function (evt) {
         // Mobile haptic feedback
@@ -1249,6 +1265,7 @@ export function createListNav(deps = {}) {
       });
 
       communityListNav.updateActiveState(container, activeCommunityListId);
+      aotyNav.updateActiveState(container);
       releaseMonths?.updateActiveState(container);
     };
 
@@ -1276,12 +1293,23 @@ export function createListNav(deps = {}) {
     return communityListNav.refreshSummaries();
   }
 
+  function updateAotyActiveState() {
+    for (const container of [
+      document.getElementById('listNav'),
+      document.getElementById('mobileListNav'),
+    ]) {
+      aotyNav.updateActiveState(container);
+    }
+  }
+
   // Return public API
   return {
     updateListNav,
     updateListNavActiveState,
     collapseGroupsForActiveList,
     refreshCommunityLists,
+    refreshAotyYears: () => aotyNav.refresh(),
+    updateAotyActiveState,
     refreshYearLockMarks,
     createGroupHeaderHTML,
     createListButtonHTML,

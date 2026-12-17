@@ -28,7 +28,5 @@ export function createAggregateListApi({
   return {
     getStatus: () => apiFetch(`${base}/status`),
     getList: () => apiFetch(base),
-    hasSeen: () => apiFetch(`${base}/has-seen`),
-    markSeen: () => apiFetch(`${base}/mark-seen`, { method: 'POST' }),
   };
 }

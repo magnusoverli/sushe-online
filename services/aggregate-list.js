@@ -488,65 +488,6 @@ async function setContributorsTransaction(db, year, userIds, addedBy, log) {
 }
 
 // ============================================
-// REVEAL VIEW TRACKING (extracted for line count)
-// ============================================
-
-/**
- * Check if a user has seen the dramatic reveal for a year
- */
-async function checkHasSeen(db, year, userId) {
-  const result = await db.raw(
-    'SELECT 1 FROM aggregate_list_views WHERE year = $1 AND user_id = $2',
-    [year, userId]
-  );
-  return result.rows.length > 0;
-}
-
-/**
- * Mark that a user has seen the dramatic reveal for a year
- */
-async function markAsSeen(db, log, year, userId) {
-  log.info(`Marking user ${userId} as having seen reveal for year ${year}`);
-  await db.raw(
-    `
-    INSERT INTO aggregate_list_views (year, user_id, viewed_at)
-    VALUES ($1, $2, NOW())
-    ON CONFLICT (user_id, year) DO NOTHING
-  `,
-    [year, userId]
-  );
-  return { success: true };
-}
-
-/**
- * Reset a user's reveal view status for a year (admin testing)
- */
-async function resetSeenStatus(db, log, year, userId) {
-  log.info(`Resetting reveal view status for user ${userId}, year ${year}`);
-  const result = await db.raw(
-    'DELETE FROM aggregate_list_views WHERE year = $1 AND user_id = $2',
-    [year, userId]
-  );
-  return { success: true, deleted: result.rowCount > 0 };
-}
-
-/**
- * Get all years a user has viewed the reveal for
- */
-async function queryViewedYears(db, userId) {
-  const result = await db.raw(
-    `
-    SELECT year, viewed_at 
-    FROM aggregate_list_views 
-    WHERE user_id = $1 
-    ORDER BY year DESC
-  `,
-    [userId]
-  );
-  return result.rows;
-}
-
-// ============================================
 // MAIN FACTORY
 // ============================================
 
@@ -789,13 +730,15 @@ function createAggregateList(deps = {}) {
   }
 
   /**
-   * Get list of years that have revealed aggregate lists
+   * Get list of years that have revealed aggregate lists, newest first,
+   * with each list's album count.
    */
   async function getRevealedYears() {
     const result = await db.raw(`
-      SELECT year, revealed_at 
-      FROM master_lists 
-      WHERE revealed = TRUE 
+      SELECT year, revealed_at,
+             COALESCE((stats->>'totalAlbums')::int, 0) AS total_albums
+      FROM master_lists
+      WHERE revealed = TRUE
       ORDER BY year DESC
     `);
     return result.rows;
@@ -869,12 +812,6 @@ function createAggregateList(deps = {}) {
     return setContributorsTransaction(db, year, userIds, addedBy, log);
   }
 
-  // Reveal view tracking (delegating to extracted functions)
-  const hasSeen = (year, userId) => checkHasSeen(db, year, userId);
-  const markSeen = (year, userId) => markAsSeen(db, log, year, userId);
-  const resetSeen = (year, userId) => resetSeenStatus(db, log, year, userId);
-  const getViewedYears = (userId) => queryViewedYears(db, userId);
-
   // Year locking (delegates to extracted functions)
   const lockYear = (year) => lockYearOp(db, year);
   const unlockYear = (year) => unlockYearOp(db, year);
@@ -899,11 +836,6 @@ function createAggregateList(deps = {}) {
     setContributors,
     getPositionPoints,
     POSITION_POINTS,
-    // Reveal view tracking
-    hasSeen,
-    markSeen,
-    resetSeen,
-    getViewedYears,
     // Year locking
     lockYear,
     unlockYear,

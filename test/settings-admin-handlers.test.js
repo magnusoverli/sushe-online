@@ -94,7 +94,6 @@ function buildDeps(overrides = {}) {
     },
     handleConfirmAggregateReveal: async () => {},
     handleRevokeAggregateConfirm: async () => {},
-    handleResetAggregateReveal: async () => {},
     handleRecomputeAggregateList: async () => {},
     handleAuditAggregateList: async () => {},
     handleShowContributorManager: async () => {},

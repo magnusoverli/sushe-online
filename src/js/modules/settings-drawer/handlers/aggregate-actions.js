@@ -89,44 +89,6 @@ export function createSettingsAggregateActions(deps = {}) {
     }
   }
 
-  async function handleResetAggregateReveal(year) {
-    const confirmed = await showConfirmation(
-      'Reset Reveal Experience',
-      `Reset your reveal experience for ${year}?`,
-      'You will see the dramatic burning reveal again when you visit the aggregate list page.',
-      'Reset Reveal'
-    );
-
-    if (!confirmed) return;
-
-    try {
-      const response = await apiCall(`/api/aggregate-list/${year}/reset-seen`, {
-        method: 'DELETE',
-      });
-
-      if (response.success) {
-        if (response.deleted) {
-          showToast(
-            `Reveal experience reset for ${year}. Visit the aggregate list page to see the dramatic reveal!`,
-            'success'
-          );
-        } else {
-          showToast(
-            `No view record found for ${year} - you haven't seen the reveal yet.`,
-            'info'
-          );
-        }
-      }
-    } catch (error) {
-      console.error('Error resetting aggregate reveal:', error);
-      const errorMsg =
-        error.data?.error ||
-        error.message ||
-        'Failed to reset reveal experience';
-      showToast(errorMsg, 'error');
-    }
-  }
-
   async function handleToggleYearLock(year, isCurrentlyLocked) {
     const action = isCurrentlyLocked ? 'unlock' : 'lock';
     const confirmed = await showConfirmation(
@@ -617,7 +579,6 @@ export function createSettingsAggregateActions(deps = {}) {
   return {
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
-    handleResetAggregateReveal,
     handleToggleYearLock,
     handleToggleRecommendationLock,
     handleRecomputeAggregateList,

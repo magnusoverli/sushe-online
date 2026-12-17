@@ -296,7 +296,6 @@ export function createSettingsDrawer(deps = {}) {
   const {
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
-    handleResetAggregateReveal,
     handleToggleYearLock,
     handleToggleRecommendationLock,
     handleRecomputeAggregateList,
@@ -344,7 +343,6 @@ export function createSettingsDrawer(deps = {}) {
     handleHistoricalListImport,
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
-    handleResetAggregateReveal,
     handleRecomputeAggregateList,
     handleAuditAggregateList,
     handleShowContributorManager,

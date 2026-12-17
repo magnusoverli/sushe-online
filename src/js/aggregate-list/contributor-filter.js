@@ -193,8 +193,15 @@ function fadeInFirstRender(rowsEl) {
   });
 }
 
-/** Render the revealed Gothic list, with the filter when it can work. */
-export function mountAggregateList(container, data, { win = window } = {}) {
+/**
+ * Render the revealed Gothic list, with the filter when it can work.
+ * `useUrl` keeps the filter in the page URL; the in-app view turns it off.
+ */
+export function mountAggregateList(
+  container,
+  data,
+  { win = window, useUrl = true } = {}
+) {
   const albums = data.albums || [];
   if (!albums.length) {
     container.innerHTML = EMPTY_LIST_HTML;
@@ -202,9 +209,10 @@ export function mountAggregateList(container, data, { win = window } = {}) {
   }
   const names = contributorNames(albums);
   const filterable = names.length > 1 && canRescore(albums);
-  const excluded = filterable
-    ? excludedFromUrl(win.location.search, names)
-    : new Set();
+  const excluded =
+    filterable && useUrl
+      ? excludedFromUrl(win.location.search, names)
+      : new Set();
   const officialRanks = new Map(albums.map((a) => [albumKey(a), a.rank]));
 
   container.innerHTML =
@@ -243,7 +251,7 @@ export function mountAggregateList(container, data, { win = window } = {}) {
         String(!excluded.has(c.dataset.contributor))
       );
     });
-    syncUrl(win, excluded);
+    if (useUrl) syncUrl(win, excluded);
     render(true);
   });
 }

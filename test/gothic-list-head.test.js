@@ -18,6 +18,14 @@ describe('gothic list head', () => {
     assert.deepStrictEqual(mod.gothicListEyebrowParts({ count: 1 }), [
       '1 album',
     ]);
+    assert.deepStrictEqual(
+      mod.gothicListEyebrowParts({
+        year: 2025,
+        details: ['7 lists'],
+        count: 3,
+      }),
+      ['2025', '7 lists', '3 albums']
+    );
   });
 
   it('escapes the list name and offers the list actions', () => {

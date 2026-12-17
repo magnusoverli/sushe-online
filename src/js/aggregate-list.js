@@ -1,8 +1,7 @@
 /**
  * Entry for the aggregate list (AOTY) page — views/aggregate-list-page.ejs.
  *
- * Shows the locked placeholder view until the list is revealed, then either
- * the dramatic first-view reveal or the plain list for returning viewers.
+ * Shows the locked placeholder view until the list is revealed, then the list.
  */
 import { escapeHtml } from './utils/html-utils.js';
 import { readPageData } from './modules/page-data.js';
@@ -11,16 +10,6 @@ import { isGothicUi } from './utils/ui-variant.js';
 import { renderAggregateList } from './aggregate-list/cards.js';
 import { mountAggregateList } from './aggregate-list/contributor-filter.js';
 import { renderPendingReveal } from './aggregate-list/pending.js';
-import { renderDramaticReveal } from './aggregate-list/reveal.js';
-
-async function markRevealAsSeen(api) {
-  try {
-    await api.markSeen();
-    console.log('Reveal marked as seen');
-  } catch (err) {
-    console.error('Failed to mark reveal as seen:', err);
-  }
-}
 
 /** The plain revealed list; Gothic adds the contributor filter. */
 function renderList(container, data) {
@@ -28,28 +17,9 @@ function renderList(container, data) {
   else renderAggregateList(container, data);
 }
 
-async function hasSeenReveal(api) {
-  try {
-    return (await api.hasSeen()).hasSeen;
-  } catch (seenErr) {
-    console.warn(
-      'Could not check reveal status, using normal render:',
-      seenErr
-    );
-    return true;
-  }
-}
-
 async function renderRevealed(container, api) {
-  const [{ data }, seen] = await Promise.all([
-    api.getList(),
-    hasSeenReveal(api),
-  ]);
-  if (seen) renderList(container, data);
-  else
-    renderDramaticReveal(container, data, {
-      onComplete: () => markRevealAsSeen(api),
-    });
+  const { data } = await api.getList();
+  renderList(container, data);
 }
 
 export async function loadAggregateList({ container, api }) {

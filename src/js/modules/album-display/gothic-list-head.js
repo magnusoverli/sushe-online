@@ -18,19 +18,22 @@ const PLUS_ICON =
   '<svg class="g-icon" aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 4V20M4 12H20"/></svg>';
 
 /**
- * The eyebrow line: year, main-list marker and album count.
+ * The eyebrow line: year, main-list marker, any extra details and the
+ * album count.
  *
- * @param {{ year?: number|null, isMain?: boolean, count?: number }} meta
+ * @param {{ year?: number|null, isMain?: boolean, details?: string[], count?: number }} meta
  * @returns {string[]} The parts, joined with a middle dot when rendered.
  */
 export function gothicListEyebrowParts({
   year = null,
   isMain = false,
+  details = [],
   count = 0,
 } = {}) {
   const parts = [];
   if (year) parts.push(String(year));
   if (isMain) parts.push('Main list');
+  parts.push(...details);
   parts.push(`${count} ${count === 1 ? 'album' : 'albums'}`);
   return parts;
 }

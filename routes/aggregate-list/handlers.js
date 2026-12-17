@@ -108,30 +108,6 @@ function createAggregateListHandlers(deps = {}) {
     });
   }
 
-  async function hasSeen(req, res) {
-    const year = req.validatedYear;
-    const hasSeenValue = await aggregateList.hasSeen(year, req.user._id);
-    res.json({ hasSeen: hasSeenValue, year });
-  }
-
-  async function markSeen(req, res) {
-    const year = req.validatedYear;
-    await aggregateList.markSeen(year, req.user._id);
-    res.json({ success: true, year });
-  }
-
-  async function resetSeen(req, res) {
-    const year = req.validatedYear;
-    const result = await aggregateList.resetSeen(year, req.user._id);
-    res.json({
-      success: true,
-      deleted: result.deleted,
-      message: result.deleted
-        ? `Reveal view status reset for ${year}`
-        : 'No view record found to reset',
-    });
-  }
-
   async function getContributors(req, res) {
     const year = req.validatedYear;
     const contributors = await aggregateList.getContributors(year);
@@ -236,6 +212,16 @@ function createAggregateListHandlers(deps = {}) {
     res.json({ years });
   }
 
+  async function getRevealedYears(req, res) {
+    const rows = await aggregateList.getRevealedYears();
+    res.json({
+      years: rows.map((row) => ({
+        year: row.year,
+        totalAlbums: row.total_albums,
+      })),
+    });
+  }
+
   return {
     addConfirmation,
     addContributor,
@@ -243,16 +229,14 @@ function createAggregateListHandlers(deps = {}) {
     getContributors,
     getEligibleUsers,
     getLockedYears,
+    getRevealedYears,
     getStats,
     getStatus,
-    hasSeen,
     lockYear,
-    markSeen,
     recompute,
     removeConfirmation,
     removeContributor,
     renderPage,
-    resetSeen,
     setContributors,
     unlockYear,
   };
