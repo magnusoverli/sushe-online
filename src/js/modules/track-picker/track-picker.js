@@ -172,7 +172,9 @@ export function createTrackPicker(deps = {}) {
       current.status = 'failed';
     }
     const loaded = findItem(current);
-    if (loaded && !current.focusedTitle) {
+    // Before the tracks arrived a `#N` pick could not resolve to a title.
+    const titles = (loaded?.tracks || []).map(trackTitle);
+    if (loaded && !titles.includes(current.focusedTitle)) {
       current.focusedTitle = initialFocusTitle(loaded);
     }
     const { root } = current.shell;
@@ -323,7 +325,7 @@ export function createTrackPicker(deps = {}) {
     root.addEventListener('change', handleChange);
     if (variant === 'popover') root.addEventListener('keydown', keys.handle);
 
-    current.focusedTitle = initialFocusTitle(item);
+    current.focusedTitle = item.tracks?.length ? initialFocusTitle(item) : '';
     current.unsubscribe = stateEvents.subscribe(
       [`item:${itemId}`, `list:${listId}`, 'view'],
       render
