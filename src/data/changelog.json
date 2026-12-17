@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "fix",
+    "description": "Fixed overlapping header menus and added Album of the Year downloads.",
+    "hash": "6b40cdde8e430d8ce2dceb1b407771188acc396c",
+    "commitMessage": "Fix overlapping header menus and add Album of the Year downloads (#451)\n\n* Close the previous menu when switching header actions\n\n- Dismiss Columns even when List options consumes the click, and let Columns close open context menus and submenus.\n- Keep search results and options mutually exclusive and preserve the query across header actions.\n- Ignore late panel loads after the user picks another action, with regression tests for mouse, keyboard and delayed loading.\n\n* Give Album of the Year the same download menu as personal lists\n\n- Share the desktop menu, mobile sheet and list header controls, with Copy Link and downloads as the only actions on revealed years.\n- Export the official standings as JSON, CSV or a Graphite PDF with tied ranks, cover art and ten albums per page.\n- Test switching between personal lists and years, clipboard access, downloads and mobile alignment. Wait for the app scripts before exercising the header after sign-in."
+  },
+  {
+    "date": "2026-12-17",
     "category": "feature",
     "description": "List PDF exports now use refined Gothic-style typography fonts.",
     "hash": "8f6e7590290d02e914c9c540646783f5f2d91fb4",
