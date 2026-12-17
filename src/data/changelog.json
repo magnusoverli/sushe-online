@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "fix",
+    "description": "Fixed the add button staying visible on locked lists on mobile.",
+    "hash": "cc346f0b8cfbaab9955a7b97b481a150a726b51b",
+    "commitMessage": "Keep the phone's add seal solid in a locked year (#449)\n\n* Keep the phone's add seal solid in a locked year\n\n#448 dims disabled year-lock controls with opacity 0.45, which made the\nGothic add seal see-through over the album cards. The seal keeps full\nopacity and greys its edge and plus instead.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n* Dim the locked add seal further\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n* Expect the locked add seal to stay solid in the e2e test\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu917iA593yq4fGwXt1d\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
     "category": "feature",
     "description": "Editing controls are now disabled for locked main lists.",
     "hash": "ea3566d5114ac1d952beb48b250ee7f0d94c6c95",
