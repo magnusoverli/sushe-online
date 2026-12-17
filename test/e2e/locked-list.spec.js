@@ -94,7 +94,9 @@ test.describe('Locked main lists', () => {
     const fab = page.locator('#addAlbumFAB');
     await expect(fab).toBeVisible();
     await expect(fab).toBeDisabled();
-    await expect(fab).toHaveCSS('opacity', '0.45');
+    // The Gothic seal stays solid over the cards; its edge and plus dim instead.
+    await expect(fab).toHaveCSS('opacity', '1');
+    await expect(fab).toHaveClass(/year-lock-disabled/);
     await page.locator('[data-album-menu-btn]').click();
     const action = (name) =>
       page.locator(`[data-sheet-panel] [data-action="${name}"]`);
