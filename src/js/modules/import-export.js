@@ -342,8 +342,9 @@ export async function downloadListAsJSON(listId) {
 /**
  * Download list as PDF file with embedded images
  * @param {string} listId - ID of the list to export
+ * @param {'dark'|'light'} theme - PDF color scheme
  */
-export async function downloadListAsPDF(listId) {
+export async function downloadListAsPDF(listId, theme) {
   try {
     // Fetch list with embedded base64 images from server
     showToast('Preparing PDF export...', 'info', 2000);
@@ -355,6 +356,7 @@ export async function downloadListAsPDF(listId) {
     const name = _metadata?.list_name || listId;
     const user = getCurrentUser();
     const doc = await createListPDF({
+      theme,
       name,
       year: _metadata?.year,
       isMain: getListMetadata(listId)?.isMain,

@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const { jsPDF } = require('jspdf');
+const { contrastRatio } = require('../utils/color-utils.js');
 
 // Record visible text and its location while still exercising real font
 // metrics, image handling, page creation and PDF serialization.
@@ -47,6 +48,53 @@ function albums(count) {
     album: `Title ${i + 1}`,
     artist: 'Artist',
   }));
+}
+
+for (const [kind, options] of [
+  ['main', { isMain: true }],
+  ['secondary', { isMain: false }],
+  [
+    'aggregate',
+    { isMain: false, isAggregate: true, participantCount: 2, username: null },
+  ],
+]) {
+  test(`${kind} print PDFs preserve Graphite layout and use dark text on bare paper`, async () => {
+    const records = albums(11);
+    Object.assign(records[0], {
+      album: 'She Reaches Out to She Reaches Out to She',
+      release_date: '2023-09-29',
+      country: 'Norway',
+      genre_1: 'Metal',
+      genre_2: 'Rock',
+      is_disqualified: true,
+      disqualification_reason: 'Outside eligibility',
+    });
+    records[1].release_date = '2024-06';
+    records[1].rank = 1;
+    const dark = await render(records, options);
+    const light = await render(records, { ...options, theme: 'light' });
+    const layout = ({ runs }) =>
+      runs.map(({ value, page, x, y, width }) => [value, page, x, y, width]);
+    assert.deepEqual(layout(light), layout(dark));
+    assert.equal(light.doc.getNumberOfPages(), 2);
+    // Only the small artwork placeholders should have a fill in print.
+    const rects = (doc) => doc.output().match(/ re\n[^\n]+/g);
+    assert.equal(rects(dark.doc).length, records.length + 4);
+    assert.deepEqual(
+      rects(light.doc),
+      records.map(() => ' re\nB')
+    );
+    const color = (value) =>
+      light.runs.find((run) => run.value === value).color;
+    assert.notEqual(color('29 Sep 2023'), color('Jun 2024'));
+    assert.notEqual(color('DISQUALIFIED'), color('Outside eligibility'));
+    for (const run of light.runs) {
+      assert.ok(
+        contrastRatio(run.color, '#ffffff') >= 6,
+        `${run.value} too pale for print: ${run.color}`
+      );
+    }
+  });
 }
 
 test('ranked exports keep ten rows per full page and the same spacing on a short last page', async () => {

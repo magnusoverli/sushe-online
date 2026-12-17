@@ -39,6 +39,35 @@ function setup(overrides = {}) {
   return { ...actions, apiCall, save, showToast };
 }
 
+test('cancelling the PDF theme skips loading results, fonts and notifications', async () => {
+  const loadPDF = mock.fn();
+  const { download, apiCall, showToast } = setup({
+    chooseTheme: async () => null,
+    loadPDF,
+  });
+  await download(2025, 'pdf');
+  for (const fn of [apiCall, loadPDF, showToast])
+    assert.equal(fn.mock.callCount(), 0);
+});
+
+test('AOTY PDFs use the chosen theme with the official rankings', async () => {
+  const save = mock.fn();
+  const createListPDF = mock.fn(async () => ({ save }));
+  const { download } = setup({
+    chooseTheme: async () => 'light',
+    loadPDF: async () => ({ createListPDF }),
+  });
+  await download(2025, 'pdf');
+  const [list] = createListPDF.mock.calls[0].arguments;
+  assert.equal(list.theme, 'light');
+  assert.equal(list.isAggregate, true);
+  assert.equal(list.participantCount, 2);
+  assert.equal(list.albums[0].rank, 1);
+  assert.deepEqual(save.mock.calls[0].arguments, [
+    'Album of the Year 2025.pdf',
+  ]);
+});
+
 test('AOTY JSON exports aggregate metadata, rankings and totals without ballots', async () => {
   const { download, save, apiCall } = setup();
   await download(2025, 'json');

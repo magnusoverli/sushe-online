@@ -1,6 +1,8 @@
 /**
  * Dynamic service/integration loaders used by app.js.
  */
+import { choosePDFTheme } from './list-pdf/theme-dialog.js';
+
 export function createAppServiceIntegrations(deps = {}) {
   const {
     getMusicServicesModule,
@@ -10,6 +12,7 @@ export function createAppServiceIntegrations(deps = {}) {
     showToast,
     getListData,
     getListMetadata,
+    chooseTheme = choosePDFTheme,
     importMusicServices = () => import('./music-services.js'),
     importImportExport = () => import('./import-export.js'),
   } = deps;
@@ -44,8 +47,10 @@ export function createAppServiceIntegrations(deps = {}) {
   }
 
   async function downloadListAsPDF(listId) {
+    const theme = await chooseTheme();
+    if (!theme) return;
     const mod = await loadImportExportModule();
-    return mod.downloadListAsPDF(listId);
+    return mod.downloadListAsPDF(listId, theme);
   }
 
   async function downloadListAsCSV(listId) {

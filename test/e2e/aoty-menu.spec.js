@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { readFile } = require('node:fs/promises');
+const { downloadPDF } = require('./pdf-download');
 const { useTestAccount } = require('./test-account');
 
 test.describe('Album of the Year list menu', () => {
@@ -43,7 +44,7 @@ test.describe('Album of the Year list menu', () => {
     await button.click();
     const file = await ready;
     expect(file.suggestedFilename()).toBe(`Album of the Year 2025.${format}`);
-    return readFile(await file.path(), format === 'pdf' ? 'latin1' : 'utf8');
+    return readFile(await file.path(), 'utf8');
   }
 
   async function preparePersonalList(page) {
@@ -129,6 +130,20 @@ test.describe('Album of the Year list menu', () => {
     ).toEqual(['1', '1', '3']);
   });
 
+  test('desktop offers a print PDF for an unselected year', async ({
+    page,
+  }) => {
+    await preparePersonalList(page);
+    await page
+      .locator('#listNav [data-aoty-year="2025"]')
+      .click({ button: 'right' });
+    await page.locator('#downloadListOption').hover();
+    await page.locator('[data-download-action="pdf"]').click();
+    const pdf = await downloadPDF(page, 'Light', 'Album of the Year 2025.pdf');
+    expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
+    expect(pdf).toContain('/Subtype /Image');
+  });
+
   test('mobile uses the standard list sheet and downloads a ranked Graphite PDF with artwork', async ({
     page,
   }) => {
@@ -160,11 +175,8 @@ test.describe('Album of the Year list menu', () => {
       'Download as PDF',
       'Download as CSV',
     ]);
-    const pdf = await download(
-      page,
-      sheet.locator('[data-action="download-pdf"]'),
-      'pdf'
-    );
+    await sheet.locator('[data-action="download-pdf"]').click();
+    const pdf = await downloadPDF(page, 'Dark', 'Album of the Year 2025.pdf');
     expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
     expect(pdf).toContain('/BaseFont /CormorantGaramond');
     expect(pdf).toContain('/Subtype /Image');

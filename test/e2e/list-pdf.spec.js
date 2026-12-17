@@ -1,6 +1,29 @@
 const { test, expect } = require('@playwright/test');
-const { readFile } = require('node:fs/promises');
+const { downloadPDF } = require('./pdf-download');
 const { useTestAccount } = require('./test-account');
+
+async function openPicker(page, listId, mobile) {
+  if (mobile) {
+    const button = page.locator(
+      `#mobileListNav [data-list-menu-btn="${listId}"]`
+    );
+    if (!(await button.isVisible()))
+      await page.getByRole('button', { name: 'Open menu' }).click();
+    await button.click();
+    await page.locator('[data-action="download-toggle"]').click();
+    await page.locator('[data-action="download-pdf"]').click();
+  } else {
+    await page
+      .locator(`#listNav [data-list-id="${listId}"]`)
+      .click({ button: 'right' });
+    await page.locator('#downloadListOption').hover();
+    await page.locator('[data-download-action="pdf"]').click();
+  }
+  const dialog = page.getByRole('dialog', { name: 'Download as PDF' });
+  await expect(dialog.getByRole('button', { name: /^Dark/ })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: /^Light/ })).toBeVisible();
+  return dialog;
+}
 
 test.describe('PDF downloads', () => {
   const { signIn, id } = useTestAccount();
@@ -9,8 +32,10 @@ test.describe('PDF downloads', () => {
       page,
     }) => {
       const fonts = new Set();
+      const exportRequests = [];
       page.on('request', (req) => {
         if (req.url().endsWith('.ttf')) fonts.add(req.url());
+        if (req.url().includes('?export=true')) exportRequests.push(req.url());
       });
       const api = await signIn(page);
       const name = 'Graphite';
@@ -40,35 +65,20 @@ test.describe('PDF downloads', () => {
       });
       expect(main.ok()).toBe(true);
       await page.reload();
-      if (mobile) {
-        await page.getByRole('button', { name: 'Open menu' }).click();
-        await page
-          .locator(`#mobileListNav [data-list-menu-btn="${listId}"]`)
-          .click();
-        await page.locator('[data-action="download-toggle"]').click();
-      } else {
-        await page
-          .locator(`#listNav [data-list-id="${listId}"]`)
-          .click({ button: 'right' });
-        await page.locator('#downloadListOption').hover();
-      }
+      const picker = await openPicker(page, listId, mobile);
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      expect(exportRequests).toHaveLength(0);
       expect(fonts.size).toBe(0);
-      const download = page.waitForEvent('download', { timeout: 15000 });
-      await page
-        .locator(
-          mobile
-            ? '[data-action="download-pdf"]'
-            : '[data-download-action="pdf"]'
-        )
-        .click();
-      const file = await download;
-      expect(file.suggestedFilename()).toBe('Graphite.pdf');
-      const pdf = await readFile(await file.path(), 'latin1');
-      expect(pdf.startsWith('%PDF-')).toBe(true);
-      expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
-      for (const family of ['CormorantGaramond', 'Inter', 'JetBrainsMono']) {
-        expect(pdf.includes(`/BaseFont /${family}`)).toBe(true);
+      for (const theme of ['Dark', 'Light']) {
+        await openPicker(page, listId, mobile);
+        const pdf = await downloadPDF(page, theme, 'Graphite.pdf');
+        expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
+        for (const family of ['CormorantGaramond', 'Inter', 'JetBrainsMono']) {
+          expect(pdf.includes(`/BaseFont /${family}`)).toBe(true);
+        }
       }
+      expect(exportRequests).toHaveLength(2);
       expect(fonts.size).toBe(3);
     });
   }
