@@ -96,7 +96,7 @@ function renderFailed(model) {
 
 function renderBody(model) {
   if (model.status === 'loading') {
-    return `<div class="tp-rows" aria-busy="true">${'<div class="tp-skeleton"></div>'.repeat(SKELETON_ROWS)}</div>`;
+    return `<div class="tp-rows" aria-busy="true" aria-label="Loading tracks" tabindex="-1">${'<div class="tp-skeleton"></div>'.repeat(SKELETON_ROWS)}</div>`;
   }
   if (model.status === 'failed') return renderFailed(model);
   const filter =

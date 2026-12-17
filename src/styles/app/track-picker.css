@@ -16,7 +16,7 @@
 
 .track-picker--popover {
   position: fixed;
-  z-index: 10000;
+  z-index: var(--z-modal-elevated);
   width: 380px;
   max-width: calc(100vw - 20px);
   max-height: min(540px, calc(100vh - 20px));
@@ -25,6 +25,11 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+}
+
+/* Opened from Edit details, the sheet must sit above that dialog. */
+.action-sheet.track-picker-sheet {
+  z-index: var(--z-modal-elevated);
 }
 
 .track-picker-sheet-panel {
@@ -507,7 +512,8 @@
 /* ---------- Now-playing equaliser ----------
    Sits right after the track name with its bars standing on the text
    baseline, never below it. */
-.track-name-wrap {
+.track-name-wrap,
+.tp-name-wrap {
   display: flex;
   flex: 0 1 auto;
   align-items: baseline;

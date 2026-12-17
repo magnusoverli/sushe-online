@@ -78,6 +78,30 @@ describe('track-pick-service module', () => {
     });
   });
 
+  it('queues typed slot numbers so quick edits build on each other', async () => {
+    seed({ primary_track: '', secondary_track: '' });
+    const calls = [];
+    const service = serviceRecording(calls);
+    await Promise.all([
+      service.setTrackPickSlot('item-1', 'primary', '#2'),
+      service.setTrackPickSlot('item-1', 'secondary', '#5'),
+    ]);
+    assert.deepStrictEqual(JSON.parse(calls[1][1].body), {
+      primary_track: '#2',
+      secondary_track: '#5',
+    });
+  });
+
+  it('clears the other slot when a typed number matches it', async () => {
+    seed({ primary_track: '#3', secondary_track: '#4' });
+    const calls = [];
+    await serviceRecording(calls).setTrackPickSlot('item-1', 'secondary', '#3');
+    assert.deepStrictEqual(JSON.parse(calls[0][1].body), {
+      primary_track: null,
+      secondary_track: '#3',
+    });
+  });
+
   it('clears track picks via API and returns normalized empty picks', async () => {
     const calls = [];
     const service = createTrackPickService({

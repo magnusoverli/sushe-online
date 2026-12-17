@@ -142,19 +142,16 @@ export function createTrackPicker(deps = {}) {
   }
 
   function setManualPick(slot, value) {
-    const item = findItem();
-    if (!item) return;
+    if (!findItem()) return;
     const number = String(value || '').trim();
-    const picks = {
-      primaryTrack: item.primary_track || '',
-      secondaryTrack: item.secondary_track || '',
-    };
-    const key = slot === 'primary' ? 'primaryTrack' : 'secondaryTrack';
-    const otherKey = slot === 'primary' ? 'secondaryTrack' : 'primaryTrack';
-    picks[key] = /^\d+$/.test(number) ? `#${number}` : '';
-    if (picks[key] && picks[otherKey] === picks[key]) picks[otherKey] = '';
+    const itemId = session.itemId;
     run(
-      () => trackPickService.setTrackPicks(session.itemId, picks),
+      () =>
+        trackPickService.setTrackPickSlot(
+          itemId,
+          slot,
+          /^\d+$/.test(number) ? `#${number}` : ''
+        ),
       'Error saving track pick'
     );
   }
@@ -174,8 +171,44 @@ export function createTrackPicker(deps = {}) {
       if (session !== current) return;
       current.status = 'failed';
     }
+    const loaded = findItem(current);
+    if (loaded && !current.focusedTitle) {
+      current.focusedTitle = initialFocusTitle(loaded);
+    }
+    const { root } = current.shell;
+    const active = root.ownerDocument.activeElement;
+    // Focus was parked on the loading list (or never got in): move it to
+    // where a freshly opened picker would put it.
+    const refocus =
+      current.variant === 'popover' &&
+      (!root.contains(active) || active.matches('.tp-rows[aria-busy]'));
     render();
+    current.shell.place();
     scrollToPick();
+    if (refocus) focusInitial(root);
+  }
+
+  function initialFocusTitle(item) {
+    const picks = resolvePickTitles(
+      {
+        primaryTrack: item.primary_track,
+        secondaryTrack: item.secondary_track,
+      },
+      item.tracks || []
+    );
+    return (
+      picks.primary || picks.secondary || trackTitle(item.tracks?.[0]) || ''
+    );
+  }
+
+  /** Focus the filter, else the track list (or the loading placeholder). */
+  function focusInitial(root) {
+    const target =
+      root.querySelector('[data-tp-filter]') ||
+      root.querySelector('.tp-rows') ||
+      root.querySelector('[data-tp-retry]') ||
+      root.querySelector('[data-tp-close]');
+    target?.focus({ preventScroll: true });
   }
 
   function scrollToPick() {
@@ -290,15 +323,7 @@ export function createTrackPicker(deps = {}) {
     root.addEventListener('change', handleChange);
     if (variant === 'popover') root.addEventListener('keydown', keys.handle);
 
-    const picks = resolvePickTitles(
-      {
-        primaryTrack: item.primary_track,
-        secondaryTrack: item.secondary_track,
-      },
-      item.tracks || []
-    );
-    current.focusedTitle =
-      picks.primary || picks.secondary || trackTitle(item.tracks?.[0]) || '';
+    current.focusedTitle = initialFocusTitle(item);
     current.unsubscribe = stateEvents.subscribe(
       [`item:${itemId}`, `list:${listId}`, 'view'],
       render
@@ -309,12 +334,7 @@ export function createTrackPicker(deps = {}) {
     else loadTracks();
     current.shell.place();
     scrollToPick();
-    if (variant === 'popover') {
-      const focusTarget =
-        root.querySelector('[data-tp-filter]') ||
-        root.querySelector('.tp-rows');
-      focusTarget?.focus({ preventScroll: true });
-    }
+    if (variant === 'popover') focusInitial(root);
   }
 
   function teardown(current) {

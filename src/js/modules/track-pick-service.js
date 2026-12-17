@@ -78,6 +78,20 @@ export function createTrackPickService(deps = {}) {
     return enqueuePick(listItemId, () => persistPicks(listItemId, picks));
   }
 
+  /**
+   * Set one slot to a raw value (a title or `#N`), read against the item's
+   * picks when the change runs. A value equal to the other slot clears it.
+   */
+  function setTrackPickSlot(listItemId, slot, value) {
+    return enqueueChange(listItemId, (current) => {
+      const key = slot === 'primary' ? 'primaryTrack' : 'secondaryTrack';
+      const otherKey = slot === 'primary' ? 'secondaryTrack' : 'primaryTrack';
+      const next = { ...current, [key]: value || '' };
+      if (next[key] && next[otherKey] === next[key]) next[otherKey] = '';
+      return next;
+    });
+  }
+
   function clearTrackPicks(listItemId) {
     return setTrackPicks(listItemId, { primaryTrack: '', secondaryTrack: '' });
   }
@@ -87,5 +101,6 @@ export function createTrackPickService(deps = {}) {
     swapTrackPicks: swapPicks,
     clearTrackPicks,
     setTrackPicks,
+    setTrackPickSlot,
   };
 }

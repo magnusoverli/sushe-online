@@ -108,6 +108,7 @@ export function createSheetShell({ createActionSheet, onClose }) {
     restoreFAB: true,
     onClose,
   });
+  sheet.classList.add('track-picker-sheet');
   return {
     root: sheet.querySelector('[data-track-picker]'),
     place: () => {},
