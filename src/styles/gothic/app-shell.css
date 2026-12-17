@@ -359,6 +359,64 @@ html[data-ui='gothic'] .sidebar-group-header .sidebar-label {
   color: var(--g-ink-strong);
 }
 
+/* Section labels: tracked small caps trailed by a hairline, the same
+   voice as the "Lists" title above them. */
+html[data-ui='gothic'] .sidebar-section + .sidebar-section {
+  margin-top: 18px;
+}
+
+html[data-ui='gothic'] .sidebar-section-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 4px 12px;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: var(--g-tracking-label);
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .sidebar-section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+html[data-ui='gothic'] .sidebar-section-groups {
+  gap: 2px;
+}
+
+/* Years and collection names share one size, with lining figures so a
+   year stands as tall as a name. */
+html[data-ui='gothic'] .group-section .sidebar-group-header .sidebar-label {
+  overflow: hidden;
+  font-size: 20px;
+  font-variant-numeric: lining-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* A faint hairline under the title; the bottom padding keeps it clear
+     of the overflow clip. */
+  padding-bottom: 3px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--g-ornament) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: auto;
+}
+
+/* An open group's lists hang from a hairline under its chevron. */
+html[data-ui='gothic'] .group-section .group-lists {
+  margin-left: 18px;
+  padding-left: 3px;
+  border-left: 1px solid var(--hairline);
+}
+
+html[data-ui='gothic'] .group-section .group-lists.collapsed {
+  border-left-color: transparent;
+}
+
 html[data-ui='gothic'] .sidebar-group-header .group-chevron {
   color: var(--g-ornament);
 }
@@ -769,31 +827,84 @@ html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
   background: var(--tint-active);
 }
 
-/* "Album of the Year" and "User lists" are quiet sans headings under a
-   hairline, set like the "By Month" sub-group. */
-html[data-ui='gothic'] .aoty-root .sidebar-group-header .sidebar-label,
-html[data-ui='gothic'] .community-root .sidebar-group-header .sidebar-label {
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--g-ink);
+/* "Album of the Year" and "User lists" read as sections like "Years" and
+   "Collections": the same tracked label and hairline, with the disclosure
+   chevron at the hairline's end. */
+html[data-ui='gothic'] .aoty-root,
+html[data-ui='gothic'] .community-root {
+  margin-top: 18px;
+  padding-top: 0;
+  border-top: 0;
+  background: none;
 }
 
-html[data-ui='gothic'] .aoty-root .sidebar-group-header i,
-html[data-ui='gothic'] .community-root .sidebar-group-header i {
+html[data-ui='gothic'] .aoty-root > .sidebar-group-header,
+html[data-ui='gothic'] .community-root > .sidebar-group-header {
+  gap: 10px;
+  min-height: 0;
+  padding: 0 10px 4px 12px;
+  background: none;
+}
+
+html[data-ui='gothic'] .aoty-root > .sidebar-group-header .sidebar-label,
+html[data-ui='gothic'] .community-root > .sidebar-group-header .sidebar-label {
+  flex: 0 0 auto;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
   color: var(--g-ornament);
 }
 
+html[data-ui='gothic'] .aoty-root > .sidebar-group-header::after,
+html[data-ui='gothic'] .community-root > .sidebar-group-header::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+html[data-ui='gothic'] .aoty-root > .sidebar-group-header .fa-fw,
+html[data-ui='gothic'] .community-root > .sidebar-group-header .fa-fw {
+  order: 2;
+  margin: 0;
+  font-size: 9px;
+  color: var(--g-ornament);
+}
+
+/* The diamond and people glyphs give way to the label itself. */
+html[data-ui='gothic'] .aoty-root > .sidebar-group-header .aoty-root-mark,
+html[data-ui='gothic'] .community-root > .sidebar-group-header .fa-users {
+  display: none;
+}
+
 @media (hover: hover) {
-  html[data-ui='gothic'] .group-section .group-header-btn:hover,
-  html[data-ui='gothic'] .aoty-root .sidebar-group-header:hover,
-  html[data-ui='gothic'] .community-root .sidebar-group-header:hover {
+  html[data-ui='gothic'] .group-section .group-header-btn:hover {
     background-color: var(--tint);
+  }
+
+  html[data-ui='gothic']
+    .aoty-root
+    > .sidebar-group-header:hover
+    .sidebar-label,
+  html[data-ui='gothic']
+    .community-root
+    > .sidebar-group-header:hover
+    .sidebar-label,
+  html[data-ui='gothic'] .aoty-root > .sidebar-group-header:hover .fa-fw,
+  html[data-ui='gothic'] .community-root > .sidebar-group-header:hover .fa-fw {
+    color: var(--g-ink-strong);
   }
 }
 
-html[data-ui='gothic'] .aoty-root-mark {
-  color: var(--g-amber);
+/* Album of the Year rows hang from the same hairline as a group's lists. */
+html[data-ui='gothic'] .aoty-root > .sidebar-nested,
+html[data-ui='gothic'] .community-root-content {
+  margin: 4px 2px 0 18px;
+  padding-left: 3px;
+  border-left: 1px solid var(--hairline);
 }
 
 /* ---------- Classic ID rules ----------

@@ -414,6 +414,29 @@
   }
 
   /* ---------- Lists drawer ---------- */
+  /* Thumb-sized rows: every list, year and collection row in the drawer
+     is as tall as its options button, so the whole row is a target. */
+  html[data-ui='gothic'] #mobileListNav .sidebar-leaf,
+  html[data-ui='gothic'] #mobileListNav .group-section .sidebar-group-header {
+    min-height: 2.75rem;
+  }
+
+  /* Album of the Year rows have no options menu: keep their counts, and
+     the section chevrons, in the column the menu triggers leave. */
+  html[data-ui='gothic'] #mobileListNav .aoty-root .sidebar-leaf {
+    width: calc(100% - 2.75rem);
+  }
+
+  html[data-ui='gothic'] #mobileListNav .aoty-root > .sidebar-group-header,
+  html[data-ui='gothic']
+    #mobileListNav
+    .community-root
+    > .sidebar-group-header {
+    min-height: 2.75rem;
+    padding-bottom: 0;
+    padding-right: 1rem;
+  }
+
   html[data-ui='gothic'] #mobileMenuDrawer {
     border-right: 1px solid var(--hairline-strong);
     background: var(--g-ground);

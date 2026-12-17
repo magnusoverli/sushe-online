@@ -19,6 +19,11 @@ import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 import { createCommunityListNav } from './community-list-nav.js';
 import { createAotyNav } from './aoty-nav.js';
 import { isGothicUi } from '../utils/ui-variant.js';
+import {
+  splitSidebarSections,
+  buildGroupReorder,
+  createSidebarSection,
+} from './sidebar-sections.js';
 
 /**
  * Gothic year/collection header extras: a lock glyph beside the year (shown
@@ -854,8 +859,19 @@ export function createListNav(deps = {}) {
   ) {
     container.innerHTML = '';
     if (!sections) return;
-    for (const group of sections) {
-      container.appendChild(createGroupSection(group, isMobile, container));
+    const { years, collections } = splitSidebarSections(sections);
+    const idPrefix = isMobile ? 'mobile-' : '';
+    for (const [key, groups] of [
+      ['years', years],
+      ['collections', collections],
+    ]) {
+      if (!groups.length) continue;
+      const elements = groups.map((group) =>
+        createGroupSection(group, isMobile, container)
+      );
+      container.appendChild(
+        createSidebarSection(document, key, elements, idPrefix)
+      );
     }
     aotyNav.appendRoot(container, isMobile);
     communityListNav.appendCommunityRoot(container, isMobile);
@@ -1012,8 +1028,13 @@ export function createListNav(deps = {}) {
    */
   function initializeGroupsSortable(container, isMobile = false) {
     const mobileOptions = isMobile ? MOBILE_DRAG_OPTIONS : {};
+    // Years keep a fixed newest-first order; only collections are reordered.
+    const collectionsContainer = container.querySelector(
+      '[data-sidebar-section="collections"] .sidebar-section-groups'
+    );
+    if (!collectionsContainer) return;
 
-    const sortable = new window.Sortable(container, {
+    const sortable = new window.Sortable(collectionsContainer, {
       animation: 150,
       handle: '.group-header-wrapper', // Drag by the header wrapper, not entire section
       draggable: '.group-section',
@@ -1024,11 +1045,6 @@ export function createListNav(deps = {}) {
         '.group-lists, .category-menu-btn, [data-category-menu-btn], .no-drag', // Exclude list items and menu buttons
       preventOnFilter: false,
       ...mobileOptions,
-      onMove(evt) {
-        return !evt.related?.closest?.(
-          '[data-community-root-shell], [data-aoty-root-shell]'
-        );
-      },
       onStart: function (evt) {
         // Mobile haptic feedback
         if (isMobile && navigator.vibrate) {
@@ -1043,11 +1059,12 @@ export function createListNav(deps = {}) {
 
         if (evt.oldIndex === evt.newIndex) return;
 
-        // Get the new order of group IDs
-        const sections = container.querySelectorAll('.group-section');
-        const newOrder = Array.from(sections)
+        const collectionOrder = Array.from(
+          collectionsContainer.querySelectorAll('.group-section')
+        )
           .map((s) => s.getAttribute('data-group-id'))
           .filter((id) => id && id !== 'orphaned');
+        const newOrder = buildGroupReorder(getSortedGroups(), collectionOrder);
 
         try {
           await apiCall('/api/groups/reorder', {
