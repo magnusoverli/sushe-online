@@ -1134,6 +1134,16 @@ describe('aggregate-list', () => {
       assert.strictEqual(years[0].year, 2024);
       assert.strictEqual(years[1].year, 2023);
     });
+
+    it('counts stored albums and leaves out empty aggregate lists', async () => {
+      const pool = createMockPool([{ rows: [] }]);
+      const aggregateList = createAggregateList({ db: pool });
+
+      await aggregateList.getRevealedYears();
+      const [sql] = pool.query.mock.calls[0].arguments;
+      assert.match(sql, /jsonb_array_length\(data->'albums'\)/);
+      assert.match(sql, /WHERE total_albums > 0/);
+    });
   });
 
   // ===========================================================================
