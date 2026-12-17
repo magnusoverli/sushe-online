@@ -7,7 +7,10 @@
  * @module list-nav
  */
 
-import { buildListMenuConfig } from './list-menu-shared.js';
+import {
+  buildListMenuConfig,
+  configureMainToggle,
+} from './list-menu-shared.js';
 import {
   setSidebarDragActive,
   getCurrentUser as getAppCurrentUser,
@@ -82,7 +85,7 @@ export function markLockedYearSections(sections, lockedYears) {
  * @param {Function} deps.getActiveCommunityListId - Get the active community list ID
  * @param {Function} [deps.selectAotyYear] - Show a year's Album of the Year
  * @param {Function} [deps.getActiveAotyYear] - The Album of the Year shown, or null
- * @param {Function} [deps.getLockedYears] - Resolve locked years (Gothic header lock glyph)
+ * @param {Function} [deps.getLockedYears] - Resolve locked years for menus and header marks
  * @returns {Object} List navigation module API
  */
 export function createListNav(deps = {}) {
@@ -526,21 +529,9 @@ export function createListNav(deps = {}) {
         updatePlaylistText.textContent = menuConfig.musicServiceText;
       }
 
-      // Update the toggle main option text based on current status
-      const toggleMainText = document.getElementById('toggleMainText');
       const toggleMainOption = document.getElementById('toggleMainOption');
-      if (toggleMainText && toggleMainOption) {
-        toggleMainText.textContent = menuConfig.mainToggleText;
-        const icon = toggleMainOption.querySelector('i');
-        icon.classList.remove('fa-star', 'fa-star-half-alt');
-        icon.classList.add(menuConfig.mainIconClass);
-
-        // Hide option if list has no year (can't be main)
-        if (!menuConfig.hasYear) {
-          toggleMainOption.classList.add('hidden');
-        } else {
-          toggleMainOption.classList.remove('hidden');
-        }
+      if (toggleMainOption) {
+        configureMainToggle(toggleMainOption, menuConfig, getLockedYears);
       }
 
       // Show/hide move to collection option based on whether list is in a collection

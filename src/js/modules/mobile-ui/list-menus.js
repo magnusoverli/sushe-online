@@ -32,6 +32,7 @@ export function createMobileListMenus(deps = {}) {
 
   const showMobileListMenu = createMobileListActionMenu({
     createActionSheet,
+    getLockedYears: deps.getLockedYears,
     getListMetadata,
     getSortedGroups,
     getCurrentUser,

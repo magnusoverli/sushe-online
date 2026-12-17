@@ -877,6 +877,7 @@ const { initializeRealtimeSync } = createAppRealtimeSync({
 const toggleMainStatus = createMainStatusToggler({
   getListMetadata,
   getSortedGroups,
+  refreshLockedYearStatus: (year) => refreshLockedYearStatus(year),
   showToast,
   apiCall,
   updateListMetadata,

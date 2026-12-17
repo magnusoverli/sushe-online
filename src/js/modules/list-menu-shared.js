@@ -22,33 +22,27 @@ function getMusicServiceText(currentUser = {}) {
   return { hasSpotify, hasTidal, musicServiceText };
 }
 
+export function getListYearContext(meta, groups = []) {
+  const group = meta.groupId && groups.find(({ _id }) => _id === meta.groupId);
+  const year = meta.year || (group?.isYearGroup && group.year);
+  return {
+    year: Number(year) || null,
+    hasYear: !!meta.year || !!group?.isYearGroup,
+    isInCollection: !meta.groupId || (!!group && !group.isYearGroup),
+  };
+}
+
 export function buildListMenuConfig({
   listMeta,
   groups = [],
   currentUser = {},
 } = {}) {
   const meta = listMeta || {};
-  const groupId = meta.groupId;
-
-  let isInCollection = false;
-  let isInYearGroup = false;
-
-  if (!groupId) {
-    isInCollection = true;
-  } else {
-    const group = groups.find((candidate) => candidate._id === groupId);
-    if (group) {
-      isInCollection = !group.isYearGroup;
-      isInYearGroup = !!group.isYearGroup;
-    }
-  }
-
-  const hasYear = !!meta.year || isInYearGroup;
   const { hasSpotify, hasTidal, musicServiceText } =
     getMusicServiceText(currentUser);
 
   return {
-    hasYear,
+    ...getListYearContext(meta, groups),
     isMain: !!meta.isMain,
     mainToggleText: meta.isMain ? 'Remove Main Status' : 'Set as Main',
     mainIconClass: 'fa-star',
@@ -56,8 +50,34 @@ export function buildListMenuConfig({
     listeningRoomText: 'Share to Doom Room',
     hasSpotify,
     hasTidal,
-    isInCollection,
   };
+}
+
+// The desktop menu reuses one button across lists, even during a lock lookup.
+const activeMenus = new WeakMap();
+
+export async function configureMainToggle(button, config, getLockedYears) {
+  activeMenus.set(button, config);
+  button.classList.toggle('hidden', !config.hasYear);
+  if (!config.hasYear) return;
+
+  const label = button.querySelector('span');
+  label.textContent = config.mainToggleText;
+  button.disabled = true;
+  button.classList.add('disabled:opacity-60', 'disabled:cursor-not-allowed');
+  let locked = false;
+  try {
+    if (config.year && getLockedYears) {
+      const years = await getLockedYears();
+      locked = years.some((year) => Number(year) === config.year);
+    }
+  } catch (error) {
+    // The server still checks the lock if the lookup fails.
+    console.error('Error checking main list lock:', error);
+  }
+  if (activeMenus.get(button) !== config) return;
+  button.disabled = locked;
+  if (locked) label.textContent = `${config.mainToggleText} (year locked)`;
 }
 
 export function createListMenuActions(deps = {}) {

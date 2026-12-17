@@ -50,6 +50,33 @@ describe('list-menu-shared module', () => {
     assert.strictEqual(config.isInCollection, true);
   });
 
+  it('checks the group year and ignores a late lock check for a previous menu', async () => {
+    const { configureMainToggle } =
+      await import('../src/js/modules/list-menu-shared.js');
+    const label = {};
+    const button = {
+      classList: { toggle() {}, add() {} },
+      querySelector: () => label,
+    };
+    const first = buildListMenuConfig({ listMeta: { year: 2026 } });
+    const second = buildListMenuConfig({
+      listMeta: { groupId: 'g', isMain: true },
+      groups: [{ _id: 'g', isYearGroup: true, year: '2025' }],
+    });
+    const pending = Promise.withResolvers();
+    const previous = configureMainToggle(button, first, () => pending.promise);
+    assert.strictEqual(button.disabled, true);
+    await configureMainToggle(button, second, async () => [2025]);
+    pending.resolve([]);
+    await previous;
+    assert.strictEqual(button.disabled, true);
+    assert.match(label.textContent, /Remove Main Status.*locked/);
+
+    await configureMainToggle(button, first, async () => [2025]);
+    assert.strictEqual(button.disabled, false);
+    assert.strictEqual(label.textContent, 'Set as Main');
+  });
+
   it('offers to remove main status from a list that already has it', () => {
     const config = buildListMenuConfig({
       listMeta: { year: 2023, isMain: true },

@@ -189,6 +189,7 @@ export function createMobileUI(deps = {}) {
 
   const { showMobileListMenu, showMobileCategoryMenu } = createMobileListMenus({
     createActionSheet,
+    getLockedYears: deps.getLockedYears,
     getLists,
     getListMetadata,
     getSortedGroups,

@@ -97,7 +97,56 @@ describe('app-main-status module', () => {
     ]);
   });
 
-  it('shows error toast when API update fails', async () => {
+  it('shows the server reason and refreshes stale locks without changing either list', async () => {
+    const showToast = mock.fn();
+    const refreshLockedYearStatus = mock.fn();
+    const updateListMetadata = mock.fn();
+    const message = 'Cannot change main status: Year 2025 is locked';
+    const toggle = createMainStatusToggler({
+      getListMetadata: () => ({ year: 2025, isMain: false }),
+      apiCall: async () => {
+        throw Object.assign(new Error(message), {
+          error: message,
+          yearLocked: true,
+          year: 2025,
+          status: 403,
+        });
+      },
+      showToast,
+      refreshLockedYearStatus,
+      updateListMetadata,
+      logger: { error() {} },
+    });
+
+    await toggle('new');
+    assert.deepStrictEqual(showToast.mock.calls[0].arguments, [
+      message,
+      'error',
+    ]);
+    assert.deepStrictEqual(
+      refreshLockedYearStatus.mock.calls[0].arguments,
+      [2025]
+    );
+    assert.strictEqual(updateListMetadata.mock.callCount(), 0);
+  });
+
+  it('distinguishes a failed refresh from a failed save', async () => {
+    const showToast = mock.fn();
+    const toggle = createMainStatusToggler({
+      getListMetadata: () => ({ year: 2025 }),
+      apiCall: async () => ({ success: true, previousMainListId: 'old' }),
+      updateListMetadata() {},
+      updateListNav() {
+        throw new Error('Rendering failed');
+      },
+      showToast,
+      logger: { error() {} },
+    });
+    await toggle('new');
+    assert.match(showToast.mock.calls[0].arguments[0], /saved.*reload/i);
+  });
+
+  it('falls back to a generic toast without a server reason', async () => {
     const showToast = mock.fn();
     const logger = { error: mock.fn() };
 
