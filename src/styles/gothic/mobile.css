@@ -413,6 +413,17 @@
     stroke-opacity: 1;
   }
 
+  /* Locked year: the seal stays solid (no see-through opacity, which would
+     show cards behind it) and greys out its edge and plus instead. */
+  html[data-ui='gothic'] #addAlbumFAB.year-lock-disabled:disabled {
+    opacity: 1;
+    color: var(--g-ornament);
+  }
+
+  html[data-ui='gothic'] #addAlbumFAB:disabled .g-add-seal-plus {
+    stroke: var(--g-ornament);
+  }
+
   /* ---------- Lists drawer ---------- */
   /* Thumb-sized rows: every list, year and collection row in the drawer
      is as tall as its options button, so the whole row is a target. */
