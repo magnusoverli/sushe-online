@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "ui",
+    "description": "Sidebar is now grouped into sections with unified styling.",
+    "hash": "00a915ec6439f473924c88a9015f4ab1642d0808",
+    "commitMessage": "Group the sidebar into sections and unify year/collection styling (#441)\n\n- Split the list tree into Years and Collections sections, each under a\n  small tracked label with a hairline (Gothic Precision); Album of the Year\n  and User lists now read as matching sections instead of tinted panels\n- Years always sort newest first; only collections can be dragged, and a\n  reorder sends years newest-first followed by the dropped collection order\n- Year and collection titles share one 20px size with lining figures and a\n  faint underline, so \"2025\" and \"My 90s collection\" look like peers\n- Open groups hang their lists from a hairline under the chevron\n- Mobile drawer: 44px rows throughout, aligned AOTY counts and chevrons\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8vnpV35QJ8MDtZFHuu\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
     "category": "feature",
     "description": "Added an Album of the Year sidebar section to the app.",
     "hash": "ec84fa70f243fee07f82bb375ec6bc0cb3e3b96e",
