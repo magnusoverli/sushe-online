@@ -443,12 +443,17 @@ html[data-ui='gothic'] .group-section .sidebar-group-lock {
   }
 }
 
-/* Counts on demand: only the active row and the row under the pointer (or
-   keyboard focus) show theirs. They fade rather than collapse, so the
-   main-list and recommendations marks keep their column. */
+/* Album counts on list rows always show, quietly; the active row and the
+   row under the pointer (or keyboard focus) bring theirs up to full.
+   Year and collection headers show their list count only on demand,
+   fading rather than collapsing so row marks keep their column. */
 html[data-ui='gothic'] :is(.sidebar, #mobileListNav) .sidebar-count {
-  opacity: 0;
+  opacity: 0.55;
   transition: opacity 0.15s ease;
+}
+
+html[data-ui='gothic'] :is(.sidebar, #mobileListNav) .sidebar-group-count {
+  opacity: 0;
 }
 
 html[data-ui='gothic']
