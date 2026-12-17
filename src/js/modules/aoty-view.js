@@ -8,8 +8,9 @@ import { renderAggregateList } from '../aggregate-list/cards.js';
 import { mountAggregateList } from '../aggregate-list/contributor-filter.js';
 import { isGothicUi } from '../utils/ui-variant.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
+import { AOTY_TITLE } from './aoty-actions.js';
 
-export const AOTY_TITLE = 'Album of the Year';
+export { AOTY_TITLE };
 
 /** Eyebrow details: how many lists were counted. */
 export function aotyEyebrowDetails(data = {}) {
@@ -23,13 +24,13 @@ export function aotyEyebrowDetails(data = {}) {
  * @param {HTMLElement} container - #albumContainer
  * @param {number} year
  * @param {{ albums?: Array, participantCount?: number }} data
- * @param {{ doc: Document, gothic: boolean, mobile?: boolean }} options
+ * @param {{ doc: Document, gothic: boolean, mobile?: boolean, showMenu?: Function }} options
  */
 export function renderAotyView(
   container,
   year,
   data,
-  { doc, gothic, mobile = false }
+  { doc, gothic, mobile = false, showMenu }
 ) {
   const albums = Array.isArray(data?.albums) ? data.albums : [];
   // The Gothic rules match rows inside a .g-aoty ancestor, as on the page.
@@ -52,9 +53,10 @@ export function renderAotyView(
           year,
           details: aotyEyebrowDetails(data),
           count: albums.length,
-          canMenu: false,
+          canMenu: !!showMenu,
           canAdd: false,
         },
+        onMenu: (x, y) => showMenu(year, x, y),
       })
     );
   }
@@ -74,6 +76,7 @@ export function renderAotyView(
  * @param {Function} deps.apiCall
  * @param {Function} deps.enterView - Leave the current view and show `title`
  * @param {Function} deps.onActiveChange - Refresh the sidebar's active state
+ * @param {Function} [deps.showMenu] - Open the same menu as the sidebar
  * @param {Function} [deps.showToast]
  * @param {Document} [deps.doc]
  */
@@ -91,6 +94,7 @@ export function createAotyView(deps = {}) {
       doc,
       gothic: isGothicUi(doc),
       mobile: isMobileViewport(doc.defaultView),
+      showMenu: deps.showMenu,
     });
   }
 

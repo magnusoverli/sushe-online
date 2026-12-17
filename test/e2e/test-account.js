@@ -31,6 +31,9 @@ function useTestAccount() {
     await page.fill('input[name="password"]', password);
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/$/);
+    // The server-rendered header is visible before the app module wires its
+    // buttons. Wait for deferred scripts before returning control to the test.
+    await page.waitForLoadState('domcontentloaded');
     return sessionApi(page);
   }
 

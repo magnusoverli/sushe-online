@@ -204,6 +204,7 @@ const aotyView = createAotyView({
     enterReadOnlyView(title);
   },
   onActiveChange: () => getListNavModule().updateAotyActiveState(),
+  showMenu: (year, x, y) => getListNavModule().showAotyMenu(year, x, y),
 });
 
 const releaseMonths = createReleaseMonthView({
@@ -651,8 +652,8 @@ function showMobileAlbumMenu(indexOrElement) {
   return getMobileUIModule().showMobileAlbumMenu(indexOrElement);
 }
 
-function showMobileListMenu(listName) {
-  return getMobileUIModule().showMobileListMenu(listName);
+function showMobileListMenu(listId, options) {
+  return getMobileUIModule().showMobileListMenu(listId, options);
 }
 
 function showMobileCategoryMenu(groupId, groupName, isYearGroup) {

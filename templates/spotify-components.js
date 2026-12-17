@@ -51,12 +51,15 @@ function createSpotifyComponents(deps) {
   <!-- Context Menu for Lists -->
   <div id="contextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     ${menuItem({ id: 'downloadListOption', icon: 'fa-download', label: 'Download List...', hasSubmenu: true })}
-    ${menuItem({ id: 'renameListOption', icon: 'fa-edit', label: 'Edit Details' })}
-    ${menuItem({ id: 'toggleMainOption', icon: 'fa-star', label: '<span id="toggleMainText">Set as Main</span>' })}
-    ${menuItem({ id: 'updatePlaylistOption', icon: 'fa-paper-plane', label: '<span id="updatePlaylistText">Send to Music Service</span>' })}
-    ${menuItem({ id: 'listeningRoomShareOption', icon: 'fa-link', label: 'Share to Doom Room' })}
-    ${menuItem({ id: 'moveListOption', icon: 'fa-folder-open', label: 'Move to Collection', hasSubmenu: true })}
-    ${menuItem({ id: 'deleteListOption', icon: 'fa-trash', label: 'Delete List', hoverColor: 'hover:text-danger' })}
+    ${menuItem({ id: 'copyAotyLinkOption', icon: 'fa-link', label: 'Copy Link', hidden: true })}
+    <div id="ownedListActions">
+      ${menuItem({ id: 'renameListOption', icon: 'fa-edit', label: 'Edit Details' })}
+      ${menuItem({ id: 'toggleMainOption', icon: 'fa-star', label: '<span id="toggleMainText">Set as Main</span>' })}
+      ${menuItem({ id: 'updatePlaylistOption', icon: 'fa-paper-plane', label: '<span id="updatePlaylistText">Send to Music Service</span>' })}
+      ${menuItem({ id: 'listeningRoomShareOption', icon: 'fa-link', label: 'Share to Doom Room' })}
+      ${menuItem({ id: 'moveListOption', icon: 'fa-folder-open', label: 'Move to Collection', hasSubmenu: true })}
+      ${menuItem({ id: 'deleteListOption', icon: 'fa-trash', label: 'Delete List', hoverColor: 'hover:text-danger' })}
+    </div>
   </div>
   
   <!-- Context Menu for Albums -->

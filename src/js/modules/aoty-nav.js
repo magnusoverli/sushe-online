@@ -28,11 +28,18 @@ export function renderAotyRootHtml({
     ? years
         .map(({ year, totalAlbums }) => {
           const active = activeYear === year;
-          return `<li>
-            <button type="button" data-aoty-year="${year}" class="aoty-year-btn sidebar-leaf w-full text-gray-300${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''} title="Album of the Year ${year}">
+          return `<li${isMobile ? ' class="sidebar-leaf-row flex items-center"' : ''}>
+            <button type="button" data-aoty-year="${year}" class="aoty-year-btn sidebar-leaf ${isMobile ? 'flex-1' : 'w-full'} text-gray-300${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''} title="Album of the Year ${year}">
               <span class="sidebar-label">${year}</span>
               <span class="sidebar-count" title="${albumCountLabel(totalAlbums)}">${totalAlbums}</span>
             </button>
+            ${
+              isMobile
+                ? `<button type="button" data-aoty-menu="${year}" class="sidebar-menu-trigger no-drag" aria-label="List options for Album of the Year ${year}">
+              <i class="fas fa-ellipsis-v" aria-hidden="true"></i>
+            </button>`
+                : ''
+            }
           </li>`;
         })
         .join('')
@@ -54,6 +61,8 @@ export function renderAotyRootHtml({
  * @param {Function} deps.getCurrentUser
  * @param {Function} deps.getActiveYear - The AOTY year shown, or null
  * @param {Function} deps.selectYear - Show a year's Album of the Year
+ * @param {Function} [deps.showMenu] - Open the desktop list menu for a year
+ * @param {Function} [deps.showMobileMenu] - Open the mobile list sheet for a year
  * @param {Function} [deps.toggleMobileLists]
  * @param {Storage} [deps.storage]
  * @param {Document} [deps.doc]
@@ -116,7 +125,12 @@ export function createAotyNav(deps = {}) {
   async function fetchYears() {
     try {
       const response = await apiCall('/api/revealed-years');
-      years = Array.isArray(response?.years) ? response.years : [];
+      years = Array.isArray(response?.years)
+        ? response.years.filter(
+            ({ year, totalAlbums }) =>
+              Number.isInteger(year) && Number.isInteger(totalAlbums)
+          )
+        : [];
       loaded = true;
       renderAll();
     } catch (error) {
@@ -134,6 +148,12 @@ export function createAotyNav(deps = {}) {
   }
 
   function handleClick(event, root) {
+    const menu = event.target.closest('[data-aoty-menu]');
+    if (menu) {
+      event.stopPropagation();
+      deps.showMobileMenu?.(Number(menu.dataset.aotyMenu));
+      return;
+    }
     if (event.target.closest('[data-aoty-root-toggle]')) {
       setExpanded(!isExpanded());
       renderAll();
@@ -146,6 +166,18 @@ export function createAotyNav(deps = {}) {
     if (root.dataset.mobile === 'true') deps.toggleMobileLists?.();
   }
 
+  function handleContextMenu(event) {
+    const button = event.target.closest('[data-aoty-year]');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    deps.showMenu?.(
+      Number(button.dataset.aotyYear),
+      event.clientX,
+      event.clientY
+    );
+  }
+
   function appendRoot(container, isMobile = false) {
     if (!doc) return;
     const root = doc.createElement('div');
@@ -154,6 +186,7 @@ export function createAotyNav(deps = {}) {
     root.dataset.mobile = String(isMobile);
     renderRoot(root);
     root.addEventListener('click', (event) => handleClick(event, root));
+    if (!isMobile) root.addEventListener('contextmenu', handleContextMenu);
     container.appendChild(root);
     if (!loaded) void load();
   }

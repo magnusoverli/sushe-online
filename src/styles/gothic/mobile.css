@@ -439,12 +439,6 @@
     min-height: 2.75rem;
   }
 
-  /* Album of the Year rows have no options menu: keep their counts, and
-     the section chevrons, in the column the menu triggers leave. */
-  html[data-ui='gothic'] #mobileListNav .aoty-root .sidebar-leaf {
-    width: calc(100% - 2.75rem);
-  }
-
   html[data-ui='gothic'] #mobileListNav .recommendations-btn {
     flex: 0 0 calc(100% - 2.75rem);
   }

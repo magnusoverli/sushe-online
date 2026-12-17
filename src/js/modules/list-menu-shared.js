@@ -3,6 +3,7 @@
  */
 import { openListeningRoomShare } from './listening-room-share.js';
 import { setYearLockDisabled } from './list-lock-controls.js';
+import { createAotyActions } from './aoty-actions.js';
 
 function getMusicServiceText(currentUser = {}) {
   const hasSpotify = !!currentUser.spotifyAuth;
@@ -226,6 +227,7 @@ export function createListMenuActions(deps = {}) {
   }
 
   return {
+    aoty: createAotyActions({ apiCall, showToast }),
     renameList,
     toggleMainForList,
     downloadList,

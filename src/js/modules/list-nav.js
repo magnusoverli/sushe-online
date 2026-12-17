@@ -155,6 +155,8 @@ export function createListNav(deps = {}) {
     getCurrentUser,
     getActiveYear: getActiveAotyYear,
     selectYear: (year) => selectAotyYear?.(year),
+    showMenu: showAotyMenu,
+    showMobileMenu: (year) => showMobileListMenu(null, { aotyYear: year }),
     toggleMobileLists,
   });
 
@@ -518,6 +520,29 @@ export function createListNav(deps = {}) {
     return li;
   }
 
+  // A year is a read-only aggregate. Never pass it to a list-ID operation.
+  function prepareListMenu(listId, aotyYear = null) {
+    hideAllContextMenus();
+    setCurrentContextList(listId);
+    const menu = document.getElementById('contextMenu');
+    if (!menu) return null;
+    const aggregate = aotyYear !== null;
+    if (aggregate) menu.dataset.aggregateYear = String(aotyYear);
+    else delete menu.dataset.aggregateYear;
+    document
+      .getElementById('ownedListActions')
+      .classList.toggle('hidden', aggregate);
+    document
+      .getElementById('copyAotyLinkOption')
+      .classList.toggle('hidden', !aggregate);
+    return menu;
+  }
+
+  function showAotyMenu(year, x, y) {
+    const menu = prepareListMenu(null, year);
+    if (menu) positionContextMenu(menu, x, y);
+  }
+
   /**
    * Attach desktop context menu to button
    * @param {HTMLElement} button - Button element
@@ -528,10 +553,7 @@ export function createListNav(deps = {}) {
       e.preventDefault();
       e.stopPropagation();
 
-      hideAllContextMenus();
-      setCurrentContextList(listId);
-
-      const contextMenu = document.getElementById('contextMenu');
+      const contextMenu = prepareListMenu(listId);
       if (!contextMenu) return;
 
       const menuConfig = buildListMenuConfig({
@@ -1348,6 +1370,7 @@ export function createListNav(deps = {}) {
     collapseGroupsForActiveList,
     refreshCommunityLists,
     refreshAotyYears: () => aotyNav.refresh(),
+    showAotyMenu,
     updateAotyActiveState,
     refreshYearLockMarks,
     createGroupHeaderHTML,
