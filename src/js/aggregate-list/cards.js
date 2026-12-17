@@ -1,6 +1,5 @@
 /**
- * Aggregate list card markup (revealed cards, reveal-mode cards and
- * pre-reveal placeholders).
+ * Aggregate list card markup (revealed cards and pre-reveal placeholders).
  */
 import { escapeHtml } from '../utils/html-utils.js';
 import { isGothicUi } from '../utils/ui-variant.js';
@@ -113,8 +112,7 @@ function gothicAlbumCardHtml(album, fadeIn, style) {
 }
 
 /**
- * Compact album card. Pass `fadeInDelayMs` to fade the card in (revealed
- * list); reveal-mode cards are shown by burning their overlay away instead.
+ * Compact album card. Pass `fadeInDelayMs` to fade the card in.
  */
 export function albumCardHtml(
   album,
@@ -151,19 +149,6 @@ export function albumCardHtml(
   );
 }
 
-/** Reveal-mode card: the album card covered by a burnable overlay. */
-export function revealCardHtml(album) {
-  return (
-    `<div class="reveal-card-wrapper" data-reveal-rank="${album.rank}">` +
-    albumCardHtml(album) +
-    `<div class="burn-overlay" data-rank="${album.rank}">` +
-    `<span class="rank-preview">#${album.rank}</span>` +
-    '<div class="ember-container"></div>' +
-    '</div>' +
-    '</div>'
-  );
-}
-
 /** Locked placeholder card shown before the list is revealed. */
 export function placeholderCardHtml(rank, delayMs) {
   return (
@@ -185,7 +170,7 @@ export function placeholderCardHtml(rank, delayMs) {
   );
 }
 
-/** Render the revealed list (normal mode, after the reveal was seen). */
+/** Render the revealed list. */
 export function renderAggregateList(container, data) {
   if (!data.albums || data.albums.length === 0) {
     container.innerHTML = EMPTY_LIST_HTML;

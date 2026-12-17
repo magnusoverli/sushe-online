@@ -319,10 +319,11 @@ describe('settings aggregate actions', () => {
     assert.deepStrictEqual(managerCalls, [2023]);
   });
 
-  it('refreshes community lists when aggregate confirmation reveals the year', async () => {
+  it('refreshes community lists and AOTY years when aggregate confirmation reveals the year', async () => {
     const categoryData = { admin: { stale: true } };
     const loads = [];
     let communityRefreshes = 0;
+    let aotyRefreshes = 0;
     const actions = createSettingsAggregateActions({
       showConfirmation: async () => true,
       apiCall: async () => ({ success: true, revealed: true }),
@@ -332,6 +333,9 @@ describe('settings aggregate actions', () => {
       refreshCommunityLists: async () => {
         communityRefreshes += 1;
       },
+      refreshAotyYears: async () => {
+        aotyRefreshes += 1;
+      },
       doc: { querySelector: () => null },
     });
 
@@ -340,6 +344,7 @@ describe('settings aggregate actions', () => {
     assert.strictEqual(categoryData.admin, null);
     assert.deepStrictEqual(loads, ['admin']);
     assert.strictEqual(communityRefreshes, 1);
+    assert.strictEqual(aotyRefreshes, 1);
   });
 
   it('recomputes aggregate list and refreshes stats grid content', async () => {

@@ -1,8 +1,7 @@
 /* Gothic Precision AOTY page: an obsidian ground, the title under a
    spaced eyebrow and over a thorned rule, ranked albums as hairline rows
    with diamond rank marks, title over artist, a quiet mono data line and a
-   points column. A contributor filter sits above the list. The reveal
-   celebration keeps its own effects. */
+   points column. A contributor filter sits above the list. */
 html[data-ui='gothic'] body.g-aoty {
   background: var(--g-ground);
 }
@@ -71,13 +70,6 @@ html[data-ui='gothic'] .g-aoty .position-badge.silver::before {
 
 html[data-ui='gothic'] .g-aoty .position-badge.bronze::before {
   border-color: var(--medal-bronze);
-}
-
-html[data-ui='gothic'] .g-aoty .reveal-button {
-  border: 1px solid var(--g-accent);
-  border-radius: 0;
-  font-weight: 500;
-  letter-spacing: 0.02em;
 }
 
 html[data-ui='gothic'] .g-aoty main {

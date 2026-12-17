@@ -769,8 +769,9 @@ html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
   background: var(--tint-active);
 }
 
-/* "User lists" is a quiet sans heading under a hairline, set like the
-   "By Month" sub-group. */
+/* "Album of the Year" and "User lists" are quiet sans headings under a
+   hairline, set like the "By Month" sub-group. */
+html[data-ui='gothic'] .aoty-root .sidebar-group-header .sidebar-label,
 html[data-ui='gothic'] .community-root .sidebar-group-header .sidebar-label {
   font-family: var(--font-body);
   font-size: 14px;
@@ -778,15 +779,21 @@ html[data-ui='gothic'] .community-root .sidebar-group-header .sidebar-label {
   color: var(--g-ink);
 }
 
+html[data-ui='gothic'] .aoty-root .sidebar-group-header i,
 html[data-ui='gothic'] .community-root .sidebar-group-header i {
   color: var(--g-ornament);
 }
 
 @media (hover: hover) {
   html[data-ui='gothic'] .group-section .group-header-btn:hover,
+  html[data-ui='gothic'] .aoty-root .sidebar-group-header:hover,
   html[data-ui='gothic'] .community-root .sidebar-group-header:hover {
     background-color: var(--tint);
   }
+}
+
+html[data-ui='gothic'] .aoty-root-mark {
+  color: var(--g-amber);
 }
 
 /* ---------- Classic ID rules ----------

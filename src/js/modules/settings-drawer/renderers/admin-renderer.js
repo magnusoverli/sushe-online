@@ -244,9 +244,6 @@ export function createSettingsAdminRenderer() {
                     <a href="/aggregate-list/${year}" class="settings-button" target="_blank">
                       <i class="fas fa-eye mr-2"></i>View List
                     </a>
-                    <button class="settings-button aggregate-reset-reveal" data-year="${year}">
-                      <i class="fas fa-undo mr-2"></i>Reset Reveal
-                    </button>
                   `;
                   } else {
                     if (hasConfirmed) {

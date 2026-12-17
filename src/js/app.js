@@ -81,6 +81,7 @@ import { createNowPlayingRowHighlight } from './modules/now-playing-row-highligh
 import { createAlbumSelection } from './modules/album-selection.js';
 import { isMobileViewport, onViewportChange } from './utils/viewport.js';
 import { createCommunityViewer } from './modules/community-viewer.js';
+import { createAotyView } from './modules/aoty-view.js';
 import { createReleaseMonthView } from './modules/release-month-view.js';
 
 // Centralized state store
@@ -180,6 +181,31 @@ function getActiveCommunityListId() {
   return communityViewer.getActiveCommunityListId();
 }
 
+// Leave the current view for a read-only one that has no list ID.
+function enterReadOnlyView(title) {
+  communityViewer.clearSelection();
+  getAlbumDisplayModule().deactivate();
+  const previous = getCurrentListId();
+  if (previous) getRealtimeSyncModuleInstance()?.unsubscribeFromList(previous);
+  setCurrentListId('');
+  setCurrentRecommendationsYear(null);
+  updateListNavActiveState('');
+  updateHeaderTitle(title, { readOnly: true });
+  showLoadingSpinner(document.getElementById('albumContainer'));
+}
+
+const aotyView = createAotyView({
+  apiCall,
+  showToast,
+  doc: document,
+  enterView(title) {
+    releaseMonths.clearSelection();
+    clearYearLockUI();
+    enterReadOnlyView(title);
+  },
+  onActiveChange: () => getListNavModule().updateAotyActiveState(),
+});
+
 const releaseMonths = createReleaseMonthView({
   apiCall,
   getLists,
@@ -187,21 +213,14 @@ const releaseMonths = createReleaseMonthView({
   getAlbumDisplay: () => getAlbumDisplayModule(),
   toggleMobileLists: () => mobileDrawer.toggle(),
   enterView(title) {
-    communityViewer.clearSelection();
-    getAlbumDisplayModule().deactivate();
-    const previous = getCurrentListId();
-    if (previous)
-      getRealtimeSyncModuleInstance()?.unsubscribeFromList(previous);
-    setCurrentListId('');
-    setCurrentRecommendationsYear(null);
-    updateListNavActiveState('');
-    updateHeaderTitle(title, { readOnly: true });
-    showLoadingSpinner(document.getElementById('albumContainer'));
+    aotyView.clearSelection();
+    enterReadOnlyView(title);
   },
 });
 
 export function selectCommunityList(listId, summary) {
   releaseMonths.clearSelection();
+  aotyView.clearSelection();
   clearYearLockUI();
   return communityViewer.selectCommunityList(listId, summary);
 }
@@ -433,6 +452,7 @@ const albumSelection = createAlbumSelection({
   isEnabled: () =>
     !isMobileViewport() &&
     !releaseMonths.getActive() &&
+    !aotyView.getActiveYear() &&
     !getActiveCommunityListId() &&
     !isViewingRecommendations(),
   onModifierClick: () => hideAllContextMenus(),
@@ -702,6 +722,8 @@ const getListNavModule = createLazyModule(() =>
     getCurrentRecommendationsYear,
     selectCommunityList,
     getActiveCommunityListId,
+    selectAotyYear: (year) => aotyView.select(year),
+    getActiveAotyYear: () => aotyView.getActiveYear(),
     releaseMonths,
     getLockedYears,
   })
@@ -723,6 +745,10 @@ const mobileDrawer = createMobileDrawer({
 
 function refreshCommunityLists() {
   return getListNavModule().refreshCommunityLists();
+}
+
+function refreshAotyYears() {
+  return getListNavModule().refreshAotyYears();
 }
 
 function updateListNavActiveState(
@@ -937,6 +963,7 @@ const getListSelectionModule = createLazyModule(() =>
 
 export async function selectList(listId, options = {}) {
   releaseMonths.clearSelection();
+  aotyView.clearSelection();
   if (getCurrentListId()) getAlbumDisplayModule().deactivate();
   return getListSelectionModule().selectList(listId, options);
 }
@@ -953,6 +980,7 @@ const appAlbumNavigation = createAppAlbumNavigation({
 
 export function selectRecommendations(year) {
   releaseMonths.clearSelection();
+  aotyView.clearSelection();
   // Invalidate pending batches and lock checks before the container changes hands.
   if (getCurrentListId()) getAlbumDisplayModule().deactivate();
   communityViewer.clearSelection();
@@ -1023,6 +1051,7 @@ function initializeSettingsDrawer() {
         apiCall,
         refreshLockedYearStatus,
         refreshCommunityLists,
+        refreshAotyYears,
       });
       drawer.initialize();
       return drawer.openDrawer;

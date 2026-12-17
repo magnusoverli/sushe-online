@@ -960,22 +960,18 @@ describe('templates utilities', () => {
   });
 
   describe('aggregateListTemplate', () => {
-    it('should account for mobile safe areas and reduced motion in reveal UI', () => {
+    it('should keep faded-in rows visible under reduced motion', () => {
       const result = templates.aggregateListTemplate(
         { username: 'test' },
         2024
       );
-      const pageCss = readStyle('aggregate/page.css');
+      const cardsCss = readStyle('aggregate/cards.css');
 
       assert.ok(result.includes('/styles/aggregate'));
-      assert.ok(
-        pageCss.includes(
-          'bottom: calc(2rem + env(safe-area-inset-bottom, 0px))'
-        )
-      );
-      assert.ok(pageCss.includes('@media (prefers-reduced-motion: reduce)'));
-      assert.ok(pageCss.includes('.burn-overlay.burning'));
-      assert.ok(pageCss.includes('.golden-rays'));
+      assert.ok(result.includes('class="aoty-list'));
+      assert.ok(cardsCss.includes('@media (prefers-reduced-motion: reduce)'));
+      assert.ok(cardsCss.includes('opacity: 1 !important'));
+      assert.ok(!readStyle('aggregate/page.css').includes('.burn-overlay'));
     });
   });
 

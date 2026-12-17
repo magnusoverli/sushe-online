@@ -61,6 +61,7 @@ export function createSettingsDrawer(deps = {}) {
     deps.apiCall || (() => Promise.reject(new Error('apiCall not provided')));
   const refreshLockedYearStatus = deps.refreshLockedYearStatus;
   const refreshCommunityLists = deps.refreshCommunityLists;
+  const refreshAotyYears = deps.refreshAotyYears;
   const setTimeoutFn = deps.setTimeout || globalThis.setTimeout;
   const clearTimeoutFn = deps.clearTimeout || globalThis.clearTimeout;
 
@@ -296,7 +297,6 @@ export function createSettingsDrawer(deps = {}) {
   const {
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
-    handleResetAggregateReveal,
     handleToggleYearLock,
     handleToggleRecommendationLock,
     handleRecomputeAggregateList,
@@ -312,6 +312,7 @@ export function createSettingsDrawer(deps = {}) {
     createSettingsModalBase,
     refreshLockedYearStatus,
     refreshCommunityLists,
+    refreshAotyYears,
   });
 
   const { attachAdminHandlers } = createSettingsAdminHandlers({
@@ -344,7 +345,6 @@ export function createSettingsDrawer(deps = {}) {
     handleHistoricalListImport,
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
-    handleResetAggregateReveal,
     handleRecomputeAggregateList,
     handleAuditAggregateList,
     handleShowContributorManager,

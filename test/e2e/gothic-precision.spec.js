@@ -135,7 +135,7 @@ test.describe('Gothic Precision', () => {
     ];
     await page.route('**/api/aggregate-list/2025**', (route) =>
       route.fulfill({
-        json: { revealed: true, hasSeen: true, data: { albums } },
+        json: { revealed: true, data: { albums } },
       })
     );
     await page.goto('/aggregate-list/2025');
@@ -181,5 +181,53 @@ test.describe('Gothic Precision', () => {
     await page.locator('#aboutButton').click();
     await expect(page.locator('#aboutModal')).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('the sidebar opens a revealed AOTY read-only in the app', async ({
+    page,
+  }) => {
+    await page.route('**/api/revealed-years', (route) =>
+      route.fulfill({ json: { years: [{ year: 2025, totalAlbums: 2 }] } })
+    );
+    const voters = [
+      { username: 'Ola', points: 5, position: 1 },
+      { username: 'Ada', points: 4, position: 2 },
+    ];
+    const albums = ['A', 'B'].map((albumId, i) => ({
+      albumId,
+      rank: i + 1,
+      album: albumId,
+      artist: 'Band',
+      coverImage: '/favicon.png',
+      voters,
+      averagePosition: 1.5,
+      totalPoints: 9 - i,
+    }));
+    await page.route('**/api/aggregate-list/2025', (route) =>
+      route.fulfill({
+        json: { revealed: true, data: { participantCount: 2, albums } },
+      })
+    );
+    await signIn(page);
+    const entry = page.locator('#listNav [data-aoty-year="2025"]');
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-current', 'page');
+    const head = page.locator('#albumContainer .g-list-head');
+    await expect(head.locator('.g-list-head-title')).toHaveText(
+      'Album of the Year'
+    );
+    await expect(head.locator('.g-list-head-eyebrow')).toHaveText(
+      '2025·2 lists·2 albums'
+    );
+    await expect(head.locator('[data-g-add-album]')).toHaveCount(0);
+    await expect(page.locator('#albumContainer .agg-title')).toHaveText([
+      'A',
+      'B',
+    ]);
+    await page.getByRole('button', { name: 'Ola' }).click();
+    await expect(
+      page.locator('#albumContainer .agg-filter-reset')
+    ).toBeVisible();
+    expect(page.url()).not.toContain('?');
   });
 });

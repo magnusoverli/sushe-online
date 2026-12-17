@@ -128,34 +128,6 @@ module.exports = (app, deps) => {
   );
 
   app.get(
-    '/api/aggregate-list/:year/has-seen',
-    ensureAuthAPI,
-    validateYearParam,
-    asyncHandler(handlers.hasSeen, 'checking reveal view status', {
-      errorMessage: 'Database error',
-    })
-  );
-
-  app.post(
-    '/api/aggregate-list/:year/mark-seen',
-    ensureAuthAPI,
-    validateYearParam,
-    asyncHandler(handlers.markSeen, 'marking reveal as seen', {
-      errorMessage: 'Database error',
-    })
-  );
-
-  app.delete(
-    '/api/aggregate-list/:year/reset-seen',
-    ensureAuthAPI,
-    ensureAdmin,
-    validateYearParam,
-    asyncHandler(handlers.resetSeen, 'resetting reveal view status', {
-      errorMessage: 'Database error',
-    })
-  );
-
-  app.get(
     '/api/aggregate-list/:year/contributors',
     ensureAuthAPI,
     ensureAdmin,
@@ -245,6 +217,14 @@ module.exports = (app, deps) => {
     '/api/locked-years',
     ensureAuthAPI,
     asyncHandler(handlers.getLockedYears, 'fetching locked years', {
+      errorMessage: 'Database error',
+    })
+  );
+
+  app.get(
+    '/api/revealed-years',
+    ensureAuthAPI,
+    asyncHandler(handlers.getRevealedYears, 'fetching revealed years', {
       errorMessage: 'Database error',
     })
   );

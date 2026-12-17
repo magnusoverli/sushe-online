@@ -3,4 +3,5 @@
    Loaded by views/aggregate-list-page.ejs after global.css.
    Partials are imported in cascade order.
    ============================================================ */
+@import './aggregate/cards.css';
 @import './aggregate/page.css';
