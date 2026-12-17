@@ -141,13 +141,9 @@ export function createActionSheet({
   labelledBy,
   onClose,
 }) {
-  // Remove any existing action sheet at this z-level
-  const zClass = zIndex === '50' ? 'z-50' : `z-${zIndex}`;
-  const escapedSelector =
-    zIndex === '50'
-      ? '.fixed.inset-0.z-50.lg\\:hidden'
-      : `.fixed.inset-0.z-\\[${zIndex}\\]`;
-  const existingSheet = document.querySelector(escapedSelector);
+  // Tailwind needs literal classes to place the list sheet above the drawer.
+  const zClass = zIndex === '60' ? 'z-60' : 'z-50';
+  const existingSheet = document.querySelector(`.action-sheet.${zClass}`);
   if (existingSheet) {
     destroyModalForElement(existingSheet);
   }
@@ -161,7 +157,7 @@ export function createActionSheet({
   }
 
   const sheet = document.createElement('div');
-  const classes = ['fixed', 'inset-0', zClass];
+  const classes = ['action-sheet', 'fixed', 'inset-0', zClass];
   if (lgHidden) {
     classes.push('lg:hidden');
   }
