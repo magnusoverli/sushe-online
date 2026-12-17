@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "feature",
+    "description": "Editing controls are now disabled for locked main lists.",
+    "hash": "ea3566d5114ac1d952beb48b250ee7f0d94c6c95",
+    "commitMessage": "Disable editing controls for locked main lists (#448)\n\n- Keep the year lock in the sidebar and remove the repeated header and mobile messages.\n- Disable edits and locked destinations in desktop and mobile menus while keeping other lists editable.\n- Cover switching lists, imports, recommendations and main-list setup with regression tests."
+  },
+  {
+    "date": "2026-12-17",
     "category": "ui",
     "description": "Updated RateYourMusic badges to match the Gothic Precision style.",
     "hash": "320f2f5008961eec34e5e3587909466b621ffa9e",
