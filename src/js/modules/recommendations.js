@@ -183,7 +183,7 @@ export function createRecommendations(deps = {}) {
       aria-label="${escapeHtmlAttr(ariaLabel)}"
       role="button"
       tabindex="0">
-      <i class="fas fa-list"></i>
+      <i class="fas fa-list" aria-hidden="true"></i>
     </div>`;
   }
 
@@ -665,7 +665,6 @@ export function createRecommendations(deps = {}) {
         ${renderMobileCoverSection(albumData, index, {
           coverClass:
             'mobile-album-cover relative w-20 h-20 flex items-center justify-center bg-gray-800 rounded-lg',
-          coverExtraHtml: inUserListsBadgeHtml,
           dateClass: 'text-xs whitespace-nowrap text-faint',
           dateText: formattedDate,
           dateWrapperClass: 'flex-1 flex items-center mt-1',
@@ -729,6 +728,9 @@ export function createRecommendations(deps = {}) {
           <div class="flex-1"></div>
         </div>
         
+        <!-- INDICATOR RAIL: same bare-icon slot as the list card's rail -->
+        <div data-mobile-album-badges class="rec-mcard-rail">${inUserListsBadgeHtml}</div>
+
         <!-- MENU SECTION -->
         <div class="shrink-0 w-[25px] border-l border-gray-800/50" style="display: flex; align-items: center; justify-content: center;">
           <button data-rec-menu-btn aria-label="Recommendation actions" class="no-drag text-gray-400 active:text-gray-200" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transform: translateX(7px);">
@@ -1254,11 +1256,11 @@ export function createRecommendations(deps = {}) {
 
           row.innerHTML = `
             ${renderDesktopCoverCell(albumData, index, {
-              badgesHtml: inUserListsBadgeHtml,
               cellClass: 'cover-cell flex items-center justify-center',
               loadMode: 'lazy',
             })}
             ${renderDesktopAlbumCell(albumData, {
+              badgesHtml: inUserListsBadgeHtml,
               cellClass: 'album-cell flex flex-col justify-center min-w-0',
               includeAvailability: false,
               includeTitle: true,

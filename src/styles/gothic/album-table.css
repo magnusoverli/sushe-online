@@ -290,6 +290,7 @@
 
   html[data-ui='gothic'] .album-badge-strip .summary-badge,
   html[data-ui='gothic'] .album-badge-strip .recommendation-badge,
+  html[data-ui='gothic'] .album-badge-strip .in-user-lists-badge,
   html[data-ui='gothic'] .album-badge-strip .taxonomy-trigger {
     width: 18px;
     height: 18px;
@@ -308,6 +309,10 @@
 
   html[data-ui='gothic'] .album-badge-strip .taxonomy-trigger {
     color: var(--g-badge-taxonomy);
+  }
+
+  html[data-ui='gothic'] .album-badge-strip .in-user-lists-badge {
+    color: var(--g-badge-in-lists);
   }
 
   html[data-ui='gothic'] .album-badge-strip i {

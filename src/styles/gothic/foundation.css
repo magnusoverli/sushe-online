@@ -25,6 +25,7 @@ html[data-ui='gothic'] {
   --g-badge-summary: var(--palette-amber-400);
   --g-badge-recommendation: var(--palette-blue-400);
   --g-badge-taxonomy: var(--palette-green-400);
+  --g-badge-in-lists: var(--palette-green-400);
 
   /* Empty fields ("Genre 1", "Comment"): a step dimmer than the shared
      smoke, still readable as a placeholder. */

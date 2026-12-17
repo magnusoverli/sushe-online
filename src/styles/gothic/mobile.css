@@ -335,6 +335,10 @@
     color: var(--g-badge-taxonomy);
   }
 
+  html[data-ui='gothic'] .rec-mcard-rail .in-user-lists-badge-mobile {
+    color: var(--g-badge-in-lists);
+  }
+
   /* ---------- Add button: a hexagonal seal ---------- */
   /* Echoes the header's About / Settings hexagons. The seal is solid so
      cards never show through it; a soft halo of the ground, drawn by a
