@@ -26,6 +26,8 @@ import {
   splitSidebarSections,
   buildGroupReorder,
   createSidebarSection,
+  createSectionExpandStore,
+  setSectionExpanded,
 } from './sidebar-sections.js';
 
 /**
@@ -132,6 +134,21 @@ export function createListNav(deps = {}) {
       }
     },
   });
+
+  const sectionExpand = createSectionExpandStore({
+    getScope: () => {
+      const user = getCurrentUser() || {};
+      return user._id || user.username || 'anonymous';
+    },
+  });
+
+  // Fold or open a section in the sidebar and the drawer alike.
+  function toggleSidebarSection(key, expanded) {
+    sectionExpand.setExpanded(key, expanded);
+    document
+      .querySelectorAll(`[data-sidebar-section="${key}"]`)
+      .forEach((section) => setSectionExpanded(section, expanded));
+  }
 
   const aotyNav = createAotyNav({
     apiCall,
@@ -393,8 +410,9 @@ export function createListNav(deps = {}) {
 
     return `
       <button data-recommendations-year="${year}" class="recommendations-btn sidebar-leaf ${widthClass} transition-colors duration-200 text-gray-300 ${activeClass}">
-        <i class="fas fa-thumbs-up ${isMobile ? 'icon-filled' : ''} mr-1.5 shrink-0 text-blue-400" aria-hidden="true"></i>
         <span class="sidebar-label">Recommendations</span>
+        <i class="fas fa-thumbs-up sidebar-row-mark ${isMobile ? 'icon-filled' : ''} ml-1 shrink-0 text-blue-400" aria-hidden="true"></i>
+        <span class="sidebar-count sidebar-count-empty" aria-hidden="true"></span>
       </button>
     `;
   }
@@ -861,7 +879,11 @@ export function createListNav(deps = {}) {
         createGroupSection(group, isMobile, container)
       );
       container.appendChild(
-        createSidebarSection(document, key, elements, idPrefix)
+        createSidebarSection(document, key, elements, {
+          idPrefix,
+          expanded: sectionExpand.isExpanded(key),
+          onToggle: toggleSidebarSection,
+        })
       );
     }
     aotyNav.appendRoot(container, isMobile);

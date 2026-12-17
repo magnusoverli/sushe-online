@@ -379,9 +379,25 @@ html[data-ui='gothic'] .sidebar-section-label {
 
 html[data-ui='gothic'] .sidebar-section-label::after {
   content: '';
+  order: 1;
   flex: 1;
   height: 1px;
   background: var(--hairline);
+}
+
+/* The chevron closes the hairline, as on Album of the Year and User lists. */
+html[data-ui='gothic'] .sidebar-section-label .section-chevron {
+  order: 2;
+  margin: 0;
+  font-size: 9px;
+  color: var(--g-ornament);
+}
+
+@media (hover: hover) {
+  html[data-ui='gothic'] .sidebar-section-label:hover,
+  html[data-ui='gothic'] .sidebar-section-label:hover .section-chevron {
+    color: var(--g-ink-strong);
+  }
 }
 
 html[data-ui='gothic'] .sidebar-section-groups {
@@ -511,10 +527,25 @@ html[data-ui='gothic'] i.fa-star::before {
   content: none;
 }
 
-html[data-ui='gothic'] .sidebar-list-btn .fa-star {
+/* Row marks (main list hexagon, recommendations thumb) share one column:
+   counts hold a fixed width, so the mark sits in the same place on every
+   row, including rows with no count. */
+html[data-ui='gothic'] .sidebar-list-btn .fa-star,
+html[data-ui='gothic'] .recommendations-btn .sidebar-row-mark {
   width: 13px;
   height: 13px;
   margin: 0 4px 0 8px;
+}
+
+html[data-ui='gothic'] .recommendations-btn .sidebar-row-mark {
+  font-size: 12px;
+  line-height: 13px;
+  text-align: center;
+}
+
+html[data-ui='gothic'] .sidebar-leaf .sidebar-count {
+  min-width: 3ch;
+  text-align: right;
 }
 
 /* Same fixed blue as the album rows' recommendation badge. */
