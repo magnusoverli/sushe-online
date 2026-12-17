@@ -1,6 +1,6 @@
 import {
   buildListMenuConfig,
-  configureMainToggle,
+  configureListMenuLocks,
 } from '../list-menu-shared.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 
@@ -133,6 +133,9 @@ export function createMobileListActionMenu(deps = {}) {
       '[data-action="send-to-service"]'
     );
     const deleteBtn = actionSheet.querySelector('[data-action="delete"]');
+    const moveToCollectionBtn = actionSheet.querySelector(
+      '[data-action="move-to-collection"]'
+    );
     actionSheet
       .querySelector('[data-action="share-listening-room"]')
       ?.addEventListener('click', async (event) => {
@@ -196,7 +199,11 @@ export function createMobileListActionMenu(deps = {}) {
     });
 
     if (toggleMainBtn) {
-      configureMainToggle(toggleMainBtn, menuConfig, getLockedYears);
+      configureListMenuLocks(toggleMainBtn, menuConfig, getLockedYears, [
+        editBtn,
+        deleteBtn,
+        moveToCollectionBtn,
+      ]);
       toggleMainBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -212,9 +219,6 @@ export function createMobileListActionMenu(deps = {}) {
       await listMenuActions.sendToMusicService(listId);
     });
 
-    const moveToCollectionBtn = actionSheet.querySelector(
-      '[data-action="move-to-collection"]'
-    );
     if (moveToCollectionBtn) {
       moveToCollectionBtn.addEventListener('click', (event) => {
         event.preventDefault();

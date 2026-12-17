@@ -464,7 +464,7 @@ export function createSettingsDrawer(deps = {}) {
     if (fab) {
       // Only show FAB if there's a current list (matches mobile menu pattern)
       if (currentList) {
-        fab.style.opacity = '1';
+        fab.style.opacity = '';
         fab.style.pointerEvents = 'auto';
       }
     }

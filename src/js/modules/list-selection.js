@@ -38,6 +38,7 @@ export function createListSelection(deps = {}) {
     getCurrentListId,
     getRealtimeSyncModuleInstance,
     getLists,
+    getLockedYears,
     updateListNavActiveState,
     updateHeaderTitle,
     showLoadingSpinner,
@@ -170,12 +171,15 @@ export function createListSelection(deps = {}) {
         }
       }
 
-      const listName = getLists()[listId]?.name || '';
+      const meta = getLists()[listId];
+      const listName = meta?.name || '';
       updateListNavActiveState(listId);
       updateHeaderTitle(listName);
 
       const fab = doc?.getElementById('addAlbumFAB');
+      const checkLock = meta?.isMain && meta.year ? getLockedYears : null;
       if (fab) {
+        fab.disabled = Boolean(checkLock);
         fab.style.display = listId ? 'flex' : 'none';
       }
 
@@ -219,7 +223,7 @@ export function createListSelection(deps = {}) {
         }
 
         if (ownsSelection(selection)) {
-          await preloadInitialCoverImages(data);
+          await Promise.all([preloadInitialCoverImages(data), checkLock?.()]);
           if (!ownsSelection(selection)) return;
 
           displayAlbums(getListData(listId) || data, {

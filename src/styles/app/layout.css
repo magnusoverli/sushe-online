@@ -61,6 +61,34 @@
   }
 }
 
+.group-section .sidebar-group-lock {
+  display: none;
+  flex-shrink: 0;
+  margin-left: 8px;
+  font-size: 10px;
+  color: var(--g-amber, var(--color-yellow-500));
+}
+
+.group-section[data-year-locked] .sidebar-group-lock {
+  display: inline-block;
+}
+
+button.year-lock-disabled:disabled {
+  opacity: 0.45;
+  cursor: not-allowed !important;
+}
+
+#albumContainer[data-list-locked] .album-row .text-empty-field,
+#albumContainer[data-list-locked] .empty-list-add-hint {
+  display: none;
+}
+
+#albumContainer[data-list-locked]
+  .album-row
+  :is(.album-cell-text, .track-cell) {
+  cursor: default;
+}
+
 /* FAB styling */
 #addAlbumFAB {
   box-shadow: var(--shadow-medium);

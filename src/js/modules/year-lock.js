@@ -4,7 +4,7 @@
  * Frontend helpers for checking year lock status and handling locked year UI
  */
 
-import { isMobileViewport } from '../utils/viewport.js';
+import { setYearLockDisabled } from './list-lock-controls.js';
 import { apiCall } from './api-client.js';
 
 /**
@@ -14,7 +14,7 @@ import { apiCall } from './api-client.js';
 export async function fetchLockedYears() {
   try {
     const response = await apiCall('/api/locked-years');
-    return response.years || [];
+    return (response.years || []).map(Number);
   } catch (err) {
     console.error('Error fetching locked years:', err);
     return [];
@@ -25,6 +25,7 @@ export async function fetchLockedYears() {
  * Cache for locked years to reduce API calls
  */
 let lockedYearsCache = null;
+let pendingYears = null;
 let cacheTimestamp = 0;
 const CACHE_DURATION = 30000; // 30 seconds
 
@@ -38,7 +39,12 @@ export async function getLockedYears() {
     return lockedYearsCache;
   }
 
-  lockedYearsCache = await fetchLockedYears();
+  // The sidebar and the current list need the same answer on startup.
+  const request = (pendingYears ??= fetchLockedYears());
+  const years = await request;
+  if (pendingYears !== request) return getLockedYears();
+  pendingYears = null;
+  lockedYearsCache = years;
   cacheTimestamp = now;
   return lockedYearsCache;
 }
@@ -49,6 +55,7 @@ export async function getLockedYears() {
  */
 export function invalidateLockedYearsCache() {
   lockedYearsCache = null;
+  pendingYears = null;
   cacheTimestamp = 0;
 }
 
@@ -61,7 +68,7 @@ export async function isYearLocked(year) {
   if (!year) return false;
 
   const lockedYears = await getLockedYears();
-  return lockedYears.includes(year);
+  return lockedYears.includes(Number(year));
 }
 
 /**
@@ -86,7 +93,7 @@ export async function isListLocked(year, isMain) {
 export function isYearLockedSync(year) {
   if (!year) return false;
   if (!lockedYearsCache) return false;
-  return lockedYearsCache.includes(year);
+  return lockedYearsCache.includes(Number(year));
 }
 
 /**
@@ -102,59 +109,18 @@ export function isListLockedSync(year, isMain) {
 
 // ============ YEAR LOCK UI HELPERS ============
 
-/**
- * Show year-locked UI: header indicator on desktop, banner in album container on mobile
- * @param {HTMLElement} container - The #albumContainer element
- * @param {number} year - The locked year
- */
-export function showYearLockUI(container, year) {
-  const isMobile = isMobileViewport();
-
-  // Desktop: populate header lock indicator
-  const headerIndicator = document.getElementById('headerLockIndicator');
-  if (headerIndicator && !isMobile) {
-    headerIndicator.innerHTML = `
-      <div class="flex items-center gap-2 bg-yellow-900/20 border border-yellow-700/50 rounded px-3 py-1">
-        <i class="fas fa-lock text-yellow-500 text-xs"></i>
-        <span class="text-yellow-300 text-xs">Year ${year} is locked</span>
-      </div>
-    `;
-  }
-
-  // Mobile: show banner in album container
-  if (isMobile && container) {
-    const existingBanner = container.querySelector('.year-locked-banner');
-    if (!existingBanner) {
-      const banner = document.createElement('div');
-      banner.className =
-        'year-locked-banner bg-yellow-900/20 border border-yellow-700 rounded-lg p-3 mb-4 flex items-center gap-3 text-yellow-200';
-      banner.innerHTML = `
-        <i class="fas fa-lock text-yellow-500"></i>
-        <span class="text-sm">
-          Year ${year} is locked. You cannot reorder, add, or edit albums in this list.
-        </span>
-      `;
-      container.insertBefore(banner, container.firstChild);
-    }
-  }
+function setListLockUI(container, locked) {
+  container?.toggleAttribute('data-list-locked', locked);
+  setYearLockDisabled(document.getElementById('addAlbumFAB'), locked);
+  setYearLockDisabled(container?.querySelector('[data-g-add-album]'), locked);
 }
 
-/**
- * Clear year-locked UI: header indicator and album container banner
- * @param {HTMLElement} [container] - The #albumContainer element (optional)
- */
-export function clearYearLockUI(container) {
-  // Clear header lock indicator
-  const headerIndicator = document.getElementById('headerLockIndicator');
-  if (headerIndicator) {
-    headerIndicator.innerHTML = '';
-  }
+export function showYearLockUI(container) {
+  setListLockUI(container, true);
+}
 
-  // Remove album container banner if present
-  if (container) {
-    const banner = container.querySelector('.year-locked-banner');
-    if (banner) {
-      banner.remove();
-    }
-  }
+export function clearYearLockUI(
+  container = document.getElementById('albumContainer')
+) {
+  setListLockUI(container, false);
 }

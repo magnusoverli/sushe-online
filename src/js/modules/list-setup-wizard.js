@@ -4,6 +4,7 @@
  */
 
 import { apiCall } from './api-client.js';
+import { getLockedYears } from './year-lock.js';
 import { showToast } from './toast.js';
 import { escapeHtml } from '../utils/html-utils.js';
 
@@ -11,6 +12,14 @@ import { escapeHtml } from '../utils/html-utils.js';
 let setupData = null;
 const pendingUpdates = new Map();
 let refreshLists = null;
+
+export function getSetupTasks({ listsWithoutYear, yearsSummary }, lockedYears) {
+  const yearsNeedingMain = yearsSummary.filter(
+    ({ hasMain, year }) => !hasMain && !lockedYears.includes(Number(year))
+  );
+  if (!listsWithoutYear.length && !yearsNeedingMain.length) return null;
+  return { listsWithoutYear, yearsNeedingMain };
+}
 
 /**
  * Check if user needs to complete list setup and show wizard if needed
@@ -32,8 +41,8 @@ export async function checkListSetupStatus(options = {}) {
     }
 
     if (status.needsSetup) {
-      setupData = status;
-      showListSetupWizard();
+      setupData = getSetupTasks(status, await getLockedYears());
+      if (setupData) showListSetupWizard();
     }
   } catch (err) {
     console.warn('Failed to check list setup status:', err);
@@ -79,7 +88,7 @@ function showListSetupWizard() {
  * Render the wizard content based on setup data
  */
 function renderWizardContent(container) {
-  const { listsWithoutYear, yearsSummary } = setupData;
+  const { listsWithoutYear, yearsNeedingMain } = setupData;
 
   let html = '';
 
@@ -111,8 +120,6 @@ function renderWizardContent(container) {
   }
 
   // Section 2: Years needing main list designation
-  const yearsNeedingMain = yearsSummary.filter((y) => !y.hasMain);
-
   if (yearsNeedingMain.length > 0) {
     html += `
       <div class="mb-6">
@@ -256,9 +263,7 @@ function updateSaveButton() {
   });
 
   // Check if all years needing main have one selected
-  const yearsNeedingMain =
-    setupData?.yearsSummary?.filter((y) => !y.hasMain) || [];
-  const allMainsSet = yearsNeedingMain.every((yearData) => {
+  const allMainsSet = setupData.yearsNeedingMain.every((yearData) => {
     const radios = document.querySelectorAll(
       `input[name="main-${yearData.year}"]:checked`
     );
@@ -302,9 +307,7 @@ async function handleSave() {
   });
 
   // Also add main selections that weren't already in pendingUpdates
-  const yearsNeedingMain =
-    setupData?.yearsSummary?.filter((y) => !y.hasMain) || [];
-  yearsNeedingMain.forEach((yearData) => {
+  setupData.yearsNeedingMain.forEach((yearData) => {
     const checked = document.querySelector(
       `input[name="main-${yearData.year}"]:checked`
     );

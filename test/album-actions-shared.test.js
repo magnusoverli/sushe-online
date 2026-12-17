@@ -42,6 +42,16 @@ describe('shared album actions', async () => {
     );
   });
 
+  it('blocks a stale edit action after the main list is locked', () => {
+    const { deps, module } = build({
+      getLists: () => ({ 'list-1': { year: 2024, isMain: true } }),
+      isYearLockedSync: () => true,
+    });
+    module.runAlbumAction('edit', { index: 0, albumId: null });
+    assert.strictEqual(deps.showMobileEditForm.mock.calls.length, 0);
+    assert.match(deps.showToast.mock.calls[0].arguments[0], /locked/);
+  });
+
   it('falls back to the identity when the index is stale', () => {
     const { deps, module } = build({
       findAlbumByIdentity: mock.fn(() => ({ album: albums[0], index: 0 })),

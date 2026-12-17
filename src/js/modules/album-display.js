@@ -378,11 +378,13 @@ export function createAlbumDisplay(deps = {}) {
    */
   function attachDesktopEventHandlers(row) {
     const currentList = getCurrentList();
+    const locked = () => row.closest?.('[data-list-locked]');
 
     // Add click handler to track cell for quick selection
     const trackCell = row.querySelector('.track-cell');
     if (trackCell) {
       trackCell.onclick = async () => {
+        if (locked()) return;
         const currentIndex = parseInt(row.dataset.index);
         const albumsForTrack = getListData(currentList);
         const album = albumsForTrack && albumsForTrack[currentIndex];
@@ -396,7 +398,8 @@ export function createAlbumDisplay(deps = {}) {
           }
         }
 
-        if (!row.isConnected || getCurrentList() !== currentList) return;
+        if (!row.isConnected || locked() || getCurrentList() !== currentList)
+          return;
         const index = Number(row.dataset.index);
         const current = getListData(currentList)?.[index];
         if (current !== album && (!album._id || current?._id !== album._id))
@@ -406,49 +409,18 @@ export function createAlbumDisplay(deps = {}) {
       };
     }
 
-    // Add click handler to country cell (hidden when column is toggled off)
-    const countryCell = row.querySelector('.country-cell');
-    if (countryCell) {
-      countryCell.onclick = () => {
-        const currentIndex = parseInt(row.dataset.index);
-        makeCountryEditable(countryCell, currentIndex);
+    function bindEditor(selector, edit, field) {
+      const cell = row.querySelector(selector);
+      if (!cell) return;
+      cell.onclick = () => {
+        if (!locked()) edit(cell, Number(row.dataset.index), field);
       };
     }
-
-    // Add click handlers to genre cells
-    const genre1Cell = row.querySelector('.genre-1-cell');
-    if (genre1Cell) {
-      genre1Cell.onclick = () => {
-        const currentIndex = parseInt(row.dataset.index);
-        makeGenreEditable(genre1Cell, currentIndex, 'genre_1');
-      };
-    }
-
-    const genre2Cell = row.querySelector('.genre-2-cell');
-    if (genre2Cell) {
-      genre2Cell.onclick = () => {
-        const currentIndex = parseInt(row.dataset.index);
-        makeGenreEditable(genre2Cell, currentIndex, 'genre_2');
-      };
-    }
-
-    // Add click handler to comment cell
-    const commentCell = row.querySelector('.comment-cell');
-    if (commentCell) {
-      commentCell.onclick = () => {
-        const currentIndex = parseInt(row.dataset.index);
-        makeCommentEditable(commentCell, currentIndex);
-      };
-    }
-
-    // Add click handler to comment 2 cell
-    const comment2Cell = row.querySelector('.comment-2-cell');
-    if (comment2Cell) {
-      comment2Cell.onclick = () => {
-        const currentIndex = parseInt(row.dataset.index);
-        makeComment2Editable(comment2Cell, currentIndex);
-      };
-    }
+    bindEditor('.country-cell', makeCountryEditable);
+    bindEditor('.genre-1-cell', makeGenreEditable, 'genre_1');
+    bindEditor('.genre-2-cell', makeGenreEditable, 'genre_2');
+    bindEditor('.comment-cell', makeCommentEditable);
+    bindEditor('.comment-2-cell', makeComment2Editable);
 
     // Right-click handler for album rows: the context menu module decides
     // whether it acts on this album or on the multi-row selection it is in.
@@ -1518,12 +1490,6 @@ export function createAlbumDisplay(deps = {}) {
     )
       return;
 
-    // Clear lock UI eagerly on full rebuild (list switch) to prevent stale
-    // indicators from a previous list's async isListLocked check
-    if (forceFullRebuild) {
-      clearYearLockUIFn(container);
-    }
-
     // Try incremental update first using fingerprint comparison
     if (!readOnly && !forceFullRebuild && !progressiveRenderTarget) {
       const updateType = detectUpdateType(lastRenderedMutableState, albums, {
@@ -1615,41 +1581,47 @@ export function createAlbumDisplay(deps = {}) {
       window.setTimeout(callback, 0);
     };
 
+    // Keep drag sorting off until both rendering and the lock check finish.
+    let renderFinished = false;
+    let editable = false;
+    const enableEditing = () => {
+      clearYearLockUIFn(container);
+      editable = true;
+      if (renderFinished) initializeUnifiedSorting(container, isMobile);
+    };
+    const applyListLock = () => {
+      if (readOnly) return;
+      const listId = getCurrentList();
+      const meta = getListMetadata(listId);
+      if (!meta?.year || !meta.isMain) {
+        enableEditing();
+        return;
+      }
+      isListLockedFn(meta.year, meta.isMain).then((locked) => {
+        if (
+          activeRenderGeneration !== renderGeneration ||
+          getCurrentList() !== listId
+        )
+          return;
+        if (locked) {
+          destroySorting?.(container);
+          showYearLockUIFn(container, meta.year);
+        } else {
+          enableEditing();
+        }
+      });
+    };
+
     const finalizeRenderedList = () => {
       if (activeRenderGeneration !== renderGeneration) return;
       progressiveRenderTarget = null;
       lastRenderedMutableState = snapshot;
+      renderFinished = true;
+      if (editable) initializeUnifiedSorting(container, isMobile);
 
       if (mainRanks) {
         if (!isMobile) initSummaryTooltips(container);
         return;
-      }
-
-      // Only enable sorting if the list is not locked (main list in locked year)
-      const currentList = getCurrentList();
-      const listMeta = getListMetadata(currentList);
-      const listYear = listMeta?.year || null;
-      const listIsMain = listMeta?.isMain || false;
-
-      if (listYear && listIsMain) {
-        // Only check lock status for main lists
-        isListLockedFn(listYear, listIsMain).then((locked) => {
-          if (activeRenderGeneration !== renderGeneration) return;
-          if (!locked) {
-            initializeUnifiedSorting(container, isMobile);
-            clearYearLockUIFn(container);
-          } else {
-            // Main list is locked - destroy any existing sortable instance
-            if (destroySorting) {
-              destroySorting(container);
-            }
-            showYearLockUIFn(container, listYear);
-          }
-        });
-      } else {
-        // Non-main lists or collections - always enable sorting
-        initializeUnifiedSorting(container, isMobile);
-        clearYearLockUIFn(container);
       }
 
       // Initialize album summary tooltips (desktop only)
@@ -1706,11 +1678,12 @@ export function createAlbumDisplay(deps = {}) {
         'empty-state grain relative text-center text-faint mt-20 px-4';
       emptyDiv.innerHTML = `
         <p class="text-xl mb-2">This list is empty</p>
-        <p class="text-sm">Click the + button to add albums${isMobile ? '' : ' or use the Add Album button'}</p>
+        <p class="text-sm empty-list-add-hint">Click the + button to add albums${isMobile ? '' : ' or use the Add Album button'}</p>
       `;
       const emptyHead = gothicListHead();
       if (emptyHead) container.replaceChildren(emptyHead, emptyDiv);
       else container.replaceChildren(emptyDiv);
+      applyListLock();
       finalizeRenderedList();
       return;
     }
@@ -1864,6 +1837,7 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     container.replaceChildren(albumContainer);
+    applyListLock();
     reapplyRowStates();
 
     if (progressiveParent) {

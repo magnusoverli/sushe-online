@@ -62,12 +62,8 @@ html[data-ui='gothic'] .g-header-actions {
     text-decoration: none;
   }
 
-  html[data-ui='gothic'] .g-header-center {
-    gap: 24px;
-    padding: 0 48px;
-  }
-
   html[data-ui='gothic'] .g-header-actions {
+    grid-column: 3;
     gap: 12px;
     padding-right: 40px;
   }
@@ -191,24 +187,6 @@ html[data-ui='gothic'] .g-search-options {
 html[data-ui='gothic'] .g-search-clear:hover,
 html[data-ui='gothic'] .g-search-options:hover {
   color: var(--g-ink-strong);
-}
-
-/* Year lock: quiet amber text with a lock, no chip. */
-html[data-ui='gothic'] .g-lock-indicator > div {
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-html[data-ui='gothic'] .g-lock-indicator i,
-html[data-ui='gothic'] .g-lock-indicator span {
-  color: var(--g-amber);
-}
-
-html[data-ui='gothic'] .g-lock-indicator span {
-  font-size: 12px;
-  letter-spacing: 0.04em;
 }
 
 /* ---------- Sidebar ---------- */
@@ -447,18 +425,6 @@ html[data-ui='gothic'] .sidebar-group-header .group-chevron + i {
 html[data-ui='gothic'] .sidebar-group-count {
   flex-shrink: 0;
   margin-left: 8px;
-}
-
-html[data-ui='gothic'] .sidebar-group-lock {
-  display: none;
-  flex-shrink: 0;
-  margin-left: 8px;
-  font-size: 10px;
-  color: var(--g-amber);
-}
-
-html[data-ui='gothic'] .group-section[data-year-locked] .sidebar-group-lock {
-  display: inline-block;
 }
 
 html[data-ui='gothic'] .sidebar-nested {

@@ -2,6 +2,7 @@
  * Shared list menu config and action helpers.
  */
 import { openListeningRoomShare } from './listening-room-share.js';
+import { setYearLockDisabled } from './list-lock-controls.js';
 
 function getMusicServiceText(currentUser = {}) {
   const hasSpotify = !!currentUser.spotifyAuth;
@@ -56,15 +57,25 @@ export function buildListMenuConfig({
 // The desktop menu reuses one button across lists, even during a lock lookup.
 const activeMenus = new WeakMap();
 
-export async function configureMainToggle(button, config, getLockedYears) {
+export async function configureListMenuLocks(
+  button,
+  config,
+  getLockedYears,
+  writeButtons
+) {
   activeMenus.set(button, config);
   button.classList.toggle('hidden', !config.hasYear);
+  const setWriteLock = (locked) => {
+    for (const control of writeButtons) {
+      setYearLockDisabled(control, config.isMain && locked);
+    }
+  };
+  setWriteLock(config.hasYear);
   if (!config.hasYear) return;
 
   const label = button.querySelector('span');
   label.textContent = config.mainToggleText;
-  button.disabled = true;
-  button.classList.add('disabled:opacity-60', 'disabled:cursor-not-allowed');
+  setYearLockDisabled(button, true);
   let locked = false;
   try {
     if (config.year && getLockedYears) {
@@ -76,7 +87,8 @@ export async function configureMainToggle(button, config, getLockedYears) {
     console.error('Error checking main list lock:', error);
   }
   if (activeMenus.get(button) !== config) return;
-  button.disabled = locked;
+  setYearLockDisabled(button, locked);
+  setWriteLock(locked);
   if (locked) label.textContent = `${config.mainToggleText} (year locked)`;
 }
 

@@ -112,7 +112,7 @@
     color: var(--g-ink-bright);
   }
 
-  html[data-ui='gothic'] .g-list-head-add:hover {
+  html[data-ui='gothic'] .g-list-head-add:enabled:hover {
     --g-hex-edge: var(--g-accent-hover);
     --g-hex-fill: color-mix(in srgb, var(--g-accent) 18%, var(--g-ground));
     color: var(--g-ink-bright);

@@ -17,13 +17,12 @@ const count = (html, id) =>
   (html.match(new RegExp(`id="${id}"`, 'g')) || []).length;
 
 // IDs the shared scripts look up (spotify-player.js, album-search.js,
-// app-startup-ui.js, list-crud.js, year-lock.js, ...).
+// app-startup-ui.js, list-crud.js, ...).
 const SHARED_IDS = [
   'albumSearchInput',
   'albumSearchClear',
   'albumSearchOptionsBtn',
   'albumSearchContainer',
-  'headerLockIndicator',
   'aboutButton',
   'newSettingsButton',
   'mobileCurrentListName',

@@ -62,7 +62,7 @@ export function createAppBootstrap(deps = {}) {
         }
       }
 
-      runAppAction(APP_ACTIONS.OPEN_ADD_ALBUM);
+      if (!fab.disabled) runAppAction(APP_ACTIONS.OPEN_ADD_ALBUM);
     });
   }
 

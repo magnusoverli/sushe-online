@@ -13,6 +13,7 @@ import { createModal } from './modal-factory.js';
 import { mountDialog } from './dialog-mount.js';
 import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { deleteCollection } from '../utils/delete-collection.js';
+import { setYearLockDisabled } from './list-lock-controls.js';
 
 /**
  * Create the list CRUD module
@@ -28,6 +29,7 @@ export function createListCrud(deps = {}) {
     getSortedGroups,
     getGroup,
     getListMetadata,
+    isListLockedSync = () => false,
     getLists,
     findListByName,
     getCurrentListId,
@@ -627,6 +629,7 @@ export function createListCrud(deps = {}) {
       label: 'Edit List',
       onClose: () => {
         nameInput.value = '';
+        setYearLockDisabled(confirmBtn, false);
         if (yearInput) yearInput.value = '';
         if (yearError) yearError.classList.add('hidden');
       },
@@ -644,6 +647,18 @@ export function createListCrud(deps = {}) {
       }
       return { valid: true, value: year };
     };
+
+    function checkTargetYear() {
+      const meta = getListMetadata(modal.dataset.listId);
+      const locked = isListLockedSync(yearInput?.value, meta?.isMain);
+      setYearLockDisabled(confirmBtn, locked);
+      if (yearError) {
+        if (locked)
+          yearError.textContent = 'Cannot move a main list to a locked year.';
+        yearError.classList.toggle('hidden', !locked);
+      }
+      return !locked;
+    }
 
     // Edit list function
     const editList = async () => {
@@ -676,7 +691,7 @@ export function createListCrud(deps = {}) {
         if (yearInput) yearInput.focus();
         return;
       }
-      if (yearError) yearError.classList.add('hidden');
+      if (!checkTargetYear()) return;
 
       // Check if new name already exists in the same group (only if renaming)
       // The server will do the actual duplicate check, but we can do a quick client-side check
@@ -758,6 +773,7 @@ export function createListCrud(deps = {}) {
     };
 
     if (yearInput) {
+      yearInput.oninput = checkTargetYear;
       yearInput.onkeypress = (e) => {
         if (e.key === 'Enter') {
           editList();
