@@ -32,12 +32,6 @@ export async function installFonts(doc, loadFont = fetchFont) {
   });
 }
 
-export const ink = '#f7f6f3';
-export const body = '#dae0e8';
-export const muted = '#b0bac8';
-export const ice = '#bed4e8';
-export const accent = '#c0d0e0';
-
 function clean(value) {
   return String(value ?? '')
     .normalize()
@@ -96,7 +90,7 @@ function shorten(value, fits) {
   return chars.slice(0, low).join('').trimEnd() + '…';
 }
 
-export function createTypography(doc) {
+export function createTypography(doc, { ink, accent }) {
   function select(value, font, size) {
     doc.setFontSize(size);
     for (const family of new Set([font, sans])) {

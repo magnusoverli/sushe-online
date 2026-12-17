@@ -143,6 +143,10 @@
     --fa: '\ea88'; /* database */
   }
 
+  &.fa-desktop {
+    --fa: '\ea89'; /* device-desktop */
+  }
+
   &.fa-download {
     --fa: '\ea96'; /* download */
   }
@@ -301,6 +305,10 @@
 
   &.fa-podcast {
     --fa: '\ef2c'; /* microphone-2 */
+  }
+
+  &.fa-print {
+    --fa: '\eb0e'; /* printer */
   }
 
   &.fa-question {

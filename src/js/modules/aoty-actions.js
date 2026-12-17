@@ -1,4 +1,5 @@
 import { downloadBlob, escapeCSVField, LIST_DOWNLOADS } from './file-export.js';
+import { choosePDFTheme } from './list-pdf/theme-dialog.js';
 
 export const AOTY_TITLE = 'Album of the Year';
 
@@ -47,6 +48,7 @@ export function createAotyActions({
   apiCall,
   showToast,
   save = downloadBlob,
+  chooseTheme = choosePDFTheme,
   loadPDF = () => import('./list-pdf/document.js'),
   copy = (url) => navigator.clipboard.writeText(url),
   origin = globalThis.location?.origin,
@@ -87,14 +89,17 @@ export function createAotyActions({
     )
       return;
     const filename = `${AOTY_TITLE} ${year}.${format}`;
-    showToast(`Preparing ${format.toUpperCase()} export...`, 'info', 2000);
     try {
+      const theme = format === 'pdf' ? await chooseTheme() : null;
+      if (format === 'pdf' && !theme) return;
+      showToast(`Preparing ${format.toUpperCase()} export...`, 'info', 2000);
       const data = await loadYear(year);
       const albums = data.albums.map(exportAlbum);
       const title = `${AOTY_TITLE} ${year}`;
       if (format === 'pdf') {
         const { createListPDF } = await loadPDF();
         const doc = await createListPDF({
+          theme,
           name: AOTY_TITLE,
           year,
           albums,

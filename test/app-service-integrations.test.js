@@ -15,7 +15,7 @@ describe('app-service-integrations module', () => {
     const showToast = mock.fn();
     const importImportExport = mock.fn(async () => ({
       downloadListAsJSON: async (id) => `json:${id}`,
-      downloadListAsPDF: async (id) => `pdf:${id}`,
+      downloadListAsPDF: async (id, theme) => `pdf:${id}:${theme}`,
       downloadListAsCSV: async (id) => `csv:${id}`,
     }));
 
@@ -30,17 +30,34 @@ describe('app-service-integrations module', () => {
       getListData: () => [],
       getListMetadata: () => null,
       importImportExport,
+      chooseTheme: async () => 'light',
     });
 
     assert.strictEqual(
       await integrations.downloadListAsJSON('abc'),
       'json:abc'
     );
-    assert.strictEqual(await integrations.downloadListAsPDF('abc'), 'pdf:abc');
+    assert.strictEqual(
+      await integrations.downloadListAsPDF('abc'),
+      'pdf:abc:light'
+    );
     assert.strictEqual(await integrations.downloadListAsCSV('abc'), 'csv:abc');
 
     assert.strictEqual(importImportExport.mock.calls.length, 1);
     assert.strictEqual(showToast.mock.calls.length, 1);
+  });
+
+  it('cancels PDF downloads before loading the exporter or showing a toast', async () => {
+    const showToast = mock.fn();
+    const getImportExportModule = mock.fn();
+    const integrations = createAppServiceIntegrations({
+      chooseTheme: async () => null,
+      getImportExportModule,
+      showToast,
+    });
+    await integrations.downloadListAsPDF('abc');
+    assert.strictEqual(getImportExportModule.mock.callCount(), 0);
+    assert.strictEqual(showToast.mock.callCount(), 0);
   });
 
   it('loads music services for picker and playlist updates', async () => {

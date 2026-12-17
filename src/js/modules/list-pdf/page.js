@@ -1,14 +1,14 @@
-import { accent, body, mono, muted, serif } from './typography.js';
+import { mono, serif } from './typography.js';
 
 // Graphite layout. All coordinates and font sizes are PDF points.
 export const PER_PAGE = 10;
 export const COVER = 42;
 const MARGIN = 34;
 const FOOTER = 788;
-const EDGE = '#3b414a';
 export const pad = (n) => String(n).padStart(2, '0');
 
-export function createPage(doc, { text, label }, list) {
+export function createPage(doc, { text, label }, list, colors) {
+  const { accent, body, muted } = colors;
   const width = doc.internal.pageSize.getWidth();
   const center = width / 2;
   const right = width - MARGIN;
@@ -171,15 +171,18 @@ export function createPage(doc, { text, label }, list) {
   }
 
   function frame(page, total, date) {
-    doc
-      .setFillColor('#0c0d0f')
-      .rect(0, 0, width, doc.internal.pageSize.getHeight(), 'F');
+    if (colors.background) {
+      doc
+        .setFillColor(colors.background)
+        .rect(0, 0, width, doc.internal.pageSize.getHeight(), 'F');
+    }
     const top = page === 1 ? firstHeader() : runningHeader();
     if (ranked) label('Rank', MARGIN, top - 11);
     label('Album  /  Artist', columns.title, top - 11);
     label('Released  /  Origin', columns.release, top - 11);
     label('Genre', columns.genre, top - 11);
-    doc.setFillColor('#14171c').rect(0, top, width, FOOTER - top, 'F');
+    if (colors.rows)
+      doc.setFillColor(colors.rows).rect(0, top, width, FOOTER - top, 'F');
     label('Exported', MARGIN, 818, 7);
     text(date, MARGIN + 56, 818, { font: mono, color: body, size: 8.6 });
     rule(815, 42);
@@ -195,7 +198,10 @@ export function createPage(doc, { text, label }, list) {
   function placeholder(x, y) {
     const cx = x + COVER / 2;
     const cy = y + COVER / 2;
-    doc.setFillColor('#1c2129').setDrawColor('#5b6a7d').setLineWidth(0.5);
+    doc
+      .setFillColor(colors.placeholder)
+      .setDrawColor(colors.border)
+      .setLineWidth(0.5);
     doc.rect(x, y, COVER, COVER, 'FD');
     text('S', cx, cy + 4, {
       font: serif,
@@ -218,7 +224,7 @@ export function createPage(doc, { text, label }, list) {
   }
 
   function separator(y) {
-    line(MARGIN, y, right, y, EDGE);
+    line(MARGIN, y, right, y, colors.separator);
   }
   return { frame, columns, ranked, placeholder, separator, finish, line };
 }

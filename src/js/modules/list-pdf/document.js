@@ -5,15 +5,8 @@ import {
 } from '../../../../utils/release-date.mjs';
 import { isYearMismatch } from '../../utils/date-utils.js';
 import { createPage, COVER, pad, PER_PAGE } from './page.js';
-import {
-  createTypography,
-  installFonts,
-  body,
-  ice,
-  mono,
-  muted,
-  serif,
-} from './typography.js';
+import { paletteFor } from './palette.js';
+import { createTypography, installFonts, mono, serif } from './typography.js';
 
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const STATUS_OFFSET = 7.5;
@@ -68,13 +61,13 @@ async function drawCover({ doc, page, loadCover }, album, cy) {
   page.placeholder(x, y);
 }
 
-function disqualification({ page, type }, album, y) {
+function disqualification({ page, type, colors }, album, y) {
   const { title: x, right } = page.columns;
-  type.label('Disqualified', x, y, 6.75, '#f3a8a6');
+  type.label('Disqualified', x, y, 6.75, colors.disqualified);
   if (!album.disqualification_reason) return;
-  page.line(x + 70, y - 5.8, x + 70, y + 1.2, '#8e696c');
+  page.line(x + 70, y - 5.8, x + 70, y + 1.2, colors.divider);
   type.text(album.disqualification_reason, x + 79, y, {
-    color: '#d0bdc0',
+    color: colors.reason,
     size: 8.4,
     width: right - x - 79,
   });
@@ -97,18 +90,18 @@ function identity(ctx, album, cy) {
   });
   type.text(album.artist || 'Unknown Artist', x, base + (wrapped ? 20 : 13), {
     size: 9.7,
-    color: body,
+    color: ctx.colors.body,
     width,
   });
   if (excluded) disqualification(ctx, album, cy + 23);
 }
 
-function details({ page, type, list }, album, cy) {
+function details({ page, type, list, colors }, album, cy) {
   const { release, genre, right } = page.columns;
   const date = releaseDate(album.release_date, list.dateFormat);
   const color = isYearMismatch(album.release_date, Number(list.year))
-    ? '#e6bb79'
-    : ice;
+    ? colors.mismatch
+    : colors.numbers;
   const width = genre - release - 12;
   type.text(date, release, cy + (album.country ? -2.2 : 3), {
     font: mono,
@@ -119,13 +112,13 @@ function details({ page, type, list }, album, cy) {
   type.text(album.country, release, cy + (date ? 12.7 : 3), {
     size: 9.25,
     width,
-    color: muted,
+    color: colors.muted,
   });
   const genres = [album.genre_1, album.genre_2].filter((g) => g && g !== '-');
   genres.forEach((value, i) => {
     type.text(value, genre, cy + (genres.length === 1 ? 3 : i ? 12.7 : -2.2), {
       width: right - genre,
-      color: i ? muted : body,
+      color: i ? colors.muted : colors.body,
       size: 9.15,
     });
   });
@@ -145,7 +138,7 @@ async function drawAlbums(ctx, start) {
         font: mono,
         size: 12,
         width: 26,
-        color: ice,
+        color: ctx.colors.numbers,
         align: 0.5,
       });
     }
@@ -181,15 +174,16 @@ export async function createListPDF(
   } = {}
 ) {
   await installFonts(doc, loadFont);
-  const type = createTypography(doc);
-  const page = createPage(doc, type, list);
+  const colors = paletteFor(list.theme);
+  const type = createTypography(doc, colors);
+  const page = createPage(doc, type, list, colors);
   const total = Math.max(1, Math.ceil(list.albums.length / PER_PAGE));
   const date = `${pad(now.getDate())} ${months[now.getMonth()]} ${now.getFullYear()}`;
   for (let number = 1; number <= total; number++) {
     if (number > 1) doc.addPage();
     const { top, step } = page.frame(number, total, date);
     await drawAlbums(
-      { doc, page, type, list, loadCover, top, step },
+      { doc, page, type, list, colors, loadCover, top, step },
       (number - 1) * PER_PAGE
     );
   }
