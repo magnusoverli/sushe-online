@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "feature",
+    "description": "Export lists as dark or print-friendly light PDFs.",
+    "hash": "b6b535ba8bdf7c82be0ee9c47f95200c2e74099b",
+    "commitMessage": "Offer dark and print-friendly light PDFs for every list (#452)\n\n- Let desktop and mobile users choose a theme before loading the export.\n- Keep the Graphite layout and leave the page unpainted for light PDFs.\n- Test both themes, cancellation, contrast and pagination across personal and Album of the Year lists."
+  },
+  {
+    "date": "2026-12-17",
     "category": "fix",
     "description": "Fixed overlapping header menus and added Album of the Year downloads.",
     "hash": "6b40cdde8e430d8ce2dceb1b407771188acc396c",
