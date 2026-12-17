@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "feature",
+    "description": "Added an Album of the Year sidebar section to the app.",
+    "hash": "ec84fa70f243fee07f82bb375ec6bc0cb3e3b96e",
+    "commitMessage": "Add an Album of the Year sidebar section and remove the reveal ceremony (#440)\n\n* Add an Album of the Year sidebar section and drop the reveal ceremony\n\nRevealed AOTY lists now live in the sidebar, one entry per year, and open\nread-only in the main panel instead of a separate page.\n\n- New \"Album of the Year\" section above User lists (desktop and mobile\n  drawer), fed by GET /api/revealed-years; hidden while nothing is revealed\n- The year opens under the Gothic list head (no add, no menu) with the same\n  AOTY rows and Counting filter as the page; the filter stays out of the URL\n- AOTY card styles move to aggregate/cards.css, scoped to .aoty-list, so the\n  page and the app share them without touching the app's own album cards\n- Remove the dramatic reveal: burn/fireworks code and CSS, has-seen /\n  mark-seen / reset-seen endpoints, the admin \"Reset Reveal\" button, and\n  the aggregate_list_views table (migration 097)\n- The AOTY page now shows the revealed list straight away\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8yjBHdudbqzBGGXgUS\n\n* Refresh the Album of the Year section when an admin reveals a year\n\nThe final reveal confirmation already refreshes User lists; it now reloads\nthe revealed years too, so the new year shows without a page reload.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8yjBHdudbqzBGGXgUS\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
     "category": "fix",
     "description": "AOTY scores now refresh correctly when filtering by voters.",
     "hash": "d9450a571f1695aeacf2ca994aede30f83f8a5f7",
