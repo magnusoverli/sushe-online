@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-17",
+    "category": "feature",
+    "description": "Years and Collections sidebar sections can now be collapsed.",
+    "hash": "5feea34183015b2ea1b5165e64e346a6069506e7",
+    "commitMessage": "Make Years and Collections sidebar sections collapsible (#443)\n\n* Make the Years and Collections sections collapsible\n\n- The section labels are now toggle buttons with the chevron at the end of\n  the hairline, matching Album of the Year and User lists\n- Folded state is remembered per user and applied to the sidebar and the\n  mobile drawer together\n- 44px label rows in the mobile drawer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8vnpV35QJ8MDtZFHuu\n\n* Line the recommendations thumb up with the main-list mark\n\n- The thumb now follows the \"Recommendations\" label, in the same column\n  as the main list's hexagon\n- Sidebar counts hold a fixed 3ch width (Gothic), and the recommendations\n  row carries an empty count slot, so the mark column is identical on\n  every row\n- Mobile drawer: the recommendations row leaves the options-button column\n  free like the other rows\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8vnpV35QJ8MDtZFHuu\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "feature",
+    "description": "Locked years now block edits and explain why changes failed.",
+    "hash": "4b8a94f237c4aff1723db20ad1b17a769a3f7bdc",
+    "commitMessage": "Disable main list changes in locked years and explain failed updates (#442)\n\n- Check the year lock in both list menus, including lists that inherit their year from a group\n- Show the server reason and refresh lock state when a year locks after the menu opens\n- Distinguish a saved change from a failed refresh so users know when to reload\n- Cover unlocked replacements, stale locks and desktop and mobile menus"
+  },
+  {
+    "date": "2026-12-17",
     "category": "ui",
     "description": "Sidebar is now grouped into sections with unified styling.",
     "hash": "00a915ec6439f473924c88a9015f4ab1642d0808",
