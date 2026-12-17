@@ -446,7 +446,8 @@ describe('RYM presence badges', () => {
 
     const badges = page.document.querySelectorAll(badgeSelector);
     assert.strictEqual(badges.length, 1);
-    assert.strictEqual(badges[0].textContent, 'In SuShe');
+    assert.strictEqual(badges[0].getAttribute('role'), 'img');
+    assert.strictEqual(badges[0].getAttribute('aria-label'), 'In SuShe: 2026');
     assert.strictEqual(badges[0].title, 'In: 2026');
     assert.strictEqual(badges[0].parentElement, page.titleCell);
     assert.strictEqual(
@@ -495,10 +496,7 @@ describe('RYM presence badges', () => {
     assert.strictEqual(badges[0].parentElement, page.platformRow);
     assert.ok(badges[0].className.includes('sushe-presence-badge--platform'));
     assert.strictEqual(badges[0].title, 'In SuShe: 2026');
-    assert.strictEqual(
-      badges[0].querySelector('img').src,
-      'chrome-extension://test/store-icon-128.png'
-    );
+    assert.strictEqual(badges[0].getAttribute('aria-label'), 'In SuShe: 2026');
     for (const issueRow of page.issueRows) {
       assert.strictEqual(issueRow.querySelectorAll(badgeSelector).length, 0);
     }
@@ -611,6 +609,10 @@ describe('RYM presence badges', () => {
       'listing'
     );
     assert.strictEqual(badge.getAttribute('data-sushe-in-main'), 'true');
+    assert.match(
+      badge.getAttribute('aria-label'),
+      /2026, Main \(on a main list\)/
+    );
   });
 
   it('leaves listing badges unmarked when no list is a main list', async () => {

@@ -25,6 +25,7 @@ test('the release package includes every worker, content-script, and extension-p
   const dependencies = [
     manifest.background.service_worker,
     ...manifest.content_scripts.flatMap((script) => script.js),
+    ...manifest.web_accessible_resources.flatMap(({ resources }) => resources),
     ...Array.from(imports.matchAll(/'([^']+)'/g), (match) => match[1]),
   ];
   for (const page of [manifest.options_page, manifest.action.default_popup]) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SuShe Online - RateYourMusic Integration",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "description": "Add albums from RateYourMusic directly to your SuShe Online lists",
   "permissions": [
     "activeTab",
@@ -35,7 +35,10 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["store-icon-128.png"],
+      "resources": [
+        "fonts/cormorant-garamond-latin-wght-normal.woff2",
+        "icons/main-mark.svg"
+      ],
       "matches": ["*://*.rateyourmusic.com/*"]
     }
   ],

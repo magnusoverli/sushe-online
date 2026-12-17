@@ -34,61 +34,84 @@
 
     const style = document.createElement('style');
     style.id = 'sushe-presence-badge-styles';
-    // Gothic Precision, as in the SuShe app: obsidian, a hairline frame,
-    // sharp corners; amber marks an album that is on the main list.
+    const font = chrome.runtime.getURL(
+      'fonts/cormorant-garamond-latin-wght-normal.woff2'
+    );
+    const mainMark = chrome.runtime.getURL('icons/main-mark.svg');
+    // Scope the extension's display face and colours to the RYM badges.
     style.textContent = `
-      .sushe-presence-badge {
+      @font-face {
+        font-family: 'SuShe Cormorant';
+        font-weight: 300 700;
+        font-display: swap;
+        src: url("${font}") format('woff2');
+      }
+      .sushe-presence-badge[data-sushe-presence-badge] {
+        --sushe-mark: #c0d0e0;
+        box-sizing: border-box;
         display: inline-flex;
+        flex: none;
         align-items: center;
-        gap: 5px;
-        margin-left: 6px;
-        padding: 1px 6px 1px 5px;
-        border: 1px solid #3a3f47;
+        justify-content: center;
+        vertical-align: middle;
+        gap: 4px;
+        height: 19px;
+        margin: 0 0 0 6px;
+        padding: 0 6px 0 4px;
+        border: 1px solid #515862;
         border-radius: 0;
         background: #0c0d0f;
-        color: #e9e8e5;
-        font: 500 10.5px/1.4 Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        letter-spacing: 0.04em;
-        vertical-align: baseline;
+        color: #f7f6f3;
+        font: 600 13px/1 'SuShe Cormorant', Georgia, serif;
+        letter-spacing: 0.06em;
+        text-decoration: none;
         white-space: nowrap;
       }
-      .sushe-presence-badge:not(.sushe-presence-badge--platform)::before {
+      .sushe-presence-badge::before {
         content: '';
-        width: 5px;
-        height: 5px;
-        background: #c0d0e0;
-        transform: rotate(45deg);
+        width: 12px;
+        height: 12px;
+        background: var(--sushe-mark);
+        clip-path: polygon(50% 8%, 78% 50%, 50% 92%, 22% 50%, 50% 8%,
+                           50% 25%, 33% 50%, 50% 75%, 67% 50%, 50% 25%);
       }
-      .sushe-presence-badge[data-sushe-in-main='true']:not(.sushe-presence-badge--platform)::before {
-        background: #d4a845;
+      .sushe-presence-badge[data-sushe-in-main='true'] {
+        --sushe-mark: #d4a845;
+        border-color: #987b39;
       }
-      .sushe-presence-badge--platform {
-        box-sizing: border-box;
+      .sushe-presence-badge[data-sushe-in-main='true']::before {
+        clip-path: none;
+        mask: url("${mainMark}") center / contain no-repeat;
+      }
+      .sushe-presence-badge--platform[data-sushe-presence-badge] {
+        position: relative;
         width: 36px;
         height: 36px;
         margin: 0 4px 0 0;
-        padding: 0;
-        border: 1px solid #727984;
-        border-radius: 0;
-        overflow: hidden;
-        background: #0c0d0f;
-        vertical-align: middle;
-        transition: border-color 0.15s ease;
+        padding: 0 0 10px;
+        font-size: 26px;
+        letter-spacing: 0;
+        transition: border-color 150ms ease, background-color 150ms ease;
       }
-      .sushe-presence-badge--platform[data-sushe-in-main='true'] {
-        border-color: #d4a845;
+      .sushe-presence-badge--platform::before {
+        position: absolute;
+        bottom: 1px;
       }
-      .sushe-presence-badge--platform:hover {
-        border-color: #c0d0e0;
+      .sushe-presence-badge--platform::after {
+        content: '';
+        position: absolute;
+        bottom: 7px;
+        width: 14px;
+        height: 1px;
+        border-inline: 7px solid #727984;
+        box-sizing: content-box;
       }
-      .sushe-presence-badge--platform img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+      .sushe-presence-badge--platform[data-sushe-presence-badge]:hover {
+        background: #1b1e23;
+        border-color: var(--sushe-mark);
       }
       .sushe-presence-badge--platform:focus-visible {
-        outline: 1px solid #c0d0e0;
+        outline: 2px solid var(--sushe-mark);
         outline-offset: 2px;
       }
       .sushe-presence-platform-row {
@@ -374,7 +397,10 @@
     const listLabel = listNames.join(', ');
     badge.title =
       variant === 'platform' ? `In SuShe: ${listLabel}` : `In: ${listLabel}`;
-    badge.setAttribute('aria-label', `In SuShe: ${listLabel}`);
+    badge.setAttribute(
+      'aria-label',
+      `In SuShe: ${listLabel}${inMain ? ' (on a main list)' : ''}`
+    );
   }
 
   function comparePresenceMatches(left, right) {
@@ -544,15 +570,8 @@
     badge.setAttribute(badgeKeyAttribute, target.key);
     badge.setAttribute(badgeVariantAttribute, target.variant);
 
-    if (target.variant === 'platform') {
-      const image = document.createElement('img');
-      image.src = chrome.runtime.getURL('store-icon-128.png');
-      image.alt = '';
-      image.setAttribute('aria-hidden', 'true');
-      badge.appendChild(image);
-    } else {
-      badge.textContent = 'In SuShe';
-    }
+    badge.textContent = target.variant === 'platform' ? 'S' : 'S·U·S·H·E';
+    if (target.variant !== 'platform') badge.setAttribute('role', 'img');
 
     updateBadgeListNames(badge, matches, target.variant, options);
     updateBadgeLink(badge, matches, options);
