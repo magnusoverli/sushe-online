@@ -2,6 +2,13 @@
   {
     "date": "2026-12-17",
     "category": "ui",
+    "description": "Albums now display side by side with their monthly groupings.",
+    "hash": "2d85a5483aa2310ebcb32f97b597b00781f349a4",
+    "commitMessage": "Line By Month up with the lists beside it (#455)\n\nIts chevron hangs in the row's left padding, beside the group's hairline,\nso the name starts where the list names do while the chevron still leads\nlike the year and collection headers.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8yxhPQATL6YtZKoR6A\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-17",
+    "category": "ui",
     "description": "Moved the 'in your lists' icon off recommendation album covers.",
     "hash": "4136c244f2decc985a5c231e728b174b07ac23aa",
     "commitMessage": "Move the in-your-lists icon off recommendation covers (#454)\n\n* Move the in-your-lists icon off recommendation covers\n\nThe green list icon sat in a black disc over the cover, a leftover from the\nold UI. It now sits with the other row indicators, as in regular lists:\n\n- Desktop: in the album cell's badge strip, right of the title\n- Mobile: in a 40px rail slot beside the menu, like the list card's rail\n- Bare icon, Gothic colour from a new --g-badge-in-lists token\n- Tooltip and keyboard behaviour unchanged\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8z3uBTmsuZJB8BWLWs\n\n* Drop list-card badge hook from the recommendation rail\n\nThe rail isn't a list card's badge container, so it shouldn't carry the\ndata-mobile-album-badges hook that list-card updates rewrite.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8z3uBTmsuZJB8BWLWs\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
