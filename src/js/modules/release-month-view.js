@@ -143,7 +143,7 @@ export function createReleaseMonthView(deps) {
     const li = document.createElement('li');
     li.className = 'no-drag';
     li.innerHTML = `<button type="button" class="release-month-btn sidebar-leaf text-gray-300" data-months-year="${year}">
-      <i class="fas fa-fw mr-1.5 text-xs" aria-hidden="true"></i>
+      <i class="fas fa-fw mr-1.5 text-xs release-month-chevron" aria-hidden="true"></i>
       <span class="sidebar-label">By Month</span>
     </button><div class="sidebar-nested text-sm text-gray-400" data-months-panel="${year}">Loading…</div>`;
     const toggle = li.querySelector('button');

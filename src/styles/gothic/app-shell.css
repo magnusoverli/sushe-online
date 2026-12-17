@@ -473,6 +473,23 @@ html[data-ui='gothic'] .sidebar-nested {
   padding-left: 22px;
 }
 
+/* "By Month" hangs its chevron in the row's left padding, beside the
+   group's hairline, so its name lines up with the lists above it while the
+   chevron still leads, as on year and collection headers. */
+html[data-ui='gothic'] .release-month-btn[data-months-year] {
+  position: relative;
+}
+
+html[data-ui='gothic'] .release-month-chevron {
+  position: absolute;
+  left: 0;
+  width: 10px;
+  margin: 0;
+  font-size: 8px;
+  color: var(--g-ornament);
+  text-align: center;
+}
+
 html[data-ui='gothic'] .sidebar-leaf {
   min-height: 2rem;
   padding: 0 10px;
