@@ -35,7 +35,7 @@ const gothicSidebarActions = () => `
 
 // Mobile lists drawer (#mobileMenuDrawer): the logo beside the close
 // button, and the same footer as the desktop sidebar: a labelled New list
-// beside Collection and Import as icon squares. data-app-action hooks match
+// beside Collection and Import as hexagon icon buttons. data-app-action hooks match
 // the classic drawer in views/spotify-page.ejs.
 const gothicDrawerHead = () => `
         <div class="g-drawer-head" style="padding-top: calc(14px + env(safe-area-inset-top, 0px))">
@@ -45,7 +45,7 @@ const gothicDrawerHead = () => `
           </button>
         </div>`;
 
-// [action, title, icon, visible label or null for an icon-only square]
+// [action, title, icon, visible label or null for an icon-only hexagon]
 const DRAWER_ACTIONS = [
   ['create-list', 'Create List', gothicIcon('plus', { size: 16 }), 'New list'],
   [
@@ -59,10 +59,10 @@ const DRAWER_ACTIONS = [
 
 const drawerAction = ([action, title, iconHtml, label]) =>
   label
-    ? `<button type="button" data-app-action="${action}" data-close-mobile-menu class="g-drawer-action g-drawer-action-wide" title="${title}">
+    ? `<button type="button" data-app-action="${action}" data-close-mobile-menu class="g-drawer-action g-btn g-btn-outline g-btn-hex-wide" title="${title}">
             ${iconHtml}<span>${label}</span>
           </button>`
-    : `<button type="button" data-app-action="${action}" data-close-mobile-menu class="g-drawer-action" title="${title}" aria-label="${title}">
+    : `<button type="button" data-app-action="${action}" data-close-mobile-menu class="g-drawer-action g-btn g-btn-outline g-btn-hex" title="${title}" aria-label="${title}">
             ${iconHtml}
           </button>`;
 
