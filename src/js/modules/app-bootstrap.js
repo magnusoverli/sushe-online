@@ -6,7 +6,12 @@ import {
   createPostRenderScheduler,
   FIRST_LIST_RENDERED_EVENT,
 } from './post-render-scheduler.js';
-import { APP_ACTIONS, hasAppAction, runAppAction } from './app-actions.js';
+import {
+  APP_ACTIONS,
+  hasAppAction,
+  openLinkedPanel,
+  runAppAction,
+} from './app-actions.js';
 import { getCurrentUser as getAppCurrentUser } from './app-state.js';
 
 export function createAppBootstrap(deps = {}) {
@@ -122,6 +127,7 @@ export function createAppBootstrap(deps = {}) {
 
       initializeSettingsDrawer();
       initAboutModal();
+      openLinkedPanel(win);
       initializeSidebarCollapse();
       initializeFabHandler();
       cleanupLegacyListCache();

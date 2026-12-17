@@ -352,8 +352,7 @@ export function createRealtimeSync(deps = {}) {
       showToast(`List renamed to "${data.newName}" on another device`, 'info');
     }
 
-    // Refresh sidebar to show the new name
-    refreshListNav();
+    return refreshListMetadata(listId);
   }
 
   /**
@@ -368,18 +367,21 @@ export function createRealtimeSync(deps = {}) {
     const listId = getEventListId(data, 'list:main-changed');
     if (!listId) return;
 
-    // Refresh sidebar to update the main indicator
-    refreshListNav();
+    return refreshListMetadata(listId);
+  }
 
-    // If this is the currently displayed list, re-render to show/hide position numbers
-    // Position numbers only appear on main lists (they have semantic meaning for rankings)
+  // Rank cells, locks and the desktop title all depend on refreshed metadata.
+  // A different list becoming main can also demote the one on screen.
+  async function refreshListMetadata(listId) {
     const currentList = getCurrentList();
-    if (listId === currentList) {
+    try {
+      const changed = await refreshListNav();
+      if (!currentList || currentList !== getCurrentList()) return;
+      if (!changed && currentList !== listId) return;
       const albums = getListData(currentList);
-      if (albums) {
-        // Force full rebuild to add/remove position elements
-        displayAlbums(albums, { forceFullRebuild: true });
-      }
+      if (albums) displayAlbums(albums, { forceFullRebuild: true });
+    } catch (error) {
+      logger.warn('Unable to refresh list metadata', error);
     }
   }
 

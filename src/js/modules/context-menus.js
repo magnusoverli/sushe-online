@@ -36,7 +36,6 @@ import { createListMenuActions } from './list-menu-shared.js';
  * @param {Function} deps.updateListNav - Update list navigation
  * @param {Function} deps.getContextList - Get context menu list state
  * @param {Function} deps.setContextList - Set context menu list state
- * @param {Function} deps.setCurrentList - Set current list (for delete)
  * @param {Function} deps.getSortedGroups - Get groups sorted by sort_order
  * @param {Function} deps.refreshGroupsAndLists - Refresh groups and lists after changes
  * @param {Function} deps.clearSnapshotFromStorage - Clear local list snapshot cache
@@ -60,7 +59,6 @@ export function createContextMenus(deps = {}) {
     updateListNav,
     getContextList,
     setContextList,
-    setCurrentList,
     getSortedGroups,
     refreshGroupsAndLists,
     toggleMainStatus,
@@ -72,7 +70,6 @@ export function createContextMenus(deps = {}) {
     getLists,
     getListMetadata,
     getCurrentList,
-    setCurrentList,
     selectList,
     apiCall,
     showConfirmation,

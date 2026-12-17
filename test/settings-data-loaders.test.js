@@ -108,4 +108,18 @@ describe('settings data loaders', () => {
       '/api/admin/bootstrap'
     );
   });
+
+  it('keeps the other statistics available if one endpoint fails', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const { loadStatsData } = createSettingsDataLoaders({
+      apiCall: async (url) => {
+        if (url === '/api/preferences/summary') throw new Error('unavailable');
+        if (url === '/api/stats') return { uptimeSeconds: 123 };
+        return { lists: [{}] };
+      },
+    });
+    const stats = await loadStatsData();
+    assert.strictEqual(stats.listCount, 1);
+    assert.strictEqual(stats.systemStats.uptimeSeconds, 123);
+  });
 });

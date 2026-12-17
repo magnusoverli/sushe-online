@@ -81,6 +81,7 @@ export function createResultsPanel(deps = {}) {
   function render(data, query) {
     results = Array.isArray(data?.results) ? data.results : [];
     activeIndex = -1;
+    setActiveDescendant(null);
     renderedQuery = String(query || '').trim();
     const panel = ensureEl();
 
@@ -97,8 +98,15 @@ export function createResultsPanel(deps = {}) {
     open();
   }
 
-  function renderMessage(message) {
+  function invalidate() {
     renderedQuery = '';
+    results = [];
+    activeIndex = -1;
+    setActiveDescendant(null);
+  }
+
+  function renderMessage(message) {
+    invalidate();
     const panel = ensureEl();
     panel.innerHTML = messageHtml(message);
     open();
@@ -158,6 +166,7 @@ export function createResultsPanel(deps = {}) {
 
   return {
     render,
+    invalidate,
     renderMessage,
     open,
     close,

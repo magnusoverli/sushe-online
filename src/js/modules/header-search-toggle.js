@@ -55,10 +55,20 @@ export function createHeaderSearchToggle(deps = {}) {
   }
 
   function handleFocusOut(event) {
-    if (!event.target?.closest?.('#albumSearchContainer')) return;
+    const options = doc.getElementById('albumSearchOptions');
+    if (
+      !event.target?.closest?.('#albumSearchContainer') &&
+      !options?.contains(event.target)
+    )
+      return;
     defer(() => {
       const box = container();
-      if (!box || box.contains(doc.activeElement)) return;
+      if (
+        !box ||
+        box.contains(doc.activeElement) ||
+        options?.contains(doc.activeElement)
+      )
+        return;
       if (isOpen() && isEmpty()) close();
     });
   }
@@ -75,6 +85,7 @@ export function createHeaderSearchToggle(deps = {}) {
   }
 
   function initialize() {
+    if (!toggle()) return;
     doc.addEventListener('click', handleClick);
     doc.addEventListener('focusout', handleFocusOut);
     doc.addEventListener('keydown', handleKeydown);

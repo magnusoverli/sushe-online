@@ -57,8 +57,12 @@ export function createMainStatusToggler(deps = {}) {
 
       updateListNav();
 
-      if (listId === getCurrentListId()) {
-        const albums = getListData(getCurrentListId());
+      const activeId = getCurrentListId();
+      if (
+        activeId &&
+        (activeId === listId || activeId === response.previousMainListId)
+      ) {
+        const albums = getListData(activeId);
         if (albums) {
           displayAlbums(albums, { forceFullRebuild: true });
         }

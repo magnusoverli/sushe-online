@@ -30,7 +30,10 @@ export function renderCommunityRootHtml({
   users,
   userExpandState,
   activeListId,
+  isMobile = false,
 }) {
+  const prefix = isMobile ? 'mobile-community' : 'community';
+  const rootId = `${prefix}-root-content`;
   const chevron = expanded ? 'fa-chevron-down' : 'fa-chevron-right';
   let content = '';
 
@@ -51,7 +54,7 @@ export function renderCommunityRootHtml({
         const userChevron = userExpanded
           ? 'fa-chevron-down'
           : 'fa-chevron-right';
-        const contentId = `community-user-lists-${index}`;
+        const contentId = `${prefix}-user-lists-${index}`;
         const listItems = userExpanded
           ? lists
               .map((list) => {
@@ -67,7 +70,7 @@ export function renderCommunityRootHtml({
           : '';
 
         return `<div class="community-user" data-community-user="${escapeHtml(username)}">
-          <button type="button" data-community-user-toggle="${escapeHtml(username)}" class="community-user-toggle sidebar-leaf text-gray-200" aria-expanded="${userExpanded}" aria-controls="${contentId}">
+          <button type="button" data-community-user-toggle="${escapeHtml(username)}" class="community-user-toggle sidebar-leaf text-gray-200" aria-expanded="${userExpanded}"${userExpanded ? ` aria-controls="${contentId}"` : ''}>
             <i class="fas ${userChevron} fa-fw mr-1.5 text-xs" aria-hidden="true"></i>
             <i class="fas fa-user mr-1.5 text-xs text-gray-400" aria-hidden="true"></i>
             <span class="sidebar-label">${escapeHtml(username)}</span>
@@ -79,12 +82,12 @@ export function renderCommunityRootHtml({
   }
 
   return `<div class="community-root sidebar-section-divider" data-community-root>
-    <button type="button" data-community-root-toggle class="sidebar-group-header text-white" aria-expanded="${expanded}" aria-controls="community-root-content">
+    <button type="button" data-community-root-toggle class="sidebar-group-header text-white" aria-expanded="${expanded}"${expanded ? ` aria-controls="${rootId}"` : ''}>
       <i class="fas ${chevron} fa-fw mr-1.5 text-xs" aria-hidden="true"></i>
       <i class="fas fa-users mr-1.5 text-xs text-gray-300" aria-hidden="true"></i>
       <span class="sidebar-label">User lists</span>
     </button>
-    ${expanded ? `<div id="community-root-content" class="community-root-content">${content}</div>` : ''}
+    ${expanded ? `<div id="${rootId}" class="community-root-content">${content}</div>` : ''}
   </div>`;
 }
 
@@ -103,6 +106,7 @@ export function createCommunityListNav(deps = {}) {
 
   let status = 'idle';
   let summaries = [];
+  let groupedUsers = [];
   let loadPromise = null;
   let loadGeneration = 0;
 
@@ -167,6 +171,10 @@ export function createCommunityListNav(deps = {}) {
       .then((response) => {
         if (generation !== loadGeneration) return;
         summaries = Array.isArray(response?.lists) ? response.lists : [];
+        groupedUsers = groupCommunityLists(
+          summaries,
+          getCurrentUser()?.username
+        );
         status = 'loaded';
       })
       .catch(() => {
@@ -185,28 +193,45 @@ export function createCommunityListNav(deps = {}) {
     loadGeneration += 1;
     loadPromise = null;
     summaries = [];
+    groupedUsers = [];
     status = 'idle';
     updateListNav();
     return isRootExpanded() ? ensureSummaries() : Promise.resolve();
   }
 
-  function appendCommunityRoot(container, isMobile) {
-    if (!doc) return;
+  function renderRoot(root, isMobile) {
+    const focused = root.contains?.(doc.activeElement)
+      ? doc.activeElement
+      : null;
     const expanded = isRootExpanded();
-    const users = groupCommunityLists(
-      summaries,
-      getCurrentUser()?.username || ''
-    );
-    const root = doc.createElement('div');
-    root.className = 'community-root-shell';
-    root.setAttribute('data-community-root-shell', '');
     root.innerHTML = renderCommunityRootHtml({
       expanded,
       status,
-      users,
-      userExpandState: getUserExpandState(),
+      isMobile,
+      users: groupedUsers,
+      userExpandState: expanded ? getUserExpandState() : {},
       activeListId: getActiveCommunityListId(),
     });
+    if (focused) {
+      const username = focused.dataset.communityUserToggle;
+      const toggle =
+        username &&
+        root.querySelector(
+          `[data-community-user-toggle="${doc.defaultView.CSS.escape(username)}"]`
+        );
+      (toggle || root.querySelector('[data-community-root-toggle]'))?.focus({
+        preventScroll: true,
+      });
+    }
+    if (expanded && status === 'idle') void ensureSummaries();
+  }
+
+  function appendCommunityRoot(container, isMobile) {
+    if (!doc) return;
+    const root = doc.createElement('div');
+    root.className = 'community-root-shell';
+    root.setAttribute('data-community-root-shell', '');
+    renderRoot(root, isMobile);
 
     root.addEventListener('click', (event) => {
       const rootToggle = event.target.closest('[data-community-root-toggle]');
@@ -246,10 +271,6 @@ export function createCommunityListNav(deps = {}) {
     });
 
     container.appendChild(root);
-
-    if (expanded && status === 'idle') {
-      void ensureSummaries();
-    }
   }
 
   function updateActiveState(container, activeListId) {
@@ -265,6 +286,7 @@ export function createCommunityListNav(deps = {}) {
 
   return {
     appendCommunityRoot,
+    renderRoot,
     collapseRoot,
     refreshSummaries,
     updateActiveState,

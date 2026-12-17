@@ -90,8 +90,10 @@ export function createFocusManager(scopeEl, options = {}) {
     }
   }
 
-  function deactivate() {
-    if (
+  function deactivate(successor) {
+    if (successor) {
+      successor.setOpener(opener);
+    } else if (
       opener &&
       doc &&
       (!doc.contains || doc.contains(opener)) &&
@@ -102,7 +104,46 @@ export function createFocusManager(scopeEl, options = {}) {
     opener = null;
   }
 
-  return { activate, deactivate, handleTab };
+  function setOpener(element) {
+    opener = element;
+  }
+
+  return { activate, deactivate, handleTab, setOpener };
+}
+
+const layers = new WeakMap();
+
+/** Share keyboard ownership and scroll locks across dialogs and drawers. */
+export function enterDialog(element, focusManager, lockScroll = true) {
+  const doc = element.ownerDocument || document;
+  const stack = layers.get(doc) || [];
+  const layer = { focusManager, lockScroll };
+  stack.push(layer);
+  layers.set(doc, stack);
+  if (lockScroll) {
+    layer.overflow = doc.body.style.overflow || '';
+    doc.body.style.overflow = 'hidden';
+  }
+  focusManager?.activate();
+
+  function leave() {
+    const index = stack.indexOf(layer);
+    if (index < 0) return;
+    stack.splice(index, 1);
+    // An async operation can close a parent before its confirmation. Pass
+    // restoration to the next layer instead of focusing behind that dialog.
+    const above = stack.slice(index);
+    if (lockScroll) {
+      const nextLock = above.find((item) => item.lockScroll);
+      if (nextLock) nextLock.overflow = layer.overflow;
+      else doc.body.style.overflow = layer.overflow;
+    }
+    focusManager?.deactivate(
+      above.find((item) => item.focusManager)?.focusManager
+    );
+  }
+
+  return { isTop: () => stack.at(-1) === layer, leave };
 }
 
 function toList(targets) {

@@ -1,0 +1,157 @@
+const { test, expect } = require('@playwright/test');
+const { useTestAccount } = require('./test-account');
+
+test.describe('Gothic Precision', () => {
+  const { id, signIn } = useTestAccount();
+
+  test('sidebar disclosures, community navigation and column changes preserve the current rows', async ({
+    page,
+  }) => {
+    const api = await signIn(page);
+    const comments = 'A long album comment that needs a tooltip. '
+      .repeat(5)
+      .trim();
+    const created = await api.post('/api/lists', {
+      data: {
+        name: 'Gothic list',
+        year: 2025,
+        data: [{ artist: id, album: 'One', comments }],
+      },
+    });
+    expect(created.status()).toBe(201);
+    const listId = (await created.json())._id;
+    // Complete year setup before reload so the onboarding dialog is not due.
+    const main = await api.post(`/api/lists/${listId}/main`, {
+      data: { isMain: true },
+    });
+    expect(main.ok()).toBe(true);
+    await page.reload();
+    const nav = page.locator('#listNav');
+    const button = nav.locator(`[data-list-id="${listId}"]`);
+    await button.click();
+    const comment = page.locator('.album-row .comment-text');
+    await expect(comment).toHaveText(comments);
+    const original = await button.elementHandle();
+    const group = nav
+      .locator('.group-section')
+      .filter({ has: page.locator(`[data-list-id="${listId}"]`) });
+    const toggle = group.locator('.group-header-btn');
+    await toggle.click();
+    await expect(group.locator('.group-lists')).toHaveJSProperty('inert', true);
+    await button.evaluate((element) => element.focus());
+    await expect(toggle).toBeFocused();
+    await toggle.click();
+    await expect(group.locator('.group-lists')).toHaveJSProperty(
+      'inert',
+      false
+    );
+    const community = nav.locator('[data-community-root-toggle]');
+    await community.click();
+    await expect(community).toBeFocused();
+    await expect(community).toHaveAttribute('aria-expanded', 'true');
+    expect(await original.evaluate((node) => node.isConnected)).toBe(true);
+    await page.locator('.g-list-head-columns').click();
+    const checkbox = page.locator(
+      '.column-toggle-dropdown [data-column-id="comment"]'
+    );
+    await checkbox.uncheck();
+    await expect(comment).toBeHidden();
+    await page.locator('.column-toggle-reset').click();
+    await expect(checkbox).toBeChecked();
+    await page.keyboard.press('Escape');
+    await comment.hover();
+    await expect(comment).toHaveAttribute('data-comment', comments);
+  });
+
+  test('search options keep the empty field open and Escape returns focus', async ({
+    page,
+  }) => {
+    await signIn(page);
+    await page.locator('#albumSearchToggle').click();
+    const options = page.locator('#albumSearchOptionsBtn');
+    await options.click();
+    await page.locator('#albumSearchOptions input').first().click();
+    await expect(page.locator('#albumSearchInput')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#albumSearchOptions')).toBeHidden();
+    await expect(options).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.locator('#albumSearchOptions input').first()
+    ).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.locator('#albumSearchInput').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#albumSearchToggle')).toBeFocused();
+  });
+
+  test('phone settings stays open under a dismissed dialog and restores focus on close', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page);
+    const settings = page.locator('#newSettingsButton');
+    await settings.click();
+    await page.locator('[data-settings-section="account"]').click();
+    const changePassword = page.locator('#changePasswordBtn');
+    await changePassword.click();
+    await expect(page.locator('#currentPasswordInput')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(changePassword).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+      'hidden'
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#settingsDrawer')).toBeHidden();
+    await expect(settings).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+  });
+
+  test('AOTY updates ranks, votes and both scores in place and links to About', async ({
+    page,
+  }) => {
+    await signIn(page);
+    const voter = (username, points) => ({ username, points, position: 1 });
+    const album = (albumId, rank, voters) => ({
+      albumId,
+      rank,
+      album: albumId,
+      artist: 'Band',
+      coverImage: '/favicon.png',
+      voters,
+      averagePosition: 1,
+      totalPoints: voters.reduce((sum, v) => sum + v.points, 0),
+    });
+    const albums = [
+      album('A', 1, [voter('Ola', 5), voter('Ada', 2)]),
+      album('B', 2, [voter('Ada', 4)]),
+      album('C', 3, [voter('Ola', 1)]),
+    ];
+    await page.route('**/api/aggregate-list/2025**', (route) =>
+      route.fulfill({
+        json: { revealed: true, hasSeen: true, data: { albums } },
+      })
+    );
+    await page.goto('/aggregate-list/2025');
+    const row = page.locator('[data-key="id:A"]');
+    const image = await row.locator('img').elementHandle();
+    await page.getByRole('button', { name: 'Ola' }).click();
+    await expect(page.locator('.agg-title')).toHaveText(['B', 'A']);
+    await expect(row.locator('.agg-delta')).toHaveText('▼1');
+    await expect(row.locator('.agg-voter-name')).toHaveText(['Ada']);
+    await expect(row.locator('.agg-points')).toHaveText(['2', '2']);
+    expect(await image.evaluate((img) => img.isConnected)).toBe(true);
+    await page.getByRole('button', { name: 'Ada' }).click();
+    await expect(page.locator('.agg-empty')).toBeVisible();
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.locator('.agg-title')).toHaveText(['A', 'B', 'C']);
+    await expect(row.locator('.agg-points')).toHaveText(['7', '7']);
+    await expect(page.locator('#newSettingsButton')).toHaveAttribute(
+      'href',
+      '/#settings'
+    );
+    await page.locator('#aboutButton').click();
+    await expect(page.locator('#aboutModal')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+});

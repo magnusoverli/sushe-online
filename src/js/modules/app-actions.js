@@ -27,6 +27,34 @@ export function defineAppAction(name, handler) {
   handlers.set(name, handler);
 }
 
+/** Load a panel on first use. Share setup across clicks and allow retry on failure. */
+export function definePanelAction(name, loadPanel, onError) {
+  let pending;
+  defineAppAction(name, async () => {
+    try {
+      pending ??= loadPanel();
+      const open = await pending;
+      open();
+    } catch (error) {
+      pending = null;
+      onError(error);
+    }
+  });
+}
+
+const HEADER_PANELS = new Map([
+  ['#about', APP_ACTIONS.OPEN_ABOUT],
+  ['#settings', APP_ACTIONS.OPEN_SETTINGS],
+]);
+
+export function openLinkedPanel(win) {
+  const action = HEADER_PANELS.get(win.location.hash);
+  if (!action) return;
+  const { pathname, search } = win.location;
+  win.history.replaceState(win.history.state, '', pathname + search);
+  runAppAction(action);
+}
+
 /** True once something has registered a handler for the action. */
 export function hasAppAction(name) {
   return handlers.has(name);

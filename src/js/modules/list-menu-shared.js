@@ -60,21 +60,12 @@ export function buildListMenuConfig({
   };
 }
 
-const EMPTY_LIST_STATE_HTML = `
-  <div class="empty-state grain relative text-center text-faint mt-20">
-    <p class="text-xl mb-2">No list selected</p>
-    <p class="text-sm">Create or import a list to get started</p>
-  </div>
-`;
-
 export function createListMenuActions(deps = {}) {
   const {
-    doc = typeof document !== 'undefined' ? document : null,
     getListData,
     getLists,
     getListMetadata,
     getCurrentList,
-    setCurrentList,
     selectList,
     apiCall,
     showConfirmation,
@@ -141,16 +132,6 @@ export function createListMenuActions(deps = {}) {
     }
   }
 
-  /** Nothing left to show: drop the selection and say so. */
-  function showEmptyListState() {
-    setCurrentList?.(null);
-
-    const albumContainer = doc?.getElementById('albumContainer');
-    if (albumContainer) {
-      albumContainer.innerHTML = EMPTY_LIST_STATE_HTML;
-    }
-  }
-
   /**
    * Confirm, delete, and move the selection somewhere valid.
    *
@@ -199,11 +180,7 @@ export function createListMenuActions(deps = {}) {
     // replacement list.
     if (getCurrentList?.() === listId) {
       const [nextListId] = Object.keys(lists);
-      if (nextListId) {
-        await selectList(nextListId);
-      } else {
-        showEmptyListState();
-      }
+      await selectList(nextListId ?? null);
     }
 
     if (refreshGroupsAndLists) {

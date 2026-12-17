@@ -16,7 +16,6 @@ export function createSettingsAccountActions(deps = {}) {
   const {
     categoryData,
     renderCategoryContent,
-    reattachAccountHandlers,
     showToast,
     showConfirmation,
     apiCall,
@@ -32,7 +31,6 @@ export function createSettingsAccountActions(deps = {}) {
     categoryData.account.tempEmail =
       categoryData.account.email || getUser()?.email || '';
     renderCategoryContent('account');
-    reattachAccountHandlers();
 
     setTimeoutFn(() => {
       const input = doc.getElementById('emailInput');
@@ -95,7 +93,6 @@ export function createSettingsAccountActions(deps = {}) {
         updateUser({ email: newEmail });
 
         renderCategoryContent('account');
-        reattachAccountHandlers();
       }
     } catch (error) {
       console.error('Error updating email:', error);
@@ -111,7 +108,6 @@ export function createSettingsAccountActions(deps = {}) {
       delete categoryData.account.tempEmail;
     }
     renderCategoryContent('account');
-    reattachAccountHandlers();
   }
 
   async function handleChangePassword() {
@@ -134,7 +130,6 @@ export function createSettingsAccountActions(deps = {}) {
     categoryData.account.tempUsername =
       categoryData.account.username || getUser()?.username || '';
     renderCategoryContent('account');
-    reattachAccountHandlers();
 
     setTimeoutFn(() => {
       const input = doc.getElementById('usernameInput');
@@ -194,7 +189,6 @@ export function createSettingsAccountActions(deps = {}) {
         updateUser({ username: newUsername });
 
         renderCategoryContent('account');
-        reattachAccountHandlers();
       }
     } catch (error) {
       console.error('Error updating username:', error);
@@ -210,7 +204,6 @@ export function createSettingsAccountActions(deps = {}) {
       delete categoryData.account.tempUsername;
     }
     renderCategoryContent('account');
-    reattachAccountHandlers();
   }
 
   function createPasswordModal() {

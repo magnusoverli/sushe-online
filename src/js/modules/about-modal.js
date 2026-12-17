@@ -8,7 +8,6 @@
  * @module about-modal
  */
 
-import { APP_ACTIONS, defineAppAction } from './app-actions.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import {
@@ -211,12 +210,12 @@ function renderBody() {
 }
 
 /**
- * Initialize the about modal. Call once after DOM is ready.
+ * Build the about modal on first use and return its opener.
  * Renders content and wires up open/close handlers.
  */
 export function initAboutModal() {
   const modal = document.getElementById('aboutModal');
-  if (!modal) return;
+  if (!modal) throw new Error('About modal missing');
 
   const dialog = { id: 'aboutModal', size: 'md' };
   modal.className = dialogOverlayClasses(dialog);
@@ -283,7 +282,5 @@ export function initAboutModal() {
     }
   });
 
-  // Escape, backdrop, close button, scroll lock and focus trap are all handled
-  // by the shared modal controller. Expose open for the header button.
-  defineAppAction(APP_ACTIONS.OPEN_ABOUT, () => controller.open());
+  return controller.open;
 }

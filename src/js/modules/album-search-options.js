@@ -88,9 +88,12 @@ export function createOptionsPopover(deps = {}) {
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 
-  function toggle() {
+  function toggle({ focusFirst = false } = {}) {
     if (isOpen()) close();
-    else open();
+    else {
+      open();
+      if (focusFirst) el.querySelector('input')?.focus();
+    }
   }
 
   // Returns true if the change was a field toggle (and was handled).

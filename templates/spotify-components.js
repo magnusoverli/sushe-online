@@ -476,10 +476,10 @@ function createSpotifyComponents(deps) {
     <div class="settings-drawer-backdrop"></div>
     
     <!-- Drawer Panel -->
-    <div class="settings-drawer-panel">
+    <div class="settings-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="settingsDrawerTitle">
       <!-- Header -->
       <div class="settings-drawer-header">
-        <h2 class="settings-drawer-title display-title">Settings</h2>
+        <h2 id="settingsDrawerTitle" class="settings-drawer-title display-title">Settings</h2>
         <button class="settings-drawer-close" aria-label="Close settings">
           <i class="fas fa-times"></i>
         </button>

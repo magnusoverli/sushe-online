@@ -77,6 +77,26 @@ describe('app-main-status module', () => {
     assert.strictEqual(showToast.mock.calls.length, 1);
   });
 
+  it('removes ranks from the visible list when another list replaces it as main', async () => {
+    const albums = [{ album: 'Old main album' }];
+    const displayAlbums = mock.fn();
+    const toggle = createMainStatusToggler({
+      getListMetadata: () => ({ name: 'New main', year: 2025 }),
+      showToast() {},
+      apiCall: async () => ({ previousMainListId: 'old' }),
+      updateListMetadata() {},
+      updateListNav() {},
+      getCurrentListId: () => 'old',
+      getListData: (id) => (id === 'old' ? albums : null),
+      displayAlbums,
+    });
+    await toggle('new');
+    assert.deepStrictEqual(displayAlbums.mock.calls[0].arguments, [
+      albums,
+      { forceFullRebuild: true },
+    ]);
+  });
+
   it('shows error toast when API update fails', async () => {
     const showToast = mock.fn();
     const logger = { error: mock.fn() };

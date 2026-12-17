@@ -128,6 +128,29 @@ export function createListSelection(deps = {}) {
     }, options);
   }
 
+  function rememberSelection(listId) {
+    try {
+      if (listId) storage?.setItem('lastSelectedList', listId);
+      else storage?.removeItem('lastSelectedList');
+    } catch (error) {
+      if (error?.name === 'QuotaExceededError') {
+        logger.warn(
+          'LocalStorage quota exceeded, skipping lastSelectedList save'
+        );
+      }
+    }
+  }
+
+  function showEmptyListState(container) {
+    if (!container) return;
+    container.innerHTML = `
+      <div class="empty-state grain relative text-center text-faint mt-20">
+        <p class="text-xl mb-2">No list selected</p>
+        <p class="text-sm">Create or import a list to get started</p>
+      </div>
+    `;
+  }
+
   async function selectList(listId, options = {}) {
     const selection = beginSelection(listId);
     try {
@@ -157,80 +180,70 @@ export function createListSelection(deps = {}) {
       }
 
       const container = doc?.getElementById('albumContainer');
-      if (container && listId) {
-        showLoadingSpinner(container);
+      rememberSelection(listId);
+      if (!listId) {
+        showEmptyListState(container);
+        setLastSelectedList(null);
+        return;
       }
+      if (container) showLoadingSpinner(container);
 
-      if (listId && storage) {
-        try {
-          storage.setItem('lastSelectedList', listId);
-        } catch (error) {
-          if (error?.name === 'QuotaExceededError') {
-            logger.warn(
-              'LocalStorage quota exceeded, skipping lastSelectedList save'
+      try {
+        let data = getListData(listId);
+        const needsFetch = options.forceRefresh || !isListDataLoaded(listId);
+
+        if (needsFetch) {
+          await waitForListSaves(listId);
+          await waitForListWrites(listId);
+          if (!ownsSelection(selection)) return;
+          const writeState = getListWriteState(listId);
+          const saveState = getListSaveState(listId);
+          const patchGeneration = liveAlbumPatches.generation;
+          const payload = await fetchCoreList(apiCall, listId, {
+            signal: selection.controller.signal,
+          });
+          if (!ownsSelection(selection)) return;
+          data = payload.items;
+          liveAlbumPatches.applyAfter(data, patchGeneration);
+          const currentWrites = getListWriteState(listId);
+          const currentSave = getListSaveState(listId);
+          if (
+            currentWrites.pending ||
+            currentWrites.version !== writeState.version ||
+            currentSave.dirty ||
+            currentSave.pending ||
+            currentSave.version !== saveState.version
+          ) {
+            data = getListData(listId) || data;
+          } else setListData(listId, data, true, { profile: payload.profile });
+        }
+
+        if (ownsSelection(selection)) {
+          await preloadInitialCoverImages(data);
+          if (!ownsSelection(selection)) return;
+
+          displayAlbums(getListData(listId) || data, {
+            forceFullRebuild: true,
+          });
+
+          const loadedProfile = getListDataProfile?.(listId) || 'full';
+          if (loadedProfile !== 'full') {
+            scheduleCurrentListTask(
+              selection,
+              () => {
+                hydrateListDetails(selection);
+              },
+              { timeoutMs: 2500 }
             );
           }
         }
+      } catch (error) {
+        if (isSelectionAbort(error, selection)) return;
+        logger.warn('Failed to fetch list data:', error);
+        showToast('Error loading list data', 'error');
       }
 
-      if (listId) {
-        try {
-          let data = getListData(listId);
-          const needsFetch = options.forceRefresh || !isListDataLoaded(listId);
-
-          if (needsFetch) {
-            await waitForListSaves(listId);
-            await waitForListWrites(listId);
-            const writeState = getListWriteState(listId);
-            const saveState = getListSaveState(listId);
-            const patchGeneration = liveAlbumPatches.generation;
-            const payload = await fetchCoreList(apiCall, listId, {
-              signal: selection.controller.signal,
-            });
-            if (!ownsSelection(selection)) return;
-            data = payload.items;
-            liveAlbumPatches.applyAfter(data, patchGeneration);
-            const currentWrites = getListWriteState(listId);
-            const currentSave = getListSaveState(listId);
-            if (
-              currentWrites.pending ||
-              currentWrites.version !== writeState.version ||
-              currentSave.dirty ||
-              currentSave.pending ||
-              currentSave.version !== saveState.version
-            ) {
-              data = getListData(listId) || data;
-            } else
-              setListData(listId, data, true, { profile: payload.profile });
-          }
-
-          if (ownsSelection(selection)) {
-            await preloadInitialCoverImages(data);
-            if (!ownsSelection(selection)) return;
-
-            displayAlbums(getListData(listId) || data, {
-              forceFullRebuild: true,
-            });
-
-            const loadedProfile = getListDataProfile?.(listId) || 'full';
-            if (loadedProfile !== 'full') {
-              scheduleCurrentListTask(
-                selection,
-                () => {
-                  hydrateListDetails(selection);
-                },
-                { timeoutMs: 2500 }
-              );
-            }
-          }
-        } catch (error) {
-          if (isSelectionAbort(error, selection)) return;
-          logger.warn('Failed to fetch list data:', error);
-          showToast('Error loading list data', 'error');
-        }
-      }
-
-      if (listId && listId !== getLastSelectedList()) {
+      if (ownsSelection(selection) && listId !== getLastSelectedList()) {
         apiCall('/api/user/last-list', {
           method: 'POST',
           body: JSON.stringify({ listId }),

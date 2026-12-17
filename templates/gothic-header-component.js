@@ -7,7 +7,11 @@
  * scripts drive both. The mobile row keeps the classic controls.
  */
 const { mobileAlbumSearchBarTemplate } = require('./mobile-album-search-bar');
-const { mobileNavButtons, MOBILE_LIST_NAME } = require('./header-component');
+const {
+  headerPanelControl,
+  mobileNavButtons,
+  MOBILE_LIST_NAME,
+} = require('./header-component');
 const { gothicLogo } = require('./gothic-ornaments');
 const { gothicIcon } = require('./gothic-icons');
 
@@ -60,12 +64,8 @@ ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
 
       <div class="g-header-actions mobile-header-actions flex items-center">
         ${activeSection === 'home' ? `<div class="g-header-search hidden lg:flex">${albumSearchField()}</div>` : ''}
-        <button type="button" data-app-action="open-about" class="g-icon-btn touch-target" title="About" aria-label="About" id="aboutButton">
-          ${gothicIcon('about')}
-        </button>
-        <button type="button" data-app-action="open-settings" class="g-icon-btn touch-target" title="Settings" aria-label="Settings" id="newSettingsButton">
-          ${gothicIcon('settings')}
-        </button>
+        ${headerPanelControl(activeSection, 'About', 'g-icon-btn touch-target', gothicIcon('about'))}
+        ${headerPanelControl(activeSection, 'Settings', 'g-icon-btn touch-target', gothicIcon('settings'))}
       </div>
     </div>
   </header>

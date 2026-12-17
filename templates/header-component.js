@@ -28,6 +28,19 @@ const mobileNavButtons = (activeSection) =>
 /** Current list name, centred in the mobile header. */
 const MOBILE_LIST_NAME = `<span id="mobileCurrentListName" class="lg:hidden absolute left-1/2 -translate-x-1/2 text-base text-gray-300 font-medium truncate max-w-[60%] hidden"></span>`;
 
+// Only the list app mounts the panels. Standalone pages link back to them.
+function headerPanelControl(activeSection, name, className, icon) {
+  const id = name === 'About' ? 'aboutButton' : 'newSettingsButton';
+  const attributes = `class="${className}" title="${name}" aria-label="${name}" id="${id}"`;
+  const panel = name.toLowerCase();
+  return activeSection === 'home'
+    ? `<button type="button" data-app-action="open-${panel}" ${attributes}>${icon}</button>`
+    : `<a href="/#${panel}" ${attributes}>${icon}</a>`;
+}
+
+const panelClass =
+  'p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target';
+
 const headerComponent = (_user, activeSection = 'home') => `
   <header class="relative z-50 chrome-bar border-b border-gray-700/50">
     <!-- Fill the parent safe-area padding without creating a fixed compositor layer. -->
@@ -94,15 +107,16 @@ ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
 
       <!-- User menu -->
       <div class="mobile-header-actions flex items-center pr-0.5 lg:pr-3">
-        <button type="button" data-app-action="open-about" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target" title="About" id="aboutButton">
-          <i class="fas fa-info-circle text-lg"></i>
-        </button>
-        <button type="button" data-app-action="open-settings" class="p-2 -m-2 flex items-center justify-center text-gray-400 hover:text-white transition duration-200 touch-target ml-3 lg:ml-4" title="Settings" id="newSettingsButton">
-          <i class="fas fa-sliders-h text-lg lg:text-[1.375rem]"></i>
-        </button>
+        ${headerPanelControl(activeSection, 'About', panelClass, '<i class="fas fa-info-circle text-lg"></i>')}
+        ${headerPanelControl(activeSection, 'Settings', `${panelClass} ml-3 lg:ml-4`, '<i class="fas fa-sliders-h text-lg lg:text-[1.375rem]"></i>')}
       </div>
     </div>
   </header>
 `;
 
-module.exports = { headerComponent, mobileNavButtons, MOBILE_LIST_NAME };
+module.exports = {
+  headerComponent,
+  headerPanelControl,
+  mobileNavButtons,
+  MOBILE_LIST_NAME,
+};

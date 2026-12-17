@@ -1,0 +1,6 @@
+/* Sign-in pages need the Gothic frame and form rules, not the list app. */
+@import './auth/page.css';
+@import './gothic/foundation.css';
+@import './gothic/ornaments.css';
+@import './gothic/components.css';
+@import './gothic/auth.css';

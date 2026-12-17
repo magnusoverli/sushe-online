@@ -112,6 +112,7 @@ export function createMobileAlbumSearch(deps = {}) {
 
   function closeSearch(restoreFocus = true, options = {}) {
     const preserveQuery = options.preserveQuery === true;
+    if (preserveQuery) runner.cancel();
     filterSheet?.close();
     return lifecycle.close({
       closeResults: (closeOptions) => results.close(closeOptions),
@@ -225,6 +226,7 @@ export function createMobileAlbumSearch(deps = {}) {
     }
     saveFields(storage, selectedFields);
     syncChips();
+    results.invalidate();
     runner.rerun();
   }
 

@@ -585,77 +585,26 @@ describe('album-display module', () => {
       }
     });
 
-    it('adds a regenerated mobile summary badge to the title row', async () => {
-      const previousGetElementById = globalThis.document.getElementById;
-      const previousCreateElement = globalThis.document.createElement;
-      const previousMatchMedia = globalThis.window.matchMedia;
+    it('updates the mobile badge rail in place after summary regeneration', (t) => {
       const album = {
         album: 'Summary Album',
         artist: 'Summary Artist',
         album_id: 'album-1',
       };
-      const badgeContainer = {
-        appended: null,
-        querySelector: () => null,
-        appendChild(child) {
-          this.appended = child;
-        },
-      };
-      const coverContainer = {
-        appendChild() {
-          throw new Error(
-            'Mobile summary badges must not be appended to covers'
-          );
-        },
-      };
-      const row = {
-        dataset: { index: '0' },
-        querySelector(selector) {
-          if (selector === '[data-mobile-album-badges]') return badgeContainer;
-          if (selector === '.album-cover-container') return coverContainer;
-          return null;
-        },
-      };
-      const container = {
-        querySelectorAll: () => [row],
-      };
-
-      globalThis.window.matchMedia = () => ({ matches: true });
-      globalThis.document.getElementById = (id) =>
-        id === 'albumContainer' ? container : null;
-      globalThis.document.createElement = () => {
-        const tempDiv = {};
-        Object.defineProperty(tempDiv, 'innerHTML', {
-          set() {
-            tempDiv.firstElementChild = {
-              dataset: {},
-              addEventListener: () => {},
-            };
-          },
-        });
-        return tempDiv;
-      };
-
-      try {
-        const module = createAlbumDisplay({
-          getCurrentList: () => 'list-1',
-          getListData: () => [album],
-          getListMetadata: () => ({}),
-          showMobileSummarySheet: () => {},
-        });
-
-        await module.updateAlbumSummaryInPlace('album-1', {
-          summary: 'A newly generated summary.',
-          summarySource: 'Claude',
-        });
-
-        assert.ok(badgeContainer.appended);
-        assert.strictEqual(album.summary, 'A newly generated summary.');
-      } finally {
-        globalThis.document.getElementById = previousGetElementById;
-        globalThis.document.createElement = previousCreateElement;
-        globalThis.window.matchMedia = previousMatchMedia;
-      }
+      const h = ownerLifecycleHarness(t, createAlbumDisplay, { mobile: true });
+      h.module.displayAlbums([album]);
+      const row = h.container.querySelector('.album-card-wrapper');
+      const rail = lifecycleNode();
+      row.querySelector = (selector) =>
+        selector === '[data-mobile-album-badges]' ? rail : null;
+      h.module.displayAlbums([
+        { ...album, summary: 'Rock & metal', summary_source: 'Claude' },
+      ]);
+      assert.strictEqual(h.container.querySelector('.album-card-wrapper'), row);
+      assert.match(rail.innerHTML, /data-summary="Rock &amp; metal"/);
+      assert.match(rail.innerHTML, /data-source="Claude"/);
+      h.module.displayAlbums([album]);
+      assert.strictEqual(rail.innerHTML, '');
     });
 
     it('should handle empty dependencies gracefully', () => {
@@ -792,6 +741,12 @@ describe('album-display module', () => {
         assert.strictEqual(ownerRows.children.length, 60);
         assert.strictEqual(h.batches.length, 1);
         h.module.displayAlbums(hydrated, { hydrate: true });
+        // The queued list notification carries the same hydrated array.
+        h.module.displayAlbums(hydrated);
+        assert.strictEqual(
+          h.container.querySelector('.mobile-album-list'),
+          ownerRows
+        );
         assert.strictEqual(ownerRows.children.length, 60);
         if (finishBatches) {
           while (h.batches.length) h.batches.shift()();
@@ -1272,10 +1227,13 @@ describe('album-display module', () => {
 
   describe('detectUpdateType', () => {
     let createAlbumDisplay;
+    let fp;
 
     beforeEach(async () => {
       const module = await import('../src/js/modules/album-display.js');
       createAlbumDisplay = module.createAlbumDisplay;
+      fp = (await import('../src/js/modules/album-display-shared.js'))
+        .albumMutableFingerprint;
     });
 
     it('should return FULL_REBUILD when no previous state', () => {
@@ -1283,16 +1241,6 @@ describe('album-display module', () => {
       const result = module.detectUpdateType(null, [{ album: 'Test' }]);
       assert.strictEqual(result, 'FULL_REBUILD');
     });
-
-    // Helper: build a fingerprint string from an album object, matching the
-    // format used by extractMutableFingerprints in album-display-shared.js.
-    // Format: "_id|artist|album|release_date|country|genre_1|genre_2|comments|comments_2|primary_track|secondary_track|availability"
-    function fp(a) {
-      const availability = Array.isArray(a.availability)
-        ? [...a.availability].sort().join(',')
-        : '';
-      return `${a._id || ''}|${a.artist || ''}|${a.album || ''}|${a.release_date || ''}|${a.country || ''}|${a.genre_1 || ''}|${a.genre_2 || ''}|${a.comments || ''}|${a.comments_2 || ''}|${a.primary_track || ''}|${a.secondary_track || ''}|${availability}`;
-    }
 
     it('should return SINGLE_ADD when one album is added', () => {
       const module = createAlbumDisplay({});

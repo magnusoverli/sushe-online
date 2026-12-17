@@ -22,7 +22,6 @@ import { escapeHtml, escapeHtmlAttr } from './utils/html-utils.js';
 import { checkListSetupStatus } from './modules/list-setup-wizard.js';
 // settings-drawer.js is loaded on demand (see initializeSettingsDrawer) so its
 // large renderer/handler subtree (incl. admin-only code) stays off the boot path.
-import { initAboutModal } from './modules/about-modal.js';
 import { createActionSheet } from './modules/ui-factories.js';
 import {
   invalidateLockedYearsCache,
@@ -62,6 +61,7 @@ import { registerAppWindowGlobals } from './modules/app-window-globals.js';
 import {
   APP_ACTIONS,
   defineAppAction,
+  definePanelAction,
   installAppActionDelegation,
 } from './modules/app-actions.js';
 import { createMobileDrawer } from './modules/mobile-drawer.js';
@@ -560,9 +560,6 @@ const getContextMenusModule = createLazyModule(() =>
     setContextList: (listId) => {
       setContextListState(listId);
     },
-    setCurrentList: (listName) => {
-      setCurrentListId(listName);
-    },
     toggleMainStatus,
     getSortedGroups,
     refreshGroupsAndLists,
@@ -619,9 +616,6 @@ const getMobileUIModule = createLazyModule(() =>
     refreshGroupsAndLists,
     isViewingRecommendations,
     openRenameCategoryModal,
-    setCurrentList: (listId) => {
-      setCurrentListId(listId);
-    },
     clearSnapshotFromStorage,
     getCurrentUser: () => getCurrentUser() || {},
     getLockedYears,
@@ -846,8 +840,6 @@ const { initializeRealtimeSync } = createAppRealtimeSync({
   getLists,
   getListData,
   apiCall,
-  updateAlbumSummaryInPlace: (albumId, summaryData) =>
-    getAlbumDisplayModule().updateAlbumSummaryInPlace(albumId, summaryData),
   setListData,
   updateListNav,
   displayAlbums,
@@ -945,6 +937,7 @@ const getListSelectionModule = createLazyModule(() =>
 
 export async function selectList(listId, options = {}) {
   releaseMonths.clearSelection();
+  if (getCurrentListId()) getAlbumDisplayModule().deactivate();
   return getListSelectionModule().selectList(listId, options);
 }
 
@@ -960,8 +953,8 @@ const appAlbumNavigation = createAppAlbumNavigation({
 
 export function selectRecommendations(year) {
   releaseMonths.clearSelection();
-  // Clear any stale lock indicator from a previously viewed locked main list
-  clearYearLockUI();
+  // Invalidate pending batches and lock checks before the container changes hands.
+  if (getCurrentListId()) getAlbumDisplayModule().deactivate();
   communityViewer.clearSelection();
   return getRecommendationsModule().selectRecommendations(year);
 }
@@ -1011,38 +1004,43 @@ registerListActions({
   selectRecommendations,
 });
 
-function initializeSettingsDrawer() {
-  // Construct the drawer (and load its chunk) lazily on first open. The gear
-  // button and the music-services "connect" flow both call this, all
-  // user-initiated, so there is no need to parse the settings subtree at boot.
-  let drawerPromise = null;
-  const ensureDrawer = () => {
-    if (!drawerPromise) {
-      drawerPromise = import('./modules/settings-drawer.js').then(
-        ({ createSettingsDrawer }) => {
-          const settingsDrawer = createSettingsDrawer({
-            showToast,
-            showConfirmation,
-            apiCall,
-            refreshLockedYearStatus,
-            refreshCommunityLists,
-          });
-          settingsDrawer.initialize();
-          return settingsDrawer;
-        }
-      );
-    }
-    return drawerPromise;
+function panelLoadError(name) {
+  return (error) => {
+    console.error(`Failed to open ${name}`, error);
+    showToast(`Failed to open ${name} - try refreshing the page`, 'error');
   };
+}
 
-  defineAppAction(APP_ACTIONS.OPEN_SETTINGS, () => {
-    ensureDrawer()
-      .then((settingsDrawer) => settingsDrawer.openDrawer())
-      .catch((error) => {
-        console.error('Failed to open settings drawer', error);
-        showToast('Failed to open settings - try refreshing the page', 'error');
+function initializeSettingsDrawer() {
+  definePanelAction(
+    APP_ACTIONS.OPEN_SETTINGS,
+    async () => {
+      const { createSettingsDrawer } =
+        await import('./modules/settings-drawer.js');
+      const drawer = createSettingsDrawer({
+        showToast,
+        showConfirmation,
+        apiCall,
+        refreshLockedYearStatus,
+        refreshCommunityLists,
       });
-  });
+      drawer.initialize();
+      return drawer.openDrawer;
+    },
+    panelLoadError('settings')
+  );
+}
+
+function initAboutModal() {
+  definePanelAction(
+    APP_ACTIONS.OPEN_ABOUT,
+    async () => {
+      const { initAboutModal: createAbout } =
+        await import('./modules/about-modal.js');
+      return createAbout();
+    },
+    panelLoadError('About')
+  );
 }
 
 createAppBootstrap({

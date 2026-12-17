@@ -44,6 +44,19 @@ describe('settings core renderers', () => {
     assert.match(html, /id="requestAdminBtn"/);
   });
 
+  it('preserves special characters as text in both account modes', () => {
+    const account = { username: 'A & B', email: '"A"@example.com' };
+    const { renderAccountCategory } = createSettingsCoreRenderers({
+      categoryData: { account },
+    });
+    assert.match(renderAccountCategory(account), />A &amp; B</);
+    account.editingEmail = true;
+    assert.match(
+      renderAccountCategory(account),
+      /value="&quot;A&quot;@example.com"/
+    );
+  });
+
   it('includes the logout link in Account for users and administrators', () => {
     const { renderAccountCategory } = createSettingsCoreRenderers();
     for (const role of ['user', 'admin']) {

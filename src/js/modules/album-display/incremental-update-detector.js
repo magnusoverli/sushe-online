@@ -1,140 +1,56 @@
-import { albumMutableFingerprint } from '../album-display-shared.js';
+import {
+  albumMutableFingerprint,
+  fingerprintIdentity,
+} from '../album-display-shared.js';
 
-function getAlbumId(album) {
-  return (
-    album._id || `${album.artist}::${album.album}::${album.release_date || ''}`
-  );
-}
+const MAX_FIELD_UPDATES = 15;
 
-function getAlbumIdFromFingerprint(fp) {
-  const pipeIdx = fp.indexOf('|');
-  const id = pipeIdx >= 0 ? fp.substring(0, pipeIdx) : fp;
-  if (id) return id;
-
-  const parts = fp.split('|');
-  return `${parts[1] || ''}::${parts[2] || ''}::${parts[3] || ''}`;
-}
-
-function findSingleAddition(oldFingerprints, newAlbums) {
-  if (newAlbums.length !== oldFingerprints.length + 1) return null;
-
-  const oldIds = new Set(oldFingerprints.map(getAlbumIdFromFingerprint));
-
-  for (let i = 0; i < newAlbums.length; i++) {
-    const newId = getAlbumId(newAlbums[i]);
-    if (!oldIds.has(newId)) {
-      const beforeMatch = newAlbums
-        .slice(0, i)
-        .every(
-          (a, idx) =>
-            getAlbumId(a) === getAlbumIdFromFingerprint(oldFingerprints[idx])
-        );
-      const afterMatch = newAlbums
-        .slice(i + 1)
-        .every(
-          (a, idx) =>
-            getAlbumId(a) ===
-            getAlbumIdFromFingerprint(oldFingerprints[i + idx])
-        );
-
-      if (beforeMatch && afterMatch) {
-        return { album: newAlbums[i], index: i };
-      }
-    }
+// A single insertion/removal can reuse all other rows only when their
+// contents also match. A concurrent edit must not be marked as rendered.
+function singleDifference(longer, shorter) {
+  let index = 0;
+  while (index < shorter.length && longer[index] === shorter[index]) index++;
+  for (let i = index; i < shorter.length; i++) {
+    if (longer[i + 1] !== shorter[i]) return -1;
   }
-
-  return null;
-}
-
-function findSingleRemoval(oldFingerprints, newAlbums) {
-  if (newAlbums.length !== oldFingerprints.length - 1) return -1;
-
-  const newIds = new Set(newAlbums.map(getAlbumId));
-
-  for (let i = 0; i < oldFingerprints.length; i++) {
-    const oldId = getAlbumIdFromFingerprint(oldFingerprints[i]);
-    if (!newIds.has(oldId)) {
-      const beforeMatch = newAlbums
-        .slice(0, i)
-        .every(
-          (a, idx) =>
-            getAlbumId(a) === getAlbumIdFromFingerprint(oldFingerprints[idx])
-        );
-      const afterMatch = newAlbums
-        .slice(i)
-        .every(
-          (a, idx) =>
-            getAlbumId(a) ===
-            getAlbumIdFromFingerprint(oldFingerprints[i + 1 + idx])
-        );
-
-      if (beforeMatch && afterMatch) {
-        return i;
-      }
-    }
-  }
-
-  return -1;
+  return index;
 }
 
 export function detectUpdateType(
-  oldFingerprints,
-  newAlbums,
-  { incrementalEnabled = true, allowBulkFieldUpdate = false } = {}
+  previous,
+  albums,
+  { incrementalEnabled = true, allowBulkFieldUpdate = false, snapshot } = {}
 ) {
-  if (!incrementalEnabled || !oldFingerprints) {
-    return 'FULL_REBUILD';
+  if (!incrementalEnabled || !previous) return 'FULL_REBUILD';
+  const delta = albums.length - previous.length;
+  if (Math.abs(delta) > 1) return 'FULL_REBUILD';
+
+  const next = snapshot ?? albums.map(albumMutableFingerprint);
+  if (delta === 1) {
+    const index = singleDifference(next, previous);
+    return index < 0
+      ? 'FULL_REBUILD'
+      : { type: 'SINGLE_ADD', album: albums[index], index };
+  }
+  if (delta === -1) {
+    const index = singleDifference(previous, next);
+    return index < 0 ? 'FULL_REBUILD' : { type: 'SINGLE_REMOVE', index };
   }
 
-  if (newAlbums.length === oldFingerprints.length + 1) {
-    const addition = findSingleAddition(oldFingerprints, newAlbums);
-    if (addition) {
-      return {
-        type: 'SINGLE_ADD',
-        album: addition.album,
-        index: addition.index,
-      };
-    }
-  }
-
-  if (newAlbums.length === oldFingerprints.length - 1) {
-    const removalIndex = findSingleRemoval(oldFingerprints, newAlbums);
-    if (removalIndex !== -1) {
-      return { type: 'SINGLE_REMOVE', index: removalIndex };
-    }
-  }
-
-  if (oldFingerprints.length !== newAlbums.length) {
-    return 'FULL_REBUILD';
-  }
-
-  let positionChanges = 0;
   let fieldChanges = 0;
-
-  for (let i = 0; i < newAlbums.length; i++) {
-    const oldId = getAlbumIdFromFingerprint(oldFingerprints[i]);
-    const newId = getAlbumId(newAlbums[i]);
-
-    if (oldId !== newId) {
-      positionChanges++;
-    } else if (oldFingerprints[i] !== albumMutableFingerprint(newAlbums[i])) {
+  let moved = false;
+  for (let i = 0; i < next.length; i++) {
+    if (previous[i] === next[i]) continue;
+    if (fingerprintIdentity(previous[i]) !== fingerprintIdentity(next[i])) {
+      moved = true;
+    } else {
       fieldChanges++;
     }
+    // In-place field edits cannot transfer row-specific event handlers.
+    if (moved && fieldChanges) return 'FULL_REBUILD';
+    if (!allowBulkFieldUpdate && fieldChanges > MAX_FIELD_UPDATES)
+      return 'FULL_REBUILD';
   }
-
-  if (
-    positionChanges === 0 &&
-    fieldChanges > 0 &&
-    (allowBulkFieldUpdate || fieldChanges <= 10)
-  ) {
-    return 'FIELD_UPDATE';
-  }
-  if (fieldChanges === 0 && positionChanges > 0) {
-    return 'POSITION_UPDATE';
-  }
-  if (positionChanges + fieldChanges <= 15) {
-    return 'HYBRID_UPDATE';
-  }
-
-  return 'FULL_REBUILD';
+  if (moved) return 'POSITION_UPDATE';
+  return fieldChanges ? 'FIELD_UPDATE' : 'NO_CHANGE';
 }

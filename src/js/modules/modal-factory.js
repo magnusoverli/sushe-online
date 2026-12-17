@@ -13,7 +13,12 @@
  * @module modal-factory
  */
 
-import { createFocusManager, applyInert, releaseInert } from './modal-a11y.js';
+import {
+  createFocusManager,
+  enterDialog,
+  applyInert,
+  releaseInert,
+} from './modal-a11y.js';
 
 const modalControllers = new WeakMap();
 
@@ -90,10 +95,10 @@ export function createModal(options) {
   const focusManager = a11yEnabled
     ? createFocusManager(dialogEl, { initialFocus })
     : null;
-  let prevBodyOverflow = '';
+  let layer;
 
   function handleTab(e) {
-    if (focusManager) focusManager.handleTab(e);
+    if (layer?.isTop()) focusManager?.handleTab(e);
   }
 
   // Track all event listeners for cleanup
@@ -133,7 +138,8 @@ export function createModal(options) {
    * @param {KeyboardEvent} e
    */
   function handleKeyboard(e) {
-    if (e.key === 'Escape' && closeOnEscape) {
+    if (e.key === 'Escape' && !e.defaultPrevented && layer?.isTop()) {
+      e.preventDefault?.();
       close();
     }
   }
@@ -170,13 +176,6 @@ export function createModal(options) {
     element.classList.remove('hidden');
     isOpen = true;
 
-    // Nesting-safe scroll lock: remember the prior value so closing an inner
-    // modal doesn't unlock scroll while an outer modal is still open.
-    if (lockScroll) {
-      prevBodyOverflow = document.body.style.overflow || '';
-      document.body.style.overflow = 'hidden';
-    }
-
     // Accessibility (opt-in)
     if (a11yEnabled) {
       if (!dialogEl.hasAttribute?.('role')) {
@@ -188,9 +187,9 @@ export function createModal(options) {
         dialogEl.setAttribute('aria-label', label);
       }
       applyInert(inertTargets);
-      focusManager.activate();
       addListener(document, 'keydown', handleTab);
     }
+    layer = enterDialog(element, focusManager, lockScroll);
 
     // Attach event listeners
     if (closeOnEscape) {
@@ -226,17 +225,10 @@ export function createModal(options) {
 
     element.classList.add('hidden');
     isOpen = false;
-
-    if (a11yEnabled) {
-      releaseInert(inertTargets);
-      focusManager.deactivate();
-    }
-
-    if (lockScroll) {
-      document.body.style.overflow = prevBodyOverflow;
-    }
-
     removeAllListeners();
+    if (a11yEnabled) releaseInert(inertTargets);
+    layer.leave();
+    layer = null;
 
     if (onClose) {
       onClose();
@@ -249,8 +241,8 @@ export function createModal(options) {
    * Destroy the modal and remove from DOM
    */
   function destroy() {
+    if (!close()) return;
     modalControllers.delete(element);
-    close();
     element.remove();
   }
 
