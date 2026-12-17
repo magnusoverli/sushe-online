@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "feature",
+    "description": "List PDF exports now use refined Gothic-style typography fonts.",
+    "hash": "8f6e7590290d02e914c9c540646783f5f2d91fb4",
+    "commitMessage": "Bring Gothic Precision to list PDF exports (#450)\n\n- Render Graphite A4 pages with ten albums per full page, ranked main lists and unranked secondary lists.\n- Load the PDF code and embedded fonts on demand, resize covers and keep missing artwork and long names within their rows.\n- Keep the mobile download sheet above the drawer and test both menus, pagination, Unicode and disqualifications."
+  },
+  {
+    "date": "2026-12-17",
     "category": "fix",
     "description": "Fixed the add button staying visible on locked lists on mobile.",
     "hash": "cc346f0b8cfbaab9955a7b97b481a150a726b51b",
