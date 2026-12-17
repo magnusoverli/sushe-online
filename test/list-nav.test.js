@@ -77,6 +77,9 @@ function createFakeListItem() {
       appended.push(child);
       return child;
     },
+    append(...nodes) {
+      appended.push(...nodes);
+    },
     setAttribute(name, value) {
       attributes.set(name, String(value));
     },
@@ -141,8 +144,11 @@ describe('List Navigation Module - Unit Tests', () => {
     let created = 0;
     const container = () => {
       const lists = {};
+      const collections = {};
       return {
         addEventListener() {},
+        querySelector: (selector) =>
+          selector.includes('collections') ? collections : null,
         querySelectorAll: () => [
           {
             getAttribute: () => 'shared-group',
@@ -349,7 +355,9 @@ describe('List Navigation Module - Unit Tests', () => {
 
           listNav.renderListItems(container, true);
 
-          const section = container.children[0];
+          const yearsSection = container.children[0];
+          assert.strictEqual(yearsSection.dataset.sidebarSection, 'years');
+          const section = yearsSection.children[1].children[0];
           const headerWrapper = section.children[0];
           const header = headerWrapper.children[0];
           const menu = headerWrapper.children[1];
@@ -367,7 +375,8 @@ describe('List Navigation Module - Unit Tests', () => {
           assert.strictEqual(lists.id, header.getAttribute('aria-controls'));
           const desktop = createFakeListItem();
           listNav.renderListItems(desktop);
-          assert.notStrictEqual(lists.id, desktop.children[0].children[1].id);
+          const desktopGroup = desktop.children[0].children[1].children[0];
+          assert.notStrictEqual(lists.id, desktopGroup.children[1].id);
           assert.match(lists.className, /sidebar-nested/);
         });
       } finally {

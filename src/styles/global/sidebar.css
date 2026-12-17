@@ -85,6 +85,26 @@
   }
 }
 
+/* Sidebar sections ("Years", "Collections"): a small label above each. */
+.sidebar-section + .sidebar-section {
+  margin-top: 0.75rem;
+}
+
+.sidebar-section-label {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sidebar-section-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 /* Sidebar group types - subtle visual distinction */
 .group-section.year-group {
   background-color: color-mix(
