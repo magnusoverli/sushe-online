@@ -5,6 +5,7 @@ import { renderAvailabilityBadges } from '../album-display/availability-badges.j
 
 const CLASSIC_LABELS = {
   edit: 'Edit Details',
+  pickTracks: 'Pick Tracks',
   play: 'Play Album',
   move: 'Move to List...',
   copy: 'Copy to List...',
@@ -14,6 +15,7 @@ const CLASSIC_LABELS = {
 // Gothic Precision speaks in sentence case and drops the trailing ellipses.
 const GOTHIC_LABELS = {
   edit: 'Edit details',
+  pickTracks: 'Pick tracks',
   play: 'Play album',
   move: 'Move to list',
   copy: 'Copy to list',
@@ -94,6 +96,11 @@ ${head}
           <button data-action="edit"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
             <i class="fas fa-edit mr-3 text-gray-400"></i>${L.edit}
+          </button>
+
+          <button data-action="pick-tracks"
+                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
+            <i class="fas fa-music mr-3 text-gray-400"></i>${L.pickTracks}
           </button>
 
           <!-- Expandable Play Section -->

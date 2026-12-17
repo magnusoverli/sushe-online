@@ -27,6 +27,10 @@
     --fa: '\ea1f'; /* arrow-right */
   }
 
+  &.fa-arrows-alt-v {
+    --fa: '\edb6'; /* arrows-up-down */
+  }
+
   &.fa-ban {
     --fa: '\ea2e'; /* ban */
   }

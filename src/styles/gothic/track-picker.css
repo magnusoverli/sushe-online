@@ -1,0 +1,44 @@
+/* Track picker in Gothic Precision: the panel surface, hairlines and the
+   mono numbers of the rest of the interface. */
+html[data-ui='gothic'] .track-picker--popover {
+  border-color: var(--hairline-strong);
+  border-radius: 0;
+  background: var(--g-panel);
+}
+
+html[data-ui='gothic'] .track-picker .tp-title {
+  color: var(--g-ink-strong);
+  font-weight: 500;
+  font-size: 20px;
+}
+
+html[data-ui='gothic'] .track-picker .tp-slots,
+html[data-ui='gothic'] .track-picker .tp-filter {
+  border-color: var(--hairline);
+}
+
+html[data-ui='gothic'] .track-picker .tp-slot,
+html[data-ui='gothic'] .track-picker .tp-chip,
+html[data-ui='gothic'] .track-picker .tp-swap,
+html[data-ui='gothic'] .track-picker .tp-filter-input,
+html[data-ui='gothic'] .track-picker .tp-manual-input,
+html[data-ui='gothic'] .track-picker .tp-text-btn,
+html[data-ui='gothic'] .track-pick-summary {
+  border-radius: 0;
+}
+
+html[data-ui='gothic'] .track-picker .tp-row-title,
+html[data-ui='gothic'] .track-picker .tp-slot-name {
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .track-picker .tp-row.is-picked .tp-row-title,
+html[data-ui='gothic'] .track-picker .tp-slot-name {
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .track-picker .tp-swap,
+html[data-ui='gothic'] .track-swap-btn {
+  background: var(--g-raised);
+  color: var(--g-accent);
+}

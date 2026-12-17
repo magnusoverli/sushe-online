@@ -98,3 +98,25 @@ describe('buildAlbumActionMenuHtml — disqualification action', () => {
     assert.doesNotMatch(readOnlyHtml, /data-action="disqualification"/);
   });
 });
+
+describe('buildAlbumActionMenuHtml — pick tracks', () => {
+  it('offers Pick tracks right after Edit details in both interfaces', async () => {
+    const { buildAlbumActionMenuHtml } =
+      await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
+    for (const gothic of [false, true]) {
+      const html = buildAlbumActionMenuHtml({
+        album: { album: 'A', artist: 'B' },
+        hasAnyService: false,
+        showSpotifyConnect: false,
+        primaryServiceName: 'Spotify',
+        showRecommend: false,
+        gothic,
+      });
+      const edit = html.indexOf('data-action="edit"');
+      const pick = html.indexOf('data-action="pick-tracks"');
+      assert.ok(edit >= 0 && pick > edit);
+      assert.ok(html.indexOf('data-action="play-toggle"') > pick);
+      assert.match(html, gothic ? /Pick tracks/ : /Pick Tracks/);
+    }
+  });
+});

@@ -224,8 +224,8 @@ describe('reactive editing and persistence', () => {
       },
     });
     await Promise.all([
-      service.updateTrackPick('pick-one', '1979'),
-      service.updateTrackPick('pick-one', '1979'),
+      service.updateTrackPick('pick-one', '1979', 'secondary'),
+      service.updateTrackPick('pick-one', '1979', 'primary'),
     ]);
     assert.deepEqual(writes, [
       { primary_track: null, secondary_track: '1979' },

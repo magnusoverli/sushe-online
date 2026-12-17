@@ -353,11 +353,15 @@ const getTrackSelectionModule = createLazyModule(() =>
     getListData,
     getCurrentListId: () => getCurrentListId(),
     formatTrackTime,
-    saveList,
     refreshAlbumDisplay: () =>
       getAlbumDisplayModule().displayAlbums(
         getListData(getCurrentListId()) || []
       ),
+    playSpecificTrack: (index, trackName) =>
+      playSpecificTrack(index, trackName),
+    getNowPlaying: (album, titles) =>
+      nowPlayingRowHighlight.getPickPlayback(album, titles),
+    createActionSheet,
   })
 );
 
@@ -371,13 +375,11 @@ function getTrackLength(track) {
 export function fetchTracksForAlbum(album, signal) {
   return getTrackSelectionModule().fetchTracksForAlbum(album, signal);
 }
-function showTrackSelectionMenu(album, albumIndex, x, y) {
-  return getTrackSelectionModule().showTrackSelectionMenu(
-    album,
-    albumIndex,
-    x,
-    y
-  );
+function openTrackPicker(options) {
+  return getTrackSelectionModule().openTrackPicker(options);
+}
+function swapTrackPicks(itemId) {
+  return getTrackSelectionModule().swapTrackPicks(itemId);
 }
 
 /**
@@ -525,12 +527,12 @@ const getAlbumDisplayModule = createLazyModule(() =>
     isMonthView: () => !!releaseMonths.getActive(),
     saveList,
     showToast,
-    fetchTracksForAlbum,
     makeCountryEditable,
     makeGenreEditable,
     makeCommentEditable,
     makeComment2Editable,
-    showTrackSelectionMenu,
+    openTrackPicker,
+    swapTrackPicks,
     showMobileAlbumMenu,
     showMobileSummarySheet,
     playAlbumByMetadata: (artist, album, options) =>
@@ -615,12 +617,9 @@ const getMobileUIModule = createLazyModule(() =>
     showToast,
     showConfirmation,
     apiCall,
-    getTrackName,
-    getTrackLength,
-    formatTrackTime,
     displayAlbums,
     updateListNav,
-    fetchTracksForAlbum,
+    openTrackPicker,
     playAlbum,
     playAlbumOnDeviceMobile,
     openRenameModal,

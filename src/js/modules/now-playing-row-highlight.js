@@ -1,4 +1,5 @@
 import { isAlbumMatchingPlayback } from './playback-utils.js';
+import { trackTitlesMatch } from '../utils/now-playing-eq.js';
 
 export const NOW_PLAYING_ROW_CLASS = 'album-row--now-playing';
 const NOW_PLAYING_ROW_SELECTOR = [
@@ -54,6 +55,30 @@ export function albumMatchesPlayback(album, playback) {
   );
 }
 
+/**
+ * @param {Object} playback - Playback change detail
+ * @returns {'playing'|'paused'}
+ */
+function playbackState(playback) {
+  return playback?.isPlaying ? 'playing' : 'paused';
+}
+
+/**
+ * Which picked track, if any, is the one playing.
+ * @param {Object} album - List item
+ * @param {string[]} titles - Picked track titles
+ * @param {Object} playback - Playback change detail
+ * @returns {{title: string, state: 'playing'|'paused'}|null}
+ */
+export function findPlayingPick(album, titles, playback) {
+  if (!playback?.trackName || !albumMatchesPlayback(album, playback))
+    return null;
+  const title = (titles || []).find((candidate) =>
+    trackTitlesMatch(candidate, playback.trackName)
+  );
+  return title ? { title, state: playbackState(playback) } : null;
+}
+
 export function createNowPlayingRowHighlight(deps = {}) {
   const doc = deps.doc || (typeof document !== 'undefined' ? document : null);
   const win = deps.win || (typeof window !== 'undefined' ? window : null);
@@ -70,8 +95,21 @@ export function createNowPlayingRowHighlight(deps = {}) {
     return Array.from(container.querySelectorAll(NOW_PLAYING_ROW_SELECTOR));
   }
 
-  function setRowState(row, isNowPlaying) {
+  // Picked-track lines (desktop cell, mobile card) show the equaliser.
+  function setPickLineState(row, isNowPlaying, playback) {
+    for (const line of row.querySelectorAll?.('[data-pick-line]') || []) {
+      const playing =
+        isNowPlaying &&
+        !!playback?.trackName &&
+        trackTitlesMatch(line.dataset.pickTitle, playback.trackName);
+      if (playing) line.dataset.nowPlaying = playbackState(playback);
+      else delete line.dataset.nowPlaying;
+    }
+  }
+
+  function setRowState(row, isNowPlaying, playback = null) {
     row.classList.toggle(NOW_PLAYING_ROW_CLASS, isNowPlaying);
+    setPickLineState(row, isNowPlaying, playback);
 
     if (isNowPlaying) {
       row.dataset.nowPlaying = 'true';
@@ -90,7 +128,7 @@ export function createNowPlayingRowHighlight(deps = {}) {
     rows.forEach((row) => {
       const index = Number.parseInt(row.dataset.index || '', 10);
       const album = Number.isNaN(index) ? null : albums[index];
-      setRowState(row, albumMatchesPlayback(album, playback));
+      setRowState(row, albumMatchesPlayback(album, playback), playback);
     });
   }
 
@@ -126,5 +164,7 @@ export function createNowPlayingRowHighlight(deps = {}) {
     apply,
     clear,
     handlePlaybackChange,
+    getPickPlayback: (album, titles) =>
+      findPlayingPick(album, titles, currentPlayback),
   };
 }

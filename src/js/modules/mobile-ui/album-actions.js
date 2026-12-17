@@ -32,6 +32,7 @@ export function createMobileAlbumActions(deps = {}) {
     // Edit/recommend/disqualification/regenerate-summary/remove are the same
     // actions as the desktop context menu's (album-context-menu.js).
     runAlbumAction,
+    openTrackPicker = () => {},
     getCurrentUser = () => getAppCurrentUser() || {},
     isYearLockedSync = () => false,
   } = deps;
@@ -243,6 +244,15 @@ export function createMobileAlbumActions(deps = {}) {
       close();
       showMobileMoveToListSheet(index, albumId);
     });
+
+    actionSheet
+      .querySelector('[data-action="pick-tracks"]')
+      ?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        openTrackPicker({ itemId: album._id });
+      });
 
     const copyBtn = actionSheet.querySelector('[data-action="copy"]');
     copyBtn.addEventListener('click', (e) => {

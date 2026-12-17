@@ -1,7 +1,7 @@
 import { createKeyedTaskQueue } from '../utils/keyed-task-queue.js';
 import { getListData, patchListItem } from './app-state.js';
 import { getItemListId, rememberListRevision } from './list-revisions.js';
-import { resolveTrackTitle } from '../utils/track-reference.js';
+import { applyTrackPick, swapTrackPicks } from '../utils/track-pick-rules.js';
 
 const enqueuePick = createKeyedTaskQueue();
 
@@ -13,30 +13,6 @@ export function createTrackPickService(deps = {}) {
     return {
       primaryTrack: result?.primary_track || '',
       secondaryTrack: result?.secondary_track || '',
-    };
-  }
-
-  function buildTrackPickRequest(trackName, currentPicks = {}) {
-    const selectedPrimary = currentPicks.primaryTrack || null;
-    const selectedSecondary = currentPicks.secondaryTrack || null;
-
-    if (trackName === selectedPrimary) {
-      return {
-        method: 'DELETE',
-        body: JSON.stringify({ trackIdentifier: trackName }),
-      };
-    }
-
-    if (trackName === selectedSecondary) {
-      return {
-        method: 'POST',
-        body: JSON.stringify({ trackIdentifier: trackName, priority: 1 }),
-      };
-    }
-
-    return {
-      method: 'POST',
-      body: JSON.stringify({ trackIdentifier: trackName, priority: 2 }),
     };
   }
 
@@ -62,31 +38,58 @@ export function createTrackPickService(deps = {}) {
     return normalized;
   }
 
-  function updateTrackPick(listItemId, trackName, currentPicks = {}) {
+  function findItem(listItemId) {
+    return getListData(getItemListId(listItemId))?.find(
+      (entry) => entry._id === listItemId
+    );
+  }
+
+  /**
+   * Queue a change computed from the item's picks at the moment it runs, so
+   * quick consecutive presses build on each other instead of racing.
+   */
+  function enqueueChange(listItemId, change) {
     return enqueuePick(listItemId, () => {
-      const item = getListData(getItemListId(listItemId))?.find(
-        (entry) => entry._id === listItemId
-      );
+      const item = findItem(listItemId);
       const current = item
         ? normalizeTrackPicks(item)
-        : typeof currentPicks === 'function'
-          ? currentPicks()
-          : lastPicks.get(listItemId) || currentPicks;
-      const picks = { ...current };
-      if (trackName === resolveTrackTitle(current.primaryTrack, item?.tracks))
-        picks.primaryTrack = '';
-      else if (
-        trackName === resolveTrackTitle(current.secondaryTrack, item?.tracks)
-      ) {
-        picks.primaryTrack = trackName;
-        picks.secondaryTrack = current.primaryTrack || '';
-      } else picks.secondaryTrack = trackName;
-      return persistPicks(listItemId, picks);
+        : lastPicks.get(listItemId) || normalizeTrackPicks();
+      return persistPicks(listItemId, change(current, item?.tracks || []));
     });
+  }
+
+  /**
+   * Put a track in a slot (or clear it when it already holds that track).
+   * @param {string} listItemId
+   * @param {string} trackName
+   * @param {'primary'|'secondary'} slot
+   */
+  function updateTrackPick(listItemId, trackName, slot) {
+    return enqueueChange(listItemId, (current, tracks) =>
+      applyTrackPick(current, trackName, slot, tracks)
+    );
+  }
+
+  function swapPicks(listItemId) {
+    return enqueueChange(listItemId, (current) => swapTrackPicks(current));
   }
 
   function setTrackPicks(listItemId, picks) {
     return enqueuePick(listItemId, () => persistPicks(listItemId, picks));
+  }
+
+  /**
+   * Set one slot to a raw value (a title or `#N`), read against the item's
+   * picks when the change runs. A value equal to the other slot clears it.
+   */
+  function setTrackPickSlot(listItemId, slot, value) {
+    return enqueueChange(listItemId, (current) => {
+      const key = slot === 'primary' ? 'primaryTrack' : 'secondaryTrack';
+      const otherKey = slot === 'primary' ? 'secondaryTrack' : 'primaryTrack';
+      const next = { ...current, [key]: value || '' };
+      if (next[key] && next[otherKey] === next[key]) next[otherKey] = '';
+      return next;
+    });
   }
 
   function clearTrackPicks(listItemId) {
@@ -94,9 +97,10 @@ export function createTrackPickService(deps = {}) {
   }
 
   return {
-    buildTrackPickRequest,
     updateTrackPick,
+    swapTrackPicks: swapPicks,
     clearTrackPicks,
     setTrackPicks,
+    setTrackPickSlot,
   };
 }
