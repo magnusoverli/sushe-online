@@ -89,6 +89,29 @@ describe('createHeaderSearchToggle', () => {
     assert.ok(ctl.isOpen());
   });
 
+  it('collapses a populated field on a click outside the search', async () => {
+    const { ctl, click, toggle, input, doc, listeners } = await setup();
+    const results = { contains: (el) => el.id === 'resultRow' };
+    const byId = doc.getElementById;
+    doc.getElementById = (id) =>
+      id === 'albumSearchResults' ? results : byId(id);
+    const clickOn = (id) =>
+      listeners.click({
+        target: { id, closest: () => null },
+        preventDefault() {},
+      });
+
+    click(toggle);
+    input.value = 'grief';
+    click(input);
+    assert.ok(ctl.isOpen(), 'a click in the field keeps it open');
+    clickOn('resultRow');
+    assert.ok(ctl.isOpen(), 'a click in the results keeps it open');
+    clickOn('albumContainer');
+    assert.ok(!ctl.isOpen());
+    assert.strictEqual(input.value, 'grief');
+  });
+
   it('closes on Escape in an empty field and returns focus', async () => {
     const { ctl, click, toggle, doc, listeners, attrs } = await setup();
     click(toggle);

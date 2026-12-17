@@ -42,6 +42,12 @@
   outline-offset: 2px;
 }
 
+/* Focus handed back to the mobile search button after a tapped result
+   (src/js/modules/mobile-album-search.js) shows no ring until a key press. */
+#mobileAlbumSearchBtn[data-quiet-focus]:focus-visible {
+  outline: none;
+}
+
 /* Links inside running text are underlined, so they never depend on
    colour alone. */
 :where(p, li) a:not([role='button']) {

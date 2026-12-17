@@ -28,6 +28,7 @@ import {
   createSidebarSection,
   createSectionExpandStore,
   setSectionExpanded,
+  SIDEBAR_SECTION_LABELS,
 } from './sidebar-sections.js';
 
 /**
@@ -226,6 +227,8 @@ export function createListNav(deps = {}) {
    * @param {Array} groups - Array of group objects with lists
    * @param {Array} orphaned - Array of orphaned list objects
    * @param {string|null} preferredActiveListId - Authoritative startup list ID
+   * @returns {{isYearGroup: boolean}|null} The active list's group, or null
+   *   while it can't be placed yet
    */
   function initializeExpandStateForActiveList(
     groups,
@@ -251,29 +254,32 @@ export function createListNav(deps = {}) {
       activeListId ||= getLastSelectedList();
     }
 
-    if (!activeListId) return false; // No active list known, keep default (all expanded)
+    if (!activeListId) return null; // No active list known, keep default (all expanded)
 
     // Find which group contains the active list
     let activeGroupKey = null;
+    let activeGroup = null;
 
     for (const group of groups) {
       const stateKey = group._id || group.name;
       if (group.lists.some((l) => l._id === activeListId)) {
         activeGroupKey = stateKey;
+        activeGroup = group;
         break;
       }
     }
 
-    // Check orphaned lists
+    // Check orphaned lists (they render under Collections)
     if (!activeGroupKey && orphaned.length > 0) {
       if (orphaned.some((l) => l._id === activeListId)) {
         activeGroupKey = 'orphaned';
+        activeGroup = { isYearGroup: false };
       }
     }
 
     // Cached startup metadata may not contain the real groups yet. Do not mark
     // expansion initialized until the active list can be placed definitively.
-    if (!activeGroupKey) return false;
+    if (!activeGroupKey) return null;
 
     // Build state: only active group expanded, all others collapsed.
     // Setting all groups explicitly ensures toggleGroupSection updates work correctly.
@@ -287,7 +293,23 @@ export function createListNav(deps = {}) {
     }
 
     saveGroupExpandState(state);
-    return true;
+    return { isYearGroup: !!activeGroup.isYearGroup };
+  }
+
+  /**
+   * On page load, fold every sidebar section except the one holding the
+   * active list: Years or Collections stays open, the other closes, and so
+   * do Album of the Year and User lists. Toggles during the session persist
+   * until the next load.
+   * @param {{isYearGroup: boolean}} activeGroup - The active list's group
+   */
+  function foldSectionsAroundActiveGroup(activeGroup) {
+    const activeSection = activeGroup.isYearGroup ? 'years' : 'collections';
+    for (const key of Object.keys(SIDEBAR_SECTION_LABELS)) {
+      sectionExpand.setExpanded(key, key === activeSection);
+    }
+    aotyNav.setExpanded(false);
+    communityListNav.collapseRoot();
   }
 
   function setGroupExpanded(section, expanded, animate = false) {
@@ -865,11 +887,13 @@ export function createListNav(deps = {}) {
     if (!getGroups || !getSortedGroups) return null;
     const { groups, orphaned } = groupListsByGroup();
     if (initialActiveListId || !hasInitializedExpandState) {
-      hasInitializedExpandState = initializeExpandStateForActiveList(
+      const activeGroup = initializeExpandStateForActiveList(
         groups,
         orphaned,
         initialActiveListId
       );
+      hasInitializedExpandState = !!activeGroup;
+      if (activeGroup) foldSectionsAroundActiveGroup(activeGroup);
     }
     const sections = groups.filter(
       (group) => group.lists.length || !group.isYearGroup
