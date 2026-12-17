@@ -308,62 +308,62 @@
   transform: scale(0.95);
 }
 
-/* Badge for recommendation albums already present in your own lists for the same year */
-.in-user-lists-badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 20px;
-  height: 20px;
-  background: rgba(0, 0, 0, 0.75);
-  border-radius: 50%;
-  display: flex;
+/* In-your-lists indicator on recommendation rows. A bare icon like the
+   summary/recommendation/taxonomy indicators: in the title's badge strip on
+   desktop, in the card's rail on mobile. */
+.in-user-lists-badge,
+.in-user-lists-badge-mobile {
+  position: static;
+  background: transparent;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transform: scale(1);
-  transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
-  z-index: 1;
-}
-
-.in-user-lists-badge i {
-  font-size: 10px;
   color: var(--palette-green-500);
-}
-
-.in-user-lists-badge:hover {
-  background: rgba(0, 0, 0, 1);
-  transform: scale(1.1);
-}
-
-.in-user-lists-badge-mobile {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 24px;
-  height: 24px;
-  background: rgba(0, 0, 0, 0.75);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: default;
-  transform: scale(1);
-  transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
-  z-index: 1;
   -webkit-tap-highlight-color: transparent;
 }
 
+.in-user-lists-badge {
+  width: 18px;
+  height: 18px;
+}
+
+.in-user-lists-badge i {
+  font-size: 14px;
+}
+
+.in-user-lists-badge:hover,
+.in-user-lists-badge:focus-visible {
+  filter: brightness(1.2);
+}
+
+.in-user-lists-badge-mobile {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.2s ease;
+}
+
 .in-user-lists-badge-mobile i {
-  font-size: 11px;
-  color: var(--palette-green-500);
+  font-size: 13px;
 }
 
 .in-user-lists-badge-mobile:active {
-  background: rgba(0, 0, 0, 1);
   transform: scale(0.95);
+}
+
+/* Mobile recommendation card: one fixed 40px slot, matching the list card's
+   rail, so the indicator never shifts the text column. */
+.rec-mcard-rail {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  width: 40px;
+}
+
+.rec-mcard-rail > * {
+  width: 40px;
+  height: 40px;
 }
