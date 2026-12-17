@@ -9,6 +9,7 @@ import { escapeHtml } from '../utils/html-utils.js';
 import {
   EMPTY_LIST_HTML,
   albumKey,
+  countedLists,
   deltaHtml,
   gothicAverageHtml,
   gothicMetaHtml,
@@ -26,7 +27,7 @@ const FADE_STEP_MS = 50;
 const FADE_MAX_MS = 500;
 const NONE_COUNTED_HTML =
   '<div class="agg-empty">No lists counted. Turn a contributor back on.</div>';
-const rowVoters = new WeakMap();
+const renderedAlbums = new WeakMap();
 
 function chipHtml(name, counted) {
   return `<button type="button" class="agg-chip" data-contributor="${escapeHtml(name)}" aria-pressed="${counted}">${escapeHtml(name)}</button>`;
@@ -73,7 +74,7 @@ function buildRow(doc, album, delta) {
   row.className = gothicRowClass(album);
   row.dataset.rank = String(album.rank);
   row.innerHTML = gothicRowInnerHtml(album, { delta });
-  rowVoters.set(row, album.voters);
+  renderedAlbums.set(row, album);
   return row;
 }
 
@@ -91,20 +92,25 @@ function updateRow(row, album, delta) {
     badge.textContent = album.rank;
     row.querySelector('.agg-delta').innerHTML = deltaHtml(delta);
   }
-  // Re-scoring keeps the original vote objects. A rank can move without
-  // any changes to this album's voters, points or average.
-  const previous = rowVoters.get(row);
-  if (
-    previous?.length === album.voters.length &&
-    previous.every((vote, i) => vote === album.voters[i])
-  )
-    return;
-  rowVoters.set(row, album.voters);
+  // Re-scoring returns a new album but keeps the full voter list on the card.
+  const previous = renderedAlbums.get(row);
+  if (previous?.voters !== album.voters) {
+    row.querySelector('.agg-voters').innerHTML = gothicVotersHtml(album);
+  }
+  const pointsChanged = previous?.totalPoints !== album.totalPoints;
+  const averageChanged =
+    !previous ||
+    previous.averagePosition !== album.averagePosition ||
+    countedLists(previous) !== countedLists(album);
+  renderedAlbums.set(row, album);
+  if (!pointsChanged && !averageChanged) return;
+
   const average = gothicAverageHtml(album);
   row.querySelector('.agg-meta').innerHTML = gothicMetaHtml(album, average);
-  row.querySelector('.agg-voters').innerHTML = gothicVotersHtml(album);
-  row.querySelector('.agg-score .agg-points').textContent = album.totalPoints;
-  row.querySelector('.agg-avg').innerHTML = average;
+  if (pointsChanged) {
+    row.querySelector('.agg-score .agg-points').textContent = album.totalPoints;
+  }
+  if (averageChanged) row.querySelector('.agg-avg').innerHTML = average;
 }
 
 function measureTops(rowsEl) {

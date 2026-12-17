@@ -60,9 +60,13 @@ export function gothicVotersHtml(album) {
     .join('<span class="agg-sep" aria-hidden="true">·</span>');
 }
 
+export function countedLists(album) {
+  return album.voterCount ?? album.voters.length;
+}
+
 export function gothicAverageHtml(album) {
   const avg = formatPosition(Math.round(album.averagePosition));
-  const count = album.voterCount ?? album.voters.length;
+  const count = countedLists(album);
   const lists = `${count} list${count === 1 ? '' : 's'}`;
   const sep = '<span class="agg-sep" aria-hidden="true">·</span>';
   return `avg ${avg}${sep}${lists}`;
