@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-17",
+    "category": "fix",
+    "description": "Fixed track swapping behaviour in the track picker.",
+    "hash": "2ebada13c3c0ca6b169831427faad3d5daa5cda0",
+    "commitMessage": "Keep track swapping in the track picker (#458)\n\n- Remove the album row’s hover button and its click handler so both track durations stay visible.\n- Cover hover behavior and swapping through the picker in the desktop regression tests."
+  },
+  {
+    "date": "2026-12-17",
     "category": "ui",
     "description": "Unified track picker now works consistently on desktop and mobile.",
     "hash": "a68085cf738931184fe179a9bce280598bebc8a1",
