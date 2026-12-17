@@ -255,14 +255,26 @@ html[data-ui='gothic'] .sidebar.collapsed .g-spine {
     opacity 0.2s ease;
 }
 
-/* No "Lists" title: the collapse button floats at the right end of the
-   first section label's row instead of taking a row of its own. */
+/* No "Lists" title: on desktop the collapse button floats at the right
+   end of the first section label's row instead of taking a row of its own.
+   It sits clear of the nav's scrollbar, on the sidebar ground, so rows
+   scrolling up pass beneath it as under a sticky header. */
 html[data-ui='gothic'] .g-sidebar-head {
-  position: absolute;
-  top: 18px;
-  right: 6px;
-  z-index: 1;
   display: flex;
+  justify-content: flex-end;
+}
+
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .g-sidebar-head {
+    position: absolute;
+    top: 18px;
+    right: 14px;
+    z-index: 1;
+  }
+
+  html[data-ui='gothic'] .sidebar:not(.collapsed) .g-sidebar-toggle {
+    background: var(--g-ground);
+  }
 }
 
 html[data-ui='gothic'] .g-sidebar-toggle {
@@ -425,8 +437,10 @@ html[data-ui='gothic'] .group-section .sidebar-group-lock {
   transition: opacity 0.15s ease;
 }
 
-html[data-ui='gothic'] .sidebar-group-header:hover .sidebar-group-lock {
-  opacity: 1;
+@media (hover: hover) {
+  html[data-ui='gothic'] .sidebar-group-header:hover .sidebar-group-lock {
+    opacity: 1;
+  }
 }
 
 /* Counts on demand: only the active row and the row under the pointer (or
@@ -439,9 +453,20 @@ html[data-ui='gothic'] :is(.sidebar, #mobileListNav) .sidebar-count {
 
 html[data-ui='gothic']
   :is(.sidebar, #mobileListNav)
-  :is(.sidebar-leaf, .sidebar-group-header):is(:hover, :focus-visible, .active)
+  :is(.sidebar-leaf, .sidebar-group-header):is(:focus-visible, .active)
   .sidebar-count {
   opacity: 1;
+}
+
+/* Hover only with a pointer: on touch screens a tap leaves :hover stuck,
+   which would keep a tapped header's count showing. */
+@media (hover: hover) {
+  html[data-ui='gothic']
+    :is(.sidebar, #mobileListNav)
+    :is(.sidebar-leaf, .sidebar-group-header):hover
+    .sidebar-count {
+    opacity: 1;
+  }
 }
 
 html[data-ui='gothic'] .sidebar-nested {
