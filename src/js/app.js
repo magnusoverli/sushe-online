@@ -747,6 +747,10 @@ function refreshCommunityLists() {
   return getListNavModule().refreshCommunityLists();
 }
 
+function refreshAotyYears() {
+  return getListNavModule().refreshAotyYears();
+}
+
 function updateListNavActiveState(
   activeListId,
   activeRecommendationsYear = null,
@@ -1047,6 +1051,7 @@ function initializeSettingsDrawer() {
         apiCall,
         refreshLockedYearStatus,
         refreshCommunityLists,
+        refreshAotyYears,
       });
       drawer.initialize();
       return drawer.openDrawer;

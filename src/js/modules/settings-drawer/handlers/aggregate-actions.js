@@ -19,6 +19,7 @@ export function createSettingsAggregateActions(deps = {}) {
     createSettingsModalBase,
     refreshLockedYearStatus,
     refreshCommunityLists,
+    refreshAotyYears,
   } = deps;
 
   async function handleConfirmAggregateReveal(year) {
@@ -50,6 +51,7 @@ export function createSettingsAggregateActions(deps = {}) {
         await Promise.all([
           loadCategoryData('admin'),
           response.revealed ? refreshCommunityLists?.() : Promise.resolve(),
+          response.revealed ? refreshAotyYears?.() : Promise.resolve(),
         ]);
       }
     } catch (error) {
