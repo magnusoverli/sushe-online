@@ -407,8 +407,9 @@ export function createListNav(deps = {}) {
 
     return `
       <button data-recommendations-year="${year}" class="recommendations-btn sidebar-leaf ${widthClass} transition-colors duration-200 text-gray-300 ${activeClass}">
-        <i class="fas fa-thumbs-up ${isMobile ? 'icon-filled' : ''} mr-1.5 shrink-0 text-blue-400" aria-hidden="true"></i>
         <span class="sidebar-label">Recommendations</span>
+        <i class="fas fa-thumbs-up sidebar-row-mark ${isMobile ? 'icon-filled' : ''} ml-1 shrink-0 text-blue-400" aria-hidden="true"></i>
+        <span class="sidebar-count sidebar-count-empty" aria-hidden="true"></span>
       </button>
     `;
   }

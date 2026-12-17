@@ -427,6 +427,10 @@
     width: calc(100% - 2.75rem);
   }
 
+  html[data-ui='gothic'] #mobileListNav .recommendations-btn {
+    flex: 0 0 calc(100% - 2.75rem);
+  }
+
   html[data-ui='gothic'] #mobileListNav .sidebar-section-label,
   html[data-ui='gothic'] #mobileListNav .aoty-root > .sidebar-group-header,
   html[data-ui='gothic']
