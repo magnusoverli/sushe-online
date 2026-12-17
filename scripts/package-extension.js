@@ -44,7 +44,7 @@ const PACKAGE_FILES = [
 function extensionPackageFiles(sourceDir = extensionDir) {
   const icons = fs
     .readdirSync(path.join(sourceDir, 'icons'))
-    .filter((name) => name.endsWith('.png'))
+    .filter((name) => /\.(png|svg)$/.test(name))
     .sort()
     .map((name) => `icons/${name}`);
   return [...PACKAGE_FILES, ...icons];

@@ -61,7 +61,7 @@
     'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
 
   /* Main-list mark: a hexagon with its three diagonals (as a mask). */
-  --g-main-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 2.5 20.2 7.25v9.5L12 21.5l-8.2-4.75v-9.5z'/%3E%3Cpath d='M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25 3.8 16.75'/%3E%3C/svg%3E");
+  --g-main-mark: url('icons/main-mark.svg');
 
   color-scheme: dark;
 }
