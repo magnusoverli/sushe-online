@@ -51,7 +51,21 @@ describe('album-search-core createSearchRunner', () => {
     assert.strictEqual(calls[0].fields, 'meta,notes');
   });
 
-  it('applies the sequence guard: a superseded request is dropped', async () => {
+  it('coalesces focus and click requests but refreshes when the fields change', async () => {
+    const fields = [];
+    const { runner, calls, onResults } = setup({ getFields: () => fields });
+    const first = runner.run('kid');
+    runner.run('kid');
+    fields.push('notes');
+    await Promise.all([first, runner.run('kid')]);
+    assert.deepStrictEqual(
+      calls.map((call) => call.fields),
+      [null, 'notes']
+    );
+    assert.strictEqual(onResults.mock.callCount(), 1);
+  });
+
+  it('drops superseded requests', async () => {
     const apiCall = mock.fn((url) => {
       const q = new URL(url, 'http://x').searchParams.get('q');
       if (q === 'slow')
@@ -126,6 +140,30 @@ describe('album-search-core createSearchRunner', () => {
     runner.reset();
     await wait(20);
     assert.strictEqual(apiCall.mock.calls.length, 0);
+  });
+
+  it('ignores late results during debounce and after clearing, even if abort is ignored', async () => {
+    const { runner, onResults } = setup();
+    const pending = runner.run('old');
+    runner.schedule('new');
+    await pending;
+    const next = runner.run('new');
+    runner.reset();
+    await next;
+    assert.strictEqual(onResults.mock.callCount(), 0);
+  });
+
+  it('changing filters during debounce searches only the latest input once', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { runner, calls } = setup();
+    await runner.run('first');
+    runner.schedule('second');
+    runner.rerun();
+    t.mock.timers.runAll();
+    assert.deepStrictEqual(
+      calls.map((call) => call.q),
+      ['first', 'second']
+    );
   });
 
   it('rerun() re-issues the last query', async () => {

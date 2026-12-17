@@ -341,6 +341,21 @@ describe('modal-factory', async () => {
   });
 
   describe('escape key handling', () => {
+    it('dismisses only the top dialog and keeps the parent scroll lock', (t) => {
+      const { docListeners, restore } = setupMockDocument();
+      t.after(restore);
+      const parent = createModal({ element: createMockElement() });
+      const child = createModal({ element: createMockElement() });
+      parent.open();
+      child.open();
+      for (const handler of docListeners.keydown) handler({ key: 'Escape' });
+      assert.strictEqual(child.isOpen(), false);
+      assert.strictEqual(parent.isOpen(), true);
+      assert.strictEqual(document.body.style.overflow, 'hidden');
+      parent.close();
+      assert.strictEqual(document.body.style.overflow, '');
+    });
+
     it('should close modal on Escape key when open', () => {
       const { docListeners, restore } = setupMockDocument();
       const element = createMockElement();

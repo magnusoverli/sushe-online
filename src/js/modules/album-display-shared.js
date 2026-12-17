@@ -1,6 +1,7 @@
 /**
  * Shared helpers and caches for album display rendering.
  */
+import { createCoverQueue } from './album-display/cover-queue.js';
 
 export const PLACEHOLDER_GIF =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -33,33 +34,6 @@ export function attachMobileCoverPlayback(card, onPlay) {
 
 const COVER_RETRY_DELAY_MS = 2500;
 const MAX_COVER_RETRIES = 2;
-// Cap how many off-screen covers fetch at once so opening a large list does not
-// fire one request per album in a single cold-load burst; slots refill as each
-// cover settles (load or error).
-const MAX_CONCURRENT_COVER_LOADS = 12;
-
-function availabilityFingerprint(availability) {
-  return Array.isArray(availability) ? [...availability].sort().join(',') : '';
-}
-
-function jsonFingerprint(value) {
-  try {
-    return value ? JSON.stringify(value) : '';
-  } catch {
-    return '';
-  }
-}
-
-function tracksFingerprint(tracks) {
-  if (!Array.isArray(tracks)) return '';
-  return tracks
-    .map((track) =>
-      typeof track === 'string'
-        ? track
-        : `${track?.name || track?.title || ''}:${track?.length || track?.duration || ''}`
-    )
-    .join(',');
-}
 
 function addRetryParam(url) {
   try {
@@ -73,18 +47,47 @@ function addRetryParam(url) {
   }
 }
 
-/**
- * Build the per-album mutable-field fingerprint used by both
- * extractMutableFingerprints and detectUpdateType. Field order and
- * separators must stay identical on both sides of the comparison.
- * @param {Object} album - Album object
- * @returns {string} Pipe-separated fingerprint string
- */
+// JSON escapes embedded newlines, so the first newline always separates
+// identity from mutable fields, including free text containing pipes.
+export function fingerprintIdentity(fingerprint) {
+  return fingerprint.slice(0, fingerprint.indexOf('\n'));
+}
+
 export function albumMutableFingerprint(album) {
-  const inlineCoverFingerprint = album.cover_image
-    ? `${album.cover_image_format || ''}:${album.cover_image.length}`
-    : '';
-  return `${album._id || ''}|${album.artist || ''}|${album.album || ''}|${album.release_date || ''}|${album.country || ''}|${album.genre_1 || ''}|${album.genre_2 || ''}|${album.comments || ''}|${album.comments_2 || ''}|${album.primary_track || ''}|${album.secondary_track || ''}|${availabilityFingerprint(album.availability)}|${jsonFingerprint(album.availability_links)}|${jsonFingerprint(album.taxonomy)}|${album.cover_thumb_url || ''}|${album.cover_image_url || ''}|${album.cover_thumbnail_updated_at || ''}|${album.cover_image_updated_at || ''}|${inlineCoverFingerprint}|${album.summary || ''}|${album.summary_source || album.summarySource || ''}|${album.recommended_by || ''}|${album.recommended_at || ''}|${album.is_disqualified === true ? '1' : '0'}|${album.disqualification_reason || ''}|${tracksFingerprint(album.tracks)}`;
+  const identity = JSON.stringify(
+    album._id || album.album_id
+      ? [album._id, album.album_id]
+      : [album.artist, album.album, album.release_date]
+  );
+  const fields = JSON.stringify([
+    album.artist,
+    album.album,
+    album.release_date,
+    album.country,
+    album.genre_1,
+    album.genre_2,
+    album.comments,
+    album.comments_2,
+    album.primary_track,
+    album.secondary_track,
+    Array.isArray(album.availability) ? [...album.availability].sort() : [],
+    album.availability_links,
+    album.taxonomy,
+    album.cover_thumb_url,
+    album.cover_image_url,
+    album.cover_thumbnail_updated_at,
+    album.cover_image_updated_at,
+    album.cover_image_format,
+    album.summary,
+    album.summary_source || album.summarySource,
+    album.recommended_by,
+    album.recommended_at,
+    album.is_disqualified,
+    album.disqualification_reason,
+    album.tracks,
+  ]);
+  // Keep potentially large base64 data out of JSON serialization.
+  return `${identity}\n${fields}${album.cover_image || ''}`;
 }
 
 function renderCoverPlaceholder(parent) {
@@ -109,6 +112,7 @@ export function createAlbumDisplayShared(deps = {}) {
   } = deps;
 
   let rowElementsCache = new WeakMap();
+  const coverQueue = createCoverQueue();
 
   function cacheAvailabilityHtml(root) {
     return root.querySelector('.album-availability')?.outerHTML || '';
@@ -167,50 +171,15 @@ export function createAlbumDisplayShared(deps = {}) {
     }
   }
 
-  // Load every album cover up front (no scroll gating) so the art is present for
-  // the whole list the way the availability badges are. The error-retry handler
-  // is attached before the real src is swapped in, so a cover that fails to load
-  // still retries and then falls back to the placeholder with no load-vs-attach
-  // race. Off-screen covers carry fetchpriority="low" so the visible ones win the
-  // connection race; we also drain them MAX_CONCURRENT_COVER_LOADS at a time so a
-  // big list does not fire one request per album in a single cold-load burst.
+  // Attach retries before swapping in real URLs. Visible covers already have
+  // their high-priority src; only the off-screen ones use the shared queue.
   function loadCoverImages(container) {
-    Array.from(container.querySelectorAll('img[data-cover-src]')).forEach(
-      attachCoverErrorRetry
-    );
-    const pending = Array.from(
-      container.querySelectorAll('img[data-lazy-src]')
-    );
-    let cursor = 0;
-    let active = 0;
-
-    const startNext = () => {
-      while (active < MAX_CONCURRENT_COVER_LOADS && cursor < pending.length) {
-        const image = pending[cursor];
-        cursor += 1;
-        const lazySrc = image.dataset.lazySrc;
-        if (!lazySrc) continue;
-
-        active += 1;
-        let released = false;
-        const release = () => {
-          if (released) return;
-          released = true;
-          active -= 1;
-          startNext();
-        };
-        if (typeof image.addEventListener === 'function') {
-          image.addEventListener('load', release, { once: true });
-          image.addEventListener('error', release, { once: true });
-        }
-
-        image.dataset.coverSrc = lazySrc;
-        image.src = lazySrc;
-        delete image.dataset.lazySrc;
-      }
-    };
-
-    startNext();
+    container
+      .querySelectorAll('img[data-cover-src]')
+      .forEach(attachCoverErrorRetry);
+    container
+      .querySelectorAll('img[data-lazy-src]')
+      .forEach(coverQueue.enqueue);
   }
 
   function updateCoverInPlace(media, { src, fullSrc, alt }) {
@@ -238,16 +207,14 @@ export function createAlbumDisplayShared(deps = {}) {
     attachCoverErrorRetry(image);
     if (previousSrc !== src) {
       delete image.dataset.coverRetryCount;
-      image.src = src;
+      if (image.dataset.lazySrc) image.dataset.lazySrc = src;
+      else image.src = src;
     }
     return image;
   }
 
   function cacheDesktopRowElements(row) {
     const cache = {
-      position:
-        row.querySelector('[data-position-element="true"]') ||
-        row.querySelector('.position-display'),
       albumName: row.querySelector('.album-name'),
       releaseDate: row.querySelector('.release-date-display'),
       availabilityBadges: row.querySelector('.album-availability'),
@@ -280,17 +247,6 @@ export function createAlbumDisplayShared(deps = {}) {
     if (cache.comment2Cell) {
       cache.comment2Span = cache.comment2Cell.querySelector('span');
     }
-    if (cache.trackCell) {
-      cache.trackSpan = cache.trackCell.querySelector(
-        '[data-field="primary-track-text"]'
-      );
-      cache.secondaryTrackSpan = cache.trackCell.querySelector(
-        '[data-field="secondary-track-text"]'
-      );
-      cache.secondaryTrackDuration = cache.trackCell.querySelector(
-        '[data-field="secondary-track-duration"]'
-      );
-    }
 
     rowElementsCache.set(row, cache);
     return cache;
@@ -298,12 +254,10 @@ export function createAlbumDisplayShared(deps = {}) {
 
   function cacheMobileCardElements(card) {
     const cache = {
-      position: card.querySelector('[data-position-element="true"]'),
       titleRow: card.querySelector('[data-mobile-title-row]'),
       albumTitle: card.querySelector('[data-field="album-mobile-title"]'),
       releaseDate: card.querySelector('.release-date-display'),
       availabilityBadges: card.querySelector('.album-availability'),
-      taxonomySlot: card.querySelector('[data-taxonomy-slot]'),
       artistText: card.querySelector('[data-field="artist-mobile-text"]'),
       countryText: card.querySelector('[data-field="country-mobile-text"]'),
       genreText: card.querySelector('[data-field="genre-mobile-text"]'),
@@ -362,6 +316,7 @@ export function createAlbumDisplayShared(deps = {}) {
   return {
     applyVisibilityInPlace,
     loadCoverImages,
+    resetCoverQueue: coverQueue.reset,
     updateCoverInPlace,
     getCachedElements,
     resetRowElementsCache,

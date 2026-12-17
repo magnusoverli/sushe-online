@@ -124,10 +124,14 @@ export function createMobileResults(deps = {}) {
     return !!el && !el.classList.contains('hidden');
   }
 
-  /** The resting state before a query is typed. */
-  function renderIdle() {
+  function invalidate() {
     results = [];
     renderedQuery = '';
+  }
+
+  /** The resting state before a query is typed. */
+  function renderIdle() {
+    invalidate();
     ensureEl().innerHTML = `${headerHtml()}
       <div class="album-search-mobile-idle">
         <i class="fas fa-search" aria-hidden="true"></i>
@@ -159,9 +163,8 @@ export function createMobileResults(deps = {}) {
   }
 
   function renderMessage(message) {
-    renderedQuery = '';
+    invalidate();
     ensureEl().innerHTML = headerHtml() + messageHtml(message);
-    results = [];
     open();
   }
 
@@ -186,6 +189,7 @@ export function createMobileResults(deps = {}) {
 
   return {
     render,
+    invalidate,
     renderIdle,
     renderMessage,
     open,

@@ -113,13 +113,23 @@ export function createReleaseMonthView(deps) {
 
   function refreshSections() {
     // Loaded albums take precedence over the server hint after local edits.
-    const lists = Object.values(getLists());
+    const byGroup = new Map();
+    for (const list of Object.values(getLists())) {
+      if (!byGroup.has(list.groupId)) byGroup.set(list.groupId, []);
+      byGroup.get(list.groupId).push(list);
+    }
+    const visibility = new Map();
     document.querySelectorAll('[data-release-year]').forEach((parent) => {
       const year = Number(parent.dataset.releaseYear);
       const groupId = parent.closest('.group-section').dataset.groupId;
-      const visible = lists.some(
-        (list) => list.groupId === groupId && hasReleaseMonth(list, year)
-      );
+      if (!visibility.has(groupId)) {
+        visibility.set(
+          groupId,
+          byGroup.get(groupId)?.some((list) => hasReleaseMonth(list, year)) ??
+            false
+        );
+      }
+      const visible = visibility.get(groupId);
       const toggle = parent.querySelector('[data-months-year]');
       if (visible && !toggle) appendSection(parent, groupId, year);
       if (!visible && toggle) toggle.parentElement.remove();
@@ -171,9 +181,5 @@ export function createReleaseMonthView(deps) {
     clearSelection,
     updateActiveState,
     getActive: () => active,
-    getActiveSource: () =>
-      active &&
-      Object.values(getLists()).find((list) => list.groupId === active.groupId)
-        ?._id,
   };
 }

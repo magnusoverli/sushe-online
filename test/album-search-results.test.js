@@ -102,6 +102,17 @@ describe('album search result surfaces', () => {
     assert.strictEqual(panel.hasRenderedQuery('kid b'), false);
   });
 
+  it('does not select an old match after a failed search', () => {
+    const panel = createResultsPanel({
+      doc: createDoc(createElement()),
+      onSelect: () => assert.fail('selected stale result'),
+    });
+    panel.render({ results: [{ albumId: '1', album: 'Kid A' }] }, 'kid');
+    panel.renderMessage('Unavailable');
+    panel.selectActive();
+    assert.strictEqual(panel.hasRenderedQuery('kid'), false);
+  });
+
   it('uses distinct option ids for desktop and mobile result surfaces', () => {
     const result = {
       albumId: 'album-1',

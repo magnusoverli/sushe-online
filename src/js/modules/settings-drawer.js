@@ -8,6 +8,7 @@
  */
 
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
+import { createFocusManager, enterDialog } from './modal-a11y.js';
 import { openDuplicateReviewModal } from './duplicate-review-modal.js';
 import { openManualAlbumAudit } from './manual-album-audit-modal.js';
 import { createSettingsModal as createSettingsModalBase } from './ui-factories.js';
@@ -70,6 +71,8 @@ export function createSettingsDrawer(deps = {}) {
   const categoryScrollPositions = {};
   let isOpen = false;
   let closeTimer = null;
+  let focusManager;
+  let layer;
 
   function finishClose(drawer) {
     if (isOpen) return;
@@ -105,10 +108,6 @@ export function createSettingsDrawer(deps = {}) {
   const { renderPreferencesCategory } = createSettingsPreferencesRenderer();
   const { renderAdminCategory } = createSettingsAdminRenderer();
 
-  const accountHandlerBinding = {
-    attach: () => {},
-  };
-
   const {
     handleEditEmail,
     handleSaveEmail,
@@ -121,9 +120,6 @@ export function createSettingsDrawer(deps = {}) {
   } = createSettingsAccountActions({
     categoryData,
     renderCategoryContent,
-    reattachAccountHandlers: () => {
-      accountHandlerBinding.attach();
-    },
     showToast,
     showConfirmation,
     apiCall,
@@ -178,8 +174,6 @@ export function createSettingsDrawer(deps = {}) {
     handleSyncPreferences,
     handleSetTimeRange,
   });
-
-  accountHandlerBinding.attach = attachAccountHandlers;
 
   const { handleScanDuplicates, handleAuditManualAlbums } =
     createSettingsAuditHandlers({
@@ -389,7 +383,7 @@ export function createSettingsDrawer(deps = {}) {
    */
   function openDrawer() {
     const drawer = document.getElementById('settingsDrawer');
-    if (!drawer) return;
+    if (!drawer || isOpen) return;
 
     if (closeTimer !== null) {
       clearTimeoutFn(closeTimer);
@@ -402,8 +396,8 @@ export function createSettingsDrawer(deps = {}) {
     // Paint the translated closed state before starting the slide-in transition.
     drawer.getBoundingClientRect();
     drawer.classList.add('open');
-    document.body.style.overflow = 'hidden';
     isOpen = true;
+    layer = enterDialog(drawer, focusManager);
 
     // Hide FAB on mobile
     const fab = document.getElementById('addAlbumFAB');
@@ -448,12 +442,13 @@ export function createSettingsDrawer(deps = {}) {
    */
   function closeDrawer() {
     const drawer = document.getElementById('settingsDrawer');
-    if (!drawer) return;
+    if (!drawer || !isOpen) return;
 
     drawer.classList.remove('open');
-    drawer.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
     isOpen = false;
+    layer.leave();
+    layer = null;
+    drawer.setAttribute('aria-hidden', 'true');
     if (closeTimer !== null) {
       clearTimeoutFn(closeTimer);
     }
@@ -496,7 +491,7 @@ export function createSettingsDrawer(deps = {}) {
     });
 
     const activeNavItem = document.querySelector('.settings-nav-item.active');
-    if (activeNavItem && isMobileViewport()) {
+    if (activeNavItem && isMobileViewport() && !phoneNav.isInSection()) {
       activeNavItem.scrollIntoView({
         behavior: 'smooth',
         block: 'nearest',
@@ -506,30 +501,22 @@ export function createSettingsDrawer(deps = {}) {
 
     currentCategory = categoryId;
 
-    // Load category data if not cached
+    // The loader renders once if this category is still selected.
     if (!categoryData[categoryId]) {
-      await ensureCategoryDataLoaded(categoryId);
+      if (categoryLoadPromises[categoryId]) showLoading();
+      return ensureCategoryDataLoaded(categoryId);
     }
 
-    if (currentCategory !== categoryId) return;
     renderCategoryContent(categoryId, {
       skipAnimation: categoryId === 'admin',
     });
   }
 
-  /**
-   * Load data for a category
-   * @param {string} categoryId - Category ID
-   */
-  async function loadCategoryData(categoryId) {
-    const version = (categoryVersions.get(categoryId) || 0) + 1;
-    categoryVersions.set(categoryId, version);
+  function showLoading() {
     const contentEl = document.getElementById('settingsCategoryContent');
     if (!contentEl) return;
-
-    if (categoryId !== 'admin' && currentCategory === categoryId) {
-      // Show loading state
-      contentEl.innerHTML = `
+    document.getElementById('settingsActionBar')?.replaceChildren();
+    contentEl.innerHTML = `
       <div class="flex items-center justify-center py-12">
         <div class="text-center">
           <i class="fas fa-spinner fa-spin text-2xl text-gray-400 mb-2"></i>
@@ -537,7 +524,19 @@ export function createSettingsDrawer(deps = {}) {
         </div>
       </div>
     `;
-    }
+  }
+
+  async function loadCategoryData(categoryId) {
+    const version = (categoryVersions.get(categoryId) || 0) + 1;
+    categoryVersions.set(categoryId, version);
+    const contentEl = document.getElementById('settingsCategoryContent');
+    if (!contentEl) return;
+
+    if (
+      currentCategory === categoryId &&
+      (categoryId !== 'admin' || !categoryData.admin)
+    )
+      showLoading();
 
     try {
       let data = {};
@@ -597,6 +596,7 @@ export function createSettingsDrawer(deps = {}) {
    * @param {string} categoryId - Category ID
    */
   function renderCategoryContent(categoryId, options = {}) {
+    if (currentCategory !== categoryId) return;
     const skipAnimation = options.skipAnimation === true;
     const contentEl = document.getElementById('settingsCategoryContent');
     if (!contentEl) return;
@@ -706,15 +706,17 @@ export function createSettingsDrawer(deps = {}) {
       closeBtn.addEventListener('click', closeDrawer);
     }
 
-    // Attach Escape key handler
+    const panel = drawer.querySelector('.settings-drawer-panel');
+    if (panel) focusManager = createFocusManager(panel);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.defaultPrevented || !layer?.isTop()) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
         closeDrawer();
-      }
+      } else focusManager?.handleTab(e);
     });
 
     // Add swipe-to-close gesture support for mobile
-    const panel = drawer.querySelector('.settings-drawer-panel');
     if (panel) {
       let touchStartX = null;
       let touchStartY = null;
@@ -732,6 +734,8 @@ export function createSettingsDrawer(deps = {}) {
       };
 
       const resetSwipeFeedback = () => {
+        panel.style.transform = '';
+        if (backdrop) backdrop.style.opacity = '';
         if (!closeBtn) return;
         closeBtn.style.opacity = '';
         closeBtn.style.transform = '';
@@ -773,11 +777,11 @@ export function createSettingsDrawer(deps = {}) {
 
           // If swiping right (closing gesture), translate the panel
           if (isSwiping && deltaX > 0) {
-            const translateX = Math.min(deltaX, panel.offsetWidth);
+            const width = panel.offsetWidth;
+            const translateX = Math.min(deltaX, width);
             panel.style.transform = `translateX(${translateX}px)`;
-            const progress = translateX / panel.offsetWidth;
+            const progress = translateX / width;
             // Add opacity to backdrop based on swipe progress
-            const backdrop = drawer.querySelector('.settings-drawer-backdrop');
             if (backdrop) {
               backdrop.style.opacity = String(1 - progress * 0.5);
             }
@@ -802,17 +806,10 @@ export function createSettingsDrawer(deps = {}) {
           const deltaX = touch.clientX - touchStartX;
           const swipeThreshold = panel.offsetWidth * 0.3; // 30% of panel width
 
-          // If swiped right enough, close the drawer
+          // Remove inline overrides even if the transition is interrupted.
+          resetSwipeFeedback();
           if (deltaX > swipeThreshold) {
             closeDrawer();
-          } else {
-            // Otherwise, snap back to open position
-            panel.style.transform = '';
-            const backdrop = drawer.querySelector('.settings-drawer-backdrop');
-            if (backdrop) {
-              backdrop.style.opacity = '';
-            }
-            resetSwipeFeedback();
           }
 
           touchStartX = null;
@@ -823,19 +820,17 @@ export function createSettingsDrawer(deps = {}) {
         { passive: true }
       );
 
-      // Reset transform on transition end (when drawer closes normally)
+      panel.addEventListener('touchcancel', () => {
+        touchStartX = null;
+        resetSwipeFeedback();
+      });
+
       panel.addEventListener('transitionend', (event) => {
         if (
           !isOpen &&
           event.target === panel &&
           event.propertyName === 'transform'
         ) {
-          panel.style.transform = '';
-          const backdrop = drawer.querySelector('.settings-drawer-backdrop');
-          if (backdrop) {
-            backdrop.style.opacity = '';
-          }
-          resetSwipeFeedback();
           finishClose(drawer);
         }
       });

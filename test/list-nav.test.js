@@ -359,12 +359,15 @@ describe('List Navigation Module - Unit Tests', () => {
           assert.strictEqual(header.getAttribute('aria-expanded'), 'true');
           assert.strictEqual(
             header.getAttribute('aria-controls'),
-            'sidebar-group-lists-group-1'
+            'mobile-sidebar-group-lists-group-1'
           );
           assert.doesNotMatch(header.innerHTML, /data-category-menu-btn/);
           assert.match(menu.className, /sidebar-menu-trigger/);
           assert.strictEqual(menu.dataset.categoryMenuBtn, 'group-1');
-          assert.strictEqual(lists.id, 'sidebar-group-lists-group-1');
+          assert.strictEqual(lists.id, header.getAttribute('aria-controls'));
+          const desktop = createFakeListItem();
+          listNav.renderListItems(desktop);
+          assert.notStrictEqual(lists.id, desktop.children[0].children[1].id);
           assert.match(lists.className, /sidebar-nested/);
         });
       } finally {

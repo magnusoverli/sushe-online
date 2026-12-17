@@ -1,5 +1,6 @@
 import { getCurrentUser } from '../../app-state.js';
 import { DEFAULT_ACCENT } from '../../../utils/color-utils.js';
+import { escapeHtml } from '../../../utils/html-utils.js';
 import { renderAccentSwatches } from '../accent-swatches.js';
 /**
  * Core settings drawer renderers.
@@ -18,12 +19,10 @@ export function createSettingsCoreRenderers(deps = {}) {
     const accountState = categoryData.account || {};
     const isEditingUsername = accountState.editingUsername || false;
     const isEditingEmail = accountState.editingEmail || false;
-    const usernameValue = isEditingUsername
-      ? accountState.tempUsername || data.username || ''
-      : data.username || '';
-    const emailValue = isEditingEmail
-      ? accountState.tempEmail || data.email || ''
-      : data.email || '';
+    const usernameValue = escapeHtml(
+      accountState.tempUsername ?? data.username
+    );
+    const emailValue = escapeHtml(accountState.tempEmail ?? data.email);
 
     let memberSince = 'Unknown';
     if (data.createdAt) {
@@ -58,7 +57,7 @@ export function createSettingsCoreRenderers(deps = {}) {
                 ${
                   isEditingEmail
                     ? `<input type="email" id="emailInput" value="${emailValue}" class="settings-input" />`
-                    : `<p class="settings-description">${data.email || 'Not set'}</p>`
+                    : `<p class="settings-description">${escapeHtml(data.email) || 'Not set'}</p>`
                 }
               </div>
               <div class="settings-row-control">
@@ -76,7 +75,7 @@ export function createSettingsCoreRenderers(deps = {}) {
                 ${
                   isEditingUsername
                     ? `<input type="text" id="usernameInput" value="${usernameValue}" class="settings-input" maxlength="30" />`
-                    : `<p class="settings-description">${data.username || 'Not set'}</p>`
+                    : `<p class="settings-description">${escapeHtml(data.username) || 'Not set'}</p>`
                 }
               </div>
               <div class="settings-row-control">

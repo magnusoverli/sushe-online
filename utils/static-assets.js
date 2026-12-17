@@ -12,6 +12,7 @@ const STYLE_ENTRY_NAMES = [
   'aggregate',
   'extension-auth',
   'gothic',
+  'gothic-auth',
 ];
 // Vendor stylesheets copied by scripts/build-vendor-assets.js. Static files
 // are cached immutably, so these need content-hashed URLs too: a deploy that

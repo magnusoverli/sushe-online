@@ -67,7 +67,6 @@ import { resolveTrackTitle } from '../utils/track-reference.js';
  * @param {Function} deps.refreshGroupsAndLists - Refresh groups and lists after changes
  * @param {Function} deps.isViewingRecommendations - Check if currently viewing recommendations
  * @param {Function} deps.openRenameCategoryModal - Open category rename modal
- * @param {Function} deps.setCurrentList - Set the selected list (cleared on delete)
  * @param {Function} deps.clearSnapshotFromStorage - Clear local list snapshot cache
  * @param {Function} deps.getCurrentUser - Get authenticated frontend user
  * @returns {Object} Mobile UI module API
@@ -106,7 +105,6 @@ export function createMobileUI(deps = {}) {
     refreshGroupsAndLists,
     isViewingRecommendations,
     openRenameCategoryModal,
-    setCurrentList,
     clearSnapshotFromStorage,
     getCurrentUser = () => getAppCurrentUser() || {},
     attachEmojiAutocomplete = () => () => {},
@@ -121,7 +119,6 @@ export function createMobileUI(deps = {}) {
     getLists,
     getListMetadata,
     getCurrentList,
-    setCurrentList,
     selectList,
     apiCall,
     showConfirmation,

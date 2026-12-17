@@ -19,13 +19,17 @@ export default defineConfig({
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'chunks/[name]-[hash].js',
-        manualChunks(id) {
-          if (id.includes('music-services')) {
-            return 'music-services';
-          }
-          if (id.includes('import-export')) {
-            return 'import-export';
-          }
+        codeSplitting: {
+          groups: [
+            // AOTY and extension auth only need the page data and CSRF helpers.
+            // Claim them before the import/export group collects its dependencies.
+            {
+              name: 'page-data',
+              test: /\/modules\/(page-data|csrf-headers)\.js$/,
+              priority: 1,
+            },
+            { name: 'import-export', test: /\/modules\/import-export\.js$/ },
+          ],
         },
       },
     },

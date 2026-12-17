@@ -5,8 +5,7 @@
  * (backend: GET /api/search/albums) and, on selection, switches to the list
  * containing the match and scrolls/flashes that album into view.
  *
- * This module owns the search execution (debounce + AbortController + a
- * sequence guard) and the delegated event wiring, and composes three focused
+ * This module wires the shared search runner to delegated events and three
  * pieces:
  *   - createResultsPanel   — the body-mounted results dropdown.
  *   - createOptionsPopover — the body-mounted field-options popover.
@@ -74,6 +73,7 @@ export function createAlbumSearch(deps = {}) {
   }
 
   function rerunCurrentQuery() {
+    panel.invalidate();
     const input = getInput();
     const query = (input?.value || '').trim();
     if (query.length >= runner.minChars) runner.run(query);
@@ -107,6 +107,7 @@ export function createAlbumSearch(deps = {}) {
   async function selectResult(result) {
     if (!result) return;
 
+    runner.cancel();
     panel.close();
     const input = getInput();
     if (input) input.blur();
@@ -149,12 +150,42 @@ export function createAlbumSearch(deps = {}) {
     onInputChange(event.target.value || '');
   }
 
+  function dismissIfOutside(target) {
+    if (
+      target?.closest?.('#albumSearchContainer') ||
+      panel.contains(target) ||
+      options.contains(target)
+    )
+      return;
+    runner.cancel();
+    if (panel.isOpen()) panel.close();
+    if (options.isOpen()) options.close();
+  }
+
   function handleFocusIn(event) {
-    if (event.target?.id !== 'albumSearchInput') return;
-    showCurrentQueryResults();
+    if (
+      options.isOpen() &&
+      !options.contains(event.target) &&
+      event.target?.id !== 'albumSearchOptionsBtn'
+    ) {
+      options.close();
+    }
+    if (event.target?.id === 'albumSearchInput') showCurrentQueryResults();
+    else dismissIfOutside(event.target);
   }
 
   function handleKeydown(event) {
+    if (
+      event.key === 'Escape' &&
+      options.isOpen() &&
+      (options.contains(event.target) ||
+        event.target?.id === 'albumSearchOptionsBtn')
+    ) {
+      event.preventDefault();
+      options.close();
+      doc.getElementById('albumSearchOptionsBtn')?.focus();
+      return;
+    }
     if (event.target?.id !== 'albumSearchInput') return;
     switch (event.key) {
       case 'ArrowDown':
@@ -178,6 +209,7 @@ export function createAlbumSearch(deps = {}) {
         }
         break;
       case 'Escape':
+        runner.cancel();
         if (panel.isOpen()) {
           event.preventDefault();
           panel.close();
@@ -197,7 +229,7 @@ export function createAlbumSearch(deps = {}) {
     // Toggle the field-options popover.
     if (target.closest('#albumSearchOptionsBtn')) {
       event.preventDefault();
-      options.toggle();
+      options.toggle({ focusFirst: event.detail === 0 });
       return;
     }
 
@@ -205,6 +237,11 @@ export function createAlbumSearch(deps = {}) {
     if (target.closest('#albumSearchClear')) {
       event.preventDefault();
       clearSearch();
+      return;
+    }
+
+    if (target.closest('#albumSearchToggle')) {
+      options.close();
       return;
     }
 
@@ -217,18 +254,7 @@ export function createAlbumSearch(deps = {}) {
     // Select a result row.
     if (panel.handleClick(target)) return;
 
-    // Clicks inside the search box or its surfaces should not dismiss them.
-    if (
-      target.closest('#albumSearchContainer') ||
-      panel.contains(target) ||
-      options.contains(target)
-    ) {
-      return;
-    }
-
-    // Outside click: dismiss any open surface.
-    if (panel.isOpen()) panel.close();
-    if (options.isOpen()) options.close();
+    dismissIfOutside(target);
   }
 
   function handleChange(event) {

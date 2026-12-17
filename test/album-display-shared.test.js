@@ -193,6 +193,35 @@ describe('album-display-shared module', () => {
     assert.strictEqual(loadedCount(), 15);
   });
 
+  it('shares slots across batches and skips stale, removed and superseded covers', () => {
+    const utils = createAlbumDisplayShared();
+    const images = Array.from({ length: 26 }, (_, i) =>
+      Object.assign(new globalThis.EventTarget(), {
+        dataset: { lazySrc: `/art/${i}`, coverSrc: `/art/${i}` },
+      })
+    );
+    const batch = (items) => ({ querySelectorAll: () => items });
+    utils.loadCoverImages(batch(images.slice(0, 14)));
+    utils.loadCoverImages(batch(images));
+    assert.strictEqual(images.filter((img) => img.src).length, 12);
+
+    images[12].isConnected = false;
+    utils.updateCoverInPlace(
+      { querySelector: () => images[13] },
+      { src: '/updated' }
+    );
+    images[0].dispatchEvent(new globalThis.Event('load'));
+    assert.strictEqual(images[12].src, undefined);
+    assert.strictEqual(images[13].src, '/updated');
+    assert.strictEqual(images[14].src, undefined);
+
+    utils.resetCoverQueue();
+    utils.loadCoverImages(batch(images.slice(15)));
+    assert.strictEqual(images[25].src, '/art/25');
+    images[1].dispatchEvent(new globalThis.Event('load'));
+    assert.strictEqual(images[14].src, undefined);
+  });
+
   it('retries cover images after a load error then falls back to a placeholder', () => {
     const timers = [];
     let errorHandler = null;

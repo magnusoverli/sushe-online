@@ -15,7 +15,7 @@
   <link rel="manifest" href="<%= asset('/manifest.json') %>">
 
   <!-- Gothic Precision auth layout: the same page bodies as layout.ejs,
-       restyled by gothic.css and framed by the logo and a thorned rule. -->
+       restyled by gothic-auth.css and framed by the logo and a thorned rule. -->
   <link rel="preload" href="<%= asset('/styles/global.css') %>" as="style">
   <% for (const preloadHref of viteModulePreloads('src/js/auth.js')) { %>
   <link rel="modulepreload" href="<%= preloadHref %>">
@@ -23,8 +23,7 @@
 
   <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
-  <link href="<%= asset('/styles/auth.css') %>" rel="stylesheet">
-  <link href="<%= asset('/styles/gothic.css') %>" rel="stylesheet">
+  <link href="<%= asset('/styles/gothic-auth.css') %>" rel="stylesheet">
   <style>
     :root {
       <%- generateAccentCssVars(user) %>

@@ -1,7 +1,7 @@
 /**
  * Album-search execution core (view-agnostic).
  *
- * Owns the debounce + AbortController + sequence guard + request building that
+ * Owns the debounce, cancellation and request building that
  * the desktop header search and the mobile search overlay share, so the two
  * stay in lockstep. Rendering is delegated entirely to the caller via the
  * onResults / onError / onCleared callbacks — this module touches no DOM.
@@ -39,52 +39,54 @@ export function createSearchRunner(deps = {}) {
   } = deps;
 
   let debounceTimer = null;
-  let abortController = null;
-  let requestSeq = 0;
+  let pending = null;
   let lastQuery = '';
 
-  function cancelInflight() {
-    if (abortController) {
-      abortController.abort();
-      abortController = null;
-    }
+  function cancel() {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+    pending?.controller.abort();
+    pending = null;
   }
 
   /** Run a search immediately (no debounce). */
   async function run(query) {
     lastQuery = query;
-    cancelInflight();
-    abortController = new AbortController();
-    const seq = ++requestSeq;
-
     const params = new URLSearchParams({ q: query, limit: String(limit) });
     const fields = getFields();
     if (fields.length > 0) params.set('fields', fields.join(','));
+    const url = `/api/search/albums?${params}`;
+    // A single click can trigger focusin and click for the same query.
+    if (pending?.url === url) return;
+    cancel();
+    const controller = new AbortController();
+    const { signal } = controller;
+    pending = { url, controller };
 
     try {
-      const data = await apiCall(`/api/search/albums?${params.toString()}`, {
-        signal: abortController.signal,
-      });
-      if (seq !== requestSeq) return; // a newer search superseded this one
+      const data = await apiCall(url, { signal });
+      // The API cache can still resolve after cancellation.
+      if (signal.aborted) return;
       onResults(data, query);
     } catch (error) {
-      if (error?.name === 'AbortError') return;
-      if (seq !== requestSeq) return;
+      if (signal.aborted || error?.name === 'AbortError') return;
       logger.warn('Album search failed:', error);
       onError(error, query);
+    } finally {
+      if (!signal.aborted) pending = null;
     }
   }
 
   /** Debounced entry point for raw input values. */
   function schedule(value) {
-    clearTimeout(debounceTimer);
+    cancel();
     const query = String(value || '').trim();
     if (query.length < minChars) {
       lastQuery = '';
-      cancelInflight();
       onCleared();
       return;
     }
+    lastQuery = query;
     debounceTimer = setTimeout(() => run(query), debounceMs);
   }
 
@@ -95,9 +97,7 @@ export function createSearchRunner(deps = {}) {
 
   /** Cancel everything and forget the last query. */
   function reset() {
-    clearTimeout(debounceTimer);
-    debounceTimer = null;
-    cancelInflight();
+    cancel();
     lastQuery = '';
   }
 
@@ -106,7 +106,7 @@ export function createSearchRunner(deps = {}) {
     run,
     rerun,
     reset,
-    cancel: cancelInflight,
+    cancel,
     getLastQuery: () => lastQuery,
     minChars,
   };

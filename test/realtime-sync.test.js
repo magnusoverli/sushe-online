@@ -167,6 +167,33 @@ describe('realtime-sync module', () => {
     ]);
   });
 
+  it('renders demotion after metadata arrives and ignores a rename after navigating away', async () => {
+    const socket = createFakeSocket();
+    let active = 'first';
+    let main = true;
+    const renders = [];
+    const sync = createRealtimeSync({
+      ioFactory: () => socket,
+      getCurrentList: () => active,
+      getListData: () => [],
+      refreshListNav: async () => {
+        await Promise.resolve();
+        main = false;
+        return true;
+      },
+      displayAlbums: () => renders.push({ active, main }),
+    });
+    sync.connect();
+    await socket.trigger('list:main-changed', { listId: 'second' });
+    const renamed = socket.trigger('list:renamed', {
+      listId: 'first',
+      newName: 'New',
+    });
+    active = 'second';
+    await renamed;
+    assert.deepStrictEqual(renders, [{ active: 'first', main: false }]);
+  });
+
   it('ignores list:created events without canonical listId', async () => {
     const fakeSocket = createFakeSocket();
     const navCalls = [];

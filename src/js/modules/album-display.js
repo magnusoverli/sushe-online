@@ -10,7 +10,6 @@
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
 import { summarySourceLabel } from './summary-source.js';
-import { patchAlbumCopies } from './app-state.js';
 import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { isListLocked, showYearLockUI, clearYearLockUI } from './year-lock.js';
 import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
@@ -25,7 +24,6 @@ import {
 } from './column-config.js';
 import {
   attachMobileCoverPlayback,
-  albumMutableFingerprint,
   createAlbumDisplayShared,
   PLACEHOLDER_GIF,
 } from './album-display-shared.js';
@@ -73,34 +71,6 @@ const PROGRESSIVE_RENDER_BATCH_SIZE = 60;
 const MAIN_RANK_ICON =
   '<i class="fas fa-star text-yellow-500 text-xs" aria-label="Main list position"></i>';
 
-// Module-level state
-// Per-row snapshots allow repeated notifications to compare against the DOM.
-let lastRenderedMutableState = null;
-let positionElementCache = new WeakMap();
-let renderGeneration = 0;
-let progressiveRenderTarget = null;
-let pendingHydration = null;
-
-// Album cover preview state
-let coverPreviewActive = null; // Stores { overlay, clone, originalRect }
-
-const albumDisplayShared = createAlbumDisplayShared({
-  computeGridTemplate,
-  getVisibleColumns,
-  getToggleableColumns,
-  isColumnVisible,
-});
-
-const {
-  applyVisibilityInPlace,
-  loadCoverImages,
-  updateCoverInPlace,
-  getCachedElements,
-  resetRowElementsCache,
-  invalidateFingerprint,
-  extractMutableFingerprints,
-} = albumDisplayShared;
-
 function matchesRenderSnapshot(previous, next) {
   return (
     previous?.length === next.length &&
@@ -136,6 +106,29 @@ function matchesRenderSnapshot(previous, next) {
  * @returns {Object} Album display module API
  */
 export function createAlbumDisplay(deps = {}) {
+  let lastRenderedMutableState = null;
+  let positionElementCache = new WeakMap();
+  let renderGeneration = 0;
+  let progressiveRenderTarget = null;
+  let pendingHydration = null;
+  let coverPreviewActive = null;
+
+  const {
+    applyVisibilityInPlace,
+    loadCoverImages,
+    resetCoverQueue,
+    updateCoverInPlace,
+    getCachedElements,
+    resetRowElementsCache,
+    invalidateFingerprint,
+    extractMutableFingerprints,
+  } = createAlbumDisplayShared({
+    computeGridTemplate,
+    getVisibleColumns,
+    getToggleableColumns,
+    isColumnVisible,
+  });
+
   const {
     getListData,
     getListMetadata,
@@ -236,7 +229,7 @@ export function createAlbumDisplay(deps = {}) {
       .querySelectorAll('.summary-badge, .recommendation-badge')
       .forEach((badge) => badge.remove());
     if (badgeHtml) {
-      cache.badgeContainer.insertAdjacentHTML('beforeend', badgeHtml);
+      cache.badgeContainer.insertAdjacentHTML('afterbegin', badgeHtml);
       initSummaryTooltips(cache.badgeContainer);
     }
   }
@@ -282,26 +275,24 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     if (html && releaseDate) {
-      releaseDate.insertAdjacentHTML('afterend', html);
+      const anchor = isMobile
+        ? releaseDate
+        : releaseDate.closest('.album-meta-row');
+      anchor?.insertAdjacentHTML('afterend', html);
       cache.availabilityBadges = row.querySelector('.album-availability');
     }
   }
 
-  function updateTaxonomyDetails(row, cache, data, isMobile) {
-    if (isMobile) return;
+  function updateTaxonomyDetails(cache, data) {
     if (!cache.taxonomySlot) return;
     const html = renderTaxonomyTrigger(data.taxonomy, {
-      mobile: isMobile,
+      mobile: false,
       albumName: data.albumName,
       artist: data.artist,
     });
     if (cache.taxonomySlot.innerHTML !== html) {
       cache.taxonomySlot.innerHTML = html;
-      if (isMobile) {
-        attachMobileTaxonomyHandler(row);
-      } else {
-        initSummaryTooltips(cache.taxonomySlot);
-      }
+      initSummaryTooltips(cache.taxonomySlot);
     }
   }
 
@@ -369,18 +360,16 @@ export function createAlbumDisplay(deps = {}) {
     row.innerHTML = layout.html;
 
     attachDesktopCoverPreview(row.querySelector('.album-cover'));
-    attachCommentTooltip(row, 'comment', data.comment);
-    attachCommentTooltip(row, 'comment-2', data.comment2);
     if (!readOnly) attachDesktopEventHandlers(row);
     return row;
   }
 
-  function attachCommentTooltip(row, field, comment) {
-    const text = row.querySelector(`.${field}-text`);
-    if (!text || !comment) return;
-    setTimeout(() => {
-      if (isTextTruncated(text)) text.setAttribute('data-comment', comment);
-    }, 0);
+  // Measure only the hovered comment, at the current column width.
+  function showTruncatedComment(event) {
+    const text = event.target.closest('.comment-text, .comment-2-text');
+    if (!text) return;
+    text.removeAttribute('data-comment');
+    if (isTextTruncated(text)) text.dataset.comment = text.textContent;
   }
 
   /**
@@ -408,8 +397,12 @@ export function createAlbumDisplay(deps = {}) {
         }
 
         if (!row.isConnected || getCurrentList() !== currentList) return;
+        const index = Number(row.dataset.index);
+        const current = getListData(currentList)?.[index];
+        if (current !== album && (!album._id || current?._id !== album._id))
+          return;
         const rect = trackCell.getBoundingClientRect();
-        showTrackSelectionMenu(album, currentIndex, rect.left, rect.bottom);
+        showTrackSelectionMenu(current, index, rect.left, rect.bottom);
       };
     }
 
@@ -548,7 +541,11 @@ export function createAlbumDisplay(deps = {}) {
    */
   function attachMobileEventHandlers(card, album, readOnly) {
     if (album) {
-      attachMobileCoverPlayback(card, () => playAlbumFromMobileCover(album));
+      attachMobileCoverPlayback(card, () =>
+        playAlbumFromMobileCover(
+          readOnly ? album : getListData(getCurrentList())?.[card.dataset.index]
+        )
+      );
     }
 
     attachMobileBadgeHandlers(card);
@@ -699,22 +696,10 @@ export function createAlbumDisplay(deps = {}) {
       rowsContainer.insertBefore(newRow, existingRows[index]);
     }
 
-    // Update indices for all rows after insertion
-    for (let i = index; i < rowsContainer.children.length; i++) {
-      const row = rowsContainer.children[i];
-      row.dataset.index = i;
-      // Also update inner card for mobile
-      const innerCard = row.querySelector('.album-card');
-      if (innerCard) {
-        innerCard.dataset.index = i;
-      }
-    }
-
-    // Update position numbers
-    updatePositionNumbers(rowsContainer, isMobile);
+    updatePositionNumbers(rowsContainer, isMobile, index);
 
     // Load cover images for the new row
-    loadCoverImages(container);
+    loadCoverImages(newRow);
     reapplyRowStates();
 
     // Initialize tooltips for desktop
@@ -748,19 +733,7 @@ export function createAlbumDisplay(deps = {}) {
     // Remove the row
     row.remove();
 
-    // Update indices for remaining rows
-    for (let i = index; i < rowsContainer.children.length; i++) {
-      const r = rowsContainer.children[i];
-      r.dataset.index = i;
-      // Also update inner card for mobile
-      const innerCard = r.querySelector('.album-card');
-      if (innerCard) {
-        innerCard.dataset.index = i;
-      }
-    }
-
-    // Update position numbers
-    updatePositionNumbers(rowsContainer, isMobile);
+    updatePositionNumbers(rowsContainer, isMobile, index);
     reapplyRowStates();
 
     return true;
@@ -773,7 +746,7 @@ export function createAlbumDisplay(deps = {}) {
    * @param {boolean} isMobile - Whether mobile view
    * @returns {boolean} Success
    */
-  function updateAlbumFields(albums, isMobile) {
+  function updateAlbumFields(albums, isMobile, snapshot) {
     const container = document.getElementById('albumContainer');
     if (!container) return false;
 
@@ -783,7 +756,7 @@ export function createAlbumDisplay(deps = {}) {
 
     if (!rowsContainer) return false;
 
-    const rows = Array.from(rowsContainer.children);
+    const rows = rowsContainer.children;
 
     if (rows.length !== albums.length) {
       console.warn('DOM/data length mismatch, falling back');
@@ -792,14 +765,8 @@ export function createAlbumDisplay(deps = {}) {
 
     try {
       albums.forEach((album, index) => {
+        if (lastRenderedMutableState[index] === snapshot[index]) return;
         const row = rows[index];
-        if (!row) return;
-        if (
-          lastRenderedMutableState?.[index] === albumMutableFingerprint(album)
-        )
-          return;
-
-        row.dataset.index = index;
         const data = processAlbumData(album, index);
 
         // Get cached element references (creates cache if missing)
@@ -814,13 +781,6 @@ export function createAlbumDisplay(deps = {}) {
         if (!isMobile) attachDesktopCoverPreview(coverImage);
         reconcileAlbumBadges(row, cache, data, isMobile);
         reconcileDisqualificationBadge(cache, data, isMobile);
-
-        // Update position number (only for main lists where position is not null)
-        if (cache.position && data.position !== null) {
-          if (cache.position.textContent !== data.position.toString()) {
-            cache.position.textContent = data.position;
-          }
-        }
 
         // Update artist
         if (!isMobile) {
@@ -840,7 +800,7 @@ export function createAlbumDisplay(deps = {}) {
 
           if (cache.releaseDate) {
             cache.releaseDate.textContent = data.releaseDate;
-            cache.releaseDate.className = `text-xs mt-0.5 release-date-display ${data.yearMismatch ? 'text-danger cursor-help' : 'text-gray-400'}`;
+            cache.releaseDate.className = `text-xs release-date-display ${data.yearMismatch ? 'text-danger cursor-help' : 'text-gray-400'}`;
             if (data.yearMismatch) {
               cache.releaseDate.title = data.yearMismatchTooltip;
             } else {
@@ -871,9 +831,9 @@ export function createAlbumDisplay(deps = {}) {
           data.availabilityLinks,
           isMobile
         );
-        updateTaxonomyDetails(row, cache, data, isMobile);
 
         if (!isMobile) {
+          updateTaxonomyDetails(cache, data);
           // Update country using cached span
           if (cache.countrySpan) {
             cache.countrySpan.textContent = data.countryDisplay;
@@ -897,11 +857,7 @@ export function createAlbumDisplay(deps = {}) {
             cache.commentSpan.textContent = data.comment || 'Comment';
             cache.commentSpan.className = `album-cell-text ${data.comment ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-text`;
 
-            if (data.comment) {
-              cache.commentSpan.setAttribute('data-comment', data.comment);
-            } else {
-              cache.commentSpan.removeAttribute('data-comment');
-            }
+            cache.commentSpan.removeAttribute('data-comment');
           }
 
           // Update comment 2 using cached span
@@ -909,19 +865,13 @@ export function createAlbumDisplay(deps = {}) {
             cache.comment2Span.textContent = data.comment2 || 'Comment 2';
             cache.comment2Span.className = `album-cell-text ${data.comment2 ? 'text-gray-300' : EMPTY_FIELD_CLASS} line-clamp-2 cursor-pointer hover:text-gray-100 comment-2-text`;
 
-            if (data.comment2) {
-              cache.comment2Span.setAttribute('data-comment', data.comment2);
-            } else {
-              cache.comment2Span.removeAttribute('data-comment');
-            }
+            cache.comment2Span.removeAttribute('data-comment');
           }
 
           if (cache.trackCell) {
             const html = renderDesktopTracks(data, true);
             if (cache.trackCell.innerHTML !== html)
               cache.trackCell.innerHTML = html;
-            cache.trackSpan = null;
-            cache.secondaryTrackSpan = null;
           }
         } else {
           // Mobile: use cached elements
@@ -949,61 +899,12 @@ export function createAlbumDisplay(deps = {}) {
   }
 
   /**
-   * Verify DOM integrity
-   * @param {Array} albums - Album array
-   * @param {boolean} isMobile - Whether mobile view
-   * @returns {boolean} Integrity check passed
-   */
-  function verifyDOMIntegrity(albums, isMobile) {
-    const container = document.getElementById('albumContainer');
-    if (!container) return false;
-
-    const rowsContainer = isMobile
-      ? container.querySelector('.mobile-album-list')
-      : container.querySelector('.album-rows-container');
-
-    if (!rowsContainer) return false;
-
-    const rows = rowsContainer.children;
-    return rows.length === albums.length;
-  }
-
-  /**
-   * Pre-populate position element cache for better performance
-   * @param {HTMLElement} container - Container element
-   * @param {boolean} isMobile - Whether mobile view
-   */
-  function prePopulatePositionCache(container, isMobile) {
-    let rows;
-
-    if (isMobile) {
-      rows = container.children;
-    } else {
-      const rowsContainer = container.querySelector('.album-rows-container');
-      rows = rowsContainer ? rowsContainer.children : container.children;
-    }
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      let positionEl = row.querySelector('[data-position-element="true"]');
-
-      if (!positionEl) {
-        positionEl = row.querySelector('.position-display');
-      }
-
-      if (positionEl) {
-        positionElementCache.set(row, positionEl);
-      }
-    }
-  }
-
-  /**
    * Update position numbers after reorder
    * Only updates positions for main lists (where positions have semantic meaning)
    * @param {HTMLElement} container - Container element
    * @param {boolean} isMobile - Whether mobile view
    */
-  function updatePositionNumbers(container, isMobile) {
+  function updatePositionNumbers(container, isMobile, startIndex = 0) {
     // Check if current list is a main list - positions only exist for main lists
     const currentList = getCurrentList();
     const listMeta = getListMetadata(currentList);
@@ -1018,13 +919,13 @@ export function createAlbumDisplay(deps = {}) {
       rows = rowsContainer ? rowsContainer.children : container.children;
     }
 
-    for (let i = 0; i < rows.length; i++) {
+    for (let i = startIndex; i < rows.length; i++) {
       const row = rows[i];
       const position = i + 1;
 
       // Always update data-index for drag-drop functionality
       row.dataset.index = i;
-      const innerCard = row.querySelector('.album-card');
+      const innerCard = isMobile && row.querySelector('.album-card');
       if (innerCard) {
         innerCard.dataset.index = i;
       }
@@ -1047,6 +948,7 @@ export function createAlbumDisplay(deps = {}) {
 
       if (positionEl) {
         const textEl = positionEl.querySelector('span') || positionEl;
+        if (textEl.textContent === String(position)) continue;
         textEl.textContent = position;
 
         // Mobile rank badge uses inline styles (class name is
@@ -1589,7 +1491,11 @@ export function createAlbumDisplay(deps = {}) {
       refreshGothicListEyebrow(container, gothicHeadMeta(getCurrentList()));
     };
 
-    if (hydrate && progressiveRenderTarget && !forceFullRebuild) {
+    if (
+      progressiveRenderTarget &&
+      !forceFullRebuild &&
+      (hydrate || pendingHydration === albums)
+    ) {
       pendingHydration = albums;
       return;
     }
@@ -1620,14 +1526,12 @@ export function createAlbumDisplay(deps = {}) {
 
     // Try incremental update first using fingerprint comparison
     if (!readOnly && !forceFullRebuild && !progressiveRenderTarget) {
-      if (matchesRenderSnapshot(lastRenderedMutableState, snapshot)) {
-        return; // No changes detected
-      }
-
       const updateType = detectUpdateType(lastRenderedMutableState, albums, {
         incrementalEnabled: ENABLE_INCREMENTAL_UPDATES,
         allowBulkFieldUpdate: hydrate,
+        snapshot,
       });
+      if (updateType === 'NO_CHANGE') return;
 
       // Handle single album addition
       if (
@@ -1665,19 +1569,9 @@ export function createAlbumDisplay(deps = {}) {
       }
 
       // Reconcile mutable fields, including versioned cover URLs, in place.
-      if (updateType === 'FIELD_UPDATE' || updateType === 'HYBRID_UPDATE') {
-        const success = updateAlbumFields(albums, isMobile);
-
-        if (success && verifyDOMIntegrity(albums, isMobile)) {
+      if (updateType === 'FIELD_UPDATE') {
+        if (updateAlbumFields(albums, isMobile, snapshot)) {
           lastRenderedMutableState = snapshot;
-
-          const albumContainer = isMobile
-            ? container.querySelector('.mobile-album-list')
-            : container.querySelector('.album-rows-container');
-          if (albumContainer) {
-            prePopulatePositionCache(albumContainer, isMobile);
-          }
-
           reapplyRowStates();
 
           return;
@@ -1690,6 +1584,7 @@ export function createAlbumDisplay(deps = {}) {
 
     // Full rebuild path - clear element caches
     renderGeneration += 1;
+    resetCoverQueue();
     cleanupColumnControls();
     const activeRenderGeneration = renderGeneration;
     positionElementCache = new WeakMap();
@@ -1707,9 +1602,9 @@ export function createAlbumDisplay(deps = {}) {
         const item = createAlbumItem(albums[index], index, isMobile, mainRanks);
         fragment.appendChild(item);
       }
+      loadCoverImages(fragment);
       parent.appendChild(fragment);
-      loadCoverImages(parent);
-      reapplyRowStates();
+      if (startIndex > 0) reapplyRowStates();
     };
 
     const scheduleRenderBatch = (callback) => {
@@ -1724,8 +1619,6 @@ export function createAlbumDisplay(deps = {}) {
       if (activeRenderGeneration !== renderGeneration) return;
       progressiveRenderTarget = null;
       lastRenderedMutableState = snapshot;
-
-      prePopulatePositionCache(container, isMobile);
 
       if (mainRanks) {
         if (!isMobile) initSummaryTooltips(container);
@@ -1789,7 +1682,8 @@ export function createAlbumDisplay(deps = {}) {
         albums.length
       );
       appendAlbumBatch(parent, nextIndex, endIndex);
-      scheduleRenderBatch(() => renderRemainingBatches(parent, endIndex));
+      if (endIndex === albums.length) finalizeRenderedList();
+      else scheduleRenderBatch(() => renderRemainingBatches(parent, endIndex));
     };
 
     // Gothic Precision (desktop): the list head above the table. Not in the
@@ -1891,11 +1785,6 @@ export function createAlbumDisplay(deps = {}) {
         .addEventListener('click', (e) => {
           e.stopPropagation();
           setAllColumns(true);
-          applyVisibilityInPlace();
-          // Sync dropdown checkboxes
-          dropdown
-            .querySelectorAll('input[data-column-id]')
-            .forEach((cb) => (cb.checked = true));
         });
 
       // Checkbox change handlers
@@ -1903,7 +1792,6 @@ export function createAlbumDisplay(deps = {}) {
         cb.addEventListener('change', (e) => {
           e.stopPropagation();
           toggleColumn(cb.dataset.columnId, cb.checked);
-          applyVisibilityInPlace();
         });
       });
 
@@ -1946,6 +1834,7 @@ export function createAlbumDisplay(deps = {}) {
       // Create rows container
       const rowsContainer = document.createElement('div');
       rowsContainer.className = 'album-rows-container relative flex-1';
+      rowsContainer.addEventListener('mouseover', showTruncatedComment);
 
       const initialEnd = useProgressiveRender
         ? Math.min(PROGRESSIVE_RENDER_BATCH_SIZE, albums.length)
@@ -1977,9 +1866,6 @@ export function createAlbumDisplay(deps = {}) {
     container.replaceChildren(albumContainer);
     reapplyRowStates();
 
-    // Kick off cover-image loading for every album (not just the visible ones)
-    loadCoverImages(container);
-
     if (progressiveParent) {
       scheduleRenderBatch(() =>
         renderRemainingBatches(progressiveParent, PROGRESSIVE_RENDER_BATCH_SIZE)
@@ -2003,6 +1889,7 @@ export function createAlbumDisplay(deps = {}) {
   function deactivate() {
     ownedViewActive = false;
     renderGeneration++;
+    resetCoverQueue();
     progressiveRenderTarget = null;
     pendingHydration = null;
     clearLastRenderedCache();
@@ -2020,108 +1907,6 @@ export function createAlbumDisplay(deps = {}) {
     if (container) {
       destroySorting?.(container);
       clearYearLockUIFn(container);
-    }
-  }
-
-  /**
-   * Update summary for a single album without full refresh
-   * @param {string} albumId - Album ID to update
-   * @param {Object} summaryData - Summary data from API
-   * @param {string} summaryData.summary - Summary text
-   * @param {string} summaryData.summarySource - Summary source
-   */
-  async function updateAlbumSummaryInPlace(albumId, summaryData) {
-    patchAlbumCopies(albumId, {
-      summary: summaryData.summary || '',
-      summary_source: summaryData.summarySource || '',
-    });
-    const isMobile = isMobileViewport();
-    const container = document.getElementById('albumContainer');
-    if (!container) return;
-
-    // Find album row/card by album_id
-    const albumRows = isMobile
-      ? container.querySelectorAll('.album-card')
-      : container.querySelectorAll('.album-row');
-
-    for (const row of albumRows) {
-      // Try to find album_id from row dataset or nested element
-      const rowIndex = parseInt(row.dataset.index, 10);
-      if (rowIndex === undefined || rowIndex < 0) continue;
-
-      const currentList = getCurrentList();
-      const albums = getListData(currentList);
-      const album = albums?.[rowIndex];
-
-      if (album && album.album_id === albumId) {
-        // Found the album - update summary badge
-        const badgeContainer = isMobile
-          ? row.querySelector('[data-mobile-album-badges]')
-          : row.querySelector('[data-desktop-album-badges]');
-        if (!badgeContainer) continue;
-
-        const badge = badgeContainer.querySelector(
-          '.summary-badge, .summary-badge-mobile'
-        );
-
-        if (summaryData.summary) {
-          // Add or update badge
-          if (!badge) {
-            // Create badge (reuse existing badge creation logic)
-            const data = processAlbumData(album, rowIndex);
-            const badgeHtml = renderSummaryBadge(
-              {
-                ...data,
-                albumId,
-                summary: summaryData.summary,
-                summarySource: summaryData.summarySource,
-              },
-              { mobile: isMobile }
-            );
-
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = badgeHtml;
-            const newBadge = tempDiv.firstElementChild;
-            badgeContainer.appendChild(newBadge);
-
-            // Attach event handlers for the new badge
-            if (isMobile && showMobileSummarySheet) {
-              newBadge.addEventListener('click', (e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                showMobileSummarySheet(
-                  newBadge.dataset.summary,
-                  newBadge.dataset.albumName,
-                  newBadge.dataset.artist,
-                  newBadge.dataset.albumId,
-                  newBadge.dataset.source
-                );
-              });
-            } else {
-              newBadge.addEventListener('mouseenter', handleBadgeMouseEnter);
-              newBadge.addEventListener('mouseleave', handleBadgeMouseLeave);
-            }
-          } else {
-            // Update existing badge. No escapeHtml here: setting a dataset
-            // property writes the attribute verbatim, where the HTML-string
-            // path at render time is decoded by the parser. Escaping both
-            // would show a literal &quot; in the tooltip.
-            badge.dataset.summary = summaryData.summary;
-            badge.dataset.source = summaryData.summarySource || '';
-          }
-        } else if (badge) {
-          // Remove badge if summary was removed
-          badge.remove();
-        }
-
-        // Update local state
-        if (album) {
-          album.summary = summaryData.summary || '';
-          album.summary_source = summaryData.summarySource || '';
-        }
-
-        break;
-      }
     }
   }
 
@@ -2170,7 +1955,6 @@ export function createAlbumDisplay(deps = {}) {
     closeCoverPreview,
     updatePositionNumbers,
     clearLastRenderedCache,
-    updateAlbumSummaryInPlace,
     invalidateFingerprint,
     // Granular DOM updates
     insertAlbumAtIndex,

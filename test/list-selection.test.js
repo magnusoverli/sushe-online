@@ -18,6 +18,35 @@ describe('list-selection module', () => {
     createListSelection = module.createListSelection;
   });
 
+  it('clears deleted list rows, subscription and last selection', async () => {
+    const container = { innerHTML: 'Stale album' };
+    const fab = { style: { display: 'flex' } };
+    const win = { lastSelectedList: 'deleted' };
+    const unsubscribed = [];
+    const removed = [];
+    const { selectList } = createListSelection({
+      ...withLastSelected(win),
+      doc: { getElementById: (id) => (id === 'addAlbumFAB' ? fab : container) },
+      storage: { removeItem: (key) => removed.push(key) },
+      getCurrentListId: () => 'deleted',
+      getLists: () => ({}),
+      getRealtimeSyncModuleInstance: () => ({
+        unsubscribeFromList: (id) => unsubscribed.push(id),
+      }),
+      setCurrentListId() {},
+      setCurrentRecommendationsYear() {},
+      updateListNavActiveState() {},
+      updateHeaderTitle() {},
+      showToast: assert.fail,
+    });
+    await selectList(null);
+    assert.deepStrictEqual(unsubscribed, ['deleted']);
+    assert.deepStrictEqual(removed, ['lastSelectedList']);
+    assert.strictEqual(win.lastSelectedList, null);
+    assert.strictEqual(fab.style.display, 'none');
+    assert.match(container.innerHTML, /No list selected/);
+  });
+
   it('selects list, fetches data, renders, and persists preference', async () => {
     const apiCalls = [];
     const states = [];

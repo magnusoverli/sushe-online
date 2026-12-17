@@ -16,7 +16,6 @@ export function createAppRealtimeSync(deps = {}) {
     getLists = () => ({}),
     getListData,
     apiCall,
-    updateAlbumSummaryInPlace,
     getListSaveState = () => ({ pending: 0, version: 0 }),
     waitForListSaves = async () => {},
     setListData,
@@ -49,7 +48,7 @@ export function createAppRealtimeSync(deps = {}) {
     let currentListChanged = false;
     const currentListId = getCurrentListId();
 
-    for (const listId of Object.keys(getLists() || {})) {
+    for (const [listId, list] of Object.entries(getLists() || {})) {
       const albums = getListData(listId);
       if (!Array.isArray(albums)) continue;
 
@@ -60,7 +59,8 @@ export function createAppRealtimeSync(deps = {}) {
           albums.map((album) =>
             album?.album_id === albumId ? { ...album, ...patch } : album
           ),
-          false
+          false,
+          { profile: list._dataProfile }
         );
       if (listChanged && listId === currentListId) {
         currentListChanged = true;
@@ -187,19 +187,24 @@ export function createAppRealtimeSync(deps = {}) {
 
   async function handleAlbumSummaryUpdated(data) {
     if (typeof data?.albumId !== 'string') return;
+    const { albumId } = data;
     const token = Symbol();
-    summaryRequests.set(data.albumId, token);
-    const summary = await apiCall(
-      `/api/albums/${encodeURIComponent(data.albumId)}/summary`
-    );
-    if (summaryRequests.get(data.albumId) !== token) return;
-    const patch = {
-      summary: summary.summary || '',
-      summary_source: summary.summarySource || '',
-    };
-    albumPatches.remember(data.albumId, patch);
-    patchLoadedAlbumCopies(data.albumId, patch);
-    await updateAlbumSummaryInPlace?.(data.albumId, summary);
+    summaryRequests.set(albumId, token);
+    try {
+      const summary = await apiCall(
+        `/api/albums/${encodeURIComponent(albumId)}/summary`
+      );
+      if (summaryRequests.get(albumId) !== token) return;
+      const patch = {
+        summary: summary.summary || '',
+        summary_source: summary.summarySource || '',
+      };
+      albumPatches.remember(albumId, patch);
+      patchLoadedAlbumCopies(albumId, patch);
+    } finally {
+      if (summaryRequests.get(albumId) === token)
+        summaryRequests.delete(albumId);
+    }
   }
 
   async function refreshList(listId, forceFullRebuild = false) {
@@ -254,7 +259,6 @@ export function createAppRealtimeSync(deps = {}) {
         getCurrentList: () => getCurrentListId(),
         getListData,
         apiCall,
-        updateAlbumSummaryInPlace,
         onAlbumAvailabilityUpdated: handleAlbumAvailabilityUpdated,
         onAlbumMetadataUpdated: handleAlbumMetadataUpdated,
         onAlbumTaxonomyUpdated: handleAlbumTaxonomyUpdated,

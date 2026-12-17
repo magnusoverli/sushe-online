@@ -44,6 +44,23 @@ describe('app-actions', () => {
     assert.strictEqual(actions.runAppAction('missing'), undefined);
   });
 
+  it('loads panels only on demand, retries a failed import and reuses the panel', async () => {
+    const open = mock.fn();
+    const onError = mock.fn();
+    const load = mock.fn(async () => open);
+    load.mock.mockImplementationOnce(async () => {
+      throw new Error('offline');
+    });
+    actions.definePanelAction('open-about', load, onError);
+    assert.strictEqual(load.mock.callCount(), 0);
+    await actions.runAppAction('open-about');
+    assert.strictEqual(onError.mock.callCount(), 1);
+    await actions.runAppAction('open-about');
+    await actions.runAppAction('open-about');
+    assert.strictEqual(load.mock.callCount(), 2);
+    assert.strictEqual(open.mock.callCount(), 2);
+  });
+
   it('routes [data-app-action] clicks and optionally closes the drawer', () => {
     const doc = fakeElement();
     const create = mock.fn();

@@ -3,6 +3,7 @@
  * pre-reveal placeholders).
  */
 import { escapeHtml } from '../utils/html-utils.js';
+import { isGothicUi } from '../utils/ui-variant.js';
 
 const MEDAL_CLASSES = { 1: 'gold', 2: 'silver', 3: 'bronze' };
 const EMPTY_LIST_HTML =
@@ -35,14 +36,6 @@ function votersHtml(album) {
     .join('');
 }
 
-/** True when the page runs the Gothic Precision interface. */
-export function isGothicUi() {
-  return (
-    typeof document !== 'undefined' &&
-    document.documentElement?.dataset?.ui === 'gothic'
-  );
-}
-
 /** Key that identifies an album across re-rankings. */
 export function albumKey(album) {
   return album.albumId
@@ -51,14 +44,14 @@ export function albumKey(album) {
 }
 
 /** Rank movement against the official result: ▲ up, ▼ down, blank same. */
-function deltaHtml(delta) {
+export function deltaHtml(delta) {
   if (!delta) return '';
   return delta > 0
     ? `<span class="up" aria-label="Up ${delta}">▲${delta}</span>`
     : `<span class="down" aria-label="Down ${-delta}">▼${-delta}</span>`;
 }
 
-function gothicVotersHtml(album) {
+export function gothicVotersHtml(album) {
   return album.voters
     .map(
       (v) =>
@@ -67,15 +60,20 @@ function gothicVotersHtml(album) {
     .join('<span class="agg-sep" aria-hidden="true">·</span>');
 }
 
-/**
- * Inner markup of a Gothic Precision row: rank diamond (with the movement
- * slot beneath it, always reserved so rows keep their height), cover, title
- * over artist, a mono data line and voter line, and the points column.
- */
-export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
+export function gothicAverageHtml(album) {
   const avg = formatPosition(Math.round(album.averagePosition));
   const lists = `${album.voters.length} list${album.voters.length === 1 ? '' : 's'}`;
   const sep = '<span class="agg-sep" aria-hidden="true">·</span>';
+  return `avg ${avg}${sep}${lists}`;
+}
+
+export function gothicMetaHtml(album, average) {
+  return `<span class="agg-points">${album.totalPoints}</span> pts<span class="agg-sep" aria-hidden="true">·</span>${average}`;
+}
+
+/** Keep the movement slot reserved even when the rank hasn't changed. */
+export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
+  const average = gothicAverageHtml(album);
   return (
     '<div class="agg-rank">' +
     `<div class="position-badge ${medalClass(album.rank)}">${album.rank}</div>` +
@@ -85,13 +83,13 @@ export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
     '<div class="agg-body">' +
     `<h3 class="agg-title">${escapeHtml(album.album || 'Unknown Album')}</h3>` +
     `<div class="agg-artist">${escapeHtml(album.artist || 'Unknown Artist')}</div>` +
-    `<div class="agg-meta"><span class="agg-points">${album.totalPoints}</span> pts${sep}avg ${avg}${sep}${lists}</div>` +
+    `<div class="agg-meta">${gothicMetaHtml(album, average)}</div>` +
     `<div class="agg-voters">${gothicVotersHtml(album)}</div>` +
     '</div>' +
     '<div class="agg-score">' +
     `<div class="agg-points">${album.totalPoints}</div>` +
     '<div class="agg-points-label">points</div>' +
-    `<div class="agg-avg">avg ${avg}${sep}${lists}</div>` +
+    `<div class="agg-avg">${average}</div>` +
     '</div>'
   );
 }

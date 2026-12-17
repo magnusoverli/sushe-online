@@ -9,8 +9,13 @@ import { escapeHtml } from '../utils/html-utils.js';
 import {
   EMPTY_LIST_HTML,
   albumKey,
+  deltaHtml,
+  gothicAverageHtml,
+  gothicMetaHtml,
   gothicRowClass,
   gothicRowInnerHtml,
+  gothicVotersHtml,
+  medalClass,
 } from './cards.js';
 import { canRescore, contributorNames, rescoreAlbums } from './rescore.js';
 
@@ -21,6 +26,7 @@ const FADE_STEP_MS = 50;
 const FADE_MAX_MS = 500;
 const NONE_COUNTED_HTML =
   '<div class="agg-empty">No lists counted. Turn a contributor back on.</div>';
+const rowVoters = new WeakMap();
 
 function chipHtml(name, counted) {
   return `<button type="button" class="agg-chip" data-contributor="${escapeHtml(name)}" aria-pressed="${counted}">${escapeHtml(name)}</button>`;
@@ -64,15 +70,41 @@ function prefersReducedMotion(win) {
 function buildRow(doc, album, delta) {
   const row = doc.createElement('div');
   row.dataset.key = albumKey(album);
-  updateRow(row, album, delta);
+  row.className = gothicRowClass(album);
+  row.dataset.rank = String(album.rank);
+  row.innerHTML = gothicRowInnerHtml(album, { delta });
+  rowVoters.set(row, album.voters);
   return row;
 }
 
 function updateRow(row, album, delta) {
-  row.className = gothicRowClass(album);
-  row.removeAttribute('style');
-  row.dataset.rank = String(album.rank);
-  row.innerHTML = gothicRowInnerHtml(album, { delta });
+  if (row.classList.contains('animate-fade-in')) {
+    row.classList.remove('animate-fade-in');
+    row.style.animationDelay = '';
+    row.style.opacity = '';
+  }
+  if (row.dataset.rank !== String(album.rank)) {
+    row.className = gothicRowClass(album);
+    row.dataset.rank = String(album.rank);
+    const badge = row.querySelector('.position-badge');
+    badge.className = `position-badge ${medalClass(album.rank)}`;
+    badge.textContent = album.rank;
+    row.querySelector('.agg-delta').innerHTML = deltaHtml(delta);
+  }
+  // Re-scoring keeps the original vote objects. A rank can move without
+  // any changes to this album's voters, points or average.
+  const previous = rowVoters.get(row);
+  if (
+    previous?.length === album.voters.length &&
+    previous.every((vote, i) => vote === album.voters[i])
+  )
+    return;
+  rowVoters.set(row, album.voters);
+  const average = gothicAverageHtml(album);
+  row.querySelector('.agg-meta').innerHTML = gothicMetaHtml(album, average);
+  row.querySelector('.agg-voters').innerHTML = gothicVotersHtml(album);
+  row.querySelector('.agg-score .agg-points').textContent = album.totalPoints;
+  row.querySelector('.agg-avg').innerHTML = average;
 }
 
 function measureTops(rowsEl) {
@@ -85,12 +117,16 @@ function measureTops(rowsEl) {
 
 /** Slide moved rows from their old place and fade new ones in (FLIP). */
 function animateRows(rows, firstTops, added) {
-  rows.forEach((row) => {
+  // Finish measuring the entire list before starting any animations.
+  const offsets = rows.map((row) =>
+    added.has(row) ? 0 : firstTops.get(row.dataset.key) - row.offsetTop
+  );
+  rows.forEach((row, index) => {
     if (added.has(row)) {
       row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE_MS });
       return;
     }
-    const dy = firstTops.get(row.dataset.key) - row.offsetTop;
+    const dy = offsets[index];
     if (dy) {
       row.animate(
         [{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
@@ -118,6 +154,7 @@ export function updateRows(rowsEl, albums, officialRanks, { animate }) {
       : 0;
     const row = existing.get(key);
     if (row) {
+      existing.delete(key);
       updateRow(row, album, delta);
       return row;
     }
@@ -125,8 +162,20 @@ export function updateRows(rowsEl, albums, officialRanks, { animate }) {
     added.add(fresh);
     return fresh;
   });
-  rowsEl.replaceChildren(...rows);
-  if (!albums.length) rowsEl.innerHTML = NONE_COUNTED_HTML;
+  if (!albums.length) {
+    rowsEl.innerHTML = NONE_COUNTED_HTML;
+    return;
+  }
+  if (added.size === rows.length) {
+    rowsEl.replaceChildren(...rows);
+  } else {
+    for (const row of existing.values()) row.remove();
+    let next = rowsEl.firstElementChild;
+    for (const row of rows) {
+      if (row === next) next = next.nextElementSibling;
+      else rowsEl.insertBefore(row, next);
+    }
+  }
   if (animate) animateRows(rows, firstTops, added);
 }
 

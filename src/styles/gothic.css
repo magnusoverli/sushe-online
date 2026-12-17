@@ -1,6 +1,6 @@
 /* ============================================================
    Gothic Precision interface -> public/styles/gothic.css
-   The opt-in interface (Settings > Appearance > Interface). Loaded only
+   The default interface (Settings > Appearance > Interface). Loaded only
    on pages rendered for it, after the classic page bundles, and every rule
    is scoped to html[data-ui='gothic'] so it can never leak into the
    classic interface. Colours, fonts and radii come from the shared design
@@ -11,7 +11,6 @@
 @import './gothic/foundation.css';
 @import './gothic/ornaments.css';
 @import './gothic/components.css';
-@import './gothic/auth.css';
 @import './gothic/app-shell.css';
 @import './gothic/album-table.css';
 @import './gothic/surfaces.css';

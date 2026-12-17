@@ -111,7 +111,13 @@ export function createListNav(deps = {}) {
     getActiveCommunityListId,
     selectCommunityList,
     toggleMobileLists,
-    updateListNav: () => updateListNav(),
+    updateListNav: () => {
+      for (const root of document.querySelectorAll(
+        '[data-community-root-shell]'
+      )) {
+        communityListNav.renderRoot(root, !!root.closest('#mobileListNav'));
+      }
+    },
   });
 
   // Track sortable instances for cleanup
@@ -143,18 +149,22 @@ export function createListNav(deps = {}) {
 
   // ============ EXPAND STATE MANAGEMENT ============
   let hasInitializedExpandState = false;
+  let expandState;
 
   /**
    * Get expand/collapse state from localStorage
    * @returns {Object} State object with group ID keys and boolean values
    */
   function getGroupExpandState() {
+    if (expandState) return expandState;
     try {
-      const state = localStorage.getItem('groupExpandState');
-      return state ? JSON.parse(state) : {};
+      const state = JSON.parse(localStorage.getItem('groupExpandState'));
+      if (state && typeof state === 'object' && !Array.isArray(state))
+        expandState = state;
     } catch (_e) {
-      return {};
+      // Keep the sidebar usable even without persistence.
     }
+    return (expandState ??= {});
   }
 
   /**
@@ -162,6 +172,7 @@ export function createListNav(deps = {}) {
    * @param {Object} state - State object to save
    */
   function saveGroupExpandState(state) {
+    expandState = state;
     try {
       localStorage.setItem('groupExpandState', JSON.stringify(state));
     } catch (_e) {
@@ -190,11 +201,15 @@ export function createListNav(deps = {}) {
     // Determine which list will be active on load.
     // getCurrentList() may not be set yet during initial render, so fall back
     // to the same sources that loadLists() uses to pick the target list.
-    const activeListId =
-      preferredActiveListId ||
-      getCurrentList() ||
-      localStorage.getItem('lastSelectedList') ||
-      getLastSelectedList();
+    let activeListId = preferredActiveListId || getCurrentList();
+    if (!activeListId) {
+      try {
+        activeListId = localStorage.getItem('lastSelectedList');
+      } catch (_error) {
+        // Use the server preference when storage is unavailable.
+      }
+      activeListId ||= getLastSelectedList();
+    }
 
     if (!activeListId) return false; // No active list known, keep default (all expanded)
 
@@ -235,55 +250,34 @@ export function createListNav(deps = {}) {
     return true;
   }
 
-  /**
-   * Toggle group section expand/collapse
-   * @param {string} groupId - Group ID or fallback state key
-   * @param {HTMLElement} container - Container element
-   */
-  function toggleGroupSection(groupId, container) {
-    const state = getGroupExpandState();
-    const isExpanded = state[groupId] !== false; // Default to expanded
-    state[groupId] = !isExpanded;
-    saveGroupExpandState(state);
-
-    // Update UI
-    const section = container.querySelector(
-      `[data-group-section="${groupId}"]`
-    );
-    if (section) {
-      const listsContainer = section.querySelector('.group-lists');
-      const chevron = section.querySelector('.group-chevron');
-      const header = section.querySelector('.group-header-btn');
-      if (listsContainer) {
-        if (isExpanded) {
-          // Collapsing: set max-height to current height first, then collapse
-          listsContainer.style.maxHeight = listsContainer.scrollHeight + 'px';
-          // Force reflow so the browser registers the explicit max-height
-          listsContainer.offsetHeight; // eslint-disable-line no-unused-expressions
-          listsContainer.classList.add('collapsed');
-          listsContainer.style.maxHeight = '';
-        } else {
-          // Expanding: pin at 0, remove class, then animate to full height
-          listsContainer.style.maxHeight = '0px';
-          listsContainer.style.opacity = '0';
-          listsContainer.classList.remove('collapsed');
-          // Force reflow so the browser sees the 0 starting point
-          listsContainer.offsetHeight; // eslint-disable-line no-unused-expressions
-          listsContainer.style.maxHeight = listsContainer.scrollHeight + 'px';
-          listsContainer.style.opacity = '';
-          const onEnd = () => {
-            listsContainer.style.maxHeight = '';
-            listsContainer.removeEventListener('transitionend', onEnd);
-          };
-          listsContainer.addEventListener('transitionend', onEnd);
-        }
-      }
-      if (chevron) {
-        chevron.classList.toggle('fa-chevron-right', isExpanded);
-        chevron.classList.toggle('fa-chevron-down', !isExpanded);
-      }
-      header?.setAttribute('aria-expanded', String(!isExpanded));
+  function setGroupExpanded(section, expanded, animate = false) {
+    const header = section.querySelector('.group-header-btn');
+    if (header.getAttribute('aria-expanded') === String(expanded)) return;
+    const lists = section.querySelector('.group-lists');
+    const chevron = header.querySelector('.group-chevron');
+    header.setAttribute('aria-expanded', String(expanded));
+    chevron?.classList.toggle('fa-chevron-right', !expanded);
+    chevron?.classList.toggle('fa-chevron-down', expanded);
+    lists.inert = !expanded;
+    const height = animate ? `${lists.scrollHeight}px` : '';
+    if (animate && !expanded) {
+      lists.style.maxHeight = height;
+      void lists.offsetHeight;
     }
+    lists.classList.toggle('collapsed', !expanded);
+    lists.style.maxHeight = expanded ? height : '';
+    if (!animate || !expanded) return;
+
+    // Release the height even if transitions are disabled. Ignore cancelled
+    // animations so a quick second toggle keeps control of the new height.
+    const transition = lists
+      .getAnimations?.()
+      .find((animation) => animation.transitionProperty === 'max-height');
+    const release = () => {
+      lists.style.maxHeight = '';
+    };
+    if (transition) transition.finished.then(release, () => {});
+    else release();
   }
 
   // ============ LIST GROUPING ============
@@ -600,7 +594,7 @@ export function createListNav(deps = {}) {
     // so renaming or deleting them via the menu is meaningless. Hide the menu.
     const isUncategorized = !isYearGroup && name === 'Uncategorized';
     const hasGroupMenu = Boolean(_id) && _id !== 'orphaned' && !isUncategorized;
-    const listsId = `sidebar-group-lists-${stateKey}`;
+    const listsId = `${isMobile ? 'mobile-' : ''}sidebar-group-lists-${stateKey}`;
 
     const section = document.createElement('div');
     section.className = `group-section ${isYearGroup ? 'year-group' : 'collection-group'}`;
@@ -624,14 +618,11 @@ export function createListNav(deps = {}) {
       groupLists.length
     );
 
-    // Click handler for expand/collapse (not on the menu button)
     header.onclick = (e) => {
-      // Don't toggle if clicking the menu button
-      if (e.target.closest('[data-category-menu-btn]')) {
-        return;
-      }
       e.preventDefault();
-      toggleGroupSection(stateKey, container);
+      const expanded = header.getAttribute('aria-expanded') !== 'true';
+      saveGroupExpandState({ ...getGroupExpandState(), [stateKey]: expanded });
+      setGroupExpanded(section, expanded, true);
     };
 
     // Desktop: right-click context menu on header (hidden for managed sections)
@@ -665,6 +656,7 @@ export function createListNav(deps = {}) {
     // Lists container
     const listsContainer = document.createElement('ul');
     listsContainer.id = listsId;
+    listsContainer.inert = !isExpanded;
     listsContainer.className = `group-lists sidebar-nested ${isExpanded ? '' : 'collapsed'}`;
     if (isYearGroup) {
       listsContainer.classList.add('year-lists');
@@ -817,44 +809,41 @@ export function createListNav(deps = {}) {
 
   // ============ MAIN RENDER FUNCTION ============
 
-  /**
-   * Render list items into a container
-   * @param {HTMLElement} container - Container element
-   * @param {boolean} isMobile - Whether rendering for mobile
-   */
-  function renderListItems(container, isMobile = false) {
-    container.innerHTML = '';
-
-    if (!getGroups || !getSortedGroups) {
-      return;
+  function prepareSections(initialActiveListId = null) {
+    if (!getGroups || !getSortedGroups) return null;
+    const { groups, orphaned } = groupListsByGroup();
+    if (initialActiveListId || !hasInitializedExpandState) {
+      hasInitializedExpandState = initializeExpandStateForActiveList(
+        groups,
+        orphaned,
+        initialActiveListId
+      );
     }
-
-    const { groups: groupsWithLists, orphaned } = groupListsByGroup();
-
-    if (!hasInitializedExpandState) {
-      hasInitializedExpandState =
-        initializeExpandStateForActiveList(groupsWithLists, orphaned) === true;
-    }
-
-    groupsWithLists.forEach((group) => {
-      if (group.lists.length > 0 || !group.isYearGroup) {
-        const section = createGroupSection(group, isMobile, container);
-        container.appendChild(section);
-      }
-    });
-
+    const sections = groups.filter(
+      (group) => group.lists.length || !group.isYearGroup
+    );
     if (orphaned.length > 0) {
-      const orphanedGroup = {
+      sections.push({
         _id: 'orphaned',
         name: 'Uncategorized',
         year: null,
         isYearGroup: false,
         lists: orphaned,
-      };
-      const section = createGroupSection(orphanedGroup, isMobile, container);
-      container.appendChild(section);
+      });
     }
+    return sections;
+  }
 
+  function renderListItems(
+    container,
+    isMobile = false,
+    sections = prepareSections()
+  ) {
+    container.innerHTML = '';
+    if (!sections) return;
+    for (const group of sections) {
+      container.appendChild(createGroupSection(group, isMobile, container));
+    }
     communityListNav.appendCommunityRoot(container, isMobile);
   }
 
@@ -862,15 +851,8 @@ export function createListNav(deps = {}) {
    * Update sidebar navigation with year tree view
    */
   function updateListNav(initialActiveListId = null) {
-    if (initialActiveListId && getGroups && getSortedGroups) {
-      const { groups: groupsWithLists, orphaned } = groupListsByGroup();
-      hasInitializedExpandState = initializeExpandStateForActiveList(
-        groupsWithLists,
-        orphaned,
-        initialActiveListId
-      );
-      communityListNav.collapseRoot();
-    }
+    const sections = prepareSections(initialActiveListId);
+    if (initialActiveListId) communityListNav.collapseRoot();
 
     const nav = document.getElementById('listNav');
     const mobileNav = document.getElementById('mobileListNav');
@@ -878,8 +860,8 @@ export function createListNav(deps = {}) {
     // Clean up existing sortables before re-rendering
     destroySortables();
 
-    if (nav) renderListItems(nav, false);
-    if (mobileNav) renderListItems(mobileNav, true);
+    if (nav) renderListItems(nav, false, sections);
+    if (mobileNav) renderListItems(mobileNav, true, sections);
     releaseMonths?.refreshSections();
     refreshYearLockMarks([nav, mobileNav]);
 
@@ -1274,20 +1256,20 @@ export function createListNav(deps = {}) {
     updateActiveState(mobileNav);
   }
 
-  /**
-   * Collapse all groups except the one containing the active list,
-   * then re-render the mobile nav. Called when the mobile drawer opens.
-   */
+  // Reopening the drawer needs only a disclosure update. Preserve rows,
+  // scroll position and Sortable instances, including for recommendations.
   function collapseGroupsForActiveList() {
-    if (!getGroups || !getSortedGroups) return;
-    const { groups: groupsWithLists, orphaned } = groupListsByGroup();
-    initializeExpandStateForActiveList(
-      groupsWithLists,
-      orphaned,
-      releaseMonths?.getActiveSource()
-    );
-
-    updateListNav();
+    const nav = document.getElementById('mobileListNav');
+    const active = nav
+      ?.querySelector('.group-section .sidebar-leaf.active')
+      ?.closest('.group-section');
+    if (!active) return;
+    const state = {};
+    for (const section of nav.querySelectorAll('[data-group-section]')) {
+      state[section.dataset.groupSection] = section === active;
+      setGroupExpanded(section, section === active);
+    }
+    saveGroupExpandState(state);
   }
 
   function refreshCommunityLists() {

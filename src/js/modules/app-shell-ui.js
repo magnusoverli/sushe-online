@@ -38,6 +38,7 @@ export function createAppShellUi(deps = {}) {
       return;
     }
 
+    headerAddAlbumBtn?.classList.add('hidden');
     if (mobileListName) {
       mobileListName.classList.add('hidden');
       mobileListName.textContent = '';

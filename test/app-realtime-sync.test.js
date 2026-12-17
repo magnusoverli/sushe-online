@@ -9,6 +9,39 @@ describe('app-realtime-sync module', () => {
     createAppRealtimeSync = module.createAppRealtimeSync;
   });
 
+  it('applies only the latest summary without marking core data fully loaded', async () => {
+    const pending = [];
+    const setListData = mock.fn();
+    const displayAlbums = mock.fn();
+    const config = createAppRealtimeSync({
+      createRealtimeSync: (callbacks) => callbacks,
+      getRealtimeSyncModuleInstance: () => null,
+      setRealtimeSyncModuleInstance() {},
+      getCurrentListId: () => 'list',
+      getLists: () => ({ list: { _dataProfile: 'core' } }),
+      getListData: () => [{ album_id: 'summary-album' }],
+      setListData,
+      displayAlbums,
+      apiCall: () => new Promise((resolve) => pending.push(resolve)),
+    }).getRealtimeSyncModule();
+
+    const event = { albumId: 'summary-album' };
+    const first = config.onAlbumSummaryUpdated(event);
+    const last = config.onAlbumSummaryUpdated(event);
+    pending[1]({ summary: 'Current' });
+    await last;
+    pending[0]({ summary: 'Stale' });
+    await first;
+    assert.strictEqual(setListData.mock.calls.length, 1);
+    assert.deepStrictEqual(setListData.mock.calls[0].arguments, [
+      'list',
+      [{ album_id: 'summary-album', summary: 'Current', summary_source: '' }],
+      false,
+      { profile: 'core' },
+    ]);
+    assert.strictEqual(displayAlbums.mock.calls.length, 1);
+  });
+
   it('initializes sync module once and disconnects on unload', () => {
     let syncInstance = null;
     let beforeUnloadHandler = null;
@@ -34,7 +67,6 @@ describe('app-realtime-sync module', () => {
       getCurrentListId: () => 'list-1',
       getListData: () => [],
       apiCall: async () => [],
-      updateAlbumSummaryInPlace: () => {},
       wasRecentLocalSave: () => false,
       setListData: () => {},
       displayAlbums: () => {},
@@ -85,7 +117,6 @@ describe('app-realtime-sync module', () => {
       getCurrentListId: () => currentListId,
       getListData: () => [],
       apiCall,
-      updateAlbumSummaryInPlace: () => {},
       getListSaveState: () => ({ pending: 0, version: 0, dirty: localSave }),
       setListData,
       updateListNav,
@@ -151,7 +182,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => lists,
       getListData: (listId) => lists[listId]?._data || null,
       apiCall,
-      updateAlbumSummaryInPlace: () => {},
       wasRecentLocalSave: () => false,
       setListData: (id, data) => {
         lists[id]._data = data;
@@ -244,7 +274,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => lists,
       getListData: (listId) => lists[listId]?._data || null,
       apiCall,
-      updateAlbumSummaryInPlace: () => {},
       wasRecentLocalSave: () => false,
       setListData: mock.fn(),
       updateListNav: mock.fn(),
@@ -281,7 +310,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => ({ 'list-1': { _data: [] } }),
       getListData: () => [],
       apiCall: () => refreshed,
-      updateAlbumSummaryInPlace: () => {},
       wasRecentLocalSave: () => false,
       setListData,
       updateListNav: () => {},
@@ -321,7 +349,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => ({ 'list-1': { _data: [] } }),
       getListData: () => [],
       apiCall: async () => [{ album_id: 'album-1', country: 'Sweden' }],
-      updateAlbumSummaryInPlace: () => {},
       wasRecentLocalSave: () => false,
       setListData,
       updateListNav: () => {},
@@ -367,7 +394,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => lists,
       getListData: (listId) => lists[listId]?._data || null,
       apiCall,
-      updateAlbumSummaryInPlace: () => {},
       wasRecentLocalSave: () => false,
       setListData: (id, data) => {
         lists[id]._data = data;

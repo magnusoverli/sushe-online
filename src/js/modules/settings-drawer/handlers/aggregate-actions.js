@@ -612,14 +612,6 @@ export function createSettingsAggregateActions(deps = {}) {
         }
       });
     }
-
-    const handleEscape = (e) => {
-      if (e.key === 'Escape') {
-        close();
-        doc.removeEventListener('keydown', handleEscape);
-      }
-    };
-    doc.addEventListener('keydown', handleEscape);
   }
 
   return {

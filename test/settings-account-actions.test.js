@@ -73,7 +73,6 @@ describe('settings account actions', () => {
     const doc = createDocument({ emailInput });
     const categoryData = { account: { email: 'old@example.com' } };
     const renderCalls = [];
-    let reattachCalls = 0;
 
     const { handleEditEmail } = createSettingsAccountActions({
       doc,
@@ -83,9 +82,6 @@ describe('settings account actions', () => {
       },
       categoryData,
       renderCategoryContent: (categoryId) => renderCalls.push(categoryId),
-      reattachAccountHandlers: () => {
-        reattachCalls += 1;
-      },
       showToast: () => {},
       showConfirmation: async () => true,
       apiCall: async () => ({ success: true }),
@@ -102,7 +98,6 @@ describe('settings account actions', () => {
     assert.strictEqual(categoryData.account.editingEmail, true);
     assert.strictEqual(categoryData.account.tempEmail, 'old@example.com');
     assert.deepStrictEqual(renderCalls, ['account']);
-    assert.strictEqual(reattachCalls, 1);
     assert.strictEqual(emailInput.focusCalls, 1);
     assert.strictEqual(emailInput.selectCalls, 1);
   });
@@ -120,7 +115,6 @@ describe('settings account actions', () => {
     const toasts = [];
     const apiCalls = [];
     const renderCalls = [];
-    let reattachCalls = 0;
     const win = { currentUser: { email: 'old@example.com' } };
 
     const { handleSaveEmail } = createSettingsAccountActions({
@@ -129,9 +123,6 @@ describe('settings account actions', () => {
       setTimeoutFn: (fn) => fn(),
       categoryData,
       renderCategoryContent: (categoryId) => renderCalls.push(categoryId),
-      reattachAccountHandlers: () => {
-        reattachCalls += 1;
-      },
       showToast: (...args) => toasts.push(args),
       showConfirmation: async () => true,
       apiCall: async (...args) => {
@@ -161,7 +152,6 @@ describe('settings account actions', () => {
       'success',
     ]);
     assert.deepStrictEqual(renderCalls, ['account']);
-    assert.strictEqual(reattachCalls, 1);
   });
 
   it('blocks invalid username values without API call', async () => {
@@ -176,7 +166,6 @@ describe('settings account actions', () => {
       setTimeoutFn: (fn) => fn(),
       categoryData: { account: { username: 'old' } },
       renderCategoryContent: () => {},
-      reattachAccountHandlers: () => {},
       showToast: (...args) => toasts.push(args),
       showConfirmation: async () => true,
       apiCall: async (...args) => {
@@ -216,7 +205,6 @@ describe('settings account actions', () => {
       setTimeoutFn: (fn) => fn(),
       categoryData,
       renderCategoryContent: () => {},
-      reattachAccountHandlers: () => {},
       showToast: (...args) => toasts.push(args),
       showConfirmation: async () => true,
       apiCall: async (...args) => {
@@ -277,7 +265,6 @@ describe('settings account actions', () => {
       setTimeoutFn: (fn) => fn(),
       categoryData: { account: {} },
       renderCategoryContent: () => {},
-      reattachAccountHandlers: () => {},
       showToast: () => {},
       showConfirmation: async () => true,
       apiCall: async () => ({ success: true }),

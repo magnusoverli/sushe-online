@@ -23,21 +23,13 @@ function createHarness(overrides = {}) {
     selected: [],
     snapshotsCleared: [],
     toasts: [],
-    albumContainer: { innerHTML: '' },
     refreshes: 0,
   };
 
   const deps = {
-    doc: {
-      getElementById: (id) =>
-        id === 'albumContainer' ? state.albumContainer : null,
-    },
     getLists: () => state.lists,
     getListMetadata: (id) => state.lists[id],
     getCurrentList: () => state.currentList,
-    setCurrentList: (id) => {
-      state.currentList = id;
-    },
     selectList: async (id) => {
       state.selected.push(id);
       state.currentList = id;
@@ -114,15 +106,14 @@ describe('deleteList', () => {
     );
   });
 
-  it('clears the selection and paints the empty state when the last list goes', async () => {
+  it('uses normal deselection when the last list goes', async () => {
     const { state, actions } = await buildActions();
     state.lists = { 'id-a': { _id: 'id-a', name: 'Alpha' } };
 
     await actions.deleteList('id-a');
 
-    assert.deepStrictEqual(state.selected, []);
+    assert.deepStrictEqual(state.selected, [null]);
     assert.strictEqual(state.currentList, null);
-    assert.match(state.albumContainer.innerHTML, /No list selected/);
   });
 
   it('leaves the selection alone when another list was deleted', async () => {

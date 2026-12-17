@@ -132,46 +132,27 @@ export function createSettingsDataLoaders(deps = {}) {
     }
   }
 
-  async function loadStatsData() {
+  async function optionalStats(path, description) {
     try {
-      const prefs = await apiCall('/api/preferences/summary');
-
-      let listCount = 0;
-      try {
-        const listsSummary = await apiCall('/api/user/lists-summary');
-        if (
-          listsSummary &&
-          listsSummary.lists &&
-          Array.isArray(listsSummary.lists)
-        ) {
-          listCount = listsSummary.lists.length;
-        }
-      } catch (e) {
-        console.warn('Could not fetch list count:', e);
-      }
-
-      let systemStats = null;
-      try {
-        systemStats = await apiCall('/api/stats');
-      } catch (e) {
-        console.warn('Could not load system stats:', e);
-      }
-
-      return {
-        totalAlbums: prefs?.data?.totalAlbums || 0,
-        hasSpotify: prefs?.data?.hasSpotify || false,
-        listCount,
-        systemStats,
-      };
+      return await apiCall(path);
     } catch (error) {
-      console.error('Error loading stats data:', error);
-      return {
-        totalAlbums: 0,
-        hasSpotify: false,
-        listCount: 0,
-        systemStats: null,
-      };
+      console.warn(`Could not load ${description}:`, error);
+      return null;
     }
+  }
+
+  async function loadStatsData() {
+    const [prefs, summary, systemStats] = await Promise.all([
+      optionalStats('/api/preferences/summary', 'preference summary'),
+      optionalStats('/api/user/lists-summary', 'list count'),
+      optionalStats('/api/stats', 'system stats'),
+    ]);
+    return {
+      totalAlbums: prefs?.data?.totalAlbums || 0,
+      hasSpotify: prefs?.data?.hasSpotify || false,
+      listCount: Array.isArray(summary?.lists) ? summary.lists.length : 0,
+      systemStats,
+    };
   }
 
   async function loadAdminData() {

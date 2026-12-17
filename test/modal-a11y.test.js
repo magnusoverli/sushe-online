@@ -117,6 +117,32 @@ describe('modal-a11y', () => {
     assert.strictEqual(opener.focus.mock.callCount(), 0);
   });
 
+  it('keeps focus and scroll locked when an underlying dialog finishes first', async () => {
+    const { createFocusManager, enterDialog } = await load();
+    const opener = focusableMock('opener');
+    const parentButton = focusableMock('parent');
+    const doc = {
+      activeElement: opener,
+      body: { style: { overflow: 'auto' } },
+    };
+    const open = () =>
+      enterDialog(
+        { ownerDocument: doc },
+        createFocusManager(scopeMock([]), { doc })
+      );
+    const parent = open();
+    doc.activeElement = parentButton;
+    const child = open();
+    parent.leave();
+    assert.ok(child.isTop());
+    assert.strictEqual(doc.body.style.overflow, 'hidden');
+    assert.strictEqual(opener.focus.mock.callCount(), 0);
+    child.leave();
+    assert.strictEqual(doc.body.style.overflow, 'auto');
+    assert.strictEqual(opener.focus.mock.callCount(), 1);
+    assert.strictEqual(parentButton.focus.mock.callCount(), 0);
+  });
+
   it('applyInert / releaseInert toggle the inert property', async () => {
     const { applyInert, releaseInert } = await load();
     const a = { inert: false };

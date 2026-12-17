@@ -405,8 +405,7 @@ describe('templates utilities', () => {
     it('should render the Gothic Precision layout around the same body', () => {
       const result = templates.htmlTemplate('<p>Body</p>', 'T', null, 'gothic');
       assert.ok(result.includes('<html lang="en" data-ui="gothic">'));
-      assert.ok(result.includes('/styles/gothic'));
-      assert.ok(result.includes('/styles/auth'));
+      assert.ok(result.includes('/styles/gothic-auth'));
       assert.ok(result.includes('S·U·S·H·E'));
       assert.ok(result.includes('class="g-rule g-auth-rule"'));
       assert.ok(result.includes('<p>Body</p>'));

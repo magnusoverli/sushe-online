@@ -36,7 +36,6 @@ describe('album-display incremental update detector', () => {
   });
 
   it('detects a single add operation', () => {
-    const oldFingerprints = ['id-1|Artist A|Album A|2020-01-01||||||'];
     const newAlbums = [
       {
         _id: 'id-1',
@@ -52,7 +51,10 @@ describe('album-display incremental update detector', () => {
       },
     ];
 
-    const result = detectUpdateType(oldFingerprints, newAlbums);
+    const result = detectUpdateType(
+      [albumMutableFingerprint(newAlbums[0])],
+      newAlbums
+    );
 
     assert.deepStrictEqual(result, {
       type: 'SINGLE_ADD',
@@ -62,10 +64,6 @@ describe('album-display incremental update detector', () => {
   });
 
   it('detects a single remove operation', () => {
-    const oldFingerprints = [
-      'id-1|Artist A|Album A|2020-01-01||||||',
-      'id-2|Artist B|Album B|2021-01-01||||||',
-    ];
     const newAlbums = [
       {
         _id: 'id-2',
@@ -75,16 +73,15 @@ describe('album-display incremental update detector', () => {
       },
     ];
 
-    const result = detectUpdateType(oldFingerprints, newAlbums);
+    const result = detectUpdateType(
+      [makeAlbum(1), ...newAlbums].map(albumMutableFingerprint),
+      newAlbums
+    );
 
     assert.deepStrictEqual(result, { type: 'SINGLE_REMOVE', index: 0 });
   });
 
   it('detects position-only updates', () => {
-    const oldFingerprints = [
-      'id-1|Artist A|Album A|2020-01-01||||||',
-      'id-2|Artist B|Album B|2021-01-01||||||',
-    ];
     const newAlbums = [
       {
         _id: 'id-2',
@@ -100,7 +97,10 @@ describe('album-display incremental update detector', () => {
       },
     ];
 
-    const result = detectUpdateType(oldFingerprints, newAlbums);
+    const result = detectUpdateType(
+      newAlbums.map(albumMutableFingerprint).reverse(),
+      newAlbums
+    );
 
     assert.strictEqual(result, 'POSITION_UPDATE');
   });
@@ -164,16 +164,48 @@ describe('album-display incremental update detector', () => {
     });
   });
 
+  it('does not lose edits batched with an insertion, removal or reorder', () => {
+    const original = [makeAlbum(1), makeAlbum(2), makeAlbum(3)];
+    const edited = makeAlbum(2, { comments: 'Edited' });
+    const before = original.map(albumMutableFingerprint);
+    for (const next of [
+      [makeAlbum(4), original[0], edited, original[2]],
+      [original[0], edited],
+      [original[2], edited, original[0]],
+    ]) {
+      assert.strictEqual(detectUpdateType(before, next), 'FULL_REBUILD');
+    }
+  });
+
+  it('distinguishes field boundaries, track numbers and same-size replacement covers', () => {
+    const before = makeAlbum(1, {
+      comments: 'a|b',
+      comments_2: 'c',
+      tracks: [{ name: 'Intro', position: 1 }],
+      cover_image: 'AAAA',
+    });
+    for (const edit of [
+      { comments: 'a', comments_2: 'b|c' },
+      { tracks: [{ name: 'Intro', position: 2 }] },
+      { cover_image: 'BBBB' },
+    ]) {
+      assert.strictEqual(
+        detectUpdateType(
+          [albumMutableFingerprint(before)],
+          [{ ...before, ...edit }]
+        ),
+        'FIELD_UPDATE'
+      );
+    }
+  });
+
   it('reports zero changes for identical 50-album data', () => {
-    // Identical data lands in HYBRID_UPDATE (0 changes); the true
-    // short-circuit on fingerprint equality happens in displayAlbums
-    // before detectUpdateType runs.
     const oldAlbums = Array.from({ length: 50 }, (_, i) => makeAlbum(i));
     const oldFingerprints = oldAlbums.map(albumMutableFingerprint);
     const newAlbums = oldAlbums.map((album) => ({ ...album }));
 
     const result = detectUpdateType(oldFingerprints, newAlbums);
 
-    assert.strictEqual(result, 'HYBRID_UPDATE');
+    assert.strictEqual(result, 'NO_CHANGE');
   });
 });
