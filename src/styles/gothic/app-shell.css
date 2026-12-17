@@ -379,9 +379,25 @@ html[data-ui='gothic'] .sidebar-section-label {
 
 html[data-ui='gothic'] .sidebar-section-label::after {
   content: '';
+  order: 1;
   flex: 1;
   height: 1px;
   background: var(--hairline);
+}
+
+/* The chevron closes the hairline, as on Album of the Year and User lists. */
+html[data-ui='gothic'] .sidebar-section-label .section-chevron {
+  order: 2;
+  margin: 0;
+  font-size: 9px;
+  color: var(--g-ornament);
+}
+
+@media (hover: hover) {
+  html[data-ui='gothic'] .sidebar-section-label:hover,
+  html[data-ui='gothic'] .sidebar-section-label:hover .section-chevron {
+    color: var(--g-ink-strong);
+  }
 }
 
 html[data-ui='gothic'] .sidebar-section-groups {

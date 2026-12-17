@@ -43,42 +43,114 @@ describe('sidebar sections', () => {
     ]);
   });
 
-  it('builds a labelled section around the group elements', async () => {
-    const { createSidebarSection } = await load();
-    const made = [];
-    const doc = {
-      createElement(tag) {
-        const el = {
-          tag,
-          dataset: {},
-          attrs: {},
-          children: [],
-          setAttribute(k, v) {
-            this.attrs[k] = v;
-          },
-          appendChild(c) {
-            this.children.push(c);
-          },
-          append(...c) {
-            this.children.push(...c);
-          },
-        };
-        made.push(el);
-        return el;
-      },
+  function fakeDoc() {
+    const make = (tag) => {
+      const classes = new Set();
+      const el = {
+        tag,
+        dataset: {},
+        attrs: {},
+        children: [],
+        listeners: {},
+        classList: {
+          toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+          contains: (name) => classes.has(name),
+        },
+        setAttribute(k, v) {
+          this.attrs[k] = String(v);
+        },
+        getAttribute(k) {
+          return this.attrs[k] ?? null;
+        },
+        appendChild(c) {
+          this.children.push(c);
+        },
+        append(...c) {
+          this.children.push(...c);
+        },
+        addEventListener(type, fn) {
+          this.listeners[type] = fn;
+        },
+        set innerHTML(html) {
+          this._html = html;
+          this.chevron = html.includes('section-chevron') ? make('i') : null;
+        },
+        get innerHTML() {
+          return this._html;
+        },
+        querySelector(selector) {
+          if (selector === '.section-chevron') return this.chevron;
+          const match = (c) =>
+            (selector === '[data-sidebar-section-toggle]' &&
+              c.dataset?.sidebarSectionToggle) ||
+            (selector === '.sidebar-section-groups' &&
+              c.className === 'sidebar-section-groups');
+          return this.children.find(match) || null;
+        },
+      };
+      return el;
     };
+    return { createElement: make };
+  }
+
+  it('builds a labelled, collapsible section around the groups', async () => {
+    const { createSidebarSection } = await load();
+    const toggles = [];
     const groupEl = { tag: 'div' };
-    const section = createSidebarSection(
-      doc,
-      'collections',
-      [groupEl],
-      'mobile-'
-    );
-    const [label, body] = section.children;
+    const section = createSidebarSection(fakeDoc(), 'collections', [groupEl], {
+      idPrefix: 'mobile-',
+      onToggle: (key, expanded) => toggles.push([key, expanded]),
+    });
+    const [toggle, body] = section.children;
     assert.strictEqual(section.dataset.sidebarSection, 'collections');
-    assert.strictEqual(label.textContent, 'Collections');
-    assert.strictEqual(section.attrs['aria-labelledby'], label.id);
-    assert.strictEqual(label.id, 'mobile-sidebar-collections-label');
+    assert.match(toggle.innerHTML, />Collections</);
+    assert.strictEqual(section.attrs['aria-labelledby'], toggle.id);
+    assert.strictEqual(toggle.id, 'mobile-sidebar-collections-label');
+    assert.strictEqual(toggle.attrs['aria-controls'], body.id);
+    assert.strictEqual(toggle.attrs['aria-expanded'], 'true');
+    assert.strictEqual(body.hidden, false);
     assert.deepStrictEqual(body.children, [groupEl]);
+    toggle.listeners.click();
+    assert.deepStrictEqual(toggles, [['collections', false]]);
+  });
+
+  it('renders a folded section with its groups hidden', async () => {
+    const { createSidebarSection, setSectionExpanded } = await load();
+    const section = createSidebarSection(fakeDoc(), 'years', [], {
+      expanded: false,
+    });
+    const [toggle, body] = section.children;
+    assert.strictEqual(toggle.attrs['aria-expanded'], 'false');
+    assert.strictEqual(body.hidden, true);
+    assert.strictEqual(body.inert, true);
+    assert.ok(toggle.chevron.classList.contains('fa-chevron-right'));
+    setSectionExpanded(section, true);
+    assert.strictEqual(body.hidden, false);
+    assert.ok(toggle.chevron.classList.contains('fa-chevron-down'));
+  });
+
+  it('remembers folded sections per user, open by default', async () => {
+    const { createSectionExpandStore } = await load();
+    const data = new Map();
+    const storage = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => data.set(k, v),
+    };
+    let scope = 'user-1';
+    const store = createSectionExpandStore({ storage, getScope: () => scope });
+    assert.strictEqual(store.isExpanded('years'), true);
+    store.setExpanded('years', false);
+    assert.strictEqual(store.isExpanded('years'), false);
+    assert.strictEqual(store.isExpanded('collections'), true);
+    scope = 'user-2';
+    assert.strictEqual(store.isExpanded('years'), true);
+  });
+
+  it('treats unreadable stored state as open', async () => {
+    const { createSectionExpandStore } = await load();
+    const store = createSectionExpandStore({
+      storage: { getItem: () => '{not json' },
+    });
+    assert.strictEqual(store.isExpanded('years'), true);
   });
 });
