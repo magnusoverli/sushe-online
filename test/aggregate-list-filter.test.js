@@ -76,11 +76,16 @@ describe('aggregate list contributor filter', () => {
   it('re-ranks without an excluded contributor and drops empty albums', () => {
     const ranked = rescore.rescoreAlbums(albums, new Set(['ola']));
     assert.deepStrictEqual(
-      ranked.map((a) => [a.album, a.rank, a.totalPoints, a.voters.length]),
+      ranked.map((a) => [a.album, a.rank, a.totalPoints, a.voterCount]),
       [
         ['B', 1, 106, 2],
         ['A', 2, 54, 1],
       ]
+    );
+    // Cards keep everyone who voted, counted or not.
+    assert.deepStrictEqual(
+      ranked[0].voters.map((v) => v.username),
+      ['Bjørn', 'kari', 'ola']
     );
     assert.strictEqual(ranked[0].averagePosition, 2.5);
     assert.strictEqual(albums[1].voters.length, 3, 'input is not mutated');
@@ -128,6 +133,10 @@ describe('aggregate list contributor filter', () => {
     assert.ok(html.includes('&lt;b&gt;'));
     assert.ok(html.includes('aria-label="Up 2">▲2'));
     assert.ok(html.includes('3 lists'));
+    assert.ok(
+      cards.gothicRowInnerHtml({ ...album, voterCount: 2 }).includes('2 lists'),
+      'the list count follows the counted voters'
+    );
     assert.ok(cards.gothicRowInnerHtml(album, { delta: -1 }).includes('▼1'));
     assert.ok(
       cards
