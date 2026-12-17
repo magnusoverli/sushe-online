@@ -206,5 +206,11 @@ export function createAotyNav(deps = {}) {
     return load();
   }
 
-  return { appendRoot, updateActiveState, refresh, getYears: () => years };
+  return {
+    appendRoot,
+    updateActiveState,
+    refresh,
+    setExpanded,
+    getYears: () => years,
+  };
 }

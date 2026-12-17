@@ -555,6 +555,73 @@ describe('List Navigation Module - Unit Tests', () => {
       }
     });
 
+    for (const [activeList, open] of [
+      ['listYear', 'years'],
+      ['listCollection', 'collections'],
+    ]) {
+      it(`folds every section but ${open} when the startup list is there`, async () => {
+        const previousDocument = global.document;
+        const previousLocalStorage = global.localStorage;
+        const values = new Map([
+          [
+            'sidebarSectionExpanded:user-1',
+            JSON.stringify({ years: true, collections: true }),
+          ],
+          ['aotyRootExpanded:user-1', 'true'],
+          ['communityRootExpanded:user-1', 'true'],
+        ]);
+        global.document = { getElementById: () => null };
+        global.localStorage = {
+          getItem: (key) => values.get(key) ?? null,
+          setItem: (key, value) => values.set(key, value),
+          removeItem: (key) => values.delete(key),
+        };
+
+        try {
+          const { createListNav } =
+            await import('../src/js/modules/list-nav.js');
+          const metadata = {
+            listYear: { name: 'Main', groupId: 'g2025', year: 2025 },
+            listCollection: { name: 'Classics', groupId: 'gCol' },
+          };
+          const groups = {
+            g2025: {
+              _id: 'g2025',
+              name: '2025',
+              year: 2025,
+              isYearGroup: true,
+            },
+            gCol: { _id: 'gCol', name: 'Classics' },
+          };
+          const listNav = createListNav({
+            getLists: () => ({ listYear: {}, listCollection: {} }),
+            getListMetadata: (listId) => metadata[listId],
+            getGroups: () => groups,
+            getSortedGroups: () => Object.values(groups),
+            getCurrentList: () => null,
+            getCurrentUser: () => ({ _id: 'user-1' }),
+          });
+
+          listNav.updateListNav(activeList);
+
+          assert.deepStrictEqual(
+            JSON.parse(values.get('sidebarSectionExpanded:user-1')),
+            { years: open === 'years', collections: open === 'collections' }
+          );
+          assert.strictEqual(values.get('aotyRootExpanded:user-1'), 'false');
+          assert.strictEqual(
+            values.get('communityRootExpanded:user-1'),
+            'false'
+          );
+        } finally {
+          if (previousDocument === undefined) delete global.document;
+          else global.document = previousDocument;
+          if (previousLocalStorage === undefined) delete global.localStorage;
+          else global.localStorage = previousLocalStorage;
+        }
+      });
+    }
+
     it('should default to expanded when state is undefined', () => {
       const expandState = {};
       const year = '2023';
