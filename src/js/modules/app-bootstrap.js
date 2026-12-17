@@ -8,6 +8,7 @@ import {
 } from './post-render-scheduler.js';
 import {
   APP_ACTIONS,
+  beginPanelRequest,
   hasAppAction,
   openLinkedPanel,
   runAppAction,
@@ -52,17 +53,20 @@ export function createAppBootstrap(deps = {}) {
     if (!fab) return;
 
     fab.addEventListener('click', async () => {
+      const isCurrent = beginPanelRequest();
       if (!hasAppAction(APP_ACTIONS.OPEN_ADD_ALBUM)) {
         try {
           await importAddAlbumModal();
         } catch (err) {
+          if (!isCurrent()) return;
           logger.error('Failed to load album editor:', err);
           showToast('Error loading album editor. Please try again.', 'error');
           return;
         }
       }
 
-      if (!fab.disabled) runAppAction(APP_ACTIONS.OPEN_ADD_ALBUM);
+      if (isCurrent() && !fab.disabled)
+        runAppAction(APP_ACTIONS.OPEN_ADD_ALBUM);
     });
   }
 

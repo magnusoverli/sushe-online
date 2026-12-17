@@ -14,24 +14,7 @@ import { getCurrentUser, getListMetadata } from './app-state.js';
 import { setYearLockDisabled } from './list-lock-controls.js';
 import { createModal } from './modal-factory.js';
 import { APP_ACTIONS, defineAppAction } from './app-actions.js';
-
-/**
- * Trigger a browser file download from a Blob.
- * Creates a temporary <a> element, clicks it, then cleans up.
- *
- * @param {Blob} blob - File content
- * @param {string} filename - Suggested download filename
- */
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+import { downloadBlob, escapeCSVField } from './file-export.js';
 
 const TAXONOMY_ARRAY_FIELDS = [
   'primary_genres',
@@ -389,26 +372,6 @@ export async function downloadListAsPDF(listId) {
       'error'
     );
   }
-}
-
-/**
- * Escape a CSV field value
- * @param {string} value - Value to escape
- * @returns {string} Escaped CSV field
- */
-function escapeCSVField(value) {
-  if (value === null || value === undefined) {
-    return '';
-  }
-
-  const str = String(value);
-
-  // If field contains comma, quote, or newline, wrap in quotes and escape internal quotes
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-
-  return str;
 }
 
 export function getExportPoints(album) {

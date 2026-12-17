@@ -103,10 +103,17 @@ export function adoptColumnsButton(toggleBtn) {
  * @param {Document} deps.doc
  * @param {{ name: string, year?: number|null, isMain?: boolean, count?: number, canAdd?: boolean, canMenu?: boolean }} deps.meta
  * @param {string} [deps.listId] - Needed for the ⋮ list menu
+ * @param {Function} [deps.onMenu] - Menu for a view without an owned list ID
  * @param {HTMLButtonElement} [deps.columnsButton]
  * @returns {HTMLElement}
  */
-export function createGothicListHead({ doc, meta, listId, columnsButton }) {
+export function createGothicListHead({
+  doc,
+  meta,
+  listId,
+  columnsButton,
+  onMenu,
+}) {
   const head = doc.createElement('header');
   head.className = 'g-list-head';
   head.innerHTML = renderGothicListHead(meta);
@@ -120,19 +127,21 @@ export function createGothicListHead({ doc, meta, listId, columnsButton }) {
   head.querySelector('[data-g-list-menu]')?.addEventListener('click', (e) => {
     e.stopPropagation();
     const win = doc.defaultView;
-    const target = e.currentTarget;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clientX = rect.left;
+    const clientY = rect.bottom + 4;
+    if (onMenu) return onMenu(clientX, clientY);
     const listButton = doc.querySelector(
       `#listNav .sidebar-list-btn[data-list-id="${win.CSS.escape(listId)}"]`
     );
-    if (!listButton || !target) return;
-    const rect = target.getBoundingClientRect();
+    if (!listButton) return;
     // The sidebar row owns the list menu; open it under this button.
     listButton.dispatchEvent(
       new win.MouseEvent('contextmenu', {
         bubbles: true,
         cancelable: true,
-        clientX: rect.left,
-        clientY: rect.bottom + 4,
+        clientX,
+        clientY,
       })
     );
   });

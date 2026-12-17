@@ -30,13 +30,20 @@ function releaseDate(value, format) {
 // A 42pt cover needs only 175 pixels at 300 dpi. Decode one at a time to
 // keep large lists from holding every full-resolution bitmap in memory.
 async function coverJPEG(album) {
+  let source;
   if (
-    !album.cover_image ||
-    !/^(jpe?g|png|webp|gif)$/i.test(album.cover_image_format)
-  )
-    return null;
+    album.cover_image &&
+    /^(jpe?g|png|webp|gif)$/i.test(album.cover_image_format)
+  ) {
+    source = `data:image/${album.cover_image_format};base64,${album.cover_image}`;
+  } else if (
+    /^\/api\/albums\/[^/\\?#]+\/cover(?:\?|$)/.test(album.cover_image_url)
+  ) {
+    // Revealed results carry a same-origin thumbnail URL instead of bytes.
+    source = album.cover_image_url;
+  } else return null;
   const image = new Image();
-  image.src = `data:image/${album.cover_image_format};base64,${album.cover_image}`;
+  image.src = source;
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = Math.round((COVER * 300) / 72);
@@ -131,8 +138,10 @@ async function drawAlbums(ctx, start) {
     const y = top + index * step;
     const cy = y + step / 2;
     if (index) page.separator(y);
-    if (list.isMain) {
-      type.text(pad(start + index + 1), page.columns.cover - 18, cy + 4.2, {
+    if (page.ranked) {
+      const position = start + index + 1;
+      const rank = list.isAggregate ? (album.rank ?? position) : position;
+      type.text(pad(rank), page.columns.cover - 18, cy + 4.2, {
         font: mono,
         size: 12,
         width: 26,

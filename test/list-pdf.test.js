@@ -73,6 +73,20 @@ test('ranked exports keep ten rows per full page and the same spacing on a short
   assert.match(pdf, /\/ToUnicode/);
 });
 
+test('aggregate lists show tied ranks and the contributing list count without a main-list label', async () => {
+  const { values } = await render(
+    albums(3).map((album, i) => ({ ...album, rank: [1, 1, 3][i] })),
+    { isMain: false, isAggregate: true, participantCount: 2, username: null }
+  );
+  assert.ok(values.includes('2 LISTS'));
+  assert.ok(values.includes('RANK'));
+  assert.deepEqual(
+    values.filter((value) => /^\d{2}$/.test(value)),
+    ['01', '01', '03']
+  );
+  assert.ok(!values.includes('MAIN LIST'));
+});
+
 test('unranked lists keep the same page limit without rank, main or missing year labels', async () => {
   const { doc, values } = await render(albums(20), {
     isMain: false,

@@ -43,7 +43,8 @@ export function createAlbumSearch(deps = {}) {
   const options = createOptionsPopover({
     doc,
     storage,
-    onChange: rerunCurrentQuery,
+    // Re-query with the new fields when the user returns to results.
+    onChange: panel.invalidate,
   });
 
   const runner = createSearchRunner({
@@ -70,13 +71,6 @@ export function createAlbumSearch(deps = {}) {
   function onInputChange(value) {
     toggleClearButton(value.length > 0);
     runner.schedule(value);
-  }
-
-  function rerunCurrentQuery() {
-    panel.invalidate();
-    const input = getInput();
-    const query = (input?.value || '').trim();
-    if (query.length >= runner.minChars) runner.run(query);
   }
 
   function showCurrentQueryResults() {
@@ -226,10 +220,17 @@ export function createAlbumSearch(deps = {}) {
   function handleClick(event) {
     const target = event.target;
 
-    // Toggle the field-options popover.
+    // Results and field options share an anchor. A late response must not
+    // reopen results underneath the options.
     if (target.closest('#albumSearchOptionsBtn')) {
       event.preventDefault();
       options.toggle({ focusFirst: event.detail === 0 });
+      if (options.isOpen()) {
+        runner.cancel();
+        panel.close();
+      } else {
+        showCurrentQueryResults();
+      }
       return;
     }
 
@@ -265,8 +266,12 @@ export function createAlbumSearch(deps = {}) {
     doc.addEventListener('input', handleInput);
     doc.addEventListener('focusin', handleFocusIn);
     doc.addEventListener('keydown', handleKeydown);
-    doc.addEventListener('click', handleClick);
+    doc.addEventListener('click', handleClick, true);
     doc.addEventListener('change', handleChange);
+    // Reopening a saved query can render results before the field expands.
+    doc
+      .getElementById('albumSearchContainer')
+      ?.addEventListener?.('transitionend', scheduleReposition);
     win.addEventListener('resize', scheduleReposition);
     // Capture phase so scrolling in any nested container repositions the panel.
     win.addEventListener('scroll', scheduleReposition, true);

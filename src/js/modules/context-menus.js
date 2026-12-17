@@ -15,6 +15,7 @@ import {
 import { getDeviceIcon } from '../utils/device-icons.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { createListMenuActions } from './list-menu-shared.js';
+import { LIST_DOWNLOADS } from './file-export.js';
 
 /**
  * Factory function to create the context menus module with injected dependencies
@@ -108,81 +109,38 @@ export function createContextMenus(deps = {}) {
    */
   function showDownloadListSubmenu() {
     const currentContextList = getContextList();
+    const contextMenu = document.getElementById('contextMenu');
+    const year = contextMenu?.dataset.aggregateYear;
     const submenu = document.getElementById('downloadListSubmenu');
     const downloadOption = document.getElementById('downloadListOption');
 
-    if (!submenu || !downloadOption || !currentContextList) return;
+    if (!submenu || !downloadOption || (!currentContextList && !year)) return;
 
     // Highlight the parent menu item
     downloadOption.classList.add('bg-gray-700', 'text-white');
 
     // Build submenu with download options
-    submenu.innerHTML = `
-      <button class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-download-action="json">
-        <i class="fas fa-file-code mr-2 w-4 text-center"></i>Download as JSON
-      </button>
-      <button class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-download-action="pdf">
-        <i class="fas fa-file-pdf mr-2 w-4 text-center"></i>Download as PDF
-      </button>
-      <button class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-download-action="csv">
-        <i class="fas fa-file-csv mr-2 w-4 text-center"></i>Download as CSV
-      </button>
-    `;
+    submenu.innerHTML = LIST_DOWNLOADS.map(
+      ({ format, icon }) => `
+      <button class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-download-action="${format}">
+        <i class="fas ${icon} mr-2 w-4 text-center"></i>Download as ${format.toUpperCase()}
+      </button>`
+    ).join('');
 
-    // Add click handler for JSON download
-    const jsonOption = submenu.querySelector('[data-download-action="json"]');
-    if (jsonOption) {
-      jsonOption.addEventListener('click', (e) => {
+    for (const button of submenu.querySelectorAll('[data-download-action]')) {
+      button.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-
-        // Hide both menus and remove highlight
-        document.getElementById('contextMenu')?.classList.add('hidden');
-        submenu.classList.add('hidden');
-        downloadOption.classList.remove('bg-gray-700', 'text-white');
-
-        listMenuActions.downloadList(currentContextList, 'json');
+        hideAllContextMenus();
         setContextList(null);
-      });
-    }
-
-    // Add click handler for PDF download
-    const pdfOption = submenu.querySelector('[data-download-action="pdf"]');
-    if (pdfOption) {
-      pdfOption.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        // Hide both menus and remove highlight
-        document.getElementById('contextMenu')?.classList.add('hidden');
-        submenu.classList.add('hidden');
-        downloadOption.classList.remove('bg-gray-700', 'text-white');
-
-        listMenuActions.downloadList(currentContextList, 'pdf');
-        setContextList(null);
-      });
-    }
-
-    // Add click handler for CSV download
-    const csvOption = submenu.querySelector('[data-download-action="csv"]');
-    if (csvOption) {
-      csvOption.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        // Hide both menus and remove highlight
-        document.getElementById('contextMenu')?.classList.add('hidden');
-        submenu.classList.add('hidden');
-        downloadOption.classList.remove('bg-gray-700', 'text-white');
-
-        listMenuActions.downloadList(currentContextList, 'csv');
-        setContextList(null);
+        const format = button.dataset.downloadAction;
+        if (year) return listMenuActions.aoty.download(Number(year), format);
+        listMenuActions.downloadList(currentContextList, format);
       });
     }
 
     // Position submenu next to the download option
     const downloadRect = downloadOption.getBoundingClientRect();
-    const contextMenu = document.getElementById('contextMenu');
     const menuRect = contextMenu.getBoundingClientRect();
 
     placeSubmenu(submenu, menuRect, downloadRect.top);
@@ -201,6 +159,13 @@ export function createContextMenus(deps = {}) {
       'updatePlaylistOption'
     );
     const deleteOption = document.getElementById('deleteListOption');
+    document
+      .getElementById('copyAotyLinkOption')
+      ?.addEventListener('click', () => {
+        const year = contextMenu.dataset.aggregateYear;
+        hideAllContextMenus();
+        if (year) void listMenuActions.aoty.copyLink(Number(year));
+      });
     const shareOption = document.getElementById('listeningRoomShareOption');
     if (shareOption) {
       shareOption.onclick = async () => {
@@ -355,10 +320,7 @@ export function createContextMenus(deps = {}) {
         cancelHideDownloadSubmenu();
         // Also hide move list submenu when entering download option
         hideMoveListSubmenu();
-        const currentContextList = getContextList();
-        if (currentContextList) {
-          showDownloadListSubmenu();
-        }
+        showDownloadListSubmenu();
       });
 
       // Hide submenu when mouse leaves the option (unless moving to submenu)

@@ -12,7 +12,8 @@ export function createPage(doc, { text, label }, list) {
   const width = doc.internal.pageSize.getWidth();
   const center = width / 2;
   const right = width - MARGIN;
-  const cover = MARGIN + (list.isMain ? 30 : 0);
+  const ranked = list.isMain || list.isAggregate;
+  const cover = MARGIN + (ranked ? 30 : 0);
   const columns = {
     cover,
     title: cover + COVER + 12,
@@ -105,11 +106,16 @@ export function createPage(doc, { text, label }, list) {
   function firstHeader() {
     listMark(29);
     const start = MARGIN + 18;
+    let x = start;
     if (list.isMain) {
       label('Main list', start, 31.7);
       gem(start + 64, 29);
+      x += 78;
+    } else if (list.isAggregate && list.participantCount) {
+      const n = list.participantCount;
+      x += label(`${n} list${n === 1 ? '' : 's'}`, start, 31.7) + 28;
+      gem(x - 14, 29);
     }
-    const x = start + (list.isMain ? 78 : 0);
     const count = list.albums.length;
     const end = x + label(`${count} album${count === 1 ? '' : 's'}`, x, 31.7);
     if (list.username) {
@@ -169,7 +175,7 @@ export function createPage(doc, { text, label }, list) {
       .setFillColor('#0c0d0f')
       .rect(0, 0, width, doc.internal.pageSize.getHeight(), 'F');
     const top = page === 1 ? firstHeader() : runningHeader();
-    if (list.isMain) label('Rank', MARGIN, top - 11);
+    if (ranked) label('Rank', MARGIN, top - 11);
     label('Album  /  Artist', columns.title, top - 11);
     label('Released  /  Origin', columns.release, top - 11);
     label('Genre', columns.genre, top - 11);
@@ -214,5 +220,5 @@ export function createPage(doc, { text, label }, list) {
   function separator(y) {
     line(MARGIN, y, right, y, EDGE);
   }
-  return { frame, columns, placeholder, separator, finish, line };
+  return { frame, columns, ranked, placeholder, separator, finish, line };
 }

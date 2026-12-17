@@ -21,6 +21,13 @@ export const APP_ACTIONS = Object.freeze({
 });
 
 const handlers = new Map();
+let panelGeneration = 0;
+
+/** Lazy imports can finish out of order. Only the latest choice may open. */
+export function beginPanelRequest() {
+  const generation = ++panelGeneration;
+  return () => generation === panelGeneration;
+}
 
 /** Register (or replace) the handler for a named action. */
 export function defineAppAction(name, handler) {
@@ -31,13 +38,14 @@ export function defineAppAction(name, handler) {
 export function definePanelAction(name, loadPanel, onError) {
   let pending;
   defineAppAction(name, async () => {
+    const isCurrent = beginPanelRequest();
     try {
       pending ??= loadPanel();
       const open = await pending;
-      open();
+      if (isCurrent()) open();
     } catch (error) {
       pending = null;
-      onError(error);
+      if (isCurrent()) onError(error);
     }
   });
 }
@@ -71,6 +79,14 @@ export function runAppAction(name, ...args) {
  * @returns {() => void} uninstall
  */
 export function installAppActionDelegation(doc = globalThis.document) {
+  // Search and list menus can supersede a pending panel without dispatching
+  // an app action. Capture the click before a menu stops propagation.
+  function handleHeaderClick(event) {
+    if (event.target?.closest?.('header button, header input')) {
+      panelGeneration++;
+    }
+  }
+
   function handleClick(event) {
     const element = event.target?.closest?.('[data-app-action]');
     if (!element || !handlers.has(element.dataset.appAction)) return;
@@ -81,11 +97,16 @@ export function installAppActionDelegation(doc = globalThis.document) {
     }
   }
 
+  doc.addEventListener('click', handleHeaderClick, true);
   doc.addEventListener('click', handleClick);
-  return () => doc.removeEventListener('click', handleClick);
+  return () => {
+    doc.removeEventListener('click', handleHeaderClick, true);
+    doc.removeEventListener('click', handleClick);
+  };
 }
 
 /** Test helper: forget all registered actions. */
 export function resetAppActions() {
+  panelGeneration++;
   handlers.clear();
 }
