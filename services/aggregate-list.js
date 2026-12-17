@@ -734,11 +734,20 @@ function createAggregateList(deps = {}) {
    * with each list's album count.
    */
   async function getRevealedYears() {
+    // Count the stored albums rather than trusting stats, and leave out
+    // revealed years whose aggregate list is empty.
     const result = await db.raw(`
-      SELECT year, revealed_at,
-             COALESCE((stats->>'totalAlbums')::int, 0) AS total_albums
-      FROM master_lists
-      WHERE revealed = TRUE
+      SELECT year, revealed_at, total_albums
+      FROM (
+        SELECT year, revealed_at,
+               CASE WHEN jsonb_typeof(data->'albums') = 'array'
+                    THEN jsonb_array_length(data->'albums')
+                    ELSE 0
+               END AS total_albums
+        FROM master_lists
+        WHERE revealed = TRUE
+      ) revealed
+      WHERE total_albums > 0
       ORDER BY year DESC
     `);
     return result.rows;
