@@ -46,6 +46,21 @@ html[data-ui='gothic'] {
     var(--g-ground)
   );
   --g-accent-quiet-edge: color-mix(in srgb, var(--g-accent) 55%, transparent);
+  /* Control outlines: every framed button (square, hexagonal, chip) and the
+     header's hexagon icon frames take a faint trace of the accent. Change
+     the tint here to retune them all. */
+  --g-control-tint: color-mix(
+    in srgb,
+    var(--g-accent) 35%,
+    var(--palette-white)
+  );
+  --g-control-edge: color-mix(in srgb, var(--g-control-tint) 22%, transparent);
+  --g-control-edge-strong: color-mix(
+    in srgb,
+    var(--g-control-tint) 42%,
+    transparent
+  );
+  --g-icon-frame: color-mix(in srgb, var(--g-accent) 20%, var(--g-ink));
 
   --g-radius: 0;
 

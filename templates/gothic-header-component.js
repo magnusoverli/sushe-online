@@ -4,7 +4,8 @@
  * About / Settings hexagon buttons. The spyglass opens the album search,
  * which grows leftwards (src/js/modules/header-search-toggle.js). Element IDs and data-app-action hooks
  * match the classic header (templates/header-component.js), so the same
- * scripts drive both. The mobile row keeps the classic controls.
+ * scripts drive both. The mobile row keeps the classic menu control beside the same hexagon
+ * spyglass.
  */
 const { mobileAlbumSearchBarTemplate } = require('./mobile-album-search-bar');
 const {
@@ -47,7 +48,7 @@ const gothicHeaderComponent = (_user, activeSection = 'home') => `
     <div class="absolute bottom-full left-0 right-0 z-50 chrome-bar" style="height: env(safe-area-inset-top, 0px)"></div>
     <div class="g-header-row mobile-header-row relative flex items-center justify-between h-12 px-3 lg:px-0">
       <div class="g-header-brand mobile-header-left flex items-center gap-3 pl-1 lg:pl-0">
-${mobileNavButtons(activeSection)}
+${mobileNavButtons(activeSection, gothicIcon('search', { size: 22 }))}
         <a href="/" class="g-header-logo hidden lg:flex" aria-label="SuShe Online home">${gothicLogo()}</a>
       </div>
 

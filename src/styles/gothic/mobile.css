@@ -480,7 +480,7 @@
     justify-content: center;
     gap: 6px;
     height: 58px;
-    border: 1px solid var(--hairline-strong);
+    border: 1px solid var(--g-control-edge);
     background: transparent;
     color: var(--g-ink);
     font-size: 12px;
@@ -557,7 +557,7 @@
   }
 
   html[data-ui='gothic'] [data-sheet-panel] [data-action='cancel'] {
-    border: 1px solid var(--hairline-strong);
+    border: 1px solid var(--g-control-edge);
     background: transparent;
   }
 
@@ -599,7 +599,7 @@
   }
 
   html[data-ui='gothic'] .g-search-chip.is-on {
-    border-color: var(--hairline-strong);
+    border-color: var(--g-control-edge);
     color: var(--g-ink-strong);
   }
 

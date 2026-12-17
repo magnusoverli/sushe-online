@@ -4,16 +4,19 @@
  * actions, footer player) uses these; album rows keep the icon font.
  */
 
+// The hexagon the header icons sit in; .g-icon-frame tints it like a button
+// outline (src/styles/gothic/components.css).
+const HEX_FRAME =
+  '<path class="g-icon-frame" d="M12 2L20.7 7V17L12 22L3.3 17V7Z"/>';
+
 const ICON_PATHS = {
-  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   sliders:
     '<path d="M3 6H21M3 12H21M3 18H21"/>' +
     '<path class="g-icon-cutout" d="M8 4L10 6L8 8L6 6Z M16 10L18 12L16 14L14 12Z M10 16L12 18L10 20L8 18Z"/>',
   x: '<path d="M6 6L18 18M18 6L6 18"/>',
-  about:
-    '<path d="M12 2L20.7 7V17L12 22L3.3 17V7Z"/><path d="M12 11V17M12 7.5V8.5"/>',
-  settings:
-    '<path d="M12 2L20.7 7V17L12 22L3.3 17V7Z"/><circle cx="12" cy="12" r="3.2"/>',
+  about: `${HEX_FRAME}<path d="M12 11V17M12 7.5V8.5"/>`,
+  settings: `${HEX_FRAME}<circle cx="12" cy="12" r="3.2"/>`,
+  search: `${HEX_FRAME}<circle cx="11.2" cy="11.2" r="3.6"/><path d="M13.8 13.8L16.6 16.6"/>`,
   collapse: '<path d="M15 5L8 12L15 19M20 5V19"/>',
   plus: '<path d="M12 4V20M4 12H20"/>',
   collection: '<path d="M3 7H21V20H3Z M6 4H18"/>',
