@@ -240,7 +240,7 @@ html[data-ui='gothic'] .g-aoty .agg-chip {
   align-items: center;
   gap: 7px;
   padding: 5px 10px 5px 8px;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--g-control-edge);
   background: transparent;
   color: var(--g-ink);
   font-family: var(--font-data);

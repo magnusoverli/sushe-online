@@ -106,7 +106,7 @@ html[data-ui='gothic']
 }
 
 html[data-ui='gothic'] .dialog-foot .btn-secondary {
-  --g-hex-edge: var(--g-ornament);
+  --g-hex-edge: var(--g-control-edge-strong);
   background: transparent;
 }
 

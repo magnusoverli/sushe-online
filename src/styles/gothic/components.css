@@ -26,7 +26,7 @@ html[data-ui='gothic'] .g-btn {
   gap: 10px;
   height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--g-control-edge);
   border-radius: var(--g-radius);
   background: transparent;
   color: var(--g-ink);
@@ -48,12 +48,12 @@ html[data-ui='gothic'] .g-btn:hover {
 }
 
 html[data-ui='gothic'] .g-btn-outline {
-  border-color: var(--g-ornament);
+  border-color: var(--g-control-edge-strong);
   color: var(--g-ink-strong);
 }
 
 html[data-ui='gothic'] .g-btn-quiet {
-  border-color: var(--hairline-strong);
+  border-color: var(--g-control-edge);
   color: var(--g-ink);
 }
 
@@ -86,7 +86,7 @@ html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide),
 html[data-ui='gothic']
   :is(.dialog-foot, .add-album-footer-buttons)
   :is(.btn-primary, .btn-danger, .btn-secondary) {
-  --g-hex-edge: var(--hairline-strong);
+  --g-hex-edge: var(--g-control-edge);
   --g-hex-fill: var(--g-ground);
   --g-hex-shape: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   position: relative;
@@ -151,7 +151,7 @@ html[data-ui='gothic']
 }
 
 html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide).g-btn-outline {
-  --g-hex-edge: var(--g-ornament);
+  --g-hex-edge: var(--g-control-edge-strong);
 }
 
 html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide):hover {
@@ -184,6 +184,17 @@ html[data-ui='gothic'] .g-icon-btn:hover {
 html[data-ui='gothic'] .g-icon-btn .g-icon {
   width: 22px;
   height: 22px;
+}
+
+/* The hexagon drawn around a header icon is its outline: accent-tinted like
+   every other control frame, while the glyph inside keeps the ink colour. */
+html[data-ui='gothic'] .g-icon-frame {
+  stroke: var(--g-icon-frame);
+  transition: stroke 0.15s ease;
+}
+
+html[data-ui='gothic'] :is(.g-icon-btn, .g-search-toggle):hover .g-icon-frame {
+  stroke: currentColor;
 }
 
 /* Popover panels: graphite, sharp, a hairline frame. */

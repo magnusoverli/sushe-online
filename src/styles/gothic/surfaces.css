@@ -197,7 +197,7 @@ html[data-ui='gothic'] .settings-button {
   /* Height from padding and line-height, not min-height, so <a> buttons
      (no flex centring) keep their label centred too: 9 + 18 + 9 + 2. */
   padding: 9px 16px;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--g-control-edge);
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
@@ -393,7 +393,7 @@ html[data-ui='gothic'] .g-settings-back {
     place-items: center;
     width: 30px;
     height: 30px;
-    border: 1px solid var(--hairline-strong);
+    border: 1px solid var(--g-control-edge);
     font-size: 13px;
     color: var(--g-ink);
   }
