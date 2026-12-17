@@ -729,7 +729,7 @@ export function createRecommendations(deps = {}) {
         </div>
         
         <!-- INDICATOR RAIL: same bare-icon slot as the list card's rail -->
-        <div data-mobile-album-badges class="rec-mcard-rail">${inUserListsBadgeHtml}</div>
+        <div class="rec-mcard-rail">${inUserListsBadgeHtml}</div>
 
         <!-- MENU SECTION -->
         <div class="shrink-0 w-[25px] border-l border-gray-800/50" style="display: flex; align-items: center; justify-content: center;">
