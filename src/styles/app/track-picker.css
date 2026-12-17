@@ -1,8 +1,7 @@
 /* ============================================================
-   Track picker (desktop popover + mobile sheet), the swap button on the
-   desktop track cell, the Edit details summary, and the now-playing
-   equaliser after a picked track. Gothic adjustments live in
-   gothic/track-picker.css.
+   Track picker (desktop popover + mobile sheet), the Edit details summary,
+   and the now-playing equaliser after a picked track. Gothic adjustments
+   live in gothic/track-picker.css.
    ============================================================ */
 .track-picker {
   --tp-pick: var(--palette-green-400);
@@ -423,45 +422,6 @@
   font-size: 16px;
 }
 
-/* ---------- Desktop track cell: swap on hover ---------- */
-.track-cell {
-  position: relative;
-}
-
-.track-swap-btn {
-  position: absolute;
-  top: 50%;
-  right: 2px;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--control-edge);
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--accent-color, var(--accent-default));
-  font-size: 11px;
-  transform: translateY(-50%);
-}
-
-.album-row:hover .track-swap-btn,
-.track-swap-btn:focus-visible {
-  display: inline-flex;
-}
-
-/* The button takes the durations' place while it shows. */
-.album-row:hover
-  .track-cell:has(.track-swap-btn)
-  [data-field$='-track-duration'],
-.track-cell:has(.track-swap-btn:focus-visible) [data-field$='-track-duration'] {
-  visibility: hidden;
-}
-
-.track-swap-btn:hover {
-  border-color: var(--control-edge-hover);
-}
-
 /* ---------- Edit details: summary that opens the picker ---------- */
 .track-pick-summary {
   display: flex;
@@ -582,9 +542,4 @@
   .np-eq i:nth-child(3) {
     transform: scaleY(0.4);
   }
-}
-
-/* A locked list cannot change its picks. */
-#albumContainer[data-list-locked] .track-swap-btn {
-  display: none;
 }

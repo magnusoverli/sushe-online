@@ -37,8 +37,7 @@ html[data-ui='gothic'] .track-picker .tp-slot-name {
   color: var(--g-ink-strong);
 }
 
-html[data-ui='gothic'] .track-picker .tp-swap,
-html[data-ui='gothic'] .track-swap-btn {
+html[data-ui='gothic'] .track-picker .tp-swap {
   background: var(--g-raised);
   color: var(--g-accent);
 }

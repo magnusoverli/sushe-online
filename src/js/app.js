@@ -378,9 +378,6 @@ export function fetchTracksForAlbum(album, signal) {
 function openTrackPicker(options) {
   return getTrackSelectionModule().openTrackPicker(options);
 }
-function swapTrackPicks(itemId) {
-  return getTrackSelectionModule().swapTrackPicks(itemId);
-}
 
 /**
  * Get or initialize the list CRUD module
@@ -532,7 +529,6 @@ const getAlbumDisplayModule = createLazyModule(() =>
     makeCommentEditable,
     makeComment2Editable,
     openTrackPicker,
-    swapTrackPicks,
     showMobileAlbumMenu,
     showMobileSummarySheet,
     playAlbumByMetadata: (artist, album, options) =>

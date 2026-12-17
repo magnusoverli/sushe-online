@@ -92,7 +92,6 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.makeCommentEditable - Make comment cell editable
  * @param {Function} deps.makeComment2Editable - Make comment 2 cell editable
  * @param {Function} deps.openTrackPicker - Open the track picker for a list item
- * @param {Function} deps.swapTrackPicks - Swap a list item's I and II picks
  * @param {Function} deps.showMobileAlbumMenu - Show mobile album menu
  * @param {Function} deps.showMobileSummarySheet - Show mobile summary sheet
  * @param {Function} deps.playAlbumByMetadata - Play album by artist/album metadata
@@ -142,7 +141,6 @@ export function createAlbumDisplay(deps = {}) {
     makeCommentEditable,
     makeComment2Editable,
     openTrackPicker = () => {},
-    swapTrackPicks = () => {},
     showMobileAlbumMenu,
     showMobileSummarySheet,
     playAlbumByMetadata,
@@ -380,18 +378,12 @@ export function createAlbumDisplay(deps = {}) {
     const currentList = getCurrentList();
     const locked = () => row.closest?.('[data-list-locked]');
 
-    // The track cell opens the track picker; its hover button swaps I and II.
     const trackCell = row.querySelector('.track-cell');
     if (trackCell) {
-      trackCell.onclick = (event) => {
+      trackCell.onclick = () => {
         if (locked()) return;
         const album = getListData(currentList)?.[Number(row.dataset.index)];
         if (!album?._id) return;
-        if (event.target.closest?.('[data-track-swap]')) {
-          event.stopPropagation();
-          swapTrackPicks(album._id);
-          return;
-        }
         openTrackPicker({ itemId: album._id, anchor: trackCell });
       };
     }

@@ -91,21 +91,6 @@ export function createTrackSelection(deps = {}) {
     trackPicker.open({ listId: getCurrentListId(), itemId, anchor });
   }
 
-  /**
-   * Swap the I and II picks of a list item.
-   * @param {string} itemId - List item _id
-   */
-  async function swapTrackPicks(itemId) {
-    if (!itemId) return;
-    try {
-      await trackPickService.swapTrackPicks(itemId);
-      updateTrackCellDisplayDual();
-    } catch (error) {
-      console.error('Error swapping track picks:', error);
-      showToast('Error swapping track picks', 'error');
-    }
-  }
-
   // ============ PUBLIC API ============
 
   return {
@@ -114,7 +99,6 @@ export function createTrackSelection(deps = {}) {
     fetchTracksForAlbum,
     openTrackPicker,
     closeTrackPicker: () => trackPicker.close(),
-    swapTrackPicks,
     updateTrackCellDisplayDual,
   };
 }
