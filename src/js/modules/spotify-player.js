@@ -11,11 +11,15 @@ import { csrfHeaders } from './csrf-headers.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
 import { formatTime } from '../utils/time-utils.js';
 import { getCurrentUser } from './app-state.js';
+import {
+  buildPlaybackChangeDetail,
+  playbackChangeKey,
+} from '../utils/playback-change.js';
 
 // ============ MODULE STATE ============
 let currentPlayback = null;
 let previousTrackId = null;
-let previousAlbumId = null; // Track album changes for now-playing feature
+let previousPlaybackKey = ''; // Last now-playing state reported to the app
 let pollInterval = null;
 let animationFrameId = null;
 let volumeBeforeMute = 50; // Tracks volume before muting for restore
@@ -63,29 +67,14 @@ function getBackoffTime() {
 
 /**
  * Emit playback change event for now-playing feature
- * Called when album changes or playback stops
+ * Called when the album, the track or play/pause changes, or playback stops
  */
 function emitPlaybackChange(state) {
-  const newAlbumId = state?.item?.album?.id || null;
-  const albumChanged = newAlbumId !== previousAlbumId;
-  const playbackStopped = previousAlbumId && !state;
-
-  // Only emit if album changed or playback stopped
-  if (albumChanged || playbackStopped) {
-    previousAlbumId = newAlbumId;
-
-    window.dispatchEvent(
-      new CustomEvent('spotify-playback-change', {
-        detail: {
-          spotifyAlbumId: newAlbumId,
-          albumName: state?.item?.album?.name || null,
-          artistName: state?.item?.artists?.[0]?.name || null,
-          isPlaying: state?.is_playing || false,
-          hasPlayback: !!state,
-        },
-      })
-    );
-  }
+  const detail = buildPlaybackChangeDetail(state);
+  const key = playbackChangeKey(detail);
+  if (key === previousPlaybackKey) return;
+  previousPlaybackKey = key;
+  window.dispatchEvent(new CustomEvent('spotify-playback-change', { detail }));
 }
 
 // ============ API FUNCTIONS ============

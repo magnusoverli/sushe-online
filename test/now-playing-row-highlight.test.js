@@ -197,4 +197,65 @@ describe('now-playing-row-highlight module', () => {
     );
     assert.strictEqual(rows[0].dataset.nowPlaying, undefined);
   });
+
+  it('marks the playing picked-track line and holds it when paused', () => {
+    const lines = [
+      { dataset: { pickTitle: 'Into the Void' } },
+      { dataset: { pickTitle: 'Solitude' } },
+    ];
+    const row = { ...createRow(0), querySelectorAll: () => lines };
+    const container = {
+      querySelectorAll: (selector) =>
+        selector.includes('.album-rows-container > .album-row') ? [row] : [],
+    };
+    const win = createWindow();
+    const highlighter = module.createNowPlayingRowHighlight({
+      doc: { getElementById: () => container },
+      win,
+      getCurrentList: () => 'list-1',
+      getListData: () => [{ album_id: 'spotify-abc123' }],
+    });
+    highlighter.initialize();
+    const playback = {
+      hasPlayback: true,
+      isPlaying: true,
+      spotifyAlbumId: 'abc123',
+      trackName: 'Into the Void - 2009 Remaster',
+    };
+    win.dispatchPlayback(playback);
+    assert.strictEqual(lines[0].dataset.nowPlaying, 'playing');
+    assert.strictEqual(lines[1].dataset.nowPlaying, undefined);
+
+    win.dispatchPlayback({ ...playback, isPlaying: false });
+    assert.strictEqual(lines[0].dataset.nowPlaying, 'paused');
+
+    win.dispatchPlayback({ hasPlayback: false });
+    assert.strictEqual(lines[0].dataset.nowPlaying, undefined);
+  });
+
+  it('reports which pick is playing for the picker', () => {
+    const album = { album_id: 'spotify-abc123' };
+    const playback = {
+      hasPlayback: true,
+      isPlaying: true,
+      spotifyAlbumId: 'abc123',
+      trackName: 'Solitude',
+    };
+    assert.deepStrictEqual(
+      module.findPlayingPick(album, ['Into the Void', 'Solitude'], playback),
+      { title: 'Solitude', state: 'playing' }
+    );
+    assert.strictEqual(
+      module.findPlayingPick(album, ['Into the Void'], playback),
+      null
+    );
+    assert.strictEqual(
+      module.findPlayingPick({ album_id: 'spotify-zzz' }, ['Solitude'], {
+        ...playback,
+        albumName: 'Other',
+        artistName: 'Other',
+      }),
+      null
+    );
+  });
 });

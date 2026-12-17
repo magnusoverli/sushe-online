@@ -117,7 +117,7 @@ test.describe('Mobile album cards', () => {
     await expect(page.locator('#serviceSelectModal')).toBeVisible();
     await page.locator('#serviceCancelBtn').tap();
     await setPicks(null, null);
-    await expect(labels).toHaveText(['', '']);
+    await expect(labels).toHaveText(['Pick track', '']);
     await expect(durations).toHaveCount(0);
     await expect(playable).toHaveCount(0);
   });

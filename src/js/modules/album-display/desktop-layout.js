@@ -7,6 +7,7 @@ import {
   renderDesktopGenreCell,
 } from './render-parts.js';
 import { EMPTY_FIELD_CLASS } from './empty-field.js';
+import { renderNowPlayingEq } from '../../utils/now-playing-eq.js';
 
 /**
  * Parts of an editable desktop row whose own click opens an editor, picker or
@@ -30,26 +31,43 @@ export function renderTrackDisplayHtml(display) {
   return `<span class="track-number">${escapeHtml(match[1])}</span>${escapeHtml(match[2])}`;
 }
 
+const EMPTY_TRACK_TEXT = 'Pick track';
+
 function renderTrack(data, secondary, editable) {
   const prefix = secondary ? 'secondary' : 'primary';
   const display = data[`${prefix}TrackDisplay`];
   const duration = data[`${prefix}TrackDuration`];
-  return `<div class="flex items-center min-w-0${secondary ? ' mt-1' : ''} overflow-hidden w-full">
+  return `<div class="track-pick-line flex items-center min-w-0${secondary ? ' mt-1' : ''} overflow-hidden w-full" data-pick-line="${prefix}" data-pick-title="${escapeHtml(data[`${prefix}TrackName`] || '')}">
     <span class="inline-block w-5 text-center mr-1 shrink-0 text-2xs font-semibold font-serif text-green-400" title="${secondary ? 'Secondary' : 'Primary'} track">${secondary ? 'II' : 'I'}:</span>
-    <span data-field="${prefix}-track-text" class="album-cell-text ${escapeHtml(data[`${prefix}TrackClass`] || 'text-gray-300')} truncate${editable ? ' hover:text-gray-100' : ''}${secondary ? ' text-sm' : ''} flex-1 min-w-0" title="${escapeHtml(data[`${prefix}Track`] || '')}">${renderTrackDisplayHtml(display)}</span>
-    ${duration ? `<span data-field="${prefix}-track-duration" class="text-xs text-faint shrink-0 ml-2 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
+    <span class="track-name-wrap"><span data-field="${prefix}-track-text" class="album-cell-text ${escapeHtml(data[`${prefix}TrackClass`] || 'text-gray-300')} truncate${editable ? ' hover:text-gray-100' : ''}${secondary ? ' text-sm' : ''} min-w-0" title="${escapeHtml(data[`${prefix}Track`] || '')}">${renderTrackDisplayHtml(display)}</span>${renderNowPlayingEq()}</span>
+    ${duration ? `<span data-field="${prefix}-track-duration" class="text-xs text-faint shrink-0 ml-auto pl-2 tabular-nums">(${escapeHtml(duration)})</span>` : ''}
   </div>`;
 }
 
+const hasTrack = (data, prefix) =>
+  !!(data[`${prefix}Track`] && data[`${prefix}TrackDisplay`]);
+
+/**
+ * The I and II lines of the desktop track cell. Either may be missing on its
+ * own; with neither, an editable cell invites a pick. Two picks get a swap
+ * button that appears on hover.
+ */
 export function renderDesktopTracks(data, editable = false) {
-  const primary =
-    data.primaryTrack && data.primaryTrackDisplay
-      ? renderTrack(data, false, editable)
-      : editable
-        ? `<div class="flex items-center min-w-0"><span data-field="primary-track-text" class="album-cell-text ${EMPTY_FIELD_CLASS} hover:text-gray-100">Select Track</span></div>`
-        : '';
+  const primary = hasTrack(data, 'primary');
+  const secondary = hasTrack(data, 'secondary');
+  if (!primary && !secondary) {
+    return editable
+      ? `<div class="flex items-center min-w-0"><span data-field="primary-track-text" class="album-cell-text ${EMPTY_FIELD_CLASS} hover:text-gray-100">${EMPTY_TRACK_TEXT}</span></div>`
+      : '';
+  }
+  const swap =
+    editable && primary && secondary
+      ? '<button type="button" class="track-swap-btn" data-track-swap aria-label="Swap I and II" title="Swap I and II"><i class="fas fa-arrows-alt-v" aria-hidden="true"></i></button>'
+      : '';
   return (
-    primary + (data.secondaryTrack ? renderTrack(data, true, editable) : '')
+    (primary ? renderTrack(data, false, editable) : '') +
+    (secondary ? renderTrack(data, true, editable) : '') +
+    swap
   );
 }
 

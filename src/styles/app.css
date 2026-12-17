@@ -15,6 +15,7 @@
 @import './app/sidebar.css';
 @import './app/drag-and-drop.css';
 @import './app/context-menu.css';
+@import './app/track-picker.css';
 @import './app/layout.css';
 @import './app/sidebar-prepaint.css';
 @import './aggregate/cards.css';

@@ -3,86 +3,78 @@ const assert = require('node:assert');
 
 describe('track-pick-service module', () => {
   let createTrackPickService;
+  let state;
 
   beforeEach(async () => {
     const module = await import('../src/js/modules/track-pick-service.js');
     createTrackPickService = module.createTrackPickService;
+    state = await import('../src/js/modules/app-state.js');
   });
 
-  it('builds DELETE request when clicking the current primary track', () => {
-    const service = createTrackPickService({ apiCall: async () => ({}) });
-
-    const request = service.buildTrackPickRequest('Track A', {
-      primaryTrack: 'Track A',
-      secondaryTrack: 'Track B',
-    });
-
-    assert.deepStrictEqual(request, {
-      method: 'DELETE',
-      body: JSON.stringify({ trackIdentifier: 'Track A' }),
-    });
-  });
-
-  it('builds promote request when clicking the current secondary track', () => {
-    const service = createTrackPickService({ apiCall: async () => ({}) });
-
-    const request = service.buildTrackPickRequest('Track B', {
-      primaryTrack: 'Track A',
-      secondaryTrack: 'Track B',
-    });
-
-    assert.deepStrictEqual(request, {
-      method: 'POST',
-      body: JSON.stringify({ trackIdentifier: 'Track B', priority: 1 }),
-    });
-  });
-
-  it('builds add-secondary request for a newly selected track', () => {
-    const service = createTrackPickService({ apiCall: async () => ({}) });
-
-    const request = service.buildTrackPickRequest('Track C', {
-      primaryTrack: 'Track A',
-      secondaryTrack: 'Track B',
-    });
-
-    assert.deepStrictEqual(request, {
-      method: 'POST',
-      body: JSON.stringify({ trackIdentifier: 'Track C', priority: 2 }),
-    });
-  });
-
-  it('persists track picks via API and normalizes response fields', async () => {
-    const calls = [];
-    const service = createTrackPickService({
+  function serviceRecording(calls) {
+    return createTrackPickService({
       apiCall: async (url, options) => {
         calls.push([url, options]);
-        return {
-          primary_track: 'Track B',
-          secondary_track: 'Track A',
-        };
+        return JSON.parse(options.body);
       },
     });
+  }
 
-    const result = await service.updateTrackPick('item-1', 'Track B', {
-      primaryTrack: 'Track A',
-      secondaryTrack: 'Track B',
-    });
+  function seed(item) {
+    state.setLists({ list: { _data: [{ _id: 'item-1', ...item }] } });
+  }
 
+  it('puts a track in the pressed slot and leaves the other slot alone', async () => {
+    seed({ primary_track: 'Track A', secondary_track: 'Track B' });
+    const calls = [];
+    const result = await serviceRecording(calls).updateTrackPick(
+      'item-1',
+      'Track C',
+      'primary'
+    );
     assert.deepStrictEqual(calls, [
       [
         '/api/track-picks/item-1',
         {
           method: 'PUT',
           body: JSON.stringify({
-            primary_track: 'Track B',
-            secondary_track: 'Track A',
+            primary_track: 'Track C',
+            secondary_track: 'Track B',
           }),
         },
       ],
     ]);
     assert.deepStrictEqual(result, {
+      primaryTrack: 'Track C',
+      secondaryTrack: 'Track B',
+    });
+  });
+
+  it('swaps the two picks explicitly', async () => {
+    seed({ primary_track: 'Track A', secondary_track: 'Track B' });
+    const calls = [];
+    const result = await serviceRecording(calls).swapTrackPicks('item-1');
+    assert.deepStrictEqual(JSON.parse(calls[0][1].body), {
+      primary_track: 'Track B',
+      secondary_track: 'Track A',
+    });
+    assert.deepStrictEqual(result, {
       primaryTrack: 'Track B',
       secondaryTrack: 'Track A',
+    });
+  });
+
+  it('allows a second pick without a first pick', async () => {
+    seed({ primary_track: null, secondary_track: null });
+    const calls = [];
+    await serviceRecording(calls).updateTrackPick(
+      'item-1',
+      'Track B',
+      'secondary'
+    );
+    assert.deepStrictEqual(JSON.parse(calls[0][1].body), {
+      primary_track: null,
+      secondary_track: 'Track B',
     });
   });
 

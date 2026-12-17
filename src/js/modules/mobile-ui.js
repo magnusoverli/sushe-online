@@ -21,18 +21,14 @@ import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { createTransferHelpers } from './album-transfer.js';
 import { fetchSpotifyDevices } from '../utils/playback-service.js';
 import { createMobileAlbumActions } from './mobile-ui/album-actions.js';
-import { createTrackPickService } from './track-pick-service.js';
+import { renderTrackPickSummary } from './track-picker/track-picker-view.js';
 import { createAlbumIdentityFinder } from '../utils/album-identity.js';
 import { createListMenuActions } from './list-menu-shared.js';
 import { createMobileListMenus } from './mobile-ui/list-menus.js';
 import { createAlbumEditSession } from './album-edit-session.js';
 import { stateEvents } from './state-events.js';
-import {
-  patchAlbumCopies,
-  getCurrentUser as getAppCurrentUser,
-} from './app-state.js';
+import { getCurrentUser as getAppCurrentUser } from './app-state.js';
 import { markListUnsaved } from './unsaved-lists.js';
-import { resolveTrackTitle } from '../utils/track-reference.js';
 
 /**
  * Factory function to create the mobile UI module with injected dependencies
@@ -50,7 +46,7 @@ import { resolveTrackTitle } from '../utils/track-reference.js';
  * @param {Function} deps.apiCall - Make API call
  * @param {Function} deps.displayAlbums - Display albums in container
  * @param {Function} deps.updateListNav - Update list navigation
- * @param {Function} deps.fetchTracksForAlbum - Fetch tracks for an album
+ * @param {Function} deps.openTrackPicker - Open the track picker for a list item
  * @param {Function} deps.playAlbum - Play album by index
  * @param {Function} deps.playAlbumOnDeviceMobile - Play album on specific Spotify device
  * @param {Function} deps.openRenameModal - Open rename modal
@@ -85,10 +81,7 @@ export function createMobileUI(deps = {}) {
     apiCall,
     displayAlbums,
     updateListNav,
-    fetchTracksForAlbum,
-    getTrackName,
-    getTrackLength,
-    formatTrackTime,
+    openTrackPicker = () => {},
     playAlbum,
     playAlbumOnDeviceMobile,
     openRenameModal,
@@ -109,7 +102,6 @@ export function createMobileUI(deps = {}) {
     getCurrentUser = () => getAppCurrentUser() || {},
     attachEmojiAutocomplete = () => () => {},
   } = deps;
-  const trackPickService = createTrackPickService({ apiCall });
   const findAlbumByIdentity = createAlbumIdentityFinder({
     getCurrentList,
     getListData,
@@ -184,6 +176,7 @@ export function createMobileUI(deps = {}) {
     isYearLockedSync: deps.isYearLockedSync,
     onPlayAlbum: playAlbumSafe,
     runAlbumAction,
+    openTrackPicker,
     getCurrentUser,
   });
 
@@ -468,7 +461,6 @@ export function createMobileUI(deps = {}) {
       getListData,
       setListData,
       apiCall,
-      trackPickService,
     });
     let unsubscribeTracks = () => {};
     const draftOwner = { draft: true };
@@ -621,48 +613,13 @@ export function createMobileUI(deps = {}) {
             >${escapeHtml(album.comments_2)}</textarea>
           </div>
 
-          <!-- Track Selection (Dual: Primary + Secondary) -->
+          <!-- Track picks: a summary that opens the shared track picker -->
           <div class="dialog-field" id="trackPickWrapper">
-            <div class="flex items-center justify-between">
-              <span class="form-label">Track selection</span>
-              <div class="flex gap-3"><button type="button" id="clearTrackPicksBtn" class="text-xs text-danger hover:underline">Clear all</button><button type="button" id="fetchTracksBtn" class="text-xs text-accent hover:underline">Get</button></div>
-            </div>
-            <div class="dialog-hint-text">Click once = secondary (<span class="font-serif font-semibold text-green-400">II</span>) | Click again = primary (<span class="font-serif font-semibold text-green-400">I</span>)</div>
-            <div id="trackPickContainer" data-list-item-id="${escapeHtml(album._id)}">
-            ${
-              Array.isArray(album.tracks) && album.tracks.length > 0
-                ? `
-              <ul class="space-y-2">
-                ${album.tracks
-                  .map((t) => {
-                    const trackName = getTrackName(t);
-                    const trackLength = formatTrackTime(getTrackLength(t));
-                    const isPrimary = trackName === (album.primary_track || '');
-                    const isSecondary =
-                      trackName === (album.secondary_track || '');
-                    const indicator = `<span class="track-pick-indicator inline-block w-4 text-center mr-1 text-2xs font-semibold font-serif text-green-400">${isPrimary ? 'I' : isSecondary ? 'II' : ''}</span>`;
-                    const bgClass =
-                      isPrimary || isSecondary ? 'bg-gray-700/30' : '';
-                    return `
-                  <li class="flex items-center space-x-2 p-1.5 rounded ${bgClass} track-pick-item cursor-pointer active:bg-gray-700/50" 
-                      data-track="${escapeHtml(trackName)}"
-                      data-is-primary="${isPrimary}"
-                      data-is-secondary="${isSecondary}">
-                    ${indicator}
-                    <span class="text-gray-300 flex-1 min-w-0 truncate">${escapeHtml(trackName)}</span>
-                    ${trackLength ? `<span class="text-faint text-xs shrink-0">${trackLength}</span>` : ''}
-                  </li>`;
-                  })
-                  .join('')}
-              </ul>
-            `
-                : `
-              <input type="number" id="editTrackPickNumber" value="${/^#?\d+$/.test(album.primary_track || '') ? album.primary_track.replace(/^#/, '') : ''}"
-                     class="form-input-lg"
-                     placeholder="Enter track number (primary)">
-            `
-            }
-            </div>
+            <span class="form-label" id="editTrackPicksLabel">Track picks</span>
+            <button type="button" id="editTrackPicksBtn" class="track-pick-summary" aria-describedby="editTrackPicksLabel">
+              <span id="trackPickSummary" class="track-pick-summary-lines">${renderTrackPickSummary(album)}</span>
+              <span class="track-pick-summary-action">Change</span>
+            </button>
           </div>
         </form>
       `,
@@ -682,16 +639,6 @@ export function createMobileUI(deps = {}) {
       'w-full h-full object-cover'
     );
     document.body.appendChild(editModal);
-    let manualTrackChanged = false;
-    let manualTrackValue = '';
-    editModal.addEventListener('input', (event) => {
-      if (event.target.id === 'editTrackPickNumber') {
-        manualTrackChanged = true;
-        manualTrackValue = event.target.value.trim()
-          ? `#${event.target.value.trim()}`
-          : '';
-      }
-    });
     editModal.addEventListener('input', () =>
       markListUnsaved(currentList, true, draftOwner)
     );
@@ -848,185 +795,21 @@ export function createMobileUI(deps = {}) {
       'None (optional)'
     );
 
-    const trackPickContainer = document.getElementById('trackPickContainer');
-
-    // Track current selections (will be synced with server)
-    let currentPrimaryTrack = album.primary_track || '';
-    let currentSecondaryTrack = album.secondary_track || '';
+    const trackPickSummary = editModal.querySelector('#trackPickSummary');
     unsubscribeTracks = stateEvents.subscribe(
       [`item:${album._id}`, `list:${currentList}`],
       () => {
         const current = editSession.findItem();
-        if (!current) return;
-        currentPrimaryTrack = current.primary_track || '';
-        currentSecondaryTrack = current.secondary_track || '';
-        const numberInput = editModal.querySelector('#editTrackPickNumber');
-        if (numberInput && !manualTrackChanged)
-          numberInput.value = /^#?\d+$/.test(currentPrimaryTrack)
-            ? currentPrimaryTrack.replace(/^#/, '')
-            : '';
-        updateTrackPickUI();
+        if (current && trackPickSummary)
+          trackPickSummary.innerHTML = renderTrackPickSummary(current);
       }
     );
-
-    function updateTrackPickUI() {
-      if (!trackPickContainer) return;
-      const items = trackPickContainer.querySelectorAll('.track-pick-item');
-      items.forEach((item) => {
-        const trackName = item.dataset.track;
-        const tracks = editSession.findItem()?.tracks || album.tracks;
-        const isPrimary =
-          trackName ===
-          resolveTrackTitle(
-            manualTrackChanged ? manualTrackValue : currentPrimaryTrack,
-            tracks
-          );
-        const isSecondary =
-          trackName === resolveTrackTitle(currentSecondaryTrack, tracks);
-
-        // Update data attributes
-        item.dataset.isPrimary = isPrimary;
-        item.dataset.isSecondary = isSecondary;
-
-        // Update visual appearance
-        item.classList.remove('bg-yellow-900/20', 'bg-gray-700/30');
-        if (isPrimary || isSecondary) {
-          item.classList.add('bg-gray-700/30');
-        }
-
-        // Update indicator content. The slot is always rendered, so swapping
-        // the text keeps the track name from shifting when selection changes.
-        const indicator = item.querySelector('.track-pick-indicator');
-        if (indicator) {
-          indicator.textContent = isPrimary ? 'I' : isSecondary ? 'II' : '';
-        }
-      });
-    }
-
-    function setupTrackPickItems() {
-      if (!trackPickContainer) return;
-      const items = trackPickContainer.querySelectorAll('.track-pick-item');
-      items.forEach((item) => {
-        item.onclick = async () => {
-          const trackName = item.dataset.track;
-          const listItemId = trackPickContainer.dataset.listItemId;
-
-          if (!listItemId) {
-            showToast('Cannot save - missing list item ID', 'error');
-            return;
-          }
-
-          try {
-            const result = await trackPickService.updateTrackPick(
-              listItemId,
-              trackName,
-              () => ({
-                primaryTrack: currentPrimaryTrack,
-                secondaryTrack: currentSecondaryTrack,
-              })
-            );
-            currentPrimaryTrack = result.primaryTrack;
-            currentSecondaryTrack = result.secondaryTrack;
-            manualTrackChanged = false;
-
-            // Update UI immediately
-            updateTrackPickUI();
-
-            // Update local album data for save
-            const latest = getListData(currentList);
-            setListData(
-              currentList,
-              latest.map((entry) =>
-                entry._id === listItemId
-                  ? {
-                      ...entry,
-                      primary_track: currentPrimaryTrack,
-                      secondary_track: currentSecondaryTrack,
-                    }
-                  : entry
-              ),
-              false
-            );
-            refreshOwner();
-          } catch (err) {
-            console.error('Track pick error:', err);
-            showToast('Error updating track selection', 'error');
-          }
-        };
-      });
-    }
-
-    // Fetch track list when button is clicked
-    const fetchBtn = document.getElementById('fetchTracksBtn');
-    setupTrackPickItems();
-    updateTrackPickUI();
-    document.getElementById('clearTrackPicksBtn').onclick = async () => {
-      try {
-        const current = editSession.findItem();
-        if (!current?._id) throw new Error('Album is no longer available');
-        const picks = await trackPickService.clearTrackPicks(current._id);
-        currentPrimaryTrack = picks.primaryTrack;
-        currentSecondaryTrack = picks.secondaryTrack;
-        const numberInput = document.getElementById('editTrackPickNumber');
-        if (numberInput) numberInput.value = '';
-        manualTrackChanged = false;
-        updateTrackPickUI();
-        refreshOwner();
-      } catch (error) {
-        showToast(error.message || 'Unable to clear picks', 'error');
-      }
-    };
-
-    if (fetchBtn) {
-      fetchBtn.onclick = async () => {
-        if (!album.album_id) return;
-        fetchBtn.textContent = '...';
-        fetchBtn.disabled = true;
-        try {
-          const tracks = await fetchTracksForAlbum(album);
-          album.tracks = tracks;
-          patchAlbumCopies(album.album_id, { tracks });
-          refreshOwner();
-          if (!editModal.isConnected) return;
-          if (trackPickContainer) {
-            trackPickContainer.innerHTML =
-              tracks.length > 0
-                ? `<ul class="space-y-2">${tracks
-                    .map((t) => {
-                      const trackName = getTrackName(t);
-                      const trackLength = formatTrackTime(getTrackLength(t));
-                      const isPrimary = trackName === currentPrimaryTrack;
-                      const isSecondary = trackName === currentSecondaryTrack;
-                      const indicator = `<span class="track-pick-indicator inline-block w-4 text-center mr-1 text-2xs font-semibold font-serif text-green-400">${isPrimary ? 'I' : isSecondary ? 'II' : ''}</span>`;
-                      const bgClass =
-                        isPrimary || isSecondary ? 'bg-gray-700/30' : '';
-                      return `
-                  <li class="flex items-center space-x-2 p-1.5 rounded ${bgClass} track-pick-item cursor-pointer active:bg-gray-700/50" 
-                      data-track="${escapeHtml(trackName)}"
-                      data-is-primary="${isPrimary}"
-                      data-is-secondary="${isSecondary}">
-                    ${indicator}
-                    <span class="text-gray-300 flex-1 min-w-0 truncate">${escapeHtml(trackName)}</span>
-                    ${trackLength ? `<span class="text-faint text-xs shrink-0">${trackLength}</span>` : ''}
-                  </li>`;
-                    })
-                    .join('')}</ul>`
-                : `<input type="number" id="editTrackPickNumber" value="${/^#?\d+$/.test(currentPrimaryTrack || '') ? currentPrimaryTrack.replace(/^#/, '') : ''}"
-                     class="form-input-lg"
-                     placeholder="Enter track number (primary)">`;
-            setupTrackPickItems();
-            updateTrackPickUI();
-          }
-          showToast('Tracks loaded');
-        } catch (err) {
-          console.error('Track fetch error:', err);
-          showToast('Error fetching tracks', 'error');
-        } finally {
-          fetchBtn.textContent = 'Get';
-          fetchBtn.disabled = false;
-        }
-      };
-    }
+    const trackPicksBtn = editModal.querySelector('#editTrackPicksBtn');
+    trackPicksBtn?.addEventListener('click', () => {
+      const current = editSession.findItem();
+      if (current?._id)
+        openTrackPicker({ itemId: current._id, anchor: trackPicksBtn });
+    });
 
     // Handle save
     document.getElementById('mobileEditSaveBtn').onclick = async function () {
@@ -1044,7 +827,6 @@ export function createMobileUI(deps = {}) {
         country: document.getElementById('editCountry').value,
         genre_1: document.getElementById('editGenre1').value,
         genre_2: document.getElementById('editGenre2').value,
-        ...(manualTrackChanged ? { primary_track: manualTrackValue } : {}),
         comments: document.getElementById('editComments').value.trim(),
         comments_2: document.getElementById('editComments2').value.trim(),
       };

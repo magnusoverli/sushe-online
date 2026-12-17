@@ -53,7 +53,7 @@ test.describe('Locked main lists', () => {
     await expect(row.locator('textarea')).toHaveCount(0);
     await expect(row.locator('.track-cell .text-empty-field')).toBeHidden();
     await row.locator('.track-cell').click();
-    await expect(page.locator('#quickTrackMenu')).toHaveCount(0);
+    await expect(page.locator('#trackPicker')).toHaveCount(0);
 
     const openAlbumMenu = () =>
       row.locator('.album-name').click({ button: 'right' });

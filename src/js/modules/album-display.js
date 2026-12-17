@@ -87,12 +87,12 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.getCurrentList - Get current list name
  * @param {Function} deps.saveList - Save list to server
  * @param {Function} deps.showToast - Show toast notification
- * @param {Function} deps.fetchTracksForAlbum - Fetch tracks for an album
  * @param {Function} deps.makeCountryEditable - Make country cell editable
  * @param {Function} deps.makeGenreEditable - Make genre cell editable
  * @param {Function} deps.makeCommentEditable - Make comment cell editable
  * @param {Function} deps.makeComment2Editable - Make comment 2 cell editable
- * @param {Function} deps.showTrackSelectionMenu - Show track selection menu
+ * @param {Function} deps.openTrackPicker - Open the track picker for a list item
+ * @param {Function} deps.swapTrackPicks - Swap a list item's I and II picks
  * @param {Function} deps.showMobileAlbumMenu - Show mobile album menu
  * @param {Function} deps.showMobileSummarySheet - Show mobile summary sheet
  * @param {Function} deps.playAlbumByMetadata - Play album by artist/album metadata
@@ -137,12 +137,12 @@ export function createAlbumDisplay(deps = {}) {
     isMonthView = () => false,
     saveList: _saveList,
     showToast,
-    fetchTracksForAlbum,
     makeCountryEditable,
     makeGenreEditable,
     makeCommentEditable,
     makeComment2Editable,
-    showTrackSelectionMenu,
+    openTrackPicker = () => {},
+    swapTrackPicks = () => {},
     showMobileAlbumMenu,
     showMobileSummarySheet,
     playAlbumByMetadata,
@@ -380,32 +380,19 @@ export function createAlbumDisplay(deps = {}) {
     const currentList = getCurrentList();
     const locked = () => row.closest?.('[data-list-locked]');
 
-    // Add click handler to track cell for quick selection
+    // The track cell opens the track picker; its hover button swaps I and II.
     const trackCell = row.querySelector('.track-cell');
     if (trackCell) {
-      trackCell.onclick = async () => {
+      trackCell.onclick = (event) => {
         if (locked()) return;
-        const currentIndex = parseInt(row.dataset.index);
-        const albumsForTrack = getListData(currentList);
-        const album = albumsForTrack && albumsForTrack[currentIndex];
-        if (!album) return;
-        if (!album.tracks || album.tracks.length === 0) {
-          showToast('Fetching tracks...', 'info');
-          try {
-            await fetchTracksForAlbum(album);
-          } catch (_err) {
-            showToast('Error fetching tracks', 'error');
-          }
+        const album = getListData(currentList)?.[Number(row.dataset.index)];
+        if (!album?._id) return;
+        if (event.target.closest?.('[data-track-swap]')) {
+          event.stopPropagation();
+          swapTrackPicks(album._id);
+          return;
         }
-
-        if (!row.isConnected || locked() || getCurrentList() !== currentList)
-          return;
-        const index = Number(row.dataset.index);
-        const current = getListData(currentList)?.[index];
-        if (current !== album && (!album._id || current?._id !== album._id))
-          return;
-        const rect = trackCell.getBoundingClientRect();
-        showTrackSelectionMenu(current, index, rect.left, rect.bottom);
+        openTrackPicker({ itemId: album._id, anchor: trackCell });
       };
     }
 
@@ -552,7 +539,11 @@ export function createAlbumDisplay(deps = {}) {
       );
     }
 
-    attachMobileTrackPlayback(card, playTrackButton);
+    attachMobileTrackPlayback(card, playTrackButton, (index) => {
+      if (card.closest?.('[data-list-locked]')) return;
+      const album = getListData(getCurrentList())?.[index];
+      if (album?._id) openTrackPicker({ itemId: album._id });
+    });
   }
 
   function attachMobileBadgeHandlers(card) {

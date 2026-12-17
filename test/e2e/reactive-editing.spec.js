@@ -275,9 +275,9 @@ test.describe('Live album editing', () => {
           request.method() === 'PUT'
       );
       await row.locator('.track-cell').click();
-      await page
-        .locator('#quickTrackMenu .track-option')
-        .filter({ hasText: '1979' })
+      const picker = page.locator('#trackPicker');
+      await picker
+        .locator('[data-tp-row="1979"] [data-tp-pick="secondary"]')
         .click();
       await expect(
         row.locator('[data-field="secondary-track-text"]')
@@ -293,26 +293,26 @@ test.describe('Live album editing', () => {
       await expect(page.locator('#toast')).not.toHaveText(
         'List updated from another device'
       );
-      await page
-        .locator('#quickTrackMenu .track-option')
-        .filter({ hasText: '1979' })
+      // Pressing I on the II track moves it; nothing swaps.
+      await picker
+        .locator('[data-tp-row="1979"] [data-tp-pick="primary"]')
         .click();
       await expect(
         row.locator('[data-field="primary-track-text"]')
       ).toContainText('1979');
-      await page
-        .locator('#quickTrackMenu')
-        .getByRole('button', { name: 'Clear all picks' })
-        .click();
+      await expect(
+        row.locator('[data-field="secondary-track-text"]')
+      ).toHaveCount(0);
+      await picker.locator('[data-tp-clear="primary"]').click();
       await expect(row.locator('[data-field="primary-track-text"]')).toHaveText(
-        'Select Track'
+        'Pick track'
       );
       await expect(
         row.locator('[data-field="secondary-track-text"]')
       ).toHaveCount(0);
       await expect(
         otherRow.locator('[data-field="primary-track-text"]')
-      ).toHaveText('Select Track');
+      ).toHaveText('Pick track');
       await expect(page.locator('#toast')).not.toHaveText(
         'List updated from another device'
       );
@@ -363,9 +363,9 @@ test.describe('Live album editing', () => {
           })
         ).ok()
       ).toBe(true);
-      await expect(
-        page.locator('.track-pick-item[data-track="2 + 2 = 5"]')
-      ).toHaveAttribute('data-is-primary', 'true');
+      await expect(page.locator('#trackPickSummary')).toContainText(
+        '2 + 2 = 5'
+      );
       expect(
         (
           await api.put(`/api/track-picks/${items[0]._id}`, {
@@ -373,15 +373,15 @@ test.describe('Live album editing', () => {
           })
         ).ok()
       ).toBe(true);
-      await expect(
-        page.locator('.track-pick-item[data-track="2 + 2 = 5"]')
-      ).toHaveAttribute('data-is-primary', 'false');
+      await expect(page.locator('#trackPickSummary')).not.toContainText(
+        '2 + 2 = 5'
+      );
       await expect(page.locator('#editComments')).toHaveValue('My draft');
       await page.locator('#mobileEditSaveBtn').click();
       await expect(page.locator('#editComments')).toHaveCount(0);
       await expect(row.locator('.comment-text')).toHaveText('My draft');
       await expect(row.locator('[data-field="primary-track-text"]')).toHaveText(
-        'Select Track'
+        'Pick track'
       );
       // Exercise the actual 1024px boundary, not only narrow phone widths.
       await page.setViewportSize({ width: 1023, height: 844 });

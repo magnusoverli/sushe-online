@@ -20,7 +20,6 @@ export function createAlbumEditSession({
   getListData,
   setListData,
   apiCall,
-  trackPickService,
   publishAlbum = patchAlbumCopies,
 }) {
   const base = { ...album };
@@ -87,17 +86,6 @@ export function createAlbumEditSession({
         { method: 'PATCH', body: JSON.stringify({ comment: changes[field] }) }
       );
       apply({ [field]: changes[field] });
-    }
-    if (Object.hasOwn(changes, 'primary_track')) {
-      const latest = findItem();
-      const picks = await trackPickService.setTrackPicks(latest._id, {
-        primaryTrack: changes.primary_track || '',
-        secondaryTrack: latest.secondary_track || '',
-      });
-      apply({
-        primary_track: picks.primaryTrack || null,
-        secondary_track: picks.secondaryTrack || null,
-      });
     }
     if (cover) {
       const requestGeneration = liveAlbumPatches.generation;

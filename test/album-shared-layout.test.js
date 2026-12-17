@@ -130,6 +130,7 @@ describe('shared desktop album layout', () => {
       countryDisplay: 'Country',
       genre1: '',
       primaryTrackDisplay: '',
+      secondaryTrackDisplay: '',
       hasSecondaryTrack: false,
       comment: '',
       comment2: '',
@@ -142,9 +143,9 @@ describe('shared desktop album layout', () => {
     });
     assert.doesNotMatch(
       readonly.html,
-      /Select Track|>Country<|>Genre [12]<|>Comment(?: 2)?</
+      /Pick track|>Country<|>Genre [12]<|>Comment(?: 2)?</
     );
-    assert.match(owner.html, /Select Track/);
+    assert.match(owner.html, /Pick track/);
     assert.match(owner.html, />Country</);
     assert.match(owner.html, />Genre 2</);
     assert.match(owner.html, />Comment 2</);

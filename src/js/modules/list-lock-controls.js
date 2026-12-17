@@ -15,6 +15,7 @@ export function setYearLockDisabled(button, disabled) {
 // Playback, copying out and creating a recommendation don't edit this list.
 export const ALBUM_WRITE_ACTIONS = {
   edit: 'editAlbumOption',
+  'pick-tracks': 'pickTracksAlbumOption',
   move: 'moveAlbumOption',
   remove: 'removeAlbumOption',
   disqualification: 'disqualifyAlbumOption',

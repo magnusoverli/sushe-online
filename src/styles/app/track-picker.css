@@ -1,0 +1,584 @@
+/* ============================================================
+   Track picker (desktop popover + mobile sheet), the swap button on the
+   desktop track cell, the Edit details summary, and the now-playing
+   equaliser after a picked track. Gothic adjustments live in
+   gothic/track-picker.css.
+   ============================================================ */
+.track-picker {
+  --tp-pick: var(--palette-green-400);
+  --tp-pick-bg: color-mix(in srgb, var(--palette-green-400) 14%, transparent);
+  --tp-pick-edge: color-mix(in srgb, var(--palette-green-400) 55%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--text);
+}
+
+.track-picker--popover {
+  position: fixed;
+  z-index: 10000;
+  width: 380px;
+  max-width: calc(100vw - 20px);
+  max-height: min(540px, calc(100vh - 20px));
+  overflow: hidden;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+}
+
+.track-picker-sheet-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+
+.track-picker-sheet-panel > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.track-picker--sheet {
+  margin: -4px -4px 0;
+}
+
+.tp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+
+.tp-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.tp-title {
+  margin: 0;
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tp-subtitle {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-numeral {
+  flex: none;
+  width: 16px;
+  color: var(--tp-pick, var(--palette-green-400));
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tp-icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tp-icon-btn:hover {
+  background: var(--tint-active);
+  color: var(--text-strong);
+}
+
+.tp-slots {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  gap: 6px;
+  padding: 6px 12px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tp-slot-list {
+  display: grid;
+  gap: 6px;
+}
+
+.tp-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  background: var(--tint);
+}
+
+.tp-slot--empty {
+  border-style: dashed;
+  background: none;
+}
+
+.tp-slot .tp-name-wrap {
+  margin-right: auto;
+}
+
+.tp-slot-name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-slot--empty .tp-slot-name {
+  color: var(--text-placeholder);
+  font-style: italic;
+}
+
+.tp-swap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--accent-color, var(--accent-default));
+}
+
+.tp-swap:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tp-filter {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tp-filter-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.tp-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 0;
+  overscroll-behavior: contain;
+}
+
+.tp-rows:focus-visible {
+  outline: none;
+}
+
+.tp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px 0 6px;
+}
+
+.tp-row:hover,
+.tp-rows:focus-visible .tp-row.is-focused {
+  background: var(--tint-active);
+}
+
+.tp-row.is-picked {
+  background: color-mix(in srgb, var(--palette-green-400) 6%, transparent);
+}
+
+.tp-row-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--text-faint);
+  font-family: var(--font-data);
+  font-size: 12px;
+}
+
+.tp-row-play .fa-play {
+  display: none;
+  color: var(--text-strong);
+  font-size: 10px;
+}
+
+.track-picker--popover .tp-row:hover .tp-row-play .tp-row-number,
+.track-picker--popover .tp-rows:focus-visible .is-focused .tp-row-number {
+  display: none;
+}
+
+.track-picker--popover .tp-row:hover .tp-row-play .fa-play,
+.track-picker--popover .tp-rows:focus-visible .is-focused .fa-play {
+  display: inline;
+}
+
+.tp-row-name {
+  margin-right: auto;
+  font-size: 14px;
+}
+
+.tp-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-row.is-picked .tp-row-title {
+  color: var(--text-strong);
+}
+
+.tp-row-duration {
+  flex: none;
+  color: var(--text-faint);
+  font-family: var(--font-data);
+  font-size: 12px;
+}
+
+.tp-chips {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.tp-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tp-chip:hover {
+  border-color: var(--tp-pick-edge);
+  color: var(--tp-pick);
+}
+
+.tp-chip.is-on {
+  border-color: var(--tp-pick-edge);
+  background: var(--tp-pick-bg);
+  color: var(--tp-pick);
+}
+
+/* Desktop: the buttons appear on hover, on the focused row and on picks. */
+.track-picker--popover .tp-row:not(:hover):not(.is-picked) .tp-chip {
+  opacity: 0;
+}
+
+.track-picker--popover .tp-rows:focus-visible .is-focused .tp-chip {
+  opacity: 1;
+}
+
+.tp-no-match {
+  margin: 0;
+  padding: 14px 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.tp-skeleton {
+  height: 14px;
+  margin: 11px 14px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-2),
+    var(--surface-raised),
+    var(--surface-2)
+  );
+  background-size: 200% 100%;
+  animation: tp-shimmer 1.2s linear infinite;
+}
+
+@keyframes tp-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.tp-failed {
+  padding: 14px 12px;
+  font-size: 13.5px;
+}
+
+.tp-failed p {
+  margin: 0 0 10px;
+}
+
+.tp-failed-hint {
+  margin-top: 14px !important;
+  color: var(--text-muted);
+}
+
+.tp-text-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.tp-manual {
+  display: flex;
+  gap: 12px;
+}
+
+.tp-manual-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tp-manual-input {
+  width: 72px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-family: var(--font-data);
+  font-size: 16px;
+}
+
+/* Mobile sheet: 44px targets, buttons always visible. */
+.track-picker--sheet .tp-slot {
+  height: 44px;
+}
+
+.track-picker--sheet .tp-icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.track-picker--sheet .tp-slots {
+  grid-template-columns: minmax(0, 1fr) 40px;
+}
+
+.track-picker--sheet .tp-rows {
+  padding-bottom: 8px;
+}
+
+.track-picker--sheet .tp-row {
+  min-height: 48px;
+}
+
+.track-picker--sheet .tp-row-play {
+  width: 40px;
+  height: 44px;
+}
+
+.track-picker--sheet .tp-row-name {
+  font-size: 15px;
+}
+
+.track-picker--sheet .tp-chips {
+  gap: 6px;
+}
+
+.track-picker--sheet .tp-chip {
+  width: 44px;
+  height: 40px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.track-picker--sheet .tp-filter-input {
+  height: 40px;
+  font-size: 16px;
+}
+
+/* ---------- Desktop track cell: swap on hover ---------- */
+.track-cell {
+  position: relative;
+}
+
+.track-swap-btn {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--control-edge);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent-color, var(--accent-default));
+  font-size: 11px;
+  transform: translateY(-50%);
+}
+
+.album-row:hover .track-swap-btn,
+.track-swap-btn:focus-visible {
+  display: inline-flex;
+}
+
+/* The button takes the durations' place while it shows. */
+.album-row:hover
+  .track-cell:has(.track-swap-btn)
+  [data-field$='-track-duration'],
+.track-cell:has(.track-swap-btn:focus-visible) [data-field$='-track-duration'] {
+  visibility: hidden;
+}
+
+.track-swap-btn:hover {
+  border-color: var(--control-edge-hover);
+}
+
+/* ---------- Edit details: summary that opens the picker ---------- */
+.track-pick-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  text-align: left;
+}
+
+.track-pick-summary-lines {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.track-pick-summary-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.track-pick-summary-name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-pick-summary-name.is-empty {
+  color: var(--text-placeholder);
+  font-style: italic;
+}
+
+.track-pick-summary-action {
+  flex: none;
+  color: var(--accent-color, var(--accent-default));
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Now-playing equaliser ----------
+   Sits right after the track name with its bars standing on the text
+   baseline, never below it. */
+.track-name-wrap {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.np-eq {
+  display: none;
+  flex: none;
+  align-self: baseline;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 0.68em;
+  margin-left: 6px;
+}
+
+[data-pick-line][data-now-playing] .np-eq,
+.np-eq--on {
+  display: inline-flex;
+}
+
+.np-eq i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--palette-green-400);
+  transform-origin: bottom;
+  animation: np-eq 0.8s ease-in-out infinite alternate;
+}
+
+.np-eq i:nth-child(2) {
+  animation-duration: 0.55s;
+  animation-delay: -0.2s;
+}
+
+.np-eq i:nth-child(3) {
+  animation-duration: 0.7s;
+  animation-delay: -0.45s;
+}
+
+[data-pick-line][data-now-playing='paused'] .np-eq i,
+.np-eq--paused i {
+  animation-play-state: paused;
+}
+
+@keyframes np-eq {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-skeleton,
+  .np-eq i {
+    animation: none;
+  }
+
+  .np-eq i:nth-child(1) {
+    transform: scaleY(0.6);
+  }
+
+  .np-eq i:nth-child(3) {
+    transform: scaleY(0.4);
+  }
+}
+
+/* A locked list cannot change its picks. */
+#albumContainer[data-list-locked] .track-swap-btn {
+  display: none;
+}
