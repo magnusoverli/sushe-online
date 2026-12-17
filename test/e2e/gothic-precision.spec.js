@@ -107,11 +107,15 @@ test.describe('Gothic Precision', () => {
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
   });
 
-  test('AOTY updates ranks, votes and both scores in place and links to About', async ({
+  test('AOTY keeps all voters while updating ranks and scores in place and links to About', async ({
     page,
   }) => {
     await signIn(page);
-    const voter = (username, points) => ({ username, points, position: 1 });
+    const voter = (username, points, position) => ({
+      username,
+      points,
+      position,
+    });
     const album = (albumId, rank, voters) => ({
       albumId,
       rank,
@@ -119,13 +123,15 @@ test.describe('Gothic Precision', () => {
       artist: 'Band',
       coverImage: '/favicon.png',
       voters,
-      averagePosition: 1,
+      averagePosition:
+        voters.reduce((sum, v) => sum + v.position, 0) / voters.length,
       totalPoints: voters.reduce((sum, v) => sum + v.points, 0),
     });
     const albums = [
-      album('A', 1, [voter('Ola', 5), voter('Ada', 2)]),
-      album('B', 2, [voter('Ada', 4)]),
-      album('C', 3, [voter('Ola', 1)]),
+      album('A', 1, [voter('Ola', 5, 1), voter('Ada', 2, 3)]),
+      // Excluding a vote outside the top 40 changes the average but not points.
+      album('B', 2, [voter('Ada', 4, 1), voter('Ola', 0, 41)]),
+      album('C', 3, [voter('Ola', 1, 4)]),
     ];
     await page.route('**/api/aggregate-list/2025**', (route) =>
       route.fulfill({
@@ -135,17 +141,39 @@ test.describe('Gothic Precision', () => {
     await page.goto('/aggregate-list/2025');
     const row = page.locator('[data-key="id:A"]');
     const image = await row.locator('img').elementHandle();
-    await page.getByRole('button', { name: 'Ola' }).click();
+    const otherAverage = page.locator('[data-key="id:B"] .agg-avg');
+    const ola = page.getByRole('button', { name: 'Ola' });
+    const reset = page.getByRole('button', { name: 'Reset' });
+    const expectCard = async (points, average) => {
+      await expect(row.locator('.agg-voter-name')).toHaveText(['Ola', 'Ada']);
+      await expect(row.locator('.agg-points')).toHaveText([points, points]);
+      await expect(row.locator('.agg-avg')).toHaveText(average);
+      await expect(row.locator('.agg-meta')).toHaveText(
+        `${points} pts·${average}`
+      );
+    };
+
+    await ola.click();
     await expect(page.locator('.agg-title')).toHaveText(['B', 'A']);
     await expect(row.locator('.agg-delta')).toHaveText('▼1');
-    await expect(row.locator('.agg-voter-name')).toHaveText(['Ada']);
-    await expect(row.locator('.agg-points')).toHaveText(['2', '2']);
+    await expectCard('2', 'avg 3rd·1 list');
+    await expect(otherAverage).toHaveText('avg 1st·1 list');
+
+    // Reset while the original row still exists, before testing the empty list.
+    await reset.click();
+    await expect(row.locator('.agg-delta')).toBeEmpty();
+    await expectCard('7', 'avg 2nd·2 lists');
+    await expect(otherAverage).toHaveText('avg 21st·2 lists');
     expect(await image.evaluate((img) => img.isConnected)).toBe(true);
+
     await page.getByRole('button', { name: 'Ada' }).click();
+    await expect(row.locator('.position-badge')).toHaveText('1');
+    await expectCard('5', 'avg 1st·1 list');
+    await ola.click();
     await expect(page.locator('.agg-empty')).toBeVisible();
-    await page.getByRole('button', { name: 'Reset' }).click();
+    await reset.click();
     await expect(page.locator('.agg-title')).toHaveText(['A', 'B', 'C']);
-    await expect(row.locator('.agg-points')).toHaveText(['7', '7']);
+    await expectCard('7', 'avg 2nd·2 lists');
     await expect(page.locator('#newSettingsButton')).toHaveAttribute(
       'href',
       '/#settings'
