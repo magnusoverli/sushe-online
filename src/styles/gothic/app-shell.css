@@ -134,6 +134,12 @@ html[data-ui='gothic'] .g-search.is-open .g-search-toggle {
   color: var(--g-ornament);
 }
 
+/* With the hexagon gone, .g-btn-hex's edge can't show focus: ring it. */
+html[data-ui='gothic'] .g-search.is-open .g-search-toggle:focus-visible {
+  outline: 1px solid var(--g-ink-bright);
+  outline-offset: -2px;
+}
+
 html[data-ui='gothic'] .g-search-input {
   flex: 1;
   min-width: 0;
