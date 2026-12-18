@@ -95,24 +95,26 @@ html[data-ui='gothic'] .g-player-rail-line {
    like the phone's Add album seal: solid at the gem, fading out wide. */
 html[data-ui='gothic'] .g-player-rail-halos {
   position: absolute;
-  top: 0 !important;
+  /* Tall enough for the gradient's full radius, so it fades to nothing
+     before the top edge; the bottom edge stays just above the line. */
+  top: -8px !important;
   left: var(--g-player-rail-clear);
   right: var(--g-player-rail-clear);
-  height: 19px !important;
+  height: 27px !important;
   background: radial-gradient(
-      56px 22px at 50% 100%,
+      56px 26px at 50% 100%,
       var(--g-ground) 25%,
       color-mix(in srgb, var(--g-ground) 70%, transparent) 55%,
       transparent
     )
-    0 0 / var(--g-player-rail-tile) 19px round;
+    0 0 / var(--g-player-rail-tile) 27px round;
 }
 
 /* The gem's solid body, under its outline. */
 html[data-ui='gothic'] .g-player-rail-halos::after {
   content: '';
   position: absolute;
-  top: 13px;
+  top: 21px;
   left: 0;
   right: 0;
   height: 14px;
