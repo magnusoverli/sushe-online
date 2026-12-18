@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-18",
+    "category": "ui",
+    "description": "Accent color presets now appear slightly more vibrant.",
+    "hash": "4a9c905ec80d24d823629e039e026f5377637b10",
+    "commitMessage": "Give four accent presets a little more saturation (#459)\n\n- Increase saturation for Steel blue, Frost, Lichen and Pale gold while keeping their lightness steady.\n- Preserve saved colors and existing tint ratios.\n- Check selection for every swatch and verify the header icon tint survives reload."
+  },
+  {
     "date": "2026-12-17",
     "category": "fix",
     "description": "Fixed track swapping behaviour in the track picker.",
