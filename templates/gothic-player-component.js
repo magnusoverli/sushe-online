@@ -32,6 +32,7 @@ const gothicPlayerComponent = () => `
           <img src="" alt="" class="hidden">
         </div>
         <div class="g-player-meta">
+          <p class="g-player-kicker"><span class="np-eq np-eq--on" aria-hidden="true"><i></i><i></i><i></i></span>Now playing</p>
           <p id="miniplayerTrack" class="g-player-track">No track</p>
           <p id="miniplayerArtist" class="g-player-artist">—</p>
         </div>
@@ -42,7 +43,7 @@ const gothicPlayerComponent = () => `
           <button id="miniplayerPrev" type="button" class="g-player-skip" title="Previous" aria-label="Previous">
             ${gothicIcon('prev', { size: 16 })}
           </button>
-          <button id="miniplayerPlayPause" type="button" class="g-player-play" title="Play/Pause" aria-label="Play or pause">
+          <button id="miniplayerPlayPause" type="button" class="g-player-play g-btn-hex" title="Play/Pause" aria-label="Play or pause">
             <i class="fas fa-play text-sm"></i>
           </button>
           <button id="miniplayerNext" type="button" class="g-player-skip" title="Next" aria-label="Next">
@@ -64,7 +65,7 @@ const gothicPlayerComponent = () => `
           <input id="miniplayerVolume" type="range" min="0" max="100" value="50" aria-label="Volume">
         </div>
         <div id="miniplayerCurrentDevice" class="g-player-device relative">
-          <button id="miniplayerDeviceBtn" type="button" class="g-btn g-btn-quiet" title="Change device">
+          <button id="miniplayerDeviceBtn" type="button" class="g-btn g-btn-hex-wide g-btn-outline" title="Change device" aria-haspopup="true" aria-expanded="false">
             ${gothicIcon('device', { size: 14 })}
             <span id="miniplayerDeviceName">Listening on...</span>
             ${gothicIcon('chevronDown', { size: 12 })}

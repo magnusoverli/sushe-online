@@ -1,0 +1,485 @@
+/* Gothic Precision footer player (desktop): the Spotify miniplayer as a
+   bar under the list. Markup: templates/gothic-player-component.js. It opens
+   with the thorned rail and a faint accent glow behind the controls. */
+html[data-ui='gothic'] {
+  --g-player-height: 92px;
+  --g-player-art-size: 80px;
+  --g-player-art-lift: 18px;
+  --g-player-side-width: 380px;
+  --g-player-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h80M22 7l-8-6M36 7l-8 6M81 7l4-4 4 4-4 4z'/%3E%3C/svg%3E");
+}
+
+/* .spotify-miniplayer is also the classic bar's class: it folds away with
+   max-height + overflow: hidden, which would clip the device picker that
+   opens above the footer, and paints its own background over the glow. */
+html[data-ui='gothic'] .g-player.spotify-miniplayer {
+  position: relative;
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  min-height: var(--g-player-height);
+  background:
+    radial-gradient(
+      ellipse 38% 120% at 50% 0%,
+      color-mix(in srgb, var(--g-accent) 9%, transparent),
+      transparent 70%
+    ),
+    var(--g-ground);
+  color: var(--g-ink);
+}
+
+/* The thorned rail along the top edge: accent line, brighter gems. */
+html[data-ui='gothic'] .g-player::before,
+html[data-ui='gothic'] .g-player::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+}
+
+html[data-ui='gothic'] .g-player::before {
+  background: var(--g-accent);
+  opacity: 0.6;
+  -webkit-mask: var(--g-rail-line) center / 360px 14px repeat-x;
+  mask: var(--g-rail-line) center / 360px 14px repeat-x;
+}
+
+html[data-ui='gothic'] .g-player::after {
+  background: var(--g-ink);
+  -webkit-mask: var(--g-rail-gem) center / 360px 14px repeat-x;
+  mask: var(--g-rail-gem) center / 360px 14px repeat-x;
+}
+
+html[data-ui='gothic'] .g-player.hidden {
+  display: none;
+}
+
+/* Desktop only: on phones the player stays out of the way. */
+@media (max-width: 1023px) {
+  html[data-ui='gothic'] .g-player {
+    display: none !important;
+  }
+}
+
+html[data-ui='gothic'] .g-player-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-player-state.hidden,
+html[data-ui='gothic'] .g-player-active.hidden {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-player-active {
+  display: grid;
+  /* The now-playing column grows past the sidebar width so long titles in
+     the display face have room. */
+  grid-template-columns:
+    minmax(var(--sidebar-width), 1fr)
+    minmax(0, 2fr)
+    var(--g-player-side-width);
+  align-items: center;
+  width: 100%;
+}
+
+html[data-ui='gothic'] .g-player-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding-left: 24px;
+}
+
+/* The cover rises through the rail like a plaque: a ground-coloured mat,
+   a hairline frame and a gem at two corners. */
+html[data-ui='gothic'] .g-player-art {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: flex-start;
+  width: var(--g-player-art-size);
+  height: var(--g-player-art-size);
+  margin-top: calc(-1 * var(--g-player-art-lift));
+  background: var(--g-panel);
+  box-shadow:
+    0 0 0 3px var(--g-ground),
+    0 0 0 4px var(--hairline-strong),
+    var(--shadow-high);
+}
+
+html[data-ui='gothic'] .g-player-art::before,
+html[data-ui='gothic'] .g-player-art::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--g-accent);
+  background: var(--g-ground);
+  transform: rotate(45deg);
+}
+
+html[data-ui='gothic'] .g-player-art::before {
+  top: -8px;
+  left: -8px;
+}
+
+html[data-ui='gothic'] .g-player-art::after {
+  right: -8px;
+  bottom: -8px;
+}
+
+html[data-ui='gothic'] .g-player-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-ui='gothic'] .g-player-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+html[data-ui='gothic'] .g-player-track,
+html[data-ui='gothic'] .g-player-artist {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-ui='gothic'] .g-player-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 1px;
+  font-family: var(--font-data);
+  font-size: 9.5px;
+  letter-spacing: var(--g-tracking-label);
+  text-transform: uppercase;
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-player-kicker .np-eq {
+  height: 8px;
+  align-self: center;
+}
+
+html[data-ui='gothic'] .g-player-kicker .np-eq i {
+  background: var(--g-accent);
+}
+
+html[data-ui='gothic']
+  .g-player[data-playing='false']
+  .g-player-kicker
+  .np-eq
+  i {
+  animation-play-state: paused;
+}
+
+html[data-ui='gothic'] .g-player-track {
+  font-family: var(--font-display-gothic);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--g-ink-bright);
+}
+
+html[data-ui='gothic'] .g-player-artist {
+  font-size: 12px;
+  color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player-center {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 48px;
+}
+
+html[data-ui='gothic'] .g-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* A short thorned rule either side of the controls, gems inward. */
+html[data-ui='gothic'] .g-player-controls::before,
+html[data-ui='gothic'] .g-player-controls::after {
+  content: '';
+  width: 90px;
+  height: 14px;
+  background: var(--g-ornament);
+  -webkit-mask: var(--g-player-thorns) center / 90px 14px no-repeat;
+  mask: var(--g-player-thorns) center / 90px 14px no-repeat;
+}
+
+html[data-ui='gothic'] .g-player-controls::after {
+  transform: scaleX(-1);
+}
+
+/* Narrow desktops: drop the thorn rules so the controls keep their room. */
+@media (max-width: 1279px) {
+  html[data-ui='gothic'] .g-player-controls::before,
+  html[data-ui='gothic'] .g-player-controls::after {
+    display: none;
+  }
+
+  html[data-ui='gothic'] .g-player-center {
+    padding: 0 24px;
+  }
+}
+
+html[data-ui='gothic'] .g-player-skip {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--g-ink);
+  cursor: pointer;
+}
+
+html[data-ui='gothic'] .g-player-skip:hover {
+  color: var(--g-ink-strong);
+}
+
+/* Play/pause: the accent hexagon over a faint accent tint, like the list
+   head's Add album (.g-btn-hex supplies the shape). */
+html[data-ui='gothic'] .g-player-play {
+  --g-hex-edge: var(--g-accent);
+  --g-hex-fill: color-mix(in srgb, var(--g-accent) 12%, var(--g-ground));
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 46px;
+  color: var(--g-ink-strong);
+  cursor: pointer;
+}
+
+html[data-ui='gothic'] .g-player-play:hover {
+  --g-hex-edge: var(--g-accent-hover);
+  --g-hex-fill: color-mix(in srgb, var(--g-accent) 22%, var(--g-ground));
+}
+
+html[data-ui='gothic'] .g-player-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+html[data-ui='gothic'] .g-player-time {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--g-ornament);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seek and volume: a hairline track with a diamond thumb. */
+html[data-ui='gothic'] .g-player #miniplayerProgress,
+html[data-ui='gothic'] .g-player #miniplayerVolume {
+  flex: 1;
+  height: 12px;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+html[data-ui='gothic'] .g-player #miniplayerVolume {
+  flex: none;
+  width: 96px;
+}
+
+html[data-ui='gothic']
+  .g-player
+  #miniplayerProgress::-webkit-slider-runnable-track {
+  height: 1px;
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    var(--g-accent) 0%,
+    var(--g-accent) var(--progress, 0%),
+    var(--g-edge) var(--progress, 0%),
+    var(--g-edge) 100%
+  );
+}
+
+html[data-ui='gothic']
+  .g-player
+  #miniplayerVolume::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--g-edge);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-moz-range-track,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-track {
+  height: 1px;
+  border-radius: 0;
+  background: var(--g-edge);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-moz-range-progress {
+  height: 1px;
+  border-radius: 0;
+  background: var(--g-accent);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-progress {
+  height: 1px;
+  background: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-webkit-slider-thumb,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-webkit-slider-thumb {
+  width: 8px;
+  height: 8px;
+  margin-top: -3.5px;
+  border: 1px solid var(--g-accent);
+  border-radius: 0;
+  background: var(--g-ground);
+  box-shadow: none;
+  transform: rotate(45deg);
+  appearance: none;
+}
+
+html[data-ui='gothic'] .g-player #miniplayerProgress::-moz-range-thumb,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--g-accent);
+  border-radius: 0;
+  background: var(--g-ground);
+  transform: rotate(45deg);
+}
+
+html[data-ui='gothic'] .g-player #miniplayerVolume::-webkit-slider-thumb,
+html[data-ui='gothic'] .g-player #miniplayerVolume::-moz-range-thumb {
+  border-color: var(--g-ink);
+}
+
+html[data-ui='gothic'] .g-player-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-right: 32px;
+}
+
+html[data-ui='gothic'] .g-player-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-ui='gothic'] .g-player-volume.hidden {
+  display: none;
+}
+
+/* Device: a wide hexagon button and a popover headed by a gem, with the
+   active device marked in the accent. */
+html[data-ui='gothic'] .g-player-device .g-btn {
+  gap: 8px;
+  height: 36px;
+  padding: 0 20px;
+  font-size: 13px;
+}
+
+html[data-ui='gothic'] .g-player-device .g-btn[aria-expanded='true'] {
+  --g-hex-edge: var(--g-accent);
+}
+
+html[data-ui='gothic'] .g-player-devices {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  width: 17rem;
+  z-index: var(--z-dropdown);
+  overflow: hidden;
+  border-top-color: var(--g-accent-quiet-edge);
+}
+
+html[data-ui='gothic'] .g-player-devices .g-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-data);
+  font-size: 9.5px;
+  color: var(--g-ornament);
+}
+
+html[data-ui='gothic'] .g-player-devices .g-popover-head::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--g-accent);
+  transform: rotate(45deg);
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item {
+  position: relative;
+  padding: 10px 14px;
+  background: transparent;
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item:hover {
+  background: var(--tint);
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item i,
+html[data-ui='gothic'] .g-player-devices .device-item .text-faint {
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item .text-white {
+  color: var(--g-ink-strong);
+}
+
+/* Active device (the script marks it bg-gray-700): accent bar, accent icon,
+   and a filled gem in place of the broadcast glyph. */
+html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700 {
+  background: var(--g-accent-quiet-bg);
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 2px;
+  background: var(--g-accent);
+}
+
+html[data-ui='gothic']
+  .g-player-devices
+  .device-item.bg-gray-700
+  > i:first-child {
+  color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item .fa-broadcast-tower {
+  display: none;
+}
+
+html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  background: var(--g-accent);
+  transform: rotate(45deg);
+}
