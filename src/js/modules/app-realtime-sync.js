@@ -258,6 +258,7 @@ export function createAppRealtimeSync(deps = {}) {
       realtimeSyncModule = createRealtimeSync({
         getCurrentList: () => getCurrentListId(),
         getListData,
+        isMainList: (id) => getLists()[id]?.isMain,
         apiCall,
         onAlbumAvailabilityUpdated: handleAlbumAvailabilityUpdated,
         onAlbumMetadataUpdated: handleAlbumMetadataUpdated,

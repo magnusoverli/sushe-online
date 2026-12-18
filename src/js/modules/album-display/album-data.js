@@ -100,7 +100,7 @@ function textFields(key, value, placeholder) {
 }
 
 export function createAlbumDataProcessor(deps = {}) {
-  const { getCurrentList, getListMetadata } = deps;
+  const { getCurrentList, getListMetadata, getMainRank = () => null } = deps;
 
   function processAlbumData(album, index) {
     const list = getListMetadata(getCurrentList());
@@ -110,7 +110,7 @@ export function createAlbumDataProcessor(deps = {}) {
     const coverImageUrl = album.cover_image_url || '';
 
     return {
-      position: list?.isMain ? index + 1 : null,
+      position: list?.isMain ? index + 1 : getMainRank(album.album_id),
       albumId: album.album_id || '',
       albumName: album.album || 'Unknown Album',
       artist: album.artist || 'Unknown Artist',

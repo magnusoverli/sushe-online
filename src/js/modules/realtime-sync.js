@@ -22,6 +22,7 @@ export function createRealtimeSync(deps = {}) {
   const {
     getCurrentList = () => null,
     getListData = () => null,
+    isMainList = () => false,
     refreshListData = async () => {},
     refreshListDataSilent = refreshListData,
     refreshListNav = () => {},
@@ -278,6 +279,11 @@ export function createRealtimeSync(deps = {}) {
     if (!listId) return;
 
     const currentList = getCurrentList();
+    // A main list also supplies ranks to other views. Use the same cache
+    // invalidation as a membership change, even when it isn't on screen.
+    if (listId !== currentList && isMainList(listId)) {
+      return handleListUpdated(data);
+    }
     if (listId === currentList) {
       // Refresh the current list to get new order
       try {

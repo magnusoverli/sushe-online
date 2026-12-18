@@ -29,6 +29,11 @@ import {
 } from './album-display-shared.js';
 import { detectUpdateType } from './album-display/incremental-update-detector.js';
 import { createAlbumDataProcessor } from './album-display/album-data.js';
+import { createMainListRanks } from './album-display/main-list-ranks.js';
+import {
+  labelMainRank,
+  refreshRankDisplay,
+} from './album-display/rank-display.js';
 import { renderAvailabilityBadges } from './album-display/availability-badges.js';
 import { getPositionBadgeColor } from './album-display/position-badge.js';
 import {
@@ -132,6 +137,8 @@ export function createAlbumDisplay(deps = {}) {
   const {
     getListData,
     getListMetadata,
+    getLists = () => ({}),
+    apiCall,
     getCurrentList,
     isCommunityView = () => false,
     isMonthView = () => false,
@@ -168,9 +175,19 @@ export function createAlbumDisplay(deps = {}) {
   let ownedViewActive = false;
   let cleanupColumnControls = () => {};
 
+  const ranks = createMainListRanks({
+    getLists,
+    apiCall,
+    onChange(lookup) {
+      if (!ownedViewActive || isCommunityView() || isMonthView()) return;
+      const container = document.getElementById('albumContainer');
+      if (container) refreshRankDisplay(container, lookup);
+    },
+  });
   const { processAlbumData } = createAlbumDataProcessor({
     getCurrentList,
     getListMetadata,
+    getMainRank: ranks.lookup,
     getTrackName,
     getTrackLength,
     formatTrackTime,
@@ -619,11 +636,9 @@ export function createAlbumDisplay(deps = {}) {
     const item = isMobile
       ? createMobileAlbumCard(data, index, readOnly, album)
       : createDesktopAlbumRow(data, index, readOnly);
-    if (readOnly && data.position != null) {
-      const rank = item.querySelector('[data-position-element]');
-      rank.title = `Main list #${data.position}`;
-      rank.setAttribute('aria-label', rank.title);
-    }
+    const secondary = !readOnly && !getListMetadata(getCurrentList())?.isMain;
+    if (secondary && data.albumId) item.dataset.rankAlbum = data.albumId;
+    if (readOnly || secondary) labelMainRank(item, data.position);
     return item;
   }
 
@@ -863,12 +878,11 @@ export function createAlbumDisplay(deps = {}) {
 
   /**
    * Update position numbers after reorder
-   * Only updates positions for main lists (where positions have semantic meaning)
+   * Only a main list's own order determines rank. Elsewhere it travels with the row.
    * @param {HTMLElement} container - Container element
    * @param {boolean} isMobile - Whether mobile view
    */
   function updatePositionNumbers(container, isMobile, startIndex = 0) {
-    // Check if current list is a main list - positions only exist for main lists
     const currentList = getCurrentList();
     const listMeta = getListMetadata(currentList);
     const isMain = listMeta?.isMain || false;
@@ -1540,6 +1554,7 @@ export function createAlbumDisplay(deps = {}) {
     }
 
     // Full rebuild path - clear element caches
+    ranks.select(readOnly ? null : getCurrentList());
     renderGeneration += 1;
     resetCoverQueue();
     cleanupColumnControls();
@@ -1851,6 +1866,7 @@ export function createAlbumDisplay(deps = {}) {
   // the owner controller when another controller takes over the container.
   function deactivate() {
     ownedViewActive = false;
+    ranks.select(null);
     renderGeneration++;
     resetCoverQueue();
     progressiveRenderTarget = null;
@@ -1889,6 +1905,10 @@ export function createAlbumDisplay(deps = {}) {
     });
   }
   stateEvents.subscribe('view', subscribeToSelection);
+  stateEvents.subscribe(['lists', 'library'], () => {
+    if (ownedViewActive && !isCommunityView() && !isMonthView())
+      ranks.select(getCurrentList());
+  });
   subscribeToSelection();
   const reconcileLayout = () => {
     if (ownedViewActive && !isCommunityView()) {
