@@ -208,7 +208,7 @@ describe('Gothic Precision mobile chrome', () => {
     assert.ok(!head.includes('>Lists<'));
   });
 
-  it('labels Create list and leaves Collection and Import as icon buttons', () => {
+  it('keeps the sidebar footer to three icon buttons and labels New list in the drawer', () => {
     const iconOnly = (html, attr) => {
       const button = html.match(
         new RegExp(`<button[^>]*${attr}[^>]*>([\\s\\S]*?)</button>`)
@@ -218,7 +218,7 @@ describe('Gothic Precision mobile chrome', () => {
       assert.ok(!button[1].includes('<span'), `${attr} has no visible label`);
     };
     const desktop = gothicSidebarActions();
-    assert.match(desktop, /id="createListBtn"[\s\S]*?>Create list</);
+    iconOnly(desktop, 'id="createListBtn"');
     iconOnly(desktop, 'id="createCollectionBtn"');
     iconOnly(desktop, 'id="importBtn"');
 

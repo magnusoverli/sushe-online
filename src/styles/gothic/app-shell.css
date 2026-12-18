@@ -580,23 +580,22 @@ html[data-ui='gothic'] .sidebar-section-divider {
   border-top-color: var(--hairline);
 }
 
-/* Create list, then Collection and Import as hexagon icon buttons. */
+/* Create list, Collection and Import as hexagon icon buttons, centred
+   between the spine's line and the sidebar's right edge: the negative
+   margins stretch the row from the line (spine left 4px + half its 14px
+   width = 11px, inside the sidebar's 20px left padding) to the border,
+   past the sidebar's 6px right padding. */
 html[data-ui='gothic'] .g-sidebar-actions {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  margin: 0 -6px 0 -9px;
   padding-top: 16px;
-  padding-right: 10px;
   /* Clear of the player's cover, which rises above the footer. */
   padding-bottom: var(--g-sidebar-actions-lift, 0px);
   background: none;
   border: 0;
-}
-
-html[data-ui='gothic'] .g-sidebar-create {
-  flex: 1;
-  height: 44px;
-  padding: 0 18px;
 }
 
 html[data-ui='gothic'] .g-sidebar-actions .g-btn-hex {

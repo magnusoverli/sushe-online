@@ -1,7 +1,7 @@
 /**
  * Static parts of the Gothic Precision sidebar: the collapse button, the
- * thorned spine in the left margin, and the footer actions (a labelled
- * Create list beside Collection and Import as hexagon icon buttons). IDs match the classic
+ * thorned spine in the left margin, and the footer actions (Create list,
+ * Collection and Import as hexagon icon buttons). IDs match the classic
  * sidebar in views/spotify-page.ejs. The list tree itself is rendered by
  * src/js/modules/list-nav.js for both interfaces and restyled in CSS.
  */
@@ -22,13 +22,13 @@ const gothicSidebarHead = () => `
 
 const gothicSidebarActions = () => `
       <div class="g-sidebar-actions sidebar-actions-container shrink-0">
-        <button id="createListBtn" type="button" class="g-btn g-btn-outline g-btn-hex-wide g-sidebar-create" title="Create List">
-          ${gothicIcon('plus', { size: 14 })}<span class="g-btn-label">Create list</span>
+        <button id="createListBtn" type="button" class="g-btn g-btn-outline g-btn-hex" title="Create a new list" aria-label="Create list">
+          ${gothicIcon('plus', { size: 16 })}
         </button>
-        <button id="createCollectionBtn" type="button" class="g-btn g-btn-outline g-btn-hex" title="Create Collection" aria-label="Create collection">
+        <button id="createCollectionBtn" type="button" class="g-btn g-btn-outline g-btn-hex" title="Create a collection to group lists" aria-label="Create collection">
           ${gothicIcon('collection', { size: 16 })}
         </button>
-        <button id="importBtn" type="button" class="g-btn g-btn-outline g-btn-hex" title="Import List" aria-label="Import list">
+        <button id="importBtn" type="button" class="g-btn g-btn-outline g-btn-hex" title="Import a list from a file" aria-label="Import list">
           ${gothicIcon('import', { size: 16 })}
         </button>
       </div>`;
