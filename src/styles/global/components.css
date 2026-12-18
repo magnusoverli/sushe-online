@@ -81,14 +81,6 @@
     cursor: not-allowed;
   }
 
-  /* Inline grid-cell editors (country/genre inputs, comment textareas) */
-  .inline-edit-input {
-    @apply w-full bg-gray-800 text-gray-300 text-sm p-1 rounded-sm border focus:outline-hidden;
-  }
-  .inline-edit-textarea {
-    @apply w-full bg-gray-800 text-gray-300 text-sm p-2 rounded-sm border focus:outline-hidden resize-none;
-  }
-
   .emoji-autocomplete-panel {
     position: fixed;
     width: min(280px, calc(100vw - 16px));

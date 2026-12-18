@@ -23,8 +23,7 @@ const USER_SELECT_COLUMNS = `
   last_activity,
   list_setup_dismissed_until,
   approval_status,
-  column_visibility,
-  ui_variant
+  column_visibility
 `;
 
 /**
@@ -62,7 +61,6 @@ const USER_SELECT_COLUMNS = `
  * @property {Date|null} list_setup_dismissed_until TIMESTAMPTZ.
  * @property {string|null} approval_status VARCHAR(20).
  * @property {Object|null} column_visibility JSONB.
- * @property {string} [ui_variant] 'gothic' (default since 094) or 'classic'.
  */
 
 /**
@@ -98,7 +96,6 @@ function mapUserRow(row) {
     listSetupDismissedUntil: row.list_setup_dismissed_until,
     approvalStatus: row.approval_status,
     columnVisibility: row.column_visibility,
-    uiVariant: row.ui_variant,
   };
 }
 

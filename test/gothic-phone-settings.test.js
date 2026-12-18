@@ -144,7 +144,7 @@ describe('createSettingsPhoneNav', () => {
     return { nav, opened, state, ...dom };
   };
 
-  it('does nothing outside Gothic on a phone', async () => {
+  it('does nothing on desktop', async () => {
     const { nav, content, drawer } = await setup(false);
     nav.showHome();
     assert.strictEqual(content.children.length, 0);
@@ -228,11 +228,7 @@ describe('installed iOS app status bar', () => {
     // black / black-translucent let the page run under the status bar, so
     // iOS 26 blurs the top of the header; "default" paints it black. With no
     // tag, iOS fills the bar with the colour of the fixed strip at the top.
-    for (const view of [
-      'views/layout.ejs',
-      'views/layout-gothic.ejs',
-      'views/spotify-page.ejs',
-    ]) {
+    for (const view of ['views/layout.ejs', 'views/spotify-page.ejs']) {
       assert.doesNotMatch(
         read(view),
         /apple-mobile-web-app-status-bar-style/,
@@ -251,7 +247,6 @@ describe('installed iOS app status bar', () => {
   it('gives iOS a square, opaque touch icon', () => {
     for (const view of [
       'views/layout.ejs',
-      'views/layout-gothic.ejs',
       'views/spotify-page.ejs',
       'views/aggregate-list-page.ejs',
     ]) {

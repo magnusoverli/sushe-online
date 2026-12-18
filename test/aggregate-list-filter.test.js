@@ -154,11 +154,4 @@ describe('aggregate list contributor filter', () => {
     assert.strictEqual(cards.albumKey({ albumId: 'x' }), 'id:x');
     assert.strictEqual(cards.albumKey({ artist: 'A', album: 'B' }), 'A::B');
   });
-
-  it('picks the Gothic card when asked', () => {
-    const html = cards.albumCardHtml(albums[0], { gothic: true });
-    assert.ok(html.startsWith('<div class="album-card agg-row agg-podium"'));
-    assert.ok(html.includes('data-key="id:a"'));
-    assert.ok(!cards.albumCardHtml(albums[0]).includes('agg-row'));
-  });
 });

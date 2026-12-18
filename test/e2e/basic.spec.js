@@ -188,26 +188,35 @@ test.describe('Navigation and UI', () => {
 });
 
 test.describe('Mobile User-Agent Routing', () => {
+  test.beforeEach(async ({ page, baseURL }) => {
+    await page
+      .context()
+      .addCookies([{ name: 'sushe_ui', value: 'classic', url: baseURL }]);
+  });
   test.use({
+    viewport: { width: 375, height: 320 },
     userAgent:
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   });
 
-  test('should keep /login on classic auth page for mobile user-agent', async ({
-    page,
-  }) => {
-    await page.goto('/login');
-    await expect(page).toHaveURL(/.*\/login/);
-    await expect(page.locator('input[name="email"]')).toBeVisible();
-  });
-
-  test('should keep /register on classic auth page for mobile user-agent', async ({
-    page,
-  }) => {
-    await page.goto('/register');
-    await expect(page).toHaveURL(/.*\/register/);
-    await expect(page.locator('input[name="username"]')).toBeVisible();
-  });
+  for (const [route, field] of [
+    ['/login', 'email'],
+    ['/register', 'username'],
+  ]) {
+    test(`${route} ignores the Classic cookie and scrolls on short screens`, async ({
+      page,
+    }) => {
+      await page.goto(route);
+      await expect(page).toHaveURL(route);
+      await expect(page.locator('html')).toHaveAttribute('data-ui', 'gothic');
+      const shell = page.locator('.g-auth-shell');
+      await expect(shell.locator(`input[name="${field}"]`)).toBeVisible();
+      await expect(shell.locator('.g-auth-logo')).toBeInViewport();
+      const submit = shell.locator('button[type="submit"]');
+      await submit.scrollIntoViewIfNeeded();
+      await expect(submit).toBeInViewport({ ratio: 1 });
+    });
+  }
 });
 
 test.describe('Security Features', () => {

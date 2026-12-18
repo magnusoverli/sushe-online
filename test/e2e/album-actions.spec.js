@@ -3,6 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const { sessionApi } = require('./session-api');
+const { reloadWithSidebar } = require('./test-account');
 
 test.describe('Album and sidebar actions', () => {
   test.skip(!process.env.DATABASE_URL, 'Requires the local test database');
@@ -14,8 +15,8 @@ test.describe('Album and sidebar actions', () => {
   test.beforeAll(async () => {
     pool = new Pool({ connectionString: process.env.DATABASE_URL });
     await pool.query(
-      `INSERT INTO users (_id, email, username, hash, role, approval_status, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, 'admin', 'approved', NOW(), NOW())`,
+      `INSERT INTO users (_id, email, username, hash, role, approval_status, created_at, updated_at, ui_variant)
+       VALUES ($1, $2, $3, $4, 'admin', 'approved', NOW(), NOW(), 'classic')`,
       [id, email, `actions-${id.slice(0, 8)}`, await bcrypt.hash(password, 10)]
     );
   });
@@ -32,6 +33,34 @@ test.describe('Album and sidebar actions', () => {
     await page.locator('#password').fill(password);
     await page.locator('#loginButton').click();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('a former Classic admin gets the Gothic editor and album menu', async ({
+    page,
+  }) => {
+    const api = sessionApi(page);
+    const created = await api.post('/api/lists', {
+      data: {
+        name: 'Former Classic account',
+        data: [
+          { artist: 'Artist', album: 'Record', comments: 'Existing notes' },
+        ],
+      },
+    });
+    expect(created.status()).toBe(201);
+    const listId = (await created.json())._id;
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-ui', 'gothic');
+    await page.locator(`#listNav [data-list-id="${listId}"]`).click();
+    const row = page.locator('.album-rows-container .album-row').first();
+    await row.locator('.comment-cell').click();
+    await expect(page.locator('#albumFieldEditor textarea')).toHaveValue(
+      'Existing notes'
+    );
+    await page.keyboard.press('Escape');
+    await row.click({ button: 'right' });
+    await expect(page.locator('#reidentifyAlbumOption')).toBeVisible();
+    await expect(page.locator('#regenerateSummaryOption')).toHaveCount(0);
   });
 
   test('release metadata stays literal and failed cover art keeps its placeholder', async ({
@@ -186,7 +215,7 @@ test.describe('Album and sidebar actions', () => {
     const secondGroup = await create('/api/groups', { name: 'Collection B' });
     await create('/api/lists', { name: 'First list', groupId });
     await create('/api/lists', { name: 'Second list', groupId });
-    await page.reload();
+    await reloadWithSidebar(page);
     const nav = page.locator('#listNav');
     const group = nav.locator(`[data-group-id="${groupId}"]`);
     const header = group.locator('.group-header-btn');
@@ -194,13 +223,14 @@ test.describe('Album and sidebar actions', () => {
       `[data-group-id="${secondGroup}"] .group-header-btn`
     );
     const dragAndSave = async (from, to, url) => {
+      await expect(to).toBeVisible();
+      const box = await to.boundingBox();
       const saved = page.waitForResponse(
         (r) => r.url().endsWith(url) && r.request().method() === 'POST'
       );
-      const box = await to.boundingBox();
       await from.dragTo(to, { targetPosition: { x: 10, y: box.height - 2 } });
       expect((await saved).ok()).toBe(true);
-      await page.reload();
+      await reloadWithSidebar(page);
     };
     await expect(header).toBeVisible();
     if ((await header.getAttribute('aria-expanded')) === 'true')

@@ -155,8 +155,7 @@ function setPendingImportFilenameValue(filename) {
 // State variables scoped to app.js — passed to extracted modules via DI getters/setters.
 // The canonical shared state (lists, groups, currentListId, etc.) lives in app-state.js.
 
-const { showLoadingSpinner, updateHeaderTitle, isTextTruncated } =
-  createAppShellUi();
+const { showLoadingSpinner, updateHeaderTitle } = createAppShellUi();
 
 const communityViewer = createCommunityViewer({
   apiCall,
@@ -776,7 +775,6 @@ const getEditableFieldsModule = createLazyModule(() =>
     showToast,
     getAvailableCountries,
     getAvailableGenres,
-    isTextTruncated,
     getListMetadata,
     isListLockedSync,
     refreshLockedYearStatus: () => refreshLockedYearStatus(),

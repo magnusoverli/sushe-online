@@ -36,7 +36,7 @@
 
 SuShe Online is a web application for music enthusiasts who want to create, organize, and manage their album lists. Rank your albums of the year, pick a track from each, add notes and genres, and sync the result as a playlist to Spotify or Tidal. Together with friends, every main list for a year feeds a shared album-of-the-year list.
 
-The interface is **Gothic Precision**: near-black graphite, a serif display face, hairline rules and thorned ornaments. The original interface is still there as **Classic**, one setting away.
+The interface is **Gothic Precision**: near-black graphite, a serif display face, hairline rules and thorned ornaments.
 
 **Built with:** Node.js 26 • Express 5 • PostgreSQL 19 • Tailwind CSS 4 • Vite
 
@@ -61,19 +61,6 @@ The interface is **Gothic Precision**: near-black graphite, a serif display face
 <p align="center">
   <em>The same lists on a phone, with drag-to-reorder and a drawer for every list</em>
 </p>
-
-<details>
-<summary><strong>Prefer the classic look?</strong></summary>
-
-<p align="center">
-  <img src="screenshots/classic-desktop.png" alt="The Classic interface on desktop" width="100%" />
-</p>
-
-<p align="center">
-  <em>Classic is one switch away: Settings → Visual → Interface</em>
-</p>
-
-</details>
 
 ---
 
@@ -145,7 +132,6 @@ The interface is **Gothic Precision**: near-black graphite, a serif display face
 
 - Short AI-written album summaries (Claude, with web search)
 - Genre taxonomy captured from RateYourMusic via the extension
-- Two interfaces: **Gothic Precision** (default) or **Classic**, per user
 - Accent colour of your choice
 
 </td>
@@ -541,7 +527,7 @@ Contributions are welcome!
 - Format with Prettier (`npm run format`)
 - Follow ESLint rules (`npm run lint`)
 - Write tests for new features
-- Keep the Gothic Precision look (and Classic working) 🤘
+- Keep the Gothic Precision look 🤘
 
 ---
 

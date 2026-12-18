@@ -1,5 +1,4 @@
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
-import { isGothicUi } from '../../utils/ui-variant.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 import { createMobileListSelectionActions } from './album-actions-list-selection.js';
 import { canManageListItemDisqualification } from '../list-item-disqualification.js';
@@ -10,7 +9,6 @@ const SHARED_ALBUM_ACTIONS = [
   'edit',
   'recommend',
   'disqualification',
-  'regenerate-summary',
   'remove',
 ];
 
@@ -29,7 +27,7 @@ export function createMobileAlbumActions(deps = {}) {
     showMoveConfirmation,
     showCopyConfirmation,
     onPlayAlbum,
-    // Edit/recommend/disqualification/regenerate-summary/remove are the same
+    // Edit/recommend/disqualification/remove are the same
     // actions as the desktop context menu's (album-context-menu.js).
     runAlbumAction,
     openTrackPicker = () => {},
@@ -115,9 +113,7 @@ export function createMobileAlbumActions(deps = {}) {
         showSpotifyConnect,
         primaryServiceName,
         showRecommend,
-        isAdmin: getCurrentUser()?.role === 'admin',
         showDisqualificationAction,
-        gothic: isGothicUi(),
       }),
     });
 

@@ -1,6 +1,6 @@
 /**
  * Gothic Precision chrome: the header, sidebar parts and footer player keep
- * every hook the shared scripts read, and the classic page stays classic.
+ * every hook the app scripts read.
  */
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
@@ -82,14 +82,11 @@ describe('gothic icons', () => {
 describe('gothic app page', () => {
   const gothic = templates.spotifyTemplate({
     username: 'a',
-    uiVariant: 'gothic',
   });
-  const classic = templates.spotifyTemplate({ username: 'a' });
 
   it('renders every shared hook exactly once', () => {
     for (const id of SHARED_IDS) {
       assert.strictEqual(count(gothic, id), 1, `#${id} in gothic page`);
-      assert.strictEqual(count(classic, id), 1, `#${id} in classic page`);
     }
   });
 
@@ -129,15 +126,6 @@ describe('gothic app page', () => {
       );
     assert.match(fab(gothic), /<svg class="g-add-seal"/);
     assert.doesNotMatch(fab(gothic), /fa-plus/);
-    assert.match(fab(classic), /<i class="fas fa-plus/);
-    assert.doesNotMatch(fab(classic), /g-add-seal/);
-  });
-
-  it('leaves the classic page free of gothic chrome', () => {
-    assert.ok(!classic.includes('g-header'));
-    assert.ok(!classic.includes('g-player'));
-    assert.ok(!classic.includes('g-sidebar'));
-    assert.ok(!classic.includes('S·U·S·H·E'));
   });
 
   it('shows the back link instead of the list controls off the list page', () => {
@@ -151,33 +139,21 @@ describe('Gothic Precision AOTY page', () => {
   const page = (uiVariant) =>
     templates.aggregateListTemplate({ username: 'test', uiVariant }, 2025);
 
-  it('opts in with the user setting', () => {
-    const gothic = page('gothic');
-    assert.match(gothic, /<html lang="en" data-ui="gothic">/);
-    assert.ok(gothic.includes('/styles/gothic'));
-    assert.match(gothic, /class="g-header /);
-    assert.ok(gothic.includes('g-aoty-rule'));
-    assert.ok(gothic.includes('id="aggregateListContent"'));
-  });
-
-  it('stays classic otherwise', () => {
-    for (const html of [page('classic'), page(undefined)]) {
-      assert.match(html, /<html lang="en">/);
-      assert.ok(!html.includes('/styles/gothic'));
-      assert.ok(!html.includes('g-header'));
-      assert.ok(!html.includes('g-aoty'));
-    }
-  });
+  for (const variant of ['classic', undefined, 'gothic'])
+    it(`renders the same header and list for preference ${variant}`, () => {
+      const gothic = page(variant);
+      assert.match(gothic, /<html lang="en" data-ui="gothic">/);
+      assert.ok(gothic.includes('/styles/aggregate'));
+      assert.doesNotMatch(gothic, /\/styles\/(?:gothic|app)[.-]/);
+      assert.match(gothic, /class="g-header /);
+      assert.ok(gothic.includes('g-aoty-rule'));
+      assert.ok(gothic.includes('id="aggregateListContent"'));
+    });
 });
 
 describe('Gothic Precision mobile chrome', () => {
   const gothic = templates.spotifyTemplate({
     username: 'u',
-    uiVariant: 'gothic',
-  });
-  const classic = templates.spotifyTemplate({
-    username: 'u',
-    uiVariant: 'classic',
   });
 
   it('puts the logo over the list name in the mobile header', () => {
@@ -185,21 +161,15 @@ describe('Gothic Precision mobile chrome', () => {
     assert.strictEqual(count(gothic, 'mobileCurrentListName'), 1);
   });
 
-  it('keeps the drawer actions and close button in both looks', () => {
-    for (const html of [gothic, classic]) {
-      for (const action of [
-        'create-list',
-        'create-collection',
-        'import-list',
-      ]) {
-        assert.ok(
-          html.includes(`data-app-action="${action}" data-close-mobile-menu`)
-        );
-      }
-      assert.ok(html.includes('aria-label="Close menu"'));
+  it('keeps the drawer actions and close button', () => {
+    const html = gothic;
+    for (const action of ['create-list', 'create-collection', 'import-list']) {
+      assert.ok(
+        html.includes(`data-app-action="${action}" data-close-mobile-menu`)
+      );
     }
+    assert.ok(html.includes('aria-label="Close menu"'));
     assert.ok(gothic.includes('g-drawer-actions'));
-    assert.ok(!classic.includes('g-drawer'));
   });
 
   it('keeps the sidebar head to the collapse button', () => {

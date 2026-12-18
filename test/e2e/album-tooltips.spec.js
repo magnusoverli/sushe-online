@@ -72,6 +72,9 @@ test.describe('Desktop album tooltips', () => {
     await page.route(`**/api/recommendations/${year}`, (route) =>
       route.fulfill({ json: { recommendations: albums, locked: false } })
     );
+    // These rows are fixtures. A live shared-view refresh can replace them
+    // between hovering a badge and scrolling its tooltip.
+    await page.routeWebSocket('**/socket.io/**', () => {});
     await page.reload();
     await page.locator(`#listNav [data-list-id="${listId}"]`).click();
     await expect(page.locator('.summary-badge')).toHaveCount(albums.length);

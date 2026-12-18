@@ -1,7 +1,5 @@
 :root {
   --sidebar-transition-duration: 200ms;
-  --sidebar-width: 15rem;
-  --sidebar-collapsed-width: 3rem;
 }
 
 /* Responsive layout system */
@@ -27,20 +25,8 @@
 }
 
 /* Responsive utilities */
-@media (max-width: 1023px) {
-  .desktop-only {
-    display: none !important;
-  }
-  .mobile-hidden {
-    display: none !important;
-  }
-}
-
 @media (min-width: 1024px) {
   .mobile-only {
-    display: none !important;
-  }
-  .desktop-hidden {
     display: none !important;
   }
 }

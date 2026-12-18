@@ -22,7 +22,6 @@ import { createTooltipPositioner } from './album-display/tooltip-position.js';
 import { getCurrentUser } from './app-state.js';
 import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
 import { createGothicListHead } from './album-display/gothic-list-head.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 
 const { loadCoverImages: initializeRecommendationCovers } =
   createAlbumDisplayShared({
@@ -647,7 +646,6 @@ export function createRecommendations(deps = {}) {
           dateWrapperClass: 'flex-1 flex items-center mt-1',
           imageClassName:
             'album-cover-blur w-[75px] h-[75px] rounded-lg object-cover',
-          includeAvailability: false,
           loadMode: 'lazy',
           placeholderHtml:
             '<div class="w-[75px] h-[75px] rounded-lg bg-gray-800 flex items-center justify-center"><i class="fas fa-compact-disc text-xl text-ornament"></i></div>',
@@ -662,7 +660,6 @@ export function createRecommendations(deps = {}) {
             titleClass:
               'font-semibold text-gray-200 text-sm leading-tight flex items-center min-w-0 w-full',
             titleSpanClass: 'truncate flex-1 min-w-0',
-            titleStyle: '',
             wrapperClass: 'flex items-center min-w-0',
           })}
           ${renderMobileArtistRow(albumData, {
@@ -1171,20 +1168,18 @@ export function createRecommendations(deps = {}) {
     } else {
       // Gothic Precision: the list head, without an add button (albums are
       // recommended from their menu in a list).
-      if (isGothicUi(document)) {
-        container.prepend(
-          createGothicListHead({
-            doc: document,
-            meta: {
-              name: 'Recommendations',
-              year,
-              count: recommendations.length,
-              canMenu: false,
-              canAdd: false,
-            },
-          })
-        );
-      }
+      container.prepend(
+        createGothicListHead({
+          doc: document,
+          meta: {
+            name: 'Recommendations',
+            year,
+            count: recommendations.length,
+            canMenu: false,
+            canAdd: false,
+          },
+        })
+      );
 
       // Desktop: Grid layout with header (matching regular list structure)
       const header = document.createElement('div');

@@ -169,6 +169,9 @@ function lifecycleNode(className = '', fragment = false) {
     listenerCount(type) {
       return listeners.get(type)?.size || 0;
     },
+    hasAttribute(name) {
+      return this.getAttribute(name) !== null;
+    },
     setAttribute() {},
     getAttribute() {
       return null;
@@ -371,7 +374,9 @@ describe('album-display module', () => {
         module.displayAlbums([], { forceFullRebuild: true });
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        assert.strictEqual(container.children.length, 1);
+        assert.strictEqual(container.children.length, 2);
+        assert.strictEqual(container.children[0].className, 'g-list-head');
+        assert.match(container.children[1].className, /empty-state/);
         assert.strictEqual(destroySorting.mock.calls.length, 1);
         assert.strictEqual(initializeUnifiedSorting.mock.calls.length, 0);
         assert.deepStrictEqual(showYearLockUI.mock.calls[0].arguments, [
@@ -446,7 +451,7 @@ describe('album-display module', () => {
       }
     });
 
-    it('renders mobile hooks for mutable title and availability fields', () => {
+    it('keeps mobile title and badge hooks while services live in the menu', () => {
       const previousCreateElement = globalThis.document.createElement;
       globalThis.document.createElement = () => ({
         className: '',
@@ -503,13 +508,12 @@ describe('album-display module', () => {
 
         assert.match(card.innerHTML, /data-field="album-mobile-title"/);
         assert.match(card.innerHTML, /Mutable Album/);
-        assert.match(card.innerHTML, /album-availability--mobile/);
-        assert.match(card.innerHTML, /fa-spotify/);
-        assert.match(card.innerHTML, /<a [^>]*aria-label="Spotify"/);
+        assert.doesNotMatch(card.innerHTML, /album-availability|fa-spotify/);
+        assert.match(card.innerHTML, /data-album-menu-btn/);
         assert.match(card.innerHTML, /taxonomy-trigger-mobile/);
         assert.match(
           card.innerHTML,
-          /data-mobile-album-badges[^>]*class="absolute flex flex-col items-center"[^>]*style="top: 0; right: 4px; gap: 0"/
+          /data-mobile-album-badges[^>]*class="g-mcard-rail"/
         );
         const summaryIndex = card.innerHTML.indexOf('summary-badge-mobile');
         const recommendationIndex = card.innerHTML.indexOf(
@@ -518,7 +522,7 @@ describe('album-display module', () => {
         const taxonomyIndex = card.innerHTML.indexOf('taxonomy-trigger-mobile');
         assert.ok(summaryIndex < recommendationIndex);
         assert.ok(recommendationIndex < taxonomyIndex);
-        assert.match(card.innerHTML, /padding-right: 31px/);
+        assert.doesNotMatch(card.innerHTML, /padding-right: 31px/);
         assert.doesNotMatch(card.innerHTML, /data-taxonomy-slot/);
         assert.doesNotMatch(card.innerHTML, /<dt>|album-taxonomy-panel/);
       } finally {
@@ -572,12 +576,14 @@ describe('album-display module', () => {
         const desktop = module.createAlbumItem(album, 0, false);
         const mobile = module.createAlbumItem(album, 0, true).children[0];
 
+        assert.match(desktop.innerHTML, /#2(<\/span>)? - Primary Track/);
+        assert.match(desktop.innerHTML, /#5(<\/span>)? - Secondary Track/);
+        assert.match(mobile.innerHTML, />Primary Track</);
+        assert.match(mobile.innerHTML, />Secondary Track</);
         for (const markup of [desktop.innerHTML, mobile.innerHTML]) {
           assert.match(markup, /I:/);
-          assert.match(markup, /#2(<\/span>)? - Primary Track/);
           assert.match(markup, /\(03:02\)/);
           assert.match(markup, /II:/);
-          assert.match(markup, /#5(<\/span>)? - Secondary Track/);
           assert.match(markup, /\(04:29\)/);
         }
       } finally {
@@ -674,11 +680,9 @@ describe('album-display module', () => {
         editable: true,
         includeTracks: true,
         badgeState: '||||{}|Shared Album|Shared Artist',
-        badgePaddingRight: '0px',
-        includeAvailabilityLinks: true,
       });
       assert.strictEqual(wrapper.className, mobileLayout.wrapperClassName);
-      assert.strictEqual(wrapper.className, 'album-card-wrapper h-[145px]');
+      assert.strictEqual(wrapper.className, 'album-card-wrapper h-[120px]');
       assert.strictEqual(card.className, mobileLayout.className);
       assert.strictEqual(card.innerHTML, mobileLayout.html);
       assert.strictEqual(String(card.dataset.index), '0');

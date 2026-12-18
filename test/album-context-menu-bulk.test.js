@@ -56,7 +56,6 @@ const MENU_ELEMENT_IDS = [
   'recommendAlbumOption',
   'adminMenuDivider',
   'reidentifyAlbumOption',
-  'regenerateSummaryOption',
   'removeAlbumOption',
 ];
 

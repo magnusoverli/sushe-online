@@ -355,9 +355,6 @@ describe('community list frontend', () => {
     const calls = [];
     let currentListId = 'owned-1';
     const fab = { style: { display: 'flex' } };
-    const headerAddButton = {
-      classList: { add: (value) => calls.push(['headerClassAdd', value]) },
-    };
     const coverListeners = {};
     const cover = {
       style: {},
@@ -390,7 +387,6 @@ describe('community list frontend', () => {
       doc: {
         getElementById(id) {
           if (id === 'addAlbumFAB') return fab;
-          if (id === 'headerAddAlbumBtn') return headerAddButton;
           if (id === 'albumContainer') return container;
           return null;
         },
@@ -512,7 +508,7 @@ describe('community list frontend', () => {
     assert.doesNotMatch(html, /ordinary\.jpg/);
   });
 
-  it('composes the shared desktop header/rows and 145px mobile shells using only revealed columns', async () => {
+  it('composes the shared desktop header/rows and 120px mobile shells using only revealed columns', async () => {
     const { renderCommunityList } =
       await import('../src/js/modules/community-viewer.js');
     const { renderDesktopAlbumHeader, renderDesktopAlbumRow } =
@@ -588,13 +584,13 @@ describe('community list frontend', () => {
       assert.ok(html.includes(part.outerHTML));
     assert.strictEqual(
       header.gridTemplate,
-      '7px 75px 0.65fr 0.55fr 0.45fr 0.55fr 0.55fr'
+      '24px 64px 0.95fr 0.6fr 0.45fr 0.55fr 0.55fr'
     );
     assert.strictEqual(row.gridTemplate, header.gridTemplate);
-    assert.strictEqual(card.wrapperClassName, 'album-card-wrapper h-[145px]');
+    assert.strictEqual(card.wrapperClassName, 'album-card-wrapper h-[120px]');
     assert.strictEqual(
       card.className,
-      'album-card album-row relative h-[145px] bg-gray-900'
+      'album-card album-row relative h-[120px] g-mcard-card'
     );
     assert.match(html, /data-read-only="true"/);
     assert.doesNotMatch(
@@ -688,7 +684,7 @@ describe('community list frontend', () => {
     assert.match(first.html, /genre-2-cell column-hidden/);
     assert.match(
       first.html,
-      /grid-template-columns: 7px 75px 0.65fr 0.55fr 0.55fr[";]/
+      /grid-template-columns: 24px 64px 0.95fr 0.6fr 0.55fr[";]/
     );
     assert.strictEqual(columns.getVisibilityPrefs(), prefs);
 

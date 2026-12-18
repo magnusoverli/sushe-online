@@ -94,13 +94,11 @@
   font-weight: 700;
 }
 
-/* Mobile album cards wrap badges inside the narrow cover column. */
+/* Compact service badges in the mobile album menu. */
 .album-availability--mobile {
   justify-content: center;
   flex-wrap: wrap;
   gap: 2px;
-  /* No top margin: the mobile cover column distributes its three sections with
-     justify-evenly, so vertical spacing is owned by the flex container. */
   margin-top: 0;
   max-width: 84px;
 }

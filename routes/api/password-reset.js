@@ -30,11 +30,6 @@ module.exports = (app, deps) => {
     isValidPassword,
   } = deps;
 
-  // Signed-out pages follow the interface variant resolved by the
-  // ui-variant middleware (the device cookie).
-  const authPage = (res, content, title) =>
-    htmlTemplate(content, title, null, res.locals?.uiVariant);
-
   const passwordValidator =
     typeof isValidPassword === 'function'
       ? isValidPassword
@@ -59,8 +54,7 @@ module.exports = (app, deps) => {
   // Forgot password page
   app.get('/forgot', csrfProtection, (req, res) => {
     res.send(
-      authPage(
-        res,
+      htmlTemplate(
         forgotPasswordTemplate(req, res.locals.flash || {}),
         'Password Recovery - Black Metal Auth'
       )
@@ -165,8 +159,7 @@ module.exports = (app, deps) => {
       const user = await getUserByResetToken(hashResetToken(req.params.token));
       if (!user) {
         return res.send(
-          authPage(
-            res,
+          htmlTemplate(
             invalidTokenTemplate(),
             'Invalid Token - Black Metal Auth'
           )
@@ -174,8 +167,7 @@ module.exports = (app, deps) => {
       }
 
       res.send(
-        authPage(
-          res,
+        htmlTemplate(
           resetPasswordTemplate(req.params.token, req.csrfToken()),
           'Reset Password - Black Metal Auth'
         )
@@ -183,11 +175,7 @@ module.exports = (app, deps) => {
     } catch (err) {
       logger.error('Reset page token lookup failed', { error: err.message });
       return res.send(
-        authPage(
-          res,
-          invalidTokenTemplate(),
-          'Invalid Token - Black Metal Auth'
-        )
+        htmlTemplate(invalidTokenTemplate(), 'Invalid Token - Black Metal Auth')
       );
     }
   });
@@ -205,8 +193,7 @@ module.exports = (app, deps) => {
 
         if (!user) {
           return res.send(
-            authPage(
-              res,
+            htmlTemplate(
               invalidTokenTemplate(),
               'Invalid Token - Black Metal Auth'
             )

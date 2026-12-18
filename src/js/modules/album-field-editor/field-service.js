@@ -16,8 +16,7 @@ export function createFieldService({
   const writes = new Map();
   const drafts = new Map();
 
-  function metadataSaver(listId, item, field, choices, restore) {
-    const current = item[field] || '';
+  function metadataSaver(listId, item, field, choices) {
     let closed = false;
     return (input) => {
       if (closed) return;
@@ -25,38 +24,17 @@ export function createFieldService({
       const term = input.trim().toLowerCase();
       const value = term ? choices.find((s) => s.toLowerCase() === term) : '';
       const album = findItem(listId, item);
-      const latestValue = album?.[field] || '';
-      if (
-        !album ||
-        value === undefined ||
-        value === latestValue ||
-        (restore && input === current)
-      ) {
-        restore?.(album ? latestValue : current);
+      if (!album || value === undefined || value === (album[field] || ''))
         return;
-      }
       if (!album.album_id) {
         showToast('Cannot update - album not linked', 'error');
-        restore?.(latestValue);
         return;
       }
-      // Classic replaces its inline input optimistically. The popover
-      // leaves the cached display span for the normal state update.
-      if (restore) {
-        restore(value);
-        album[field] = value;
-      }
-      return writeMetadata(album.album_id, field, value, () => {
-        const latest = findItem(listId, item);
-        if (restore && latest?.[field] === value) {
-          latest[field] = latestValue;
-          restore(latestValue);
-        }
-      });
+      return writeMetadata(album.album_id, field, value);
     };
   }
 
-  async function writeMetadata(albumId, field, value, revert) {
+  async function writeMetadata(albumId, field, value) {
     const key = `${albumId}:${field}`;
     const token = Symbol();
     writes.set(key, token);
@@ -76,7 +54,6 @@ export function createFieldService({
       if (writes.get(key) !== token) return;
       if (!handleLockedError(error))
         showToast(`Error saving ${label.toLowerCase()}`, 'error');
-      revert();
     } finally {
       if (writes.get(key) === token) writes.delete(key);
     }

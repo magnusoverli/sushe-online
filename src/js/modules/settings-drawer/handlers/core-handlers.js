@@ -28,7 +28,6 @@ export function createSettingsCoreHandlers(deps = {}) {
     handleAccentColorChange,
     handleTimeFormatChange,
     handleDateFormatChange,
-    handleUiVariantChange,
     toggleColumnVisibility,
     handleSyncPreferences,
     handleSetTimeRange,
@@ -209,13 +208,6 @@ export function createSettingsCoreHandlers(deps = {}) {
     if (timeFormatSelect) {
       timeFormatSelect.addEventListener('change', (e) => {
         handleTimeFormatChange(e.target.value);
-      });
-    }
-
-    const uiVariantSelect = doc.getElementById('uiVariantSelect');
-    if (uiVariantSelect && handleUiVariantChange) {
-      uiVariantSelect.addEventListener('change', (e) => {
-        handleUiVariantChange(e.target.value);
       });
     }
 

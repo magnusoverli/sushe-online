@@ -121,7 +121,7 @@
   }
 
   /* ---------- Header row ---------- */
-  /* !important: the classic desktop padding in album-rows.css is too. */
+  /* !important: the base desktop padding in album-rows.css is too. */
   /* The header scrolls away with the list instead of sticking. */
   html[data-ui='gothic'] #albumContainer > .album-header {
     position: static;

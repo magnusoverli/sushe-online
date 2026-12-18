@@ -40,4 +40,14 @@ function useTestAccount() {
   return { id, signIn };
 }
 
-module.exports = { useTestAccount };
+// Cached sidebar buttons can appear before menus are wired. The initial
+// socket sync then replaces those buttons and their drag targets.
+async function reloadWithSidebar(page) {
+  await page.reload({ waitUntil: 'commit' });
+  await Promise.all([
+    page.waitForResponse('**/api/lists'),
+    page.waitForResponse('**/api/groups'),
+  ]);
+}
+
+module.exports = { useTestAccount, reloadWithSidebar };

@@ -21,7 +21,6 @@ const USERS_FIELD_MAP = {
   listSetupDismissedUntil: 'list_setup_dismissed_until',
   approvalStatus: 'approval_status',
   columnVisibility: 'column_visibility',
-  uiVariant: 'ui_variant',
 };
 
 module.exports = {

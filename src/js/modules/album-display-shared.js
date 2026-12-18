@@ -114,10 +114,6 @@ export function createAlbumDisplayShared(deps = {}) {
   let rowElementsCache = new WeakMap();
   const coverQueue = createCoverQueue();
 
-  function cacheAvailabilityHtml(root) {
-    return root.querySelector('.album-availability')?.outerHTML || '';
-  }
-
   function handleCoverError(image) {
     const coverSrc = image.dataset.coverSrc || image.src;
     const retryCount = Number.parseInt(
@@ -214,10 +210,11 @@ export function createAlbumDisplayShared(deps = {}) {
   }
 
   function cacheDesktopRowElements(row) {
+    const availabilityBadges = row.querySelector('.album-availability');
     const cache = {
       albumName: row.querySelector('.album-name'),
       releaseDate: row.querySelector('.release-date-display'),
-      availabilityBadges: row.querySelector('.album-availability'),
+      availabilityBadges,
       taxonomySlot: row.querySelector('[data-taxonomy-slot]'),
       artist: row.querySelector('.artist-cell span'),
       countryCell: row.querySelector('.country-cell'),
@@ -229,7 +226,7 @@ export function createAlbumDisplayShared(deps = {}) {
       coverMedia: row.querySelector('[data-cover-media]'),
       badgeContainer: row.querySelector('[data-desktop-album-badges]'),
       disqualificationSlot: row.querySelector('[data-disqualification-slot]'),
-      availabilityHtml: cacheAvailabilityHtml(row),
+      availabilityHtml: availabilityBadges?.outerHTML || '',
     };
 
     if (cache.countryCell) {
@@ -254,10 +251,8 @@ export function createAlbumDisplayShared(deps = {}) {
 
   function cacheMobileCardElements(card) {
     const cache = {
-      titleRow: card.querySelector('[data-mobile-title-row]'),
       albumTitle: card.querySelector('[data-field="album-mobile-title"]'),
       releaseDate: card.querySelector('.release-date-display'),
-      availabilityBadges: card.querySelector('.album-availability'),
       artistText: card.querySelector('[data-field="artist-mobile-text"]'),
       countryText: card.querySelector('[data-field="country-mobile-text"]'),
       genreText: card.querySelector('[data-field="genre-mobile-text"]'),
@@ -268,7 +263,6 @@ export function createAlbumDisplayShared(deps = {}) {
       coverMedia: card.querySelector('[data-cover-media]'),
       badgeContainer: card.querySelector('[data-mobile-album-badges]'),
       disqualificationSlot: card.querySelector('[data-disqualification-slot]'),
-      availabilityHtml: cacheAvailabilityHtml(card),
     };
 
     rowElementsCache.set(card, cache);

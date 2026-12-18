@@ -76,7 +76,7 @@ describe('album action sheet (Gothic)', () => {
   it('uses sentence-case labels and a cover head', async () => {
     const { buildAlbumActionMenuHtml } =
       await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
-    const html = buildAlbumActionMenuHtml({ ...args, gothic: true });
+    const html = buildAlbumActionMenuHtml(args);
     for (const label of [
       'Edit details',
       'Play album',
@@ -97,21 +97,9 @@ describe('album action sheet (Gothic)', () => {
       await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
     const gothic = buildAlbumActionMenuHtml({
       ...args,
-      gothic: true,
       isAdmin: true,
     });
     assert.ok(!gothic.includes('regenerate-summary'));
-    const classic = buildAlbumActionMenuHtml({ ...args, isAdmin: true });
-    assert.ok(classic.includes('regenerate-summary'));
-  });
-
-  it('keeps the classic labels and head by default', async () => {
-    const { buildAlbumActionMenuHtml } =
-      await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
-    const html = buildAlbumActionMenuHtml(args);
-    assert.ok(html.includes('Edit Details'));
-    assert.ok(html.includes('Move to List...'));
-    assert.ok(!html.includes('g-sheet-head'));
   });
 
   it('shows the same cover as the card', async () => {

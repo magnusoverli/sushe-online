@@ -26,17 +26,15 @@ const repoRoot = path.join(__dirname, '..');
 const readSource = (relPath) =>
   fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
 
-const { contextMenusComponent, modalPortalComponent } = createSpotifyComponents(
-  { modalShell, menuItem }
-);
+const { spotifyTemplate } = require('../templates');
+const { contextMenusComponent } = createSpotifyComponents({
+  modalShell,
+  menuItem,
+});
 
 /** Every id the server actually renders onto the app page. */
 function renderedElementIds() {
-  const markup = [
-    contextMenusComponent(),
-    modalPortalComponent(),
-    readSource('views/spotify-page.ejs'),
-  ].join('\n');
+  const markup = spotifyTemplate({ username: 'test' });
 
   return new Set([...markup.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
 }

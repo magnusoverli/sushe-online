@@ -20,14 +20,8 @@ test.describe('Personal main list ranks', () => {
     expect(response.ok()).toBe(true);
   }
 
-  async function setup(page, { classic = false } = {}) {
+  async function setup(page) {
     const api = await signIn(page);
-    if (classic) {
-      const result = await api.post('/settings/update-ui-variant', {
-        data: { uiVariant: 'classic' },
-      });
-      expect(result.ok()).toBe(true);
-    }
 
     const create = createList.bind(null, api);
     const record = (album) => ({
@@ -133,7 +127,7 @@ test.describe('Personal main list ranks', () => {
     page,
   }) => {
     const { api, main, other, previous, undated, select, rows, ranks } =
-      await setup(page, { classic: true });
+      await setup(page);
     await select(main);
     await expect(ranks).toHaveText(['1', '2', '3']);
     await select(other);

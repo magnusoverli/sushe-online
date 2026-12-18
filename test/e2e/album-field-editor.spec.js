@@ -269,28 +269,4 @@ test.describe('Desktop album field editors', () => {
     await row.locator('.comment-2-cell').click();
     await expect(editor.locator('textarea')).toHaveValue('');
   });
-
-  test('Classic keeps its in-cell country, genre and comment inputs', async ({
-    page,
-  }) => {
-    const { api, listId, row, editor } = await openList(page);
-    const response = await api.post('/settings/update-ui-variant', {
-      data: { uiVariant: 'classic' },
-    });
-    expect(response.ok()).toBe(true);
-    await page.reload();
-    await page.locator(`#listNav [data-list-id="${listId}"]`).click();
-    await row.locator('.country-cell').click();
-    await row.locator('input[list]').fill('Sweden');
-    await page.keyboard.press('Enter');
-    await expect(row.locator('.country-cell')).toHaveText('Sweden');
-    await row.locator('.genre-1-cell').click();
-    await page.locator('.genre-edit-dropdown [data-value="Art Rock"]').click();
-    await expect(row.locator('.genre-1-cell')).toHaveText('Art Rock');
-    await row.locator('.comment-cell').click();
-    await row.locator('textarea').fill('Classic notes');
-    await page.keyboard.press('Enter');
-    await expect(row.locator('.comment-cell')).toHaveText('Classic notes');
-    await expect(editor).toHaveCount(0);
-  });
 });

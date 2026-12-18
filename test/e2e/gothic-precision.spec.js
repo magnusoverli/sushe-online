@@ -14,7 +14,6 @@ async function renderGothic(page, content) {
     <html data-ui="gothic">
       <link rel="stylesheet" href="/styles/global.css">
       <link rel="stylesheet" href="/styles/app.css">
-      <link rel="stylesheet" href="/styles/gothic.css">
       <body>${content}</body>
     </html>`);
 }
@@ -287,6 +286,9 @@ test.describe('Gothic Precision', () => {
 
     await page.locator('#newSettingsButton').click();
     await page.locator('.settings-nav-item[data-category="visual"]').click();
+    await expect(page.locator('#timeFormatSelect')).toBeVisible();
+    await expect(page.locator('#dateFormatSelect')).toBeVisible();
+    await expect(page.locator('#uiVariantSelect')).toHaveCount(0);
     const frost = page.getByRole('button', { name: 'Frost', exact: true });
     await frost.click();
     await expect(frost).toHaveAttribute('aria-pressed', 'true');

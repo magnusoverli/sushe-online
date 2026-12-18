@@ -5,13 +5,9 @@ import { EMPTY_FIELD_CLASS } from './empty-field.js';
 const PLAYABLE_CLASSES = ['cursor-pointer', 'active:opacity-70'];
 const PICK_PROMPT_TEXT = 'Pick track';
 
-export function getMobileTrackLabel(
-  display,
-  name,
-  { plainNames = false } = {}
-) {
+export function getMobileTrackLabel(display, name) {
   if (!display) return '';
-  return plainNames ? name || display : display;
+  return name || display;
 }
 
 /**
@@ -22,8 +18,7 @@ export function getMobileTrackLabel(
 function trackPresentation(data, prefix, options) {
   const label = getMobileTrackLabel(
     data[`${prefix}TrackDisplay`],
-    data[`${prefix}TrackName`],
-    options
+    data[`${prefix}TrackName`]
   );
   const duration = data[`${prefix}TrackDuration`];
   const identifier = (label && data[`${prefix}Track`]) || '';
@@ -57,7 +52,6 @@ function renderTrack(data, prefix, options) {
   ]
     .filter(Boolean)
     .join(' ');
-  // The marker matches the width of the row icons above it.
   return `<div class="${classes}" data-pick-line="${prefix}" data-pick-title="${escapeHtml(track.title)}"${actionAttrs}>
     <span class="text-[12px] text-green-400 flex min-w-0 w-full">
       <span data-track-marker class="inline-block w-[11.25px] text-center mr-1 shrink-0 text-2xs font-semibold font-serif"${track.prompt ? ' hidden' : ''}>${secondary ? 'II' : 'I'}:</span>
@@ -74,11 +68,11 @@ export function renderMobileTracks(data, options) {
   );
 }
 
-function updateTrack(text, data, prefix, options) {
+function updateTrack(text, data, prefix) {
   if (!text) return;
   const line = text.closest('[data-pick-line]');
   const editable = line?.hasAttribute('data-track-pick-prompt') ?? false;
-  const track = trackPresentation(data, prefix, { ...options, editable });
+  const track = trackPresentation(data, prefix, { editable });
   text.textContent = track.label;
   for (const name of EMPTY_FIELD_CLASS.split(' '))
     text.classList.toggle(name, track.prompt);
@@ -100,9 +94,9 @@ function updateTrack(text, data, prefix, options) {
     line.classList.toggle(name, track.playable || track.prompt);
 }
 
-export function updateMobileTracks(cache, data, options) {
-  updateTrack(cache.trackText, data, 'primary', options);
-  updateTrack(cache.secondaryTrackText, data, 'secondary', options);
+export function updateMobileTracks(cache, data) {
+  updateTrack(cache.trackText, data, 'primary');
+  updateTrack(cache.secondaryTrackText, data, 'secondary');
 }
 
 /**

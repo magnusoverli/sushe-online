@@ -230,18 +230,6 @@ export function createSettingsCoreRenderers(deps = {}) {
             </div>
             <div class="settings-row">
               <div class="settings-row-label">
-                <label class="settings-label" for="uiVariantSelect">Interface</label>
-                <p class="settings-description">Gothic Precision, or the classic interface. The page reloads to switch.</p>
-              </div>
-              <div class="settings-row-control">
-                <select id="uiVariantSelect" class="settings-select">
-                  <option value="gothic" ${data.uiVariant === 'classic' ? '' : 'selected'}>Gothic Precision</option>
-                  <option value="classic" ${data.uiVariant === 'classic' ? 'selected' : ''}>Classic</option>
-                </select>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
                 <label class="settings-label" for="timeFormatSelect">Time Format</label>
                 <p class="settings-description">Choose how times are displayed</p>
               </div>

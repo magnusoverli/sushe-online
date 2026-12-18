@@ -18,7 +18,6 @@ export function renderSummaryBadge(data, { mobile = false } = {}) {
   return `<div class="summary-badge${mobileClass}"
     data-summary="${escapeHtml(data.summary)}"
     data-album-id="${escapeHtml(data.albumId || '')}"
-    data-source-url="${escapeHtml('')}"
     data-source="${escapeHtml(data.summarySource || '')}"
     data-album-name="${escapeHtml(data.albumName)}"
     data-artist="${escapeHtml(data.artist)}">
@@ -146,57 +145,35 @@ export function renderMobilePositionBadge(position) {
 
   const color = getPositionBadgeColor(position);
   return `<div class="mobile-position-badge"
-    style="position: absolute; top: 5.5px; right: 5.5px; z-index: 10;
-      width: 19px; height: 19px;
-      display: flex; align-items: center; justify-content: center;
-      border: 1px solid ${color.border}; border-radius: 50%; --rank-ink: ${color.ink};
-      background: color-mix(in srgb, var(--surface-1) 70%, transparent);
-      color: var(--text-strong); font-size: 10px; font-weight: 500; line-height: 1;
-      font-variant-numeric: tabular-nums; pointer-events: none;"
-    data-position-element="true">
+    style="--rank-ink: ${color}" data-position-element="true">
     <span style="display: block; line-height: 1">${position}</span>
   </div>`;
 }
 
+// Only recommendation rows include a leading icon.
+function mobileRowIcon(iconClass) {
+  return iconClass ? `<i class="${iconClass}"></i>` : '';
+}
+
 export function renderMobileTitleRow(data, options = {}) {
-  const badgesHtml = options.badgesHtml || '';
-  const paddingStyle = options.paddingRight
-    ? ` style="padding-right: ${options.paddingRight}"`
-    : '';
   const titleClass =
     options.titleClass || 'text-gray-100 leading-tight truncate min-w-0';
-  const titleStyle = options.titleStyle ?? 'font-size: 13px; font-weight: 700';
-  const iconClass =
-    options.iconClass ||
-    'fas fa-compact-disc fa-xs inline-block w-4 text-center align-middle mr-1';
-  const titleStyleAttr = titleStyle ? ` style="${titleStyle}"` : '';
   const titleSpanClass = options.titleSpanClass
     ? ` class="${options.titleSpanClass}"`
     : '';
-  const badgeClass = options.stackBadges
-    ? 'absolute flex flex-col items-center'
-    : 'absolute flex items-center';
-  const badgeStyle = options.stackBadges
-    ? 'top: 0; right: 4px; gap: 0'
-    : 'top: 50%; right: 4px; transform: translateY(-50%); gap: 4px';
-
-  return `<div data-mobile-title-row class="${options.wrapperClass || 'flex items-center relative'}"${paddingStyle}>
-    <h3 class="${titleClass}"${titleStyleAttr}>
-      <i class="${iconClass}"></i><span data-field="album-mobile-title"${titleSpanClass} title="${escapeHtml(data.albumName)}">${escapeHtml(data.albumName)}</span>
+  return `<div data-mobile-title-row class="${options.wrapperClass || 'flex items-center relative'}">
+    <h3 class="${titleClass}">
+      ${mobileRowIcon(options.iconClass)}<span data-field="album-mobile-title"${titleSpanClass} title="${escapeHtml(data.albumName)}">${escapeHtml(data.albumName)}</span>
     </h3>
-    ${options.omitBadges ? options.trailingHtml || '' : `<div data-mobile-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="${badgeClass}" style="${badgeStyle}">${badgesHtml}</div>`}
+    ${options.trailingHtml || ''}
   </div>`;
 }
 
 export function renderMobileArtistRow(data, options = {}) {
   const spanClass = options.spanClass ? ` class="${options.spanClass}"` : '';
-  const badgePaddingAttr = options.paddingRight
-    ? ' data-mobile-badge-padding'
-    : '';
-
-  return `<div${badgePaddingAttr} class="${options.wrapperClass || 'flex items-center'}"${options.paddingRight ? ` style="padding-right: ${options.paddingRight}"` : ''}>
+  return `<div class="${options.wrapperClass || 'flex items-center'}">
     <p class="${options.textClass || 'text-[12px] text-gray-400 truncate min-w-0'}">
-      <i class="${options.iconClass || 'fas fa-user fa-xs inline-block w-4 text-center mr-1'}"></i><span data-field="artist-mobile-text"${spanClass} title="${escapeHtml(data.artist)}">${escapeHtml(data.artist)}</span>
+      ${mobileRowIcon(options.iconClass)}<span data-field="artist-mobile-text"${spanClass} title="${escapeHtml(data.artist)}">${escapeHtml(data.artist)}</span>
     </p>
   </div>`;
 }
@@ -210,24 +187,9 @@ export function renderMobileGenreRow(data, options = {}) {
   const valueSpanClass = options.valueSpanClass
     ? ` class="${options.valueSpanClass}"`
     : '';
-  const paddingStyle = options.paddingRight
-    ? ` style="padding-right: ${options.paddingRight}"`
-    : '';
-  const badgePaddingAttr = options.paddingRight
-    ? ' data-mobile-badge-padding'
-    : '';
-  const taxonomyHtml = options.includeTaxonomy
-    ? renderTaxonomyTrigger(data.taxonomy, {
-        mobile: true,
-        albumName: data.albumName,
-        artist: data.artist,
-      })
-    : '';
-
-  return `<div${badgePaddingAttr} class="${options.wrapperClass || 'flex items-center min-w-0'}"${paddingStyle}>
+  return `<div class="${options.wrapperClass || 'flex items-center min-w-0'}">
     <span class="${options.textClass || 'text-[12px] text-gray-400 truncate min-w-0'}" title="${escapeHtml(value || emptyText)}">
-      <i class="${options.iconClass || 'fas fa-music fa-xs inline-block w-4 text-center mr-1'}"></i><span data-field="genre-mobile-text"${valueSpanClass}>${value ? escapeHtml(value) : options.emptyHtml || escapeHtml(emptyText)}</span>
+      ${mobileRowIcon(options.iconClass)}<span data-field="genre-mobile-text"${valueSpanClass}>${value ? escapeHtml(value) : options.emptyHtml || escapeHtml(emptyText)}</span>
     </span>
-    ${options.includeTaxonomy ? `<span class="album-taxonomy-slot" data-taxonomy-slot>${taxonomyHtml}</span>` : ''}
   </div>`;
 }

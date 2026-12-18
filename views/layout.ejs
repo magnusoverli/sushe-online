@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ui="gothic">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0c0d0f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SuShe">
@@ -13,9 +13,7 @@
   <link rel="icon" type="image/png" href="<%= asset('/favicon.png') %>">
   <link rel="apple-touch-icon" href="<%= asset('/icons/ios/180.png') %>">
   <link rel="manifest" href="<%= asset('/manifest.json') %>">
-  
-  <!-- Preload critical resources. Auth pages load the small auth bundle,
-       not the app bundle. -->
+
   <link rel="preload" href="<%= asset('/styles/global.css') %>" as="style">
   <% for (const preloadHref of viteModulePreloads('src/js/auth.js')) { %>
   <link rel="modulepreload" href="<%= preloadHref %>">
@@ -23,19 +21,21 @@
 
   <link rel="stylesheet" href="<%= asset('/vendor/fonts/fonts.css') %>">
   <link href="<%= asset('/styles/global.css') %>" rel="stylesheet">
-  <link href="<%= asset('/styles/auth.css') %>" rel="stylesheet">
+  <link href="<%= asset('/styles/gothic-auth.css') %>" rel="stylesheet">
   <style>
     :root {
       <%- generateAccentCssVars(user) %>
     }
   </style>
 </head>
-<body class="bg-black text-gray-200 min-h-screen flex items-center justify-center relative overflow-x-hidden overflow-y-auto">
-  <div class="grain absolute inset-0 bg-gradient-to-br from-black via-gray-900 to-black"></div>
-  <div class="auth-shell relative z-10 max-w-md w-full px-[10px]">
+<body class="g-auth-body">
+  <div class="g-auth-backdrop grain" aria-hidden="true"></div>
+  <main class="g-auth-shell auth-shell">
+    <%- gothicLogo({ className: 'g-auth-logo' }) %>
+    <%- gothicRule({ className: 'g-auth-rule' }) %>
     <%- content %>
-  </div>
-  
+  </main>
+
   <script type="module" src="<%= viteAsset('src/js/auth.js') %>"></script>
 </body>
 </html>

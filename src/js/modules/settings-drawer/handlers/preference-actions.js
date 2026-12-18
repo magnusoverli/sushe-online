@@ -15,13 +15,6 @@ export function createSettingsPreferenceActions(deps = {}) {
   const doc =
     deps.doc || (typeof document !== 'undefined' ? document : undefined);
   const updateUser = deps.updateCurrentUser || updateCurrentUser;
-  // The interface is chosen server-side when a page renders, so switching
-  // it means loading the page again.
-  const reloadPage =
-    deps.reloadPage ||
-    (() => {
-      if (typeof window !== 'undefined') window.location.reload();
-    });
 
   const {
     categoryData,
@@ -248,29 +241,6 @@ export function createSettingsPreferenceActions(deps = {}) {
     }
   }
 
-  async function handleUiVariantChange(uiVariant) {
-    try {
-      await apiCall('/settings/update-ui-variant', {
-        method: 'POST',
-        body: JSON.stringify({ uiVariant }),
-      });
-
-      if (categoryData.visual) {
-        categoryData.visual.uiVariant = uiVariant;
-      }
-      updateUser({ uiVariant });
-      reloadPage();
-    } catch (error) {
-      console.error('Error updating interface:', error);
-      showToast('Failed to switch interface', 'error');
-
-      const select = doc.getElementById('uiVariantSelect');
-      if (select && categoryData.visual) {
-        select.value = categoryData.visual.uiVariant;
-      }
-    }
-  }
-
   return {
     handleDisconnect,
     handleMusicServiceChange,
@@ -279,6 +249,5 @@ export function createSettingsPreferenceActions(deps = {}) {
     handleAccentColorChange,
     handleTimeFormatChange,
     handleDateFormatChange,
-    handleUiVariantChange,
   };
 }

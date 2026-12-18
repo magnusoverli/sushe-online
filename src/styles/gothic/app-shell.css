@@ -1,19 +1,6 @@
-/* Gothic Precision app shell (desktop): header and sidebar (footer player
+/* Gothic Precision app shell: search and sidebar (footer player
    in gothic/player.css).
-   Markup: templates/gothic-*-component.js and views/spotify-page.ejs.
-   Mobile keeps the classic shell until the mobile stage, so most rules
-   here sit inside the desktop breakpoint. */
-html[data-ui='gothic'] {
-  --sidebar-width: 17rem;
-  --sidebar-collapsed-width: 3.5rem;
-  --g-header-height: 76px;
-}
-
-html[data-ui='gothic'] body.g-app {
-  background-color: var(--g-ground);
-  color: var(--g-ink);
-}
-
+   Markup: templates/gothic-*-component.js and views/spotify-page.ejs. */
 /* ---------- Layout ---------- */
 @media (min-width: 1024px) {
   html[data-ui='gothic'] .app-layout {
@@ -26,52 +13,10 @@ html[data-ui='gothic'] body.g-app {
   }
 }
 
-/* ---------- Header ---------- */
-html[data-ui='gothic'] .g-header {
-  background: var(--g-ground);
-  border-bottom: 1px solid var(--hairline);
-}
-
 /* The installed iOS app paints its status bar in this strip's declared
    colour (src/styles/app/header.css), so match the header below it. */
 html[data-ui='gothic'] .ios-status-bar-edge {
   background-color: var(--g-ground);
-}
-
-html[data-ui='gothic'] .g-header-actions {
-  gap: 4px;
-  color: var(--g-ink);
-}
-
-@media (min-width: 1024px) {
-  html[data-ui='gothic'] .g-header-row {
-    display: grid;
-    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
-    height: var(--g-header-height);
-  }
-
-  /* The logo centres between the sidebar spine's line (4px offset + 7px
-     into its 14px track) and the sidebar's right edge. */
-  html[data-ui='gothic'] .g-header-brand {
-    justify-content: center;
-    padding-left: 11px;
-  }
-
-  html[data-ui='gothic'] .g-header-logo {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  /* .g-btn's display outranks Tailwind's lg:hidden on the phone spyglass. */
-  html[data-ui='gothic'] #mobileAlbumSearchBtn {
-    display: none;
-  }
-
-  html[data-ui='gothic'] .g-header-actions {
-    grid-column: 3;
-    gap: 12px;
-    padding-right: 40px;
-  }
 }
 
 /* Album search: the spyglass is a hexagon button among the header's
@@ -146,18 +91,10 @@ html[data-ui='gothic'] .g-search-input {
   height: 100%;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--g-ink-strong);
   font-size: 14px;
   outline: none;
-}
-
-html[data-ui='gothic'] .g-search-input::placeholder {
-  color: var(--g-ornament);
-}
-
-/* Hide the browser's own clear button: the field has its own. */
-html[data-ui='gothic'] .g-search-input::-webkit-search-cancel-button {
-  appearance: none;
 }
 
 html[data-ui='gothic'] .g-search-clear,
@@ -182,7 +119,8 @@ html[data-ui='gothic'] .g-search-options {
 }
 
 html[data-ui='gothic'] .g-search-clear:hover,
-html[data-ui='gothic'] .g-search-options:hover {
+html[data-ui='gothic'] .g-search-options:hover,
+html[data-ui='gothic'] .g-search-options[aria-expanded='true'] {
   color: var(--g-ink-strong);
 }
 
@@ -503,7 +441,7 @@ html[data-ui='gothic'] .sidebar-leaf.active {
   color: var(--g-ink-strong);
 }
 
-/* Classic accent bars and tints on active rows give way to the frame. */
+/* Base accent bars and tints on active rows give way to the frame. */
 html[data-ui='gothic'] .sidebar-leaf::before,
 html[data-ui='gothic'] .sidebar-leaf.active::before {
   display: none;
@@ -676,33 +614,7 @@ html[data-ui='gothic'] .community-root-content {
   border-left: 1px solid var(--hairline);
 }
 
-/* ---------- Classic ID rules ----------
-   The classic sheets style the search field and the miniplayer by ID,
-   which outranks the class rules above. Match them by ID here. */
-html[data-ui='gothic'] #albumSearchInput,
-html[data-ui='gothic'] #albumSearchInput:focus {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--g-ink-strong);
-}
-
-html[data-ui='gothic'] #albumSearchClear {
-  color: var(--g-ornament);
-}
-
-html[data-ui='gothic'] #albumSearchOptionsBtn {
-  color: var(--g-ink);
-}
-
-html[data-ui='gothic'] #albumSearchClear:hover,
-html[data-ui='gothic'] #albumSearchOptionsBtn:hover,
-html[data-ui='gothic'] #albumSearchOptionsBtn[aria-expanded='true'] {
-  color: var(--g-ink-strong);
-}
-
-/* The play button is a .g-btn-hex: its hexagon is painted by pseudo
-   elements, so the classic green hover fill must not show behind it. */
+/* Keep the space around the play button's hexagon transparent. */
 html[data-ui='gothic'] #miniplayerPlayPause:hover {
   background: transparent;
   transform: none;

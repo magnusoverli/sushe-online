@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { useTestAccount } = require('./test-account');
+const { useTestAccount, reloadWithSidebar } = require('./test-account');
 
 function captureListEvents(page) {
   const events = [];
@@ -45,9 +45,7 @@ test.describe('Live album editing', () => {
       expect(result.ok()).toBe(true);
     };
 
-    const connected = page.waitForResponse('**/api/lists');
-    await page.reload();
-    await connected;
+    await reloadWithSidebar(page);
     const source = page.locator(`#listNav [data-list-id="${listId}"]`);
     const toggles = page.locator('[data-months-year="2025"]');
     await expect(source).toBeVisible();
@@ -140,6 +138,13 @@ test.describe('Live album editing', () => {
       path: testInfo.outputPath('month-desktop.png'),
       animations: 'disabled',
     });
+    await page.getByTitle('Show/hide columns').click();
+    const picker = page.locator('.column-toggle-dropdown');
+    await expect(
+      picker.getByRole('checkbox', { name: 'Country' })
+    ).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeHidden();
     await rows.first().locator('.comment-cell').click();
     await expect(rows.locator('textarea')).toHaveCount(0);
     await expect(page.locator('#albumFieldEditor')).toHaveCount(0);

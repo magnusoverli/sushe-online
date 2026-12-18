@@ -1,9 +1,6 @@
 /**
  * Gothic Precision footer player (desktop only): the Spotify miniplayer
- * moved out of the sidebar into a full-width bar under the list. Every ID,
- * state container and icon <i> that src/js/modules/spotify-player.js reads
- * or swaps is the same as in the classic sidebar miniplayer, so one script
- * drives both.
+ * controlled by src/js/modules/spotify-player.js.
  */
 const { gothicIcon } = require('./gothic-icons');
 

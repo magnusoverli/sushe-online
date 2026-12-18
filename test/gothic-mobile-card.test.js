@@ -52,7 +52,6 @@ function album(overrides = {}) {
 
 function gothic(data, options = {}) {
   return renderMobileAlbumCard(data, 1, {
-    layout: 'gothic',
     editable: true,
     includeTracks: true,
     badgeHTML: '<div class="summary-badge summary-badge-mobile"></div>',
@@ -103,6 +102,7 @@ describe('Gothic phone card', () => {
   it('keeps the icons in their own rail, not in the title row', () => {
     const { html } = gothic(album());
     const titleRow = html.match(/<div data-mobile-title-row.*?<\/h3>/s)[0];
+    assert.doesNotMatch(html, /fa-(?:compact-disc|user|music) fa-xs/);
     assert.doesNotMatch(titleRow, /summary-badge/);
     assert.match(
       html,
@@ -119,31 +119,13 @@ describe('Gothic phone card', () => {
     );
     assert.doesNotMatch(readonly.html, /data-track-play-btn/);
   });
-
-  it('leaves the classic card as it was', () => {
-    const classic = renderMobileAlbumCard(album(), 1, {
-      editable: true,
-      includeTracks: true,
-    });
-    assert.equal(classic.wrapperClassName, 'album-card-wrapper h-[145px]');
-    assert.match(classic.html, /#3 - Aux bras/);
-    assert.match(classic.html, /album-availability--mobile/);
-    assert.doesNotMatch(classic.html, /g-mcard|data-album-menu-zone/);
-  });
 });
 
 describe('track labels', () => {
-  it('returns the bare name for Gothic and the numbered display otherwise', () => {
-    assert.equal(getMobileTrackLabel('#4 - Song', 'Song'), '#4 - Song');
-    assert.equal(
-      getMobileTrackLabel('#4 - Song', 'Song', { plainNames: true }),
-      'Song'
-    );
-    assert.equal(getMobileTrackLabel('', 'Song', { plainNames: true }), '');
-    assert.equal(
-      getMobileTrackLabel('Song', undefined, { plainNames: true }),
-      'Song'
-    );
+  it('prefers a bare name and falls back to the display', () => {
+    assert.equal(getMobileTrackLabel('#4 - Song', 'Song'), 'Song');
+    assert.equal(getMobileTrackLabel('', 'Song'), '');
+    assert.equal(getMobileTrackLabel('Song', undefined), 'Song');
   });
 
   it('processTrackPick reports the name next to the display', () => {

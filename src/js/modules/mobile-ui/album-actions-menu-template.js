@@ -3,33 +3,6 @@ import { formatReleaseDate } from '../../utils/date-utils.js';
 import { getDisplayCoverSources } from '../album-display/cover-parts.js';
 import { renderAvailabilityBadges } from '../album-display/availability-badges.js';
 
-const CLASSIC_LABELS = {
-  edit: 'Edit Details',
-  pickTracks: 'Pick Tracks',
-  play: 'Play Album',
-  move: 'Move to List...',
-  copy: 'Copy to List...',
-  remove: 'Remove from List',
-};
-
-// Gothic Precision speaks in sentence case and drops the trailing ellipses.
-const GOTHIC_LABELS = {
-  edit: 'Edit details',
-  pickTracks: 'Pick tracks',
-  play: 'Play album',
-  move: 'Move to list',
-  copy: 'Copy to list',
-  remove: 'Remove from list',
-};
-
-/**
- * @param {boolean} gothic - Whether the Gothic Precision interface is active
- * @returns {typeof CLASSIC_LABELS}
- */
-export function getAlbumActionLabels(gothic) {
-  return gothic ? GOTHIC_LABELS : CLASSIC_LABELS;
-}
-
 /**
  * Thumbnail source for the sheet head: the same cover the card shows
  * (shame cover when disqualified, inline image before URLs).
@@ -80,27 +53,19 @@ export function buildAlbumActionMenuHtml({
   showSpotifyConnect,
   primaryServiceName,
   showRecommend,
-  isAdmin = false,
   showDisqualificationAction = false,
-  gothic = false,
 }) {
-  const L = getAlbumActionLabels(gothic);
-  const head = gothic
-    ? buildGothicActionHeadHtml(album)
-    : `
-          <h3 class="font-semibold text-white mb-1 truncate">${escapeHtml(album.album)}</h3>
-          <p class="text-sm text-gray-400 mb-4 truncate">${escapeHtml(album.artist)}</p>`;
   return `
-${head}
+${buildGothicActionHeadHtml(album)}
           
           <button data-action="edit"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-edit mr-3 text-gray-400"></i>${L.edit}
+            <i class="fas fa-edit mr-3 text-gray-400"></i>Edit details
           </button>
 
           <button data-action="pick-tracks"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-music mr-3 text-gray-400"></i>${L.pickTracks}
+            <i class="fas fa-music mr-3 text-gray-400"></i>Pick tracks
           </button>
 
           <!-- Expandable Play Section -->
@@ -108,7 +73,7 @@ ${head}
             <button data-action="play-toggle"
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm ${!hasAnyService ? 'opacity-50' : ''}">
               <span>
-                <i class="fas fa-play mr-3 text-gray-400"></i>${L.play}
+                <i class="fas fa-play mr-3 text-gray-400"></i>Play album
               </span>
               ${showSpotifyConnect ? '<i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-chevron></i>' : ''}
             </button>
@@ -144,12 +109,12 @@ ${head}
 
           <button data-action="move"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-arrow-right mr-3 text-gray-400"></i>${L.move}
+            <i class="fas fa-arrow-right mr-3 text-gray-400"></i>Move to list
           </button>
 
           <button data-action="copy"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-copy mr-3 text-gray-400"></i>${L.copy}
+            <i class="fas fa-copy mr-3 text-gray-400"></i>Copy to list
           </button>
 
           ${
@@ -173,25 +138,9 @@ ${head}
           `
               : ''
           }
-
-
-          ${
-            isAdmin && !gothic
-              ? `
-          <!-- Admin-only -->
-          <div class="border-t border-gray-700 my-2"></div>
-          <button data-action="regenerate-summary"
-                  class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-wand-magic-sparkles mr-3 text-yellow-400"></i>Regenerate Summary
-          </button>
-          <div class="border-t border-gray-700 my-2"></div>
-          `
-              : ''
-          }
-
           <button data-action="remove"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm text-danger">
-            <i class="fas fa-trash mr-3"></i>${L.remove}
+            <i class="fas fa-trash mr-3"></i>Remove from list
           </button>
           
           <button data-action="cancel"

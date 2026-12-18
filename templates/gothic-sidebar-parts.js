@@ -1,9 +1,8 @@
 /**
  * Static parts of the Gothic Precision sidebar: the collapse button, the
  * thorned spine in the left margin, and the footer actions (Create list,
- * Collection and Import as hexagon icon buttons). IDs match the classic
- * sidebar in views/spotify-page.ejs. The list tree itself is rendered by
- * src/js/modules/list-nav.js for both interfaces and restyled in CSS.
+ * Collection and Import as hexagon icon buttons). The list tree itself
+ * is rendered by src/js/modules/list-nav.js.
  */
 const { gothicIcon } = require('./gothic-icons');
 const { gothicLogo } = require('./gothic-ornaments');
@@ -34,9 +33,7 @@ const gothicSidebarActions = () => `
       </div>`;
 
 // Mobile lists drawer (#mobileMenuDrawer): the logo beside the close
-// button, and the same footer as the desktop sidebar: a labelled New list
-// beside Collection and Import as hexagon icon buttons. data-app-action hooks match
-// the classic drawer in views/spotify-page.ejs.
+// button, and a labelled New list beside Collection and Import icon buttons.
 const gothicDrawerHead = () => `
         <div class="g-drawer-head" style="padding-top: calc(14px + env(safe-area-inset-top, 0px))">
           ${gothicLogo({ className: 'g-drawer-logo' })}

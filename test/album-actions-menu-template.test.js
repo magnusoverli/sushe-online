@@ -42,39 +42,6 @@ describe('buildAlbumActionMenuHtml — escaping', () => {
 // Regenerating a summary spends API credit, so the entry is admin-only. The
 // mobile sheet gates by interpolation, not by a post-render .hidden toggle —
 // a non-admin's markup must not contain the button at all.
-describe('buildAlbumActionMenuHtml — admin gating', () => {
-  let buildAlbumActionMenuHtml;
-
-  beforeEach(async () => {
-    const mod =
-      await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
-    buildAlbumActionMenuHtml = mod.buildAlbumActionMenuHtml;
-  });
-
-  const args = {
-    album: { album: 'Reign in Blood', artist: 'Slayer' },
-    hasAnyService: false,
-    showSpotifyConnect: false,
-    primaryServiceName: '',
-    showRecommend: false,
-  };
-
-  it('offers regenerate-summary to an admin', () => {
-    const html = buildAlbumActionMenuHtml({ ...args, isAdmin: true });
-    assert.ok(html.includes('data-action="regenerate-summary"'));
-  });
-
-  it('withholds it from a non-admin', () => {
-    const html = buildAlbumActionMenuHtml({ ...args, isAdmin: false });
-    assert.ok(!html.includes('regenerate-summary'));
-  });
-
-  it('defaults to withholding it when the flag is omitted', () => {
-    const html = buildAlbumActionMenuHtml(args);
-    assert.ok(!html.includes('regenerate-summary'));
-  });
-});
-
 describe('buildAlbumActionMenuHtml — disqualification action', () => {
   it('uses the current eligibility state and owner gate', async () => {
     const { buildAlbumActionMenuHtml } =
@@ -100,23 +67,20 @@ describe('buildAlbumActionMenuHtml — disqualification action', () => {
 });
 
 describe('buildAlbumActionMenuHtml — pick tracks', () => {
-  it('offers Pick tracks right after Edit details in both interfaces', async () => {
+  it('offers Pick tracks right after Edit details', async () => {
     const { buildAlbumActionMenuHtml } =
       await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
-    for (const gothic of [false, true]) {
-      const html = buildAlbumActionMenuHtml({
-        album: { album: 'A', artist: 'B' },
-        hasAnyService: false,
-        showSpotifyConnect: false,
-        primaryServiceName: 'Spotify',
-        showRecommend: false,
-        gothic,
-      });
-      const edit = html.indexOf('data-action="edit"');
-      const pick = html.indexOf('data-action="pick-tracks"');
-      assert.ok(edit >= 0 && pick > edit);
-      assert.ok(html.indexOf('data-action="play-toggle"') > pick);
-      assert.match(html, gothic ? /Pick tracks/ : /Pick Tracks/);
-    }
+    const html = buildAlbumActionMenuHtml({
+      album: { album: 'A', artist: 'B' },
+      hasAnyService: false,
+      showSpotifyConnect: false,
+      primaryServiceName: 'Spotify',
+      showRecommend: false,
+    });
+    const edit = html.indexOf('data-action="edit"');
+    const pick = html.indexOf('data-action="pick-tracks"');
+    assert.ok(edit >= 0 && pick > edit);
+    assert.ok(html.indexOf('data-action="play-toggle"') > pick);
+    assert.match(html, /Pick tracks/);
   });
 });

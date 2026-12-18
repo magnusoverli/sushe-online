@@ -1,25 +1,19 @@
 const path = require('node:path');
-const ejs = require('ejs');
+const { createSpotifyTemplate } = require('../../templates/spotify-template');
 const { test, expect } = require('@playwright/test');
 
 // Render the production shell without startup requests or account data.
 async function loadLayout(page) {
-  const html = await ejs.renderFile(
-    path.join(__dirname, '../../views/spotify-page.ejs'),
-    {
-      user: {},
-      csrfToken: '',
-      asset: (url) => url,
-      viteModulePreloads: () => [],
-      viteAsset: () => '/empty.js',
-      generateAccentCssVars: () => '',
-      headerComponent: () => '<header class="h-16 shrink-0">Header</header>',
-      contextMenusComponent: () => '',
-      settingsDrawerComponent: () => '',
-      modalPortalComponent: () => '',
-      safeJsonStringify: JSON.stringify,
-    }
-  );
+  const html = createSpotifyTemplate({
+    asset: (url) => url,
+    viteModulePreloads: () => [],
+    viteAsset: () => '/empty.js',
+    generateAccentCssVars: () => '',
+    contextMenusComponent: () => '',
+    settingsDrawerComponent: () => '',
+    modalPortalComponent: () => '',
+    safeJsonStringify: JSON.stringify,
+  })({});
 
   await page.route('**/*', (route) => {
     const pathname = new URL(route.request().url()).pathname;

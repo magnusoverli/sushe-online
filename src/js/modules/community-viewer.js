@@ -3,7 +3,6 @@ import {
   renderDesktopAlbumRow,
 } from './album-display/desktop-layout.js';
 import { renderMobileAlbumCard } from './album-display/mobile-layout.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 import { getAllColumns, getVisibleColumns } from './column-config.js';
 import { formatReleaseDate } from '../utils/date-utils.js';
 import { stateEvents } from './state-events.js';
@@ -76,7 +75,6 @@ export function renderCommunityList(detail = {}) {
     editable: false,
     includeAvailability: false,
     coverOptions: { loadMode: 'lazy' },
-    layout: isGothicUi() ? 'gothic' : 'classic',
   };
   return `<div class="community-list-view w-full" data-read-only="true">
     <div class="hidden lg:block">
@@ -142,11 +140,6 @@ export function createCommunityViewer(deps = {}) {
     closeCoverPreview?.();
   }
 
-  function updateCommunityHeader(title) {
-    updateHeaderTitle(title);
-    doc?.getElementById('headerAddAlbumBtn')?.classList.add('hidden');
-  }
-
   function attachPlaybackHandlers(container, items) {
     container
       ?.querySelectorAll('.mobile-album-list .album-card')
@@ -201,7 +194,7 @@ export function createCommunityViewer(deps = {}) {
     updateListNavActiveState('', null, listId);
 
     const owner = summary.owner?.username || '';
-    updateCommunityHeader(
+    updateHeaderTitle(
       `${owner} · ${summary.year || ''} · ${summary.name || ''}`
     );
 
@@ -225,7 +218,7 @@ export function createCommunityViewer(deps = {}) {
       }
 
       const username = detail.owner?.username || owner;
-      updateCommunityHeader(
+      updateHeaderTitle(
         `${username} · ${detail.year || summary.year || ''} · ${detail.name || summary.name || ''}`
       );
       if (container) {
