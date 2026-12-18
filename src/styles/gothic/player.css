@@ -32,7 +32,10 @@ html[data-ui='gothic'] {
    max-height + overflow: hidden, which would clip the device picker that
    opens above the footer, and paints its own background over the glow. */
 html[data-ui='gothic'] .g-player.spotify-miniplayer {
+  /* The whole bar sits at dropdown level: the rail and the raised cover
+     stay above list rows, and the device picker inside keeps that level. */
   position: relative;
+  z-index: var(--z-dropdown);
   max-height: none;
   overflow: visible;
   display: flex;
@@ -59,8 +62,7 @@ html[data-ui='gothic'] .g-player-rail {
   left: 0;
   right: 0;
   /* Layer 0, first in the footer: the play hexagon and the cover (both
-     positioned, later in the DOM) paint over a gem's halo, while the
-     device picker keeps its own z-index in the page. */
+     positioned, later in the DOM) paint over a gem's halo. */
   z-index: 0;
   height: 40px;
   pointer-events: none;
