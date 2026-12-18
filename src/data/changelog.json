@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-18",
+    "category": "ui",
+    "description": "Gem halos in the rail now appear only over the list.",
+    "hash": "a6bd15afdd40b14a46838582a758c01166e3e1af",
+    "commitMessage": "Let the rail's gem halos fall only over the list (#465)\n\n* Let the rail's gem halos fall only over the list\n\nThe halo now stops just above the rail line, so neither the line nor the\nfooter is dimmed, and it fades out wider and softer, like the phone's Add\nalbum seal.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Give the gem halo room to fade out fully\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-18",
     "category": "fix",
     "description": "Fixed device picker staying visible above the page correctly.",
     "hash": "c2bd38101b1236f70002e5cfff0555e44380201f",
