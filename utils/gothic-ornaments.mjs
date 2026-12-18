@@ -5,13 +5,37 @@
  * src/styles/gothic/ (strokes use currentColor or classes).
  */
 
-const THORN_PATH = 'M0 5H40M56 5H96M34 5L30 1M38 5L34 9M62 5L66 1M58 5L62 9';
-const THORN_GEM_PATH = 'M48 0L51 5L48 10L45 5Z';
+const THORN_PATH = 'M0 5H39M57 5H96M34 5L30 1M38 5L34 9M62 5L66 1M58 5L62 9';
 
 const RULE_PATH =
-  'M0 10H68M92 10H160M8 10L4 6M20 10L16 14M32 10L28 6M128 10L132 6' +
+  'M0 10H69M91 10H160M8 10L4 6M20 10L16 14M32 10L28 6M128 10L132 6' +
   'M140 10L144 14M152 10L156 6M58 10L54 6M102 10L106 6';
-const RULE_GEM_PATH = 'M80 1L85 10L80 19L75 10Z';
+
+/**
+ * The Gothic gem, as on the footer player's rail: a long horizontal
+ * diamond with a solid body, an outer edge and a faint inner diamond.
+ * Proportions follow the rail's 32px gem (half-height 11/64 of the width,
+ * inner diamond 18/32 as wide). Colours: .g-gem-* in gothic/ornaments.css.
+ *
+ * @param {number} cx - Centre x
+ * @param {number} cy - Centre y
+ * @param {number} width - Tip-to-tip width
+ * @returns {string} Three SVG paths
+ */
+export function gothicGemPaths(cx, cy, width) {
+  const round = (n) => Math.round(n * 100) / 100;
+  const diamond = (w) => {
+    const half = w / 2;
+    const rise = round((w * 11) / 64);
+    return `M${round(cx - half)} ${cy}l${round(half)} -${rise} ${round(half)} ${rise} -${round(half)} ${rise}z`;
+  };
+  const outer = diamond(width);
+  return (
+    `<path class="g-gem-body" d="${outer}"/>` +
+    `<path class="g-gem-edge" d="${outer}"/>` +
+    `<path class="g-gem-core" d="${diamond((width * 18) / 32)}"/>`
+  );
+}
 
 const LOGO_LETTERS = 'S·U·S·H·E';
 
@@ -20,7 +44,7 @@ export function gothicThorn(width = 96) {
   return (
     `<svg class="g-thorn" aria-hidden="true" focusable="false" width="${width}" height="10" viewBox="0 0 96 10">` +
     `<path class="g-thorn-line" d="${THORN_PATH}"/>` +
-    `<path class="g-thorn-gem" d="${THORN_GEM_PATH}"/></svg>`
+    `${gothicGemPaths(48, 5, 18)}</svg>`
   );
 }
 
@@ -48,7 +72,7 @@ export function gothicRule({ className = '' } = {}) {
     '<span class="g-rule-line"></span>' +
     '<svg class="g-rule-thorns" focusable="false" width="160" height="20" viewBox="0 0 160 20">' +
     `<path class="g-rule-thorn" d="${RULE_PATH}"/>` +
-    `<path class="g-rule-gem" d="${RULE_GEM_PATH}"/></svg>` +
+    `${gothicGemPaths(80, 10, 22)}</svg>` +
     '<span class="g-rule-line"></span></div>'
   );
 }

@@ -99,7 +99,7 @@
   }
 
   html[data-ui='gothic'] .g-list-head-rule::after {
-    background: var(--g-ink);
+    background: var(--g-accent);
     -webkit-mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
     mask: var(--g-rail-gem) 0 0 / 360px 14px round no-repeat;
   }
