@@ -3,18 +3,75 @@ const { useTestAccount } = require('./test-account');
 const {
   gothicPlayerComponent,
 } = require('../../templates/gothic-player-component');
+const {
+  gothicHeaderComponent,
+} = require('../../templates/gothic-header-component');
+const { gothicSidebarHead } = require('../../templates/gothic-sidebar-parts');
 
-test('play/pause stays centered under the footer rail across desktop widths', async ({
-  page,
-}) => {
+async function renderGothic(page, content) {
   await page.goto('/login');
   await page.setContent(`
     <html data-ui="gothic">
       <link rel="stylesheet" href="/styles/global.css">
       <link rel="stylesheet" href="/styles/app.css">
       <link rel="stylesheet" href="/styles/gothic.css">
-      <body>${gothicPlayerComponent()}</body>
+      <body>${content}</body>
     </html>`);
+}
+
+test('rail gems keep their solid interiors over light and dark content', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  // Cancel the spine's bottom offset so its single tile is centered.
+  await renderGothic(
+    page,
+    `
+    ${gothicHeaderComponent()}
+    <div id="content" style="position:relative;height:360px;--g-spine-thorn-lift:276px">
+      ${gothicSidebarHead()}
+      <div class="g-rule g-list-head-rule" style="width:360px;margin:auto"></div>
+    </div>
+    ${gothicPlayerComponent()}`
+  );
+
+  // Compare the same two interior pixels without font or edge antialiasing.
+  async function sample(selector, color, offset = 0) {
+    await page.locator('#content').evaluate((el, bg) => {
+      el.style.background = bg;
+    }, color);
+    const box = await page.locator(selector).boundingBox();
+    return page.screenshot({
+      clip: {
+        x: box.x + box.width / 2 - 1,
+        y: box.y + box.height / 2 + offset,
+        width: 2,
+        height: 1,
+      },
+    });
+  }
+  // The bottom half of the header gem overlaps scrolling content.
+  const header = await page.locator('.g-header').boundingBox();
+  const belowHeader = header.height / 2 + 1;
+  const mobile = await sample('.g-header', 'white', belowHeader);
+  expect(await sample('.g-header', 'black', belowHeader)).toEqual(mobile);
+
+  // At this width the footer has three tiles, with a gem in the middle.
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page
+    .locator('#spotifyMiniplayer')
+    .evaluate((el) => el.classList.remove('hidden'));
+  expect(await sample('.g-player-rail', 'white', -2)).toEqual(mobile);
+  for (const selector of ['.g-list-head-rule', '.g-spine']) {
+    expect(await sample(selector, 'black')).toEqual(mobile);
+    expect(await sample(selector, 'white')).toEqual(mobile);
+  }
+});
+
+test('play/pause stays centered under the footer rail across desktop widths', async ({
+  page,
+}) => {
+  await renderGothic(page, gothicPlayerComponent());
   await page.evaluate(() => {
     document.querySelector('#spotifyMiniplayer').classList.remove('hidden');
     document.querySelector('#miniplayerNotConnected').classList.add('hidden');

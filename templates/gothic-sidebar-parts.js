@@ -10,7 +10,7 @@ const { gothicLogo } = require('./gothic-ornaments');
 
 // The thorned spine runs the full height of the sidebar; its line, thorns
 // and gem repeat as mask tiles (src/styles/gothic/app-shell.css).
-const SPINE = `<div class="g-spine" aria-hidden="true"><span class="g-spine-line"></span><span class="g-spine-gems"></span></div>`;
+const SPINE = `<div class="g-spine" aria-hidden="true"></div>`;
 
 const gothicSidebarHead = () => `
       ${SPINE}

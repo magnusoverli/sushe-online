@@ -95,7 +95,7 @@ html[data-ui='gothic'] .g-player-rail-gems {
 
 /* The gem's solid body, under its outline. */
 html[data-ui='gothic'] .g-player-rail-gem-fill {
-  background: color-mix(in srgb, var(--g-accent) 14%, var(--g-ground));
+  background: var(--g-gem-fill);
   -webkit-mask: var(--g-player-rail-gem-body) 0 0 / var(--g-player-rail-tile)
     14px round;
   mask: var(--g-player-rail-gem-body) 0 0 / var(--g-player-rail-tile) 14px round;
