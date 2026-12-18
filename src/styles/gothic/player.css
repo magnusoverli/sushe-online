@@ -90,19 +90,22 @@ html[data-ui='gothic'] .g-player-rail-line {
       content-box content-box;
 }
 
+/* The halo only falls upwards, over the list behind the rail: it stops
+   just above the line, so neither the rail nor the footer is dimmed. Soft
+   like the phone's Add album seal: solid at the gem, fading out wide. */
 html[data-ui='gothic'] .g-player-rail-halos {
   position: absolute;
   top: 0 !important;
   left: var(--g-player-rail-clear);
   right: var(--g-player-rail-clear);
-  height: 40px !important;
+  height: 19px !important;
   background: radial-gradient(
-      44px 18px at 50% 50%,
-      var(--g-ground) 50%,
-      color-mix(in srgb, var(--g-ground) 70%, transparent) 70%,
+      56px 22px at 50% 100%,
+      var(--g-ground) 25%,
+      color-mix(in srgb, var(--g-ground) 70%, transparent) 55%,
       transparent
     )
-    0 0 / var(--g-player-rail-tile) 40px round;
+    0 0 / var(--g-player-rail-tile) 19px round;
 }
 
 /* The gem's solid body, under its outline. */
