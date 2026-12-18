@@ -39,7 +39,6 @@ import { markListUnsaved } from './unsaved-lists.js';
  * @param {Function} deps.getCurrentList - Get current list name
  * @param {Function} deps.getLists - Get all lists
  * @param {Function} deps.setListData - Set list data in cache
- * @param {Function} deps.saveList - Save list to server
  * @param {Function} deps.selectList - Select a list
  * @param {Function} deps.showToast - Show toast notification
  * @param {Function} deps.showConfirmation - Show confirmation dialog
@@ -74,7 +73,6 @@ export function createMobileUI(deps = {}) {
     getCurrentList,
     getLists,
     setListData,
-    saveList,
     selectList,
     showToast,
     showConfirmation,
@@ -140,7 +138,6 @@ export function createMobileUI(deps = {}) {
       getListData,
       setListData,
       getListMetadata,
-      saveList,
       displayAlbums,
       showToast,
       apiCall,

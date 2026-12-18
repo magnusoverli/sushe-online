@@ -48,10 +48,29 @@ export function createAppListOperations(deps = {}) {
   let metadataRefreshGeneration = 0;
   const failedAdditions = new Map();
   const queuedSnapshots = new Map();
+  // An optimistic album ID can resolve to an existing canonical album while
+  // later edits and drag operations are already waiting in the same queue.
+  const queuedAliases = new Map();
+  function resolveQueuedItem(listId, item) {
+    const saved = queuedAliases.get(listId)?.get(item.album_id);
+    return saved && !item._id
+      ? { ...item, album_id: saved.album_id, _id: saved._id }
+      : item;
+  }
+
+  function resolveBaseline(listId, snapshot) {
+    if (!snapshot?.records || !queuedAliases.has(listId)) return snapshot;
+    return createListSnapshot(
+      snapshot.map((id) =>
+        resolveQueuedItem(listId, JSON.parse(snapshot.records[id]))
+      )
+    );
+  }
   const writes = createListWriteQueue({
     onIdle: (listId) => {
       failedAdditions.delete(listId);
       queuedSnapshots.delete(listId);
+      queuedAliases.delete(listId);
     },
   });
   const { saveReorder } = createListReorder({
@@ -67,7 +86,10 @@ export function createAppListOperations(deps = {}) {
       listId,
       async () => {
         markLocalSave(listId);
-        await saveReorder(listId, order);
+        await saveReorder(
+          listId,
+          order.map((item) => resolveQueuedItem(listId, item))
+        );
       },
       { kind: 'reorder' }
     );
@@ -77,6 +99,7 @@ export function createAppListOperations(deps = {}) {
     apiCall,
     showToast,
     getLists,
+    setListData,
     getCurrentListId,
     win,
     logger,
@@ -246,7 +269,7 @@ export function createAppListOperations(deps = {}) {
             ? async () => {
                 const remote = await apiCall(listUrl);
                 cleanedData = rebaseListChanges(
-                  baseline,
+                  resolveBaseline(listId, baseline),
                   requestedData,
                   remote
                 );
@@ -273,12 +296,15 @@ export function createAppListOperations(deps = {}) {
         try {
           // Queued edits may include an optimistic addition whose earlier write
           // failed. Do not silently retry it; an explicit later retry is allowed.
-          cleanedData = cleanedData.filter(
-            (album) =>
-              !(
-                failedAdditions.get(listId)?.get(album.album_id) > queuedVersion
-              )
-          );
+          cleanedData = cleanedData
+            .filter(
+              (album) =>
+                !(
+                  failedAdditions.get(listId)?.get(album.album_id) >
+                  queuedVersion
+                )
+            )
+            .map((item) => resolveQueuedItem(listId, item));
           // A preceding save may have assigned IDs while this write was queued.
           const liveIds = new Map(
             (getLists()[listId]?._data || []).map((item) => [
@@ -310,7 +336,10 @@ export function createAppListOperations(deps = {}) {
               `/api/lists/${encodeURIComponent(listId)}/items`,
               {
                 method: 'PATCH',
-                ...precondition,
+                headers: {
+                  ...precondition.headers,
+                  ...(diff.added.length && { Prefer: 'return=representation' }),
+                },
                 body: JSON.stringify({
                   added: diff.added,
                   removed: diff.removed,
@@ -320,18 +349,7 @@ export function createAppListOperations(deps = {}) {
             );
             saveResult = result;
 
-            if (result.addedItems && result.addedItems.length > 0) {
-              for (const added of result.addedItems) {
-                const localItem = cleanedData.find(
-                  (album) =>
-                    album.album_id === (added.inputAlbumId || added.album_id)
-                );
-                if (localItem) {
-                  localItem._id = added._id;
-                  localItem.album_id = added.album_id;
-                }
-              }
-            }
+            reconcileAddedItems(listId, cleanedData, result.addedItems);
             if (result.duplicates?.length) {
               const inserted = new Set(
                 (result.addedItems || []).map((item) => item.album_id)
@@ -369,17 +387,16 @@ export function createAppListOperations(deps = {}) {
                 body: JSON.stringify({ data: cleanedData }),
               }
             );
+            reconcileAddedItems(listId, cleanedData, saveResult?.addedItems);
           }
 
-          for (const added of saveResult?.addedItems || []) {
-            const item = cleanedData.find(
-              (entry) =>
-                entry.album_id === (added.inputAlbumId || added.album_id)
+          if (saveResult?.savedItems?.length) {
+            const saved = new Map(
+              saveResult.savedItems.map((item) => [item._id, item])
             );
-            if (item) {
-              item._id = added._id;
-              item.album_id = added.album_id;
-            }
+            cleanedData = cleanedData.map(
+              (item) => saved.get(item._id) || item
+            );
           }
           const snapshot = createListSnapshot(cleanedData);
           getLastSavedSnapshots().set(listId, snapshot);
@@ -401,7 +418,7 @@ export function createAppListOperations(deps = {}) {
             const withIds = currentData.map((item) =>
               !item._id && savedIds.has(item.album_id)
                 ? { ...item, _id: savedIds.get(item.album_id) }
-                : item
+                : resolveQueuedItem(listId, item)
             );
             if (withIds.some((item, index) => item !== currentData[index])) {
               setListData(listId, withIds, false);
@@ -437,6 +454,22 @@ export function createAppListOperations(deps = {}) {
         },
       }
     );
+  }
+
+  function reconcileAddedItems(listId, items, addedItems) {
+    if (!addedItems?.length) return;
+    const byId = new Map(items.map((item) => [item.album_id, item]));
+    for (const added of addedItems) {
+      const inputId = added.inputAlbumId || added.album_id;
+      const item = byId.get(inputId);
+      if (!item) continue;
+      if (inputId !== added.album_id) {
+        if (!queuedAliases.has(listId)) queuedAliases.set(listId, new Map());
+        queuedAliases.get(listId).set(inputId, added);
+      }
+      item._id = added._id;
+      item.album_id = added.album_id;
+    }
   }
 
   return {

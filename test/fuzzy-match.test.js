@@ -365,6 +365,83 @@ describe('isPotentialDuplicate', () => {
 // ============================================
 
 describe('findPotentialDuplicates', () => {
+  it('matches full pair scoring across thresholds, ties and both exclusion directions', () => {
+    const artists = [
+      'The Björk',
+      'Bjo\u0308rk',
+      'Bjork',
+      'Björkk',
+      'Björk & Friends',
+      'Friends and Björk',
+      '東京',
+      '!!!',
+    ];
+    const titles = [
+      'Blue Light',
+      'Light Blue',
+      'Blue Light (Deluxe Edition)',
+      'Blue Ligt',
+      'Blue Light (Disc 2)',
+      'Blue',
+      '暗闇',
+      '',
+    ];
+    const catalog = artists
+      .flatMap((artist) => titles.map((album) => ({ artist, album })))
+      .map((row, i) => ({ ...row, album_id: String(i) }));
+    for (const incoming of catalog) {
+      const excludePairs = new Set([
+        `${incoming.album_id}::0`,
+        `2::${incoming.album_id}`,
+      ]);
+      for (const threshold of [0.05, 0.1, 0.3, 0.98]) {
+        const expected = catalog
+          .filter((c) => !['0', '2'].includes(c.album_id))
+          .map((candidate) => ({
+            candidate,
+            ...isPotentialDuplicate(incoming, candidate, threshold),
+          }))
+          .filter((m) => m.isPotentialMatch)
+          .sort((a, b) => b.confidence - a.confidence)
+          .slice(0, 3);
+        assert.deepStrictEqual(
+          findPotentialDuplicates(incoming, catalog, {
+            threshold,
+            maxResults: 3,
+            excludePairs,
+          }),
+          expected
+        );
+      }
+    }
+  });
+
+  it('scores titles at the artist floor and skips them only below it in a scan', () => {
+    const incoming = { artist: 'Lights', album: 'Winter' };
+    const typo = { artist: 'Light', album: 'Winter' };
+    const floor = calculateSimilarity(incoming.artist, typo.artist).score;
+    const rejected = {
+      artist: 'XYZ',
+      get album() {
+        throw new Error('unnecessary title read');
+      },
+    };
+    const [match] = findPotentialDuplicates(incoming, [rejected, typo], {
+      artistMinScore: floor,
+    });
+    assert.strictEqual(match.candidate, typo);
+    const full = isPotentialDuplicate(incoming, {
+      artist: 'XYZ',
+      album: 'Winter',
+    });
+    assert.strictEqual(full.isPotentialMatch, false);
+    assert.deepStrictEqual(full.albumScore, {
+      score: 1,
+      reason: 'exact_normalized',
+    });
+    assert.strictEqual(full.confidence, 0.6);
+  });
+
   it('keeps unrelated Japanese names with different IDs distinct', () => {
     const first = {
       album_id: 'jp-1',

@@ -235,12 +235,18 @@ test('shared mutations acquire the user lock first and publish old/new years onl
   }
 });
 
-test('copy with real diff/save reconciliation assigns the destination item identity', async () => {
+async function rememberTransferBase(source = 'source') {
+  const { rememberListRevision } =
+    await import('../src/js/modules/list-revisions.js');
+  rememberListRevision(source, '7');
+  rememberListRevision('target', '8');
+}
+
+test('copy assigns the destination item identity and a new saved snapshot', async () => {
   const { transferAlbumToList } =
     await import('../src/js/modules/album-transfer.js');
-  const { createAppListOperations } =
-    await import('../src/js/modules/app-list-operations.js');
-  const { computeListDiff } = await import('../src/js/utils/save-optimizer.js');
+  await rememberTransferBase();
+  const { createListSnapshot } = await import('../src/js/modules/app-state.js');
   const lists = {
     source: {
       _data: [
@@ -250,37 +256,37 @@ test('copy with real diff/save reconciliation assigns the destination item ident
     target: { _data: [] },
   };
   const snapshots = new Map([['target', []]]);
-  const operations = createAppListOperations({
-    apiCall: async (_url, options) => {
-      assert.equal(JSON.parse(options.body).added[0]._id, undefined);
-      return { addedItems: [{ album_id: 'a', _id: 'destination-item' }] };
-    },
-    getLists: () => lists,
-    getLastSavedSnapshots: () => snapshots,
-    computeListDiff,
-    setListData: (id, data) => {
-      lists[id]._data = data;
-    },
-    createListSnapshot: (data) => data.map((item) => item.album_id),
-    saveSnapshotToStorage() {},
-    markLocalSave() {},
-    updateListNav() {},
-    showToast() {},
-    logger: { log() {} },
-  });
   await transferAlbumToList(
     {
       getCurrentList: () => 'source',
       getLists: () => lists,
       getListData: (id) => lists[id]._data,
       getListMetadata: () => ({ name: 'Target' }),
-      saveList: operations.saveList,
+      apiCall: async (_url, options) => {
+        assert.deepEqual(JSON.parse(options.body).itemIds, ['source-item']);
+        return {
+          inserted: [
+            {
+              sourceItemId: 'source-item',
+              album_id: 'a',
+              _id: 'destination-item',
+            },
+          ],
+          targetCount: 1,
+          revisions: { target: '9' },
+        };
+      },
+      setListData(id, data, updateSnapshot) {
+        lists[id]._data = data;
+        if (updateSnapshot) snapshots.set(id, createListSnapshot(data));
+      },
       showToast() {},
     },
     { index: 0, targetListId: 'target', mode: 'copy' }
   );
   assert.equal(lists.target._data[0]._id, 'destination-item');
   assert.equal(lists.source._data[0]._id, 'source-item');
+  assert.deepEqual(snapshots.get('target'), ['a']);
 });
 
 test('server duplicate results do not become phantom local list items', async () => {
@@ -321,7 +327,8 @@ test('server duplicate results do not become phantom local list items', async ()
   assert.deepEqual(snapshots.get('target'), ['canonical']);
 });
 
-test('failed target loading leaves the source and subsequent save diff intact', async () => {
+test('failed transfer leaves the source and subsequent save diff intact', async () => {
+  await rememberTransferBase();
   const { createListSnapshot } = await import('../src/js/modules/app-state.js');
   const { transferAlbumToList } =
     await import('../src/js/modules/album-transfer.js');
@@ -350,6 +357,7 @@ test('failed target loading leaves the source and subsequent save diff intact', 
 });
 
 test('a pending destination write never exposes a source removal to another save', async () => {
+  await rememberTransferBase();
   const { transferAlbumToList } =
     await import('../src/js/modules/album-transfer.js');
   const source = [
@@ -366,7 +374,7 @@ test('a pending destination write never exposes a source removal to another save
       getLists: () => ({ source: {}, target: {} }),
       getListData: (id) => (id === 'source' ? source : target),
       getListMetadata: () => ({}),
-      saveList: () => write,
+      apiCall: () => write,
       showToast() {},
     },
     { index: 0, targetListId: 'target', mode: 'move' }
@@ -393,7 +401,7 @@ test('moves pin their original source revision and preserve newer source data on
   const remote = { _id: 'remote-item', album_id: 'remote' };
   let source = [album];
   const target = [];
-  rememberListRevision('guarded-source', '7');
+  await rememberTransferBase('guarded-source');
   await assert.rejects(
     transferAlbumToList(
       {
@@ -402,14 +410,10 @@ test('moves pin their original source revision and preserve newer source data on
         getListData: (id) => (id === 'guarded-source' ? source : target),
         getListMetadata: () => ({}),
         showToast() {},
-        saveList: async (id, data, _year, options) => {
-          if (id === 'target') {
-            source = [{ ...album }, remote];
-            rememberListRevision('guarded-source', '8');
-            return {};
-          }
-          assert.equal(options.expectedRevision, '7');
-          assert.deepEqual(data, [remote]);
+        apiCall: async (_url, options) => {
+          source = [{ ...album }, remote];
+          rememberListRevision('guarded-source', '8');
+          assert.equal(options.headers['If-Match'], '"7"');
           throw new Error('source conflict');
         },
       },
@@ -419,5 +423,5 @@ test('moves pin their original source revision and preserve newer source data on
   );
   assert.equal(source.length, 2);
   assert.equal(source[0]._id, 'source-item');
-  assert.equal(target.length, 1);
+  assert.equal(target.length, 0);
 });

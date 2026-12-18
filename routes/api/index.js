@@ -132,6 +132,7 @@ module.exports = (app, deps) => {
   registerListMutationPublisher(
     db,
     createListMutationPublisher({
+      db,
       responseCache,
       triggerAggregateListRecompute: helpers.triggerAggregateListRecompute,
       getBroadcast: () => app.locals.broadcast,

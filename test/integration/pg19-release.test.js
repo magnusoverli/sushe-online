@@ -149,6 +149,127 @@ test('retiring Last.fm rebuilds disconnected users and preserves unrelated catal
   });
 });
 
+test('repeated album searches keep owner, literal matching, field selection and truncation', async () => {
+  const {
+    createAlbumSearchService,
+  } = require('../../services/search/album-search-service');
+  await inTestTransaction(async (client) => {
+    await client.query(`
+      CREATE TEMP TABLE lists(_id text, user_id text, name text);
+      CREATE TEMP TABLE list_items(list_id text, album_id text, position int, comments text, comments_2 text,
+        primary_track text, secondary_track text);
+      CREATE TEMP TABLE albums(album_id text, artist text, album text, release_date text,
+        country text, genre_1 text, genre_2 text, album_taxonomy jsonb, tracks jsonb);
+      INSERT INTO lists VALUES ('mine','owner','Main'), ('other','viewer','Private');
+      INSERT INTO list_items VALUES ('mine','a',1,'favourite'), ('mine','b',2,NULL), ('other','c',1,'favourite');
+      INSERT INTO albums VALUES ('a','Winter','50%_Live','2020','Norway'),
+        ('b','Winter','50XLive','2021','Norway'), ('c','Winter','50%_Live','2022','Norway');
+    `);
+    const db = {
+      raw: (text, values, { name }) => client.query({ text, values, name }),
+    };
+    const { searchUserAlbums } = createAlbumSearchService({ db });
+    for (let i = 0; i < 12; i++) {
+      const result = await searchUserAlbums({
+        userId: 'owner',
+        query: 'winter',
+        limit: 1,
+      });
+      assert.equal(result.truncated, true);
+      assert.equal(result.total, 1);
+      assert.equal(result.results[0].listId, 'mine');
+      for (const [query, fields] of [
+        ['50%_'],
+        ['winter 50%_'],
+        ['favourite', ['notes', 'meta', 'tracks']],
+      ]) {
+        const { results, truncated } = await searchUserAlbums({
+          userId: 'owner',
+          query,
+          fields,
+        });
+        assert.deepEqual(
+          results.map((row) => row.albumId),
+          ['a']
+        );
+        assert.equal(truncated, false);
+      }
+      const other = await searchUserAlbums({
+        userId: 'viewer',
+        query: 'winter',
+      });
+      assert.deepEqual(
+        other.results.map((row) => row.albumId),
+        ['c']
+      );
+    }
+  });
+});
+
+test('duplicate checks read only applicable exclusions and preserve match ordering', async () => {
+  const { createAlbumService } = require('../../services/album-service');
+  await inTestTransaction(async (client) => {
+    await client.query(`
+      CREATE TEMP TABLE albums(album_id text, artist text, album text, cover_image bytea);
+      CREATE TEMP TABLE album_distinct_pairs(album_id_1 text, album_id_2 text);
+      INSERT INTO albums VALUES ('a','The Lights','Winter',NULL),
+        ('b','Lights','Winter (Deluxe Edition)',NULL), ('d','Lights','Wintre',NULL);
+      INSERT INTO album_distinct_pairs VALUES ('a','c'), ('c','d'), ('a','b')`);
+    const reads = [];
+    const db = {
+      async raw(sql, params) {
+        const result = await client.query(sql, params);
+        reads.push(result.rowCount);
+        return result;
+      },
+    };
+    const { checkSimilar } = createAlbumService({ db, broadcast: {} });
+    const input = { artist: 'Lights', album: 'Winter' };
+    const manual = await checkSimilar(input);
+    assert.deepEqual(reads, [3]);
+    assert.equal(manual.matches.length, 3);
+    assert.equal(manual.matches[2].album_id, 'd');
+    reads.length = 0;
+    const known = await checkSimilar({ ...input, album_id: 'c' });
+    assert.deepEqual(reads, [3, 2]);
+    assert.deepEqual(
+      known.matches,
+      manual.matches.filter((m) => m.album_id === 'b')
+    );
+    assert.equal(known.shouldAutoMerge, true);
+  });
+});
+
+test('community counts include empty lists and disqualified items only for eligible lists', async () => {
+  const {
+    createCommunityListService,
+  } = require('../../services/community-list-service');
+  await inTestTransaction(async (client, db) => {
+    await client.query(`
+      CREATE TEMP TABLE users(_id text, username text, approval_status text);
+      CREATE TEMP TABLE lists(id serial PRIMARY KEY, _id text, user_id text, name text, year int, is_main boolean);
+      CREATE TEMP TABLE list_items(_id text, list_id text, is_disqualified boolean);
+      CREATE TEMP TABLE master_lists(year int, revealed boolean);
+      INSERT INTO master_lists VALUES (2025,true),(2024,true),(2023,false);
+      INSERT INTO users VALUES ('a','alice','approved'),('b','bob','pending'),('v','viewer','approved');
+      INSERT INTO lists(_id,user_id,name,year,is_main) VALUES
+        ('empty','a','Empty',2024,true), ('full','a','Ranked',2025,true),
+        ('pending','b','Hidden',2025,true), ('private','a','Other',2025,false),
+        ('unrevealed','a','Secret',2023,true), ('mine','v','Viewer',2025,true);
+      INSERT INTO list_items VALUES ('1','full',false),('2','full',true),('3','private',false)`);
+    const rows = await createCommunityListService({ db }).getMainListSummaries(
+      'v'
+    );
+    assert.deepEqual(
+      rows.map((row) => [row.id, row.itemCount]),
+      [
+        ['full', 2],
+        ['empty', 0],
+      ]
+    );
+  });
+});
+
 test('cover reads project only the requested bytes and use the matching format', async () => {
   const { createAlbumService } = require('../../services/album-service');
   await inTestTransaction(async (client, db) => {

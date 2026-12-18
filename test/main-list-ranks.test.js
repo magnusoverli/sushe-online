@@ -68,7 +68,7 @@ describe('same-year main list ranks', () => {
     h.select('other');
     assert.deepEqual(
       h.apiCall.mock.calls.map((c) => c.arguments[0]),
-      ['/api/lists/main?profile=core']
+      ['/api/lists/main?profile=ranks']
     );
     assert.equal(h.lookup('b'), 2);
     assert.equal(h.lists.main._data, undefined);

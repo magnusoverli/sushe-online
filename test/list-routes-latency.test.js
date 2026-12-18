@@ -10,7 +10,7 @@ function deferred() {
 }
 
 describe('list write route latency', () => {
-  it('responds to an incremental add without awaiting taxonomy broadcasts', async () => {
+  it('does not repeat post-commit taxonomy notifications in the route', async () => {
     let incrementalHandler;
     const app = {
       get: () => {},
@@ -72,7 +72,7 @@ describe('list write route latency', () => {
       res
     );
 
-    assert.strictEqual(notifyTaxonomyUpdated.mock.calls.length, 1);
+    assert.strictEqual(notifyTaxonomyUpdated.mock.calls.length, 0);
     assert.strictEqual(res.json.mock.calls.length, 1);
     assert.strictEqual(listUpdated.mock.calls.length, 0);
 

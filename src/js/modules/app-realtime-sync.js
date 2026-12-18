@@ -42,6 +42,8 @@ export function createAppRealtimeSync(deps = {}) {
     'cover_thumbnail_format',
     'cover_thumbnail_updated_at',
     'tracks',
+    'summary',
+    'summary_source',
   ]);
 
   function patchLoadedAlbumCopies(albumId, patch) {

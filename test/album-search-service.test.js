@@ -220,43 +220,22 @@ describe('album-search-service searchUserAlbums', () => {
   });
 });
 
-describe('album-search-service prepared-statement naming', () => {
-  // pg binds a prepared-statement name to its SQL text per connection and
-  // rejects reuse of the name with different text. The query's SQL varies with
-  // both the selected fields and the token count, so the name must vary with
-  // the SQL — otherwise reused pooled connections throw "prepared statements
-  // must be unique" and the search 500s.
-  async function nameFor(args) {
+describe('album-search-service query planning', () => {
+  it('keeps every search shape unnamed, parameterized and retryable', async () => {
     const { service, calls } = createCapturingService();
-    await service.searchUserAlbums({ userId: 'user1', ...args });
-    return calls[0].opts.name;
-  }
-
-  it('uses a different statement name when the field set changes', async () => {
-    const base = await nameFor({ query: 'doom' });
-    const meta = await nameFor({ query: 'doom', fields: ['meta'] });
-    const notes = await nameFor({ query: 'doom', fields: ['notes'] });
-    assert.notStrictEqual(base, meta);
-    assert.notStrictEqual(base, notes);
-    assert.notStrictEqual(meta, notes);
-  });
-
-  it('uses a different statement name when the token count changes', async () => {
-    const one = await nameFor({ query: 'doom' });
-    const two = await nameFor({ query: 'doom metal' });
-    assert.notStrictEqual(one, two);
-  });
-
-  it('reuses the same statement name for identical SQL (plan-cache friendly)', async () => {
-    const a = await nameFor({ query: 'doom', fields: ['meta'] });
-    const b = await nameFor({ query: 'sludge', fields: ['meta'] });
-    // Same columns + same token count => same SQL text => same name.
-    assert.strictEqual(a, b);
-  });
-
-  it('is insensitive to the order fields were selected in', async () => {
-    const forward = await nameFor({ query: 'doom', fields: ['meta', 'notes'] });
-    const reverse = await nameFor({ query: 'doom', fields: ['notes', 'meta'] });
-    assert.strictEqual(forward, reverse);
+    for (const fields of [[], ['meta'], ['notes', 'tracks', 'meta']]) {
+      for (const query of ['doom', 'doom metal', 'doom%_']) {
+        await service.searchUserAlbums({ userId: 'user1', query, fields });
+        const { opts, sql, params } = calls.at(-1);
+        assert.strictEqual(opts.name, undefined);
+        assert.strictEqual(opts.retryable, true);
+        assert.doesNotMatch(sql, /doom|user1/);
+        assert.deepStrictEqual(params, [
+          'user1',
+          ...query.split(' ').map((t) => `%${escapeLike(t)}%`),
+          26,
+        ]);
+      }
+    }
   });
 });

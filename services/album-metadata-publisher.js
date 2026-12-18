@@ -1,4 +1,5 @@
 const { coverImageUrl } = require('./list/item-mapper');
+const { invalidateViews } = require('./view-invalidation');
 
 function buildCurrentPatch(row, requestedPatch) {
   const currentValues = {};
@@ -8,6 +9,8 @@ function buildCurrentPatch(row, requestedPatch) {
     'country',
     'release_date',
     'tracks',
+    'summary',
+    'summary_source',
     'cover_image_format',
     'cover_image_updated_at',
     'cover_thumbnail_format',
@@ -41,16 +44,51 @@ function buildCurrentPatch(row, requestedPatch) {
   );
 }
 
-async function publishAlbumMetadataUpdate({
+async function publishAlbumMetadataUpdate(options) {
+  const { albumId, patch } = options;
+  if (!albumId || !patch || typeof patch !== 'object') return 0;
+  return publishAlbumMetadataBatch({
+    ...options,
+    changes: new Map([[albumId, { patch }]]),
+  });
+}
+
+function notifyRecipient(broadcast, row, albumId, change) {
+  if (Object.hasOwn(change, 'taxonomyUpdatedAt')) {
+    broadcast?.albumTaxonomyUpdated?.(
+      row.user_id,
+      albumId,
+      row.taxonomy_updated_at ?? change.taxonomyUpdatedAt
+    );
+  }
+  if (!Object.keys(change.patch).length) return;
+  const currentPatch = buildCurrentPatch(row, change.patch);
+  if (row.metadata_version == null) {
+    broadcast?.albumMetadataUpdated?.(row.user_id, albumId, currentPatch);
+  } else {
+    broadcast?.albumMetadataUpdated?.(
+      row.user_id,
+      albumId,
+      currentPatch,
+      row.metadata_version
+    );
+  }
+}
+
+async function publishAlbumMetadataBatch({
   db,
   responseCache,
   broadcast,
   logger,
-  albumId,
-  patch,
+  changes,
   operation,
 }) {
-  if (!albumId || !patch || typeof patch !== 'object') return 0;
+  if (!changes.size) return 0;
+  const ids = [...changes.keys()];
+  const predicate = ids.length === 1 ? '= $1' : '= ANY($1::text[])';
+  const fields = new Set(
+    [...changes.values()].flatMap(({ patch }) => Object.keys(patch))
+  );
 
   try {
     const result = await db.raw(
@@ -60,13 +98,16 @@ async function publishAlbumMetadataUpdate({
                 a.album,
                  a.country,
                  a.release_date,
-                a.tracks,
+                ${fields.has('tracks') ? 'a.tracks,' : ''}
+                ${fields.has('summary') || fields.has('summary_source') ? 'a.summary,a.summary_source,' : ''}
+                a.taxonomy_updated_at,
                 a.cover_image_format,
                 a.cover_image_updated_at,
                 a.cover_thumbnail_format,
                 a.cover_thumbnail_updated_at
          FROM albums a
-         WHERE a.album_id = $1
+         WHERE a.album_id ${predicate}
+         ORDER BY a.album_id
          FOR UPDATE
        ),
        versioned_snapshot AS MATERIALIZED (
@@ -75,42 +116,35 @@ async function publishAlbumMetadataUpdate({
          FROM album_snapshot
        ),
        affected_users AS (
-         SELECT DISTINCT l.user_id
+         SELECT DISTINCT l.user_id,li.album_id
          FROM lists l
          JOIN list_items li ON li.list_id = l._id
-         WHERE li.album_id = $1
+         WHERE li.album_id ${predicate}
        )
        SELECT affected_users.user_id, versioned_snapshot.*
        FROM affected_users
-       CROSS JOIN versioned_snapshot`,
-      [albumId],
+       JOIN versioned_snapshot USING(album_id)`,
+      ids.length === 1 ? ids : [ids],
       {
-        name: `${operation || 'album'}-publish-metadata-update`,
         retryable: true,
       }
     );
 
+    invalidateViews(responseCache, {
+      users: new Set(result.rows.map((r) => r.user_id)),
+      shared: true,
+    });
     for (const row of result.rows) {
-      responseCache?.invalidate?.(`:${row.user_id}`);
-      const currentPatch = buildCurrentPatch(row, patch);
-      if (row.metadata_version == null) {
-        broadcast?.albumMetadataUpdated?.(row.user_id, albumId, currentPatch);
-      } else {
-        broadcast?.albumMetadataUpdated?.(
-          row.user_id,
-          albumId,
-          currentPatch,
-          row.metadata_version
-        );
-      }
+      const albumId = row.album_id ?? ids[0];
+      const change = changes.get(albumId);
+      if (change) notifyRecipient(broadcast, row, albumId, change);
     }
-    responseCache?.invalidate?.('GET:/api/community/');
-    responseCache?.invalidate?.('GET:/api/recommendations/');
     broadcast?.sharedViewsUpdated?.();
     return result.rows.length;
   } catch (error) {
+    responseCache?.clear?.();
     logger?.warn('Failed to publish album metadata update', {
-      albumId,
+      albumCount: ids.length,
       operation,
       error: error.message,
     });
@@ -118,4 +152,4 @@ async function publishAlbumMetadataUpdate({
   }
 }
 
-module.exports = { publishAlbumMetadataUpdate };
+module.exports = { publishAlbumMetadataUpdate, publishAlbumMetadataBatch };

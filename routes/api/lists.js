@@ -2,7 +2,7 @@
  * Lists API Routes
  *
  * Thin routing layer that delegates business logic to ListService.
- * Each handler: parses request -> calls service -> invalidates cache -> responds.
+ * The list transaction publishes and invalidates caches after commit.
  *
  * NOTE: Lists are now identified by ID, not name, to support duplicate names
  * in different categories (groups).
@@ -14,36 +14,10 @@
  * @param {Object} deps - Dependencies
  */
 module.exports = (app, deps) => {
-  const {
-    ensureAuthAPI,
-    logger,
-    cacheConfigs,
-    listService,
-    albumService,
-    helpers: { invalidateListCaches },
-  } = deps;
+  const { ensureAuthAPI, logger, cacheConfigs, listService } = deps;
 
   const { createAsyncHandler } = require('../../middleware/async-handler');
   const asyncHandler = createAsyncHandler(logger);
-
-  async function notifyTaxonomyUpdates(results = []) {
-    if (typeof albumService?.notifyTaxonomyUpdated !== 'function') return;
-    for (const result of results) {
-      if (!result?.taxonomyUpdatedAt || !result.albumId) continue;
-      await albumService.notifyTaxonomyUpdated(
-        result.albumId,
-        result.taxonomyUpdatedAt
-      );
-    }
-  }
-
-  function scheduleTaxonomyUpdates(results) {
-    void notifyTaxonomyUpdates(results).catch((error) => {
-      logger.warn('Failed to broadcast album taxonomy updates', {
-        error: error.message,
-      });
-    });
-  }
 
   // ============================================
   // GET ROUTES
@@ -96,7 +70,10 @@ module.exports = (app, deps) => {
     asyncHandler(async (req, res) => {
       const { id } = req.params;
       const isExport = req.query.export === 'true';
-      const profile = req.query.profile === 'core' ? 'core' : 'full';
+      const profile =
+        !isExport && ['core', 'details', 'ranks'].includes(req.query.profile)
+          ? req.query.profile
+          : 'full';
 
       const result = await listService.getListById(id, req.user._id, {
         isExport,
@@ -108,7 +85,9 @@ module.exports = (app, deps) => {
       }
       res.set('X-List-Revision', result.list.revision);
 
-      if (isExport) {
+      if (profile === 'details') {
+        res.json({ revision: result.list.revision, items: result.items });
+      } else if (isExport) {
         res.json({
           _metadata: {
             list_id: result.list._id,
@@ -145,8 +124,6 @@ module.exports = (app, deps) => {
           req.user._id,
           updates
         );
-
-        invalidateListCaches(req.user._id);
 
         res.json({
           success: true,
@@ -190,9 +167,6 @@ module.exports = (app, deps) => {
         albums,
       });
 
-      invalidateListCaches(req.user._id);
-      scheduleTaxonomyUpdates(result.sourceObservationResults);
-
       res.status(201).json({
         success: true,
         _id: result.listId,
@@ -219,8 +193,6 @@ module.exports = (app, deps) => {
         year,
         groupId: newGroupId,
       });
-
-      invalidateListCaches(req.user._id, id);
 
       // Broadcast rename event if name changed
       const broadcast = req.app.locals.broadcast;
@@ -259,9 +231,6 @@ module.exports = (app, deps) => {
           );
         res.set('X-List-Revision', list.revision);
 
-        invalidateListCaches(req.user._id, id);
-        scheduleTaxonomyUpdates(sourceObservationResults);
-
         res.json({
           success: true,
           count,
@@ -295,8 +264,6 @@ module.exports = (app, deps) => {
       );
       res.set('X-List-Revision', list.revision);
 
-      invalidateListCaches(req.user._id, id);
-
       res.json({ success: true });
     }, 'reordering list')
   );
@@ -324,8 +291,6 @@ module.exports = (app, deps) => {
         comment,
         req.get('If-Match')?.replace(/^"|"$/g, '')
       );
-
-      invalidateListCaches(req.user._id, id);
 
       res.json({ success: true, ...result });
     }, 'updating comment')
@@ -355,8 +320,6 @@ module.exports = (app, deps) => {
         req.get('If-Match')?.replace(/^"|"$/g, '')
       );
 
-      invalidateListCaches(req.user._id, id);
-
       res.json({ success: true, ...result });
     }, 'updating comment 2')
   );
@@ -375,13 +338,30 @@ module.exports = (app, deps) => {
         reason
       );
 
-      invalidateListCaches(req.user._id, id);
+      res.set('X-List-Revision', result.list.revision);
       res.json({
         success: true,
         is_disqualified: result.is_disqualified,
         disqualification_reason: result.disqualification_reason,
       });
     }, 'updating ranking eligibility')
+  );
+
+  app.post(
+    '/api/lists/:id/transfer',
+    ensureAuthAPI,
+    asyncHandler(async (req, res) => {
+      const { targetListId, targetRevision, itemIds, mode } = req.body || {};
+      res.json(
+        await listService.transferItems(req.user._id, req.params.id, {
+          targetListId,
+          targetRevision,
+          itemIds,
+          mode,
+          sourceRevision: req.get('If-Match')?.replace(/^"|"$/g, ''),
+        })
+      );
+    }, 'transferring list items')
   );
 
   // Incremental list update (add/remove/update items without full rebuild)
@@ -401,16 +381,16 @@ module.exports = (app, deps) => {
           added,
           removed,
           updated,
+          matchTitle: req.body.matchTitle === true,
+          returnItems: req.get('Prefer') === 'return=representation',
           expectedRevision: req.get('If-Match')?.replace(/^"|"$/g, ''),
         });
         res.set('X-List-Revision', result.list.revision);
 
-        invalidateListCaches(req.user._id, id);
-        scheduleTaxonomyUpdates(result.sourceObservationResults);
-
         res.json({
           success: true,
           changes: result.changeCount,
+          savedItems: result.savedItems,
           addedItems: result.addedItems,
           duplicates: result.duplicateAlbums,
           sourceObservationResults: result.sourceObservationResults,
@@ -440,8 +420,6 @@ module.exports = (app, deps) => {
           req.user._id,
           isMain
         );
-
-        invalidateListCaches(req.user._id);
 
         if (result.isRemoval) {
           return res.json({ success: true, year: result.year || null });
@@ -473,8 +451,6 @@ module.exports = (app, deps) => {
       const { id } = req.params;
 
       await listService.deleteList(id, req.user._id);
-
-      invalidateListCaches(req.user._id, id, { groups: true });
 
       res.json({ success: true });
     }, 'deleting list')

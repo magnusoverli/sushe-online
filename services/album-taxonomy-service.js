@@ -105,6 +105,43 @@ function formatMutationResult(row) {
   };
 }
 
+function normalizeManualOverrides(overrides) {
+  if (overrides === null) return null;
+  const normalized = {};
+  for (const field of GENRE_FIELDS) {
+    if (!Object.hasOwn(overrides, field) || overrides[field] === undefined)
+      continue;
+    normalized[field] =
+      overrides[field] === null
+        ? null
+        : normalizeTaxonomyTerm(overrides[field], field);
+  }
+  return normalized;
+}
+
+function setManualOverrides(taxonomy, row, overrides, updatedBy) {
+  const fields = overrides === null ? GENRE_FIELDS : Object.keys(overrides);
+  preserveImportedGenres(taxonomy, row, fields);
+  for (const field of fields) {
+    if (overrides === null) {
+      delete taxonomy.manual_overrides[field];
+      continue;
+    }
+    taxonomy.manual_overrides[field] = {
+      value: overrides[field] || null,
+      source: 'manual',
+      updated_by: updatedBy ?? null,
+      updated_at: new Date().toISOString(),
+    };
+  }
+}
+
+function projectManualOverrides(row, overrides, updatedBy) {
+  const taxonomy = parseTaxonomy(row.album_taxonomy);
+  setManualOverrides(taxonomy, row, overrides, updatedBy);
+  return { album_taxonomy: taxonomy, ...deriveStoredGenres(taxonomy) };
+}
+
 function createAlbumTaxonomyService(deps = {}) {
   const { db } = deps;
   const log = deps.logger || logger;
@@ -181,40 +218,17 @@ function createAlbumTaxonomyService(deps = {}) {
       throw new TypeError('updatedBy must be a string or null');
     }
 
-    const fields =
-      overrides === null
-        ? GENRE_FIELDS
-        : GENRE_FIELDS.filter((field) => Object.hasOwn(overrides, field));
+    const normalized = normalizeManualOverrides(overrides);
+    const fields = normalized === null ? GENRE_FIELDS : Object.keys(normalized);
     if (fields.length === 0) return null;
 
-    const normalized = Object.fromEntries(
-      fields.map((field) => [
-        field,
-        overrides === null || overrides[field] === null
-          ? null
-          : normalizeTaxonomyTerm(overrides[field], field),
-      ])
-    );
     const result = await runMutation(albumId, options, (taxonomy, row) => {
-      preserveImportedGenres(taxonomy, row, fields);
-      fields.forEach((field) => {
-        const value = normalized[field];
-        if (overrides === null) {
-          delete taxonomy.manual_overrides[field];
-          return;
-        }
-        taxonomy.manual_overrides[field] = {
-          value: value || null,
-          source: 'manual',
-          updated_by: options.updatedBy ?? null,
-          updated_at: new Date().toISOString(),
-        };
-      });
+      setManualOverrides(taxonomy, row, normalized, options.updatedBy);
     });
     log.info('Album manual genre overrides applied', {
       albumId,
       fields,
-      reset: fields.filter((field) => !normalized[field]),
+      reset: fields.filter((field) => !normalized?.[field]),
     });
     return result;
   }
@@ -232,6 +246,8 @@ function createAlbumTaxonomyService(deps = {}) {
 }
 
 module.exports = {
+  normalizeManualOverrides,
+  projectManualOverrides,
   createAlbumTaxonomyService,
   projectTaxonomyForRead,
 };

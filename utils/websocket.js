@@ -71,6 +71,7 @@ function createBroadcast(getIO, logger) {
           listId,
           updatedAt: new Date().toISOString(),
           ...(options.revision != null ? { revision: options.revision } : {}),
+          ...(options.privateEdit && { privateEdit: true }),
         },
         options
       );

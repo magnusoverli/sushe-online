@@ -11,9 +11,9 @@
  * @module album-transfer
  */
 
-import { isAlbumInList, isSameListItem } from '../utils/album-list-utils.js';
-import { getListRevision } from './list-revisions.js';
+import { isSameListItem } from '../utils/album-list-utils.js';
 import { createAlbumIdentity } from '../utils/album-identity.js';
+import { requestTransfer } from './list-transfer-request.js';
 
 const TRANSFER_COPY = {
   move: { verb: 'Move', past: 'Moved' },
@@ -27,22 +27,6 @@ const TRANSFER_COPY = {
  */
 export function formatAlbumCount(count) {
   return `${count} album${count === 1 ? '' : 's'}`;
-}
-
-function toTransferCopy(album) {
-  const copy = { ...album };
-  delete copy._id;
-  delete copy.list_id;
-  delete copy.listId;
-  return copy;
-}
-
-function wasReportedDuplicate(album, duplicates) {
-  return duplicates.some(
-    (item) =>
-      (item.album_id && item.album_id === album.album_id) ||
-      (item.artist === album.artist && item.album === album.album)
-  );
 }
 
 function describeOutcome(mode, transferred, skippedCount, targetListName) {
@@ -82,91 +66,19 @@ function resolveTransferLists(deps, targetListId) {
   return { sourceListId, sourceAlbums };
 }
 
-async function loadTargetAlbums(deps, targetListId) {
-  const { getListData, setListData, apiCall } = deps;
-  const cached = getListData(targetListId);
-  if (cached) return cached;
-
-  const fetched = await apiCall(
-    `/api/lists/${encodeURIComponent(targetListId)}`
-  );
-  if (!Array.isArray(fetched))
-    throw new Error('Unable to load destination list');
-  if (setListData) setListData(targetListId, fetched);
-  return fetched;
-}
-
-/**
- * Remove the transferred albums from the source list once the destination is
- * durable. Restores them locally if the source save fails, because the
- * destination already has them: they then exist in both lists.
- */
-async function removeTransferredFromSource(deps, context) {
-  const { getListData, saveList } = deps;
-  const { sourceListId, sourceAlbums, sourceRevision, transferred } = context;
-
-  // Re-read the source because realtime may have replaced its array.
-  const latestSource = getListData(sourceListId) || sourceAlbums;
-  const removals = transferred.map((album) => ({
-    album,
-    index: latestSource.findIndex((candidate) =>
-      isSameListItem(candidate, album)
-    ),
-  }));
-  if (removals.some(({ index }) => index < 0))
-    throw new Error(
-      `${transferred.length === 1 ? 'Album' : 'Albums'} copied, but the source changed. Review both lists.`
-    );
-
-  // Splice from the back so earlier indices stay valid; restore front-first.
-  const byIndexDesc = [...removals].sort((a, b) => b.index - a.index);
-  byIndexDesc.forEach(({ index }) => latestSource.splice(index, 1));
-  try {
-    await saveList(sourceListId, latestSource, undefined, {
-      expectedRevision: sourceRevision,
-    });
-  } catch (error) {
-    console.error('Error saving lists after move:', error);
-    [...byIndexDesc]
-      .reverse()
-      .forEach(({ index, album }) => latestSource.splice(index, 0, album));
-    throw error;
-  }
-}
-
 /**
  * Transfer (move or copy) albums from the current list to a target list.
  *
- * Albums already in the target are skipped. The destination is written first
- * and the source only after that write is acknowledged, each in one request
- * regardless of how many albums are transferred.
- *
- * @param {Object} deps - Injected dependencies
- * @param {Function} deps.getCurrentList - Get current list ID
- * @param {Function} deps.getLists - Get all lists metadata map
- * @param {Function} deps.getListData - Get album array for a list
- * @param {Function} [deps.setListData] - Cache a fetched destination list
- * @param {Function} deps.getListMetadata - Get metadata for a list
- * @param {Function} deps.saveList - Save list to server
- * @param {Function} deps.displayAlbums - Render current list data
- * @param {Function} deps.showToast - Show toast notification
- * @param {Function} deps.apiCall - Make API call
- * @param {Object} options - Transfer options
- * @param {Object[]} options.albums - Albums from the current (source) list
- * @param {string} options.targetListId - Target list ID
- * @param {string} options.mode - 'move' or 'copy'
- * @returns {Promise<{ transferred: Object[], skipped: Object[] }>} Outcome
+ * Only the server decides which items were inserted, under both list locks.
  */
 export async function transferAlbumsToList(deps, options) {
-  const { getCurrentList, getListData, getListMetadata, saveList } = deps;
-  const { displayAlbums, showToast } = deps;
+  const { getListMetadata, showToast } = deps;
   const { targetListId, mode } = options;
 
   const { sourceListId, sourceAlbums } = resolveTransferLists(
     deps,
     targetListId
   );
-  const sourceRevision = getListRevision(sourceListId);
 
   // Callers may hold albums from an older render; act on the live entries.
   const albums = (options.albums || []).map((album) =>
@@ -176,69 +88,23 @@ export async function transferAlbumsToList(deps, options) {
     throw new Error('Album not found');
 
   const targetListName = getListMetadata(targetListId)?.name || 'Unknown';
-  const targetAlbums = await loadTargetAlbums(deps, targetListId);
-
-  if (albums.some((album) => !sourceAlbums.includes(album)))
-    throw new Error('Source album changed while loading the destination');
-
-  const skipped = albums.filter((album) => isAlbumInList(album, targetAlbums));
-  const candidates = albums.filter((album) => !skipped.includes(album));
-  if (candidates.length === 0) {
+  const { transferred, skipped } = await requestTransfer(deps, {
+    albums,
+    sourceListId,
+    targetListId,
+    mode,
+  });
+  if (!transferred.length) {
     showToast(
       albums.length === 1
         ? `"${albums[0].album}" already exists in "${targetListName}"`
         : `All ${formatAlbumCount(albums.length)} already exist in "${targetListName}"`,
       'error'
     );
-    return { transferred: [], skipped };
-  }
-
-  // Add to the target; keep the source intact until that write is acknowledged.
-  const copies = candidates.map(toTransferCopy);
-  targetAlbums.push(...copies);
-
-  let transferred = candidates;
-  try {
-    const outcome = await saveList(targetListId, targetAlbums);
-    const duplicates = outcome?.duplicates || [];
-    if (duplicates.length) {
-      transferred = candidates.filter(
-        (album) => !wasReportedDuplicate(album, duplicates)
-      );
-      if (transferred.length === 0)
-        throw new Error(
-          'Destination reported duplicates; the source was kept.'
-        );
-    }
-  } catch (error) {
-    console.error(`Error saving lists after ${mode}:`, error);
-
-    // Undo the optimistic insertions, not unrelated items appended meanwhile.
-    copies.forEach((copy) => {
-      const pushedIndex = targetAlbums.indexOf(copy);
-      if (pushedIndex !== -1) targetAlbums.splice(pushedIndex, 1);
-    });
-
-    throw error;
-  }
-
-  if (mode === 'move') {
-    await removeTransferredFromSource(deps, {
-      sourceListId,
-      sourceAlbums,
-      sourceRevision,
-      transferred,
-    });
-  }
-
-  if (mode === 'move' && getCurrentList() === sourceListId) {
-    displayAlbums(getListData(sourceListId) || sourceAlbums);
-  } else if (getCurrentList() === targetListId) {
-    displayAlbums(getListData(targetListId) || targetAlbums);
-  }
-
-  const skippedCount = albums.length - transferred.length;
-  showToast(describeOutcome(mode, transferred, skippedCount, targetListName));
+  } else
+    showToast(
+      describeOutcome(mode, transferred, skipped.length, targetListName)
+    );
   return { transferred, skipped };
 }
 
@@ -330,7 +196,14 @@ export function createTransferHelpers(transferDeps, uiDeps) {
         await run();
       } catch (error) {
         console.error(`${errorMessage}:`, error);
-        showToast(errorMessage, 'error');
+        showToast(
+          error.code === 'LIST_CONFLICT' ||
+            error.code === 'YEAR_LOCKED' ||
+            error.code === 'LIST_REVISION_REQUIRED'
+            ? error.message
+            : errorMessage,
+          'error'
+        );
       }
     });
   }

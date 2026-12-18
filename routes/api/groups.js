@@ -2,7 +2,7 @@
  * Groups API Routes
  *
  * Thin route handlers that delegate to group-service.js for business logic.
- * Handles: request parsing, response formatting, cache invalidation.
+ * Handles request parsing and response formatting.
  */
 
 /**
@@ -11,7 +11,7 @@
  * @param {Object} deps - Dependencies
  */
 module.exports = (app, deps) => {
-  const { ensureAuthAPI, logger, responseCache, groupService } = deps;
+  const { ensureAuthAPI, logger, groupService } = deps;
 
   const { createAsyncHandler } = require('../../middleware/async-handler');
   const asyncHandler = createAsyncHandler(logger);
@@ -41,9 +41,6 @@ module.exports = (app, deps) => {
           req.body.name
         );
 
-        responseCache.invalidate(`GET:/api/groups:${req.user._id}`);
-        responseCache.invalidate('GET:/api/app-bootstrap');
-
         res.status(201).json(group);
       },
       'creating collection',
@@ -61,9 +58,6 @@ module.exports = (app, deps) => {
           name: req.body.name,
           sortOrder: req.body.sortOrder,
         });
-
-        responseCache.invalidate(`GET:/api/groups:${req.user._id}`);
-        responseCache.invalidate('GET:/api/app-bootstrap');
 
         res.json({ success: true });
       },
@@ -84,10 +78,6 @@ module.exports = (app, deps) => {
           req.query.force === 'true'
         );
 
-        responseCache.invalidate(`GET:/api/groups:${req.user._id}`);
-        responseCache.invalidate(`GET:/api/lists:${req.user._id}`);
-        responseCache.invalidate('GET:/api/app-bootstrap');
-
         res.json({ success: true, listsUnassigned: result.listsUnassigned });
       },
       'deleting group',
@@ -102,9 +92,6 @@ module.exports = (app, deps) => {
     asyncHandler(
       async (req, res) => {
         await groupService.reorderGroups(req.user._id, req.body.order);
-
-        responseCache.invalidate(`GET:/api/groups:${req.user._id}`);
-        responseCache.invalidate('GET:/api/app-bootstrap');
 
         res.json({ success: true });
       },
@@ -124,10 +111,6 @@ module.exports = (app, deps) => {
           req.params.id,
           { groupId: req.body.groupId, year: req.body.year }
         );
-
-        responseCache.invalidate(`GET:/api/lists:${req.user._id}`);
-        responseCache.invalidate(`GET:/api/groups:${req.user._id}`);
-        responseCache.invalidate('GET:/api/app-bootstrap');
 
         res.json({
           success: true,
@@ -151,9 +134,6 @@ module.exports = (app, deps) => {
           req.body.groupId,
           req.body.order
         );
-
-        responseCache.invalidate(`GET:/api/lists:${req.user._id}`);
-        responseCache.invalidate('GET:/api/app-bootstrap');
 
         res.json({ success: true });
       },

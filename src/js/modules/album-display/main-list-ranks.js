@@ -48,7 +48,7 @@ export function createMainListRanks({
     let items;
     try {
       items = await apiCall(
-        `/api/lists/${encodeURIComponent(entry.main._id)}?profile=core`
+        `/api/lists/${encodeURIComponent(entry.main._id)}?profile=ranks`
       );
       if (!Array.isArray(items)) throw new Error('Invalid main list response');
     } catch (error) {

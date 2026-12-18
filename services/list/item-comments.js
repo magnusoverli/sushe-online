@@ -60,7 +60,7 @@ function createItemComments(deps = {}) {
           error: 'Album not found in list',
         });
       }
-      await readRevision(client, list);
+      await readRevision(client, list, 'private');
       return { listId: list._id, revision: list.revision };
     });
 

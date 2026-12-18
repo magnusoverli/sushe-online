@@ -17,13 +17,13 @@ function checkRevision(list, expected) {
   }
 }
 
-async function readRevision(client, list) {
+async function readRevision(client, list, kind) {
   const { rows } = await client.query(
     'SELECT revision FROM lists WHERE _id = $1',
     [list._id]
   );
   list.revision = String(rows[0].revision);
-  recordListContentChange(client, list);
+  recordListContentChange(client, list, kind);
 }
 
 module.exports = { checkRevision, readRevision };

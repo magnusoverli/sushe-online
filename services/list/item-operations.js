@@ -167,7 +167,11 @@ async function applySourceObservations(ctx, client, entries, result) {
     );
     result.sourceObservationResults.push(applied.result);
     if (applied.result.status === 'applied')
-      recordChangedAlbum(client, entry.albumId);
+      recordChangedAlbum(
+        client,
+        entry.albumId,
+        applied.result.taxonomyUpdatedAt
+      );
     result.warnings.push(...applied.warnings);
   }
 }

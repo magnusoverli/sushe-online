@@ -86,7 +86,7 @@ async function reorderItems(ctx, listId, userId, order, expectedRevision) {
     effectivePos = orderedItemIds.length;
     if (list.isMain && updated.rowCount)
       recordAggregateYears(client, list.year);
-    await readRevision(client, list);
+    await readRevision(client, list, 'order');
   });
 
   ctx.logger?.info('List reordered', {

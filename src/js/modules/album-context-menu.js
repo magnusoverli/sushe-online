@@ -116,7 +116,6 @@ export function createAlbumContextMenu(deps = {}) {
       getListData,
       setListData,
       getListMetadata,
-      saveList,
       displayAlbums,
       showToast,
       apiCall,
