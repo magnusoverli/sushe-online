@@ -32,10 +32,10 @@ html[data-ui='gothic'] {
    max-height + overflow: hidden, which would clip the device picker that
    opens above the footer, and paints its own background over the glow. */
 html[data-ui='gothic'] .g-player.spotify-miniplayer {
-  /* The whole bar sits at dropdown level: the rail and the raised cover
-     stay above list rows, and the device picker inside keeps that level. */
+  /* Its own layer, above list rows and headers (so they never cover the
+     rail, the raised cover or the device picker) and below context menus. */
   position: relative;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-player);
   max-height: none;
   overflow: visible;
   display: flex;
