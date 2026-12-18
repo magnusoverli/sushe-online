@@ -11,7 +11,7 @@ html[data-ui='gothic'] {
   --g-player-rail-cut: linear-gradient(
     to right,
     transparent var(--g-player-rail-clear),
-    #000 var(--g-player-rail-clear)
+    black var(--g-player-rail-clear)
   );
   --g-player-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h80M22 7l-8-6M36 7l-8 6M81 7l4-4 4 4-4 4z'/%3E%3C/svg%3E");
 }
@@ -60,8 +60,8 @@ html[data-ui='gothic'] .g-player::after {
 html[data-ui='gothic'] .g-player::before {
   --g-player-rail-plain: linear-gradient(
       transparent 6.5px,
-      #000 6.5px,
-      #000 7.5px,
+      black 6.5px,
+      black 7.5px,
       transparent 7.5px
     )
     0 0 / var(--g-player-rail-clear) 14px no-repeat;
