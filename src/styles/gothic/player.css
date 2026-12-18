@@ -9,8 +9,13 @@ html[data-ui='gothic'] {
   --g-player-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h80M22 7l-8-6M36 7l-8 6M81 7l4-4 4 4-4 4z'/%3E%3C/svg%3E");
 }
 
-html[data-ui='gothic'] .g-player {
+/* .spotify-miniplayer is also the classic bar's class: it folds away with
+   max-height + overflow: hidden, which would clip the device picker that
+   opens above the footer, and paints its own background over the glow. */
+html[data-ui='gothic'] .g-player.spotify-miniplayer {
   position: relative;
+  max-height: none;
+  overflow: visible;
   display: flex;
   align-items: center;
   min-height: var(--g-player-height);
@@ -81,7 +86,7 @@ html[data-ui='gothic'] .g-player-active {
      the display face have room. */
   grid-template-columns:
     minmax(var(--sidebar-width), 1fr)
-    minmax(24rem, 2fr)
+    minmax(0, 2fr)
     var(--g-player-side-width);
   align-items: center;
   width: 100%;
@@ -223,6 +228,18 @@ html[data-ui='gothic'] .g-player-controls::after {
 
 html[data-ui='gothic'] .g-player-controls::after {
   transform: scaleX(-1);
+}
+
+/* Narrow desktops: drop the thorn rules so the controls keep their room. */
+@media (max-width: 1279px) {
+  html[data-ui='gothic'] .g-player-controls::before,
+  html[data-ui='gothic'] .g-player-controls::after {
+    display: none;
+  }
+
+  html[data-ui='gothic'] .g-player-center {
+    padding: 0 24px;
+  }
 }
 
 html[data-ui='gothic'] .g-player-skip {

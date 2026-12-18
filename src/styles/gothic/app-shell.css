@@ -712,16 +712,10 @@ html[data-ui='gothic'] #albumSearchOptionsBtn[aria-expanded='true'] {
   color: var(--g-ink-strong);
 }
 
-/* The classic miniplayer folds away with max-height + overflow: hidden,
-   which would clip the device picker that opens above the footer. */
-html[data-ui='gothic'] .g-player.spotify-miniplayer {
-  max-height: none;
-  overflow: visible;
-  background: var(--g-ground);
-}
-
+/* The play button is a .g-btn-hex: its hexagon is painted by pseudo
+   elements, so the classic green hover fill must not show behind it. */
 html[data-ui='gothic'] #miniplayerPlayPause:hover {
-  background: var(--tint);
+  background: transparent;
   transform: none;
 }
 
