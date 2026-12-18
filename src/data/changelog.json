@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-18",
+    "category": "perf",
+    "description": "Faster list switching, album transfers, and bulk metadata updates.",
+    "hash": "cbb7f108c350cddc2aa181d134eda0523926d334",
+    "commitMessage": "Speed up list switching, album transfers and bulk metadata updates (#471)\n\n- Fetch only missing list details and rank IDs, and render while covers load.\n- Reconcile saved album identities and move or copy items in one transaction.\n- Invalidate affected views once after commit and batch metadata writes and notifications.\n- Reduce search, duplicate matching and community count costs.\n- Add PostgreSQL benchmarks and regression coverage for conflicts, rollback and cache isolation."
+  },
+  {
+    "date": "2026-12-18",
     "category": "ui",
     "description": "Removed the Classic interface, Gothic Precision is now the only theme.",
     "hash": "432c9d42085251f8ab9070c9e89c8902732743e0",
