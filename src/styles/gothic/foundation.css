@@ -61,7 +61,6 @@ html[data-ui='gothic'] {
     var(--g-control-tint) 42%,
     transparent
   );
-  --g-icon-frame: color-mix(in srgb, var(--g-accent) 20%, var(--g-ink));
 
   --g-radius: 0;
 

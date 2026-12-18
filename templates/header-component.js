@@ -12,13 +12,19 @@ const CLASSIC_SEARCH_ICON = '<i class="fas fa-search text-lg"></i>';
  * elsewhere. Shared by the classic and Gothic Precision headers; the Gothic
  * header passes its own hexagon search icon.
  */
-const mobileNavButtons = (activeSection, searchIcon = CLASSIC_SEARCH_ICON) =>
+const CLASSIC_NAV_BUTTON = 'p-2 -m-2 text-gray-400 active:text-white';
+
+const mobileNavButtons = (
+  activeSection,
+  searchIcon = CLASSIC_SEARCH_ICON,
+  searchClass = CLASSIC_NAV_BUTTON
+) =>
   activeSection === 'home'
     ? `
         <button type="button" data-app-action="toggle-mobile-menu" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Open menu">
           <i class="fas fa-bars text-lg"></i>
         </button>
-        <button id="mobileAlbumSearchBtn" type="button" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target" aria-label="Search albums" aria-controls="mobileAlbumSearchBar" aria-expanded="false">
+        <button id="mobileAlbumSearchBtn" type="button" class="lg:hidden ${searchClass} touch-target" aria-label="Search albums" aria-controls="mobileAlbumSearchBar" aria-expanded="false">
           ${searchIcon}
         </button>
         `

@@ -4,19 +4,19 @@
  * actions, footer player) uses these; album rows keep the icon font.
  */
 
-// The hexagon the header icons sit in; .g-icon-frame tints it like a button
-// outline (src/styles/gothic/components.css).
-const HEX_FRAME =
-  '<path class="g-icon-frame" d="M12 2L20.7 7V17L12 22L3.3 17V7Z"/>';
-
 const ICON_PATHS = {
   sliders:
     '<path d="M3 6H21M3 12H21M3 18H21"/>' +
     '<path class="g-icon-cutout" d="M8 4L10 6L8 8L6 6Z M16 10L18 12L16 14L14 12Z M10 16L12 18L10 20L8 18Z"/>',
   x: '<path d="M6 6L18 18M18 6L6 18"/>',
-  about: `${HEX_FRAME}<path d="M12 11V17M12 7.5V8.5"/>`,
-  settings: `${HEX_FRAME}<circle cx="12" cy="12" r="3.2"/>`,
-  search: `${HEX_FRAME}<circle cx="11.2" cy="11.2" r="3.6"/><path d="M13.8 13.8L16.6 16.6"/>`,
+  // The header's glyphs sit inside hexagon buttons (.g-btn-hex), so they
+  // are drawn bare, like the list head's Columns and ⋮ icons.
+  about: '<path d="M12 3L13.5 5L12 7L10.5 5Z M10 10.5H12V19.5M9.5 19.5H14.5"/>',
+  settings:
+    '<circle cx="12" cy="12" r="2.8"/>' +
+    '<path d="M8.8 6.4L9.8 3.7H14.2L15.2 6.4L18.1 5.9L20.3 9.8L18.4 12L20.3 14.2L18.1 18.1L15.2 17.6L14.2 20.3H9.8L8.8 17.6L5.9 18.1L3.7 14.2L5.6 12L3.7 9.8L5.9 5.9Z"/>',
+  search:
+    '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.2 15.2L20.5 20.5"/>',
   collapse: '<path d="M15 5L8 12L15 19M20 5V19"/>',
   plus: '<path d="M12 4V20M4 12H20"/>',
   collection: '<path d="M3 7H21V20H3Z M6 4H18"/>',

@@ -1,4 +1,4 @@
-/* Shared Gothic Precision controls: buttons, the hexagon icon button,
+/* Shared Gothic Precision controls: buttons, the bare icon button,
    eyebrow labels and popover panels. */
 html[data-ui='gothic'] .g-icon {
   display: block;
@@ -75,8 +75,7 @@ html[data-ui='gothic'] .g-btn-block {
   height: 44px;
 }
 
-/* Hexagonal buttons, in the geometry of the header's hexagon icons and the
-   phone's Add album seal. A border can't follow a clip-path, so the frame
+/* Hexagonal buttons, in the geometry of the phone's Add album seal. A border can't follow a clip-path, so the frame
    is two clipped layers: the edge colour, and the fill 1.2px inside it.
    .g-btn-hex is a pointy-top hexagon for one icon; .g-btn-hex-wide
    stretches it sideways with pointed ends for a labelled button. A
@@ -164,7 +163,7 @@ html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide):focus-visible {
   --g-hex-edge: var(--g-ink-bright);
 }
 
-/* Hexagon icon button (About, Settings): the hexagon is the icon. */
+/* Bare icon button (the drawer's close control). */
 html[data-ui='gothic'] .g-icon-btn {
   display: grid;
   place-items: center;
@@ -179,27 +178,6 @@ html[data-ui='gothic'] .g-icon-btn {
 
 html[data-ui='gothic'] .g-icon-btn:hover {
   color: var(--g-ink-strong);
-}
-
-html[data-ui='gothic'] .g-icon-btn .g-icon {
-  width: 22px;
-  height: 22px;
-}
-
-/* The hexagon drawn around a header icon is its outline: accent-tinted like
-   every other control frame, while the glyph inside keeps the ink colour. */
-html[data-ui='gothic'] .g-icon-frame {
-  stroke: var(--g-icon-frame);
-  transition: stroke 0.15s ease;
-}
-
-html[data-ui='gothic'] :is(.g-icon-btn, .g-search-toggle):hover .g-icon-frame {
-  stroke: currentColor;
-}
-
-/* Inside the open search field the spyglass is muted as a whole. */
-html[data-ui='gothic'] .g-search.is-open .g-icon-frame {
-  stroke: currentColor;
 }
 
 /* Popover panels: graphite, sharp, a hairline frame. */
