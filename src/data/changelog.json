@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-18",
+    "category": "ui",
+    "description": "Tooltips now stay visible above the footer with centered playback controls.",
+    "hash": "ff0bb438961d01849e996dc0b3818beb189f552d",
+    "commitMessage": "Keep tooltips above the Gothic footer, center playback controls and give gems solid fills (#468)\n\n* Center playback controls under the Gothic footer rail and remove gem halos\n\n- Use equal side columns so the play button stays aligned at every desktop width.\n- Keep the gems’ solid fill and double outline while removing the gradient over the album list.\n- Check the button and rail centerlines at four widths in Chromium.\n\n* Give Gothic rail gems the same opaque fill as the footer\n\n- Paint the mobile header, list title and sidebar diamonds separately from their outlines so content cannot show through.\n- Share the accent-tinted fill with the footer and inline ornaments.\n- Compare the rendered interiors against the footer over light and dark content in Chromium.\n\n* Keep album and recommendation tooltips above the footer rail\n\n- Lift summaries, taxonomy and recommendation popups only by the overlap, keeping their horizontal placement.\n- Fit long content into short windows and keep it scrollable when the player appears.\n- Test hover placement on both sides of the trigger and changes in player visibility."
+  },
+  {
+    "date": "2026-12-18",
     "category": "feature",
     "description": "Your main list rankings now appear while browsing other lists of the same year.",
     "hash": "ecf9eae01785bde8e35b99625b5b1902e2a60304",
