@@ -19,11 +19,11 @@ function rymSnapshot(overrides = {}) {
   };
 }
 
-function createHarness(taxonomy) {
+function createHarness(taxonomy, genres = {}) {
   const client = {
     query: mock.fn(async (sql, params) => {
       if (sql.includes('SELECT album_taxonomy')) {
-        return { rows: [{ album_taxonomy: taxonomy }], rowCount: 1 };
+        return { rows: [{ album_taxonomy: taxonomy, ...genres }], rowCount: 1 };
       }
       if (sql.includes('UPDATE albums')) {
         return {
@@ -55,6 +55,27 @@ function createHarness(taxonomy) {
 }
 
 describe('album-taxonomy-service', () => {
+  it('keeps the other imported genre when editing a single field without taxonomy data', async () => {
+    const { service } = createHarness(
+      { schema_version: 1, manual_overrides: {} },
+      { genre_1: 'Progressive Metal', genre_2: 'Art Rock' }
+    );
+    const changed = await service.applyManualGenreOverrides('album-1', {
+      genre_1: 'Gothic Metal',
+    });
+    assert.strictEqual(changed.genre_1, 'Gothic Metal');
+    assert.strictEqual(changed.genre_2, 'Art Rock');
+    assert.deepStrictEqual(changed.album_taxonomy.manual_overrides.genre_2, {
+      value: 'Art Rock',
+      source: 'legacy_backfill',
+    });
+    const cleared = await service.applyManualGenreOverrides('album-1', {
+      genre_2: null,
+    });
+    assert.strictEqual(cleared.genre_1, 'Progressive Metal');
+    assert.strictEqual(cleared.genre_2, '');
+  });
+
   it('treats an omitted old-client snapshot as a no-op', async () => {
     const harness = createHarness({ schema_version: 1, manual_overrides: {} });
 
