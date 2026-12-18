@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-18",
+    "category": "fix",
+    "description": "Fixed device picker staying visible above the page correctly.",
+    "hash": "c2bd38101b1236f70002e5cfff0555e44380201f",
+    "commitMessage": "Keep the device picker above the page after the rail change (#464)\n\n* Order the footer rail without trapping the device picker\n\nDrop the stacking context on .g-player-active, which capped the device\npopover's z-index. The rail now sits at layer 0 first in the footer, so\nthe positioned play hexagon and cover still paint over a gem's halo.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Raise the footer player to dropdown level\n\nThe bar now forms its own stacking context at --z-dropdown, so list rows\n(the now-playing row sits at z-index 1) never paint over the rail or the\nraised cover, and the device picker inside keeps dropdown level.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Seat the footer player below context menus\n\nA --z-player token (40) puts the bar above list rows, sticky list headers\nand column toggles, and below the z-50 context menus that can open into\nthe footer.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Keep the device picker clear of the page header\n\nThe footer's layer sits under the header, so the picker now caps its\nheight to the space between them and its device list scrolls on short\nviewports.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-18",
     "category": "feature",
     "description": "Edit album fields directly in anchored popovers on the page.",
     "hash": "61acb9888844c6847c4f639ef3883cba795fa985",
