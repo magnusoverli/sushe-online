@@ -215,10 +215,10 @@ html[data-ui='gothic'] .g-spine {
   --g-spine-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='360' fill='none' stroke='black'%3E%3Cpath d='M7 0v360M7 30 1 22M7 44l6-8'/%3E%3C/svg%3E");
   --g-spine-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='360' fill='none' stroke='black'%3E%3Cpath d='M7 166l4 14-4 14-4-14z'/%3E%3C/svg%3E");
   position: absolute;
-  /* Runs the sidebar's full height: from the header's bottom rule down to
-     the top of the footer / player bar. */
+  /* Runs from the header's bottom rule down to just above the player's
+     cover, which rises through the footer rail. */
   top: 0;
-  bottom: 0;
+  bottom: var(--g-spine-end, 0px);
   left: 4px;
   width: 14px;
   pointer-events: none;
@@ -235,16 +235,19 @@ html[data-ui='gothic'] .g-spine-gems {
   inset: 0;
 }
 
+/* Tiles count up from the bottom, so the last pair of thorns always sits
+   a fixed distance above the line's end (tile thorns at 22-44px, so a
+   tile ending 276px past the bottom leaves them 40-62px above it). */
 html[data-ui='gothic'] .g-spine-line {
   background: var(--g-accent);
-  -webkit-mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
-  mask: var(--g-spine-line) 0 0 / 14px 360px repeat-y;
+  -webkit-mask: var(--g-spine-line) left bottom -276px / 14px 360px repeat-y;
+  mask: var(--g-spine-line) left bottom -276px / 14px 360px repeat-y;
 }
 
 html[data-ui='gothic'] .g-spine-gems {
   background: var(--g-ink);
-  -webkit-mask: var(--g-spine-gem) 0 0 / 14px 360px repeat-y;
-  mask: var(--g-spine-gem) 0 0 / 14px 360px repeat-y;
+  -webkit-mask: var(--g-spine-gem) left bottom -276px / 14px 360px repeat-y;
+  mask: var(--g-spine-gem) left bottom -276px / 14px 360px repeat-y;
 }
 
 html[data-ui='gothic'] .sidebar.collapsed .g-spine {
@@ -596,6 +599,8 @@ html[data-ui='gothic'] .g-sidebar-actions {
   gap: 6px;
   padding-top: 16px;
   padding-right: 10px;
+  /* Clear of the player's cover, which rises above the footer. */
+  padding-bottom: var(--g-sidebar-actions-lift, 0px);
   background: none;
   border: 0;
 }

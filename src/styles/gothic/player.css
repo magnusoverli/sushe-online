@@ -6,7 +6,23 @@ html[data-ui='gothic'] {
   --g-player-art-size: 80px;
   --g-player-art-lift: 18px;
   --g-player-side-width: 380px;
+  /* The rail runs plain over the cover; thorns and gems start past it. */
+  --g-player-rail-clear: 160px;
+  --g-player-rail-cut: linear-gradient(
+    to right,
+    transparent var(--g-player-rail-clear),
+    #000 var(--g-player-rail-clear)
+  );
   --g-player-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h80M22 7l-8-6M36 7l-8 6M81 7l4-4 4 4-4 4z'/%3E%3C/svg%3E");
+}
+
+/* The cover rises above the footer: the sidebar's spine ends, and its
+   actions sit, clear of it. */
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] {
+    --g-spine-end: calc(var(--g-player-art-lift) + 14px);
+    --g-sidebar-actions-lift: 12px;
+  }
 }
 
 /* .spotify-miniplayer is also the classic bar's class: it folds away with
@@ -42,16 +58,37 @@ html[data-ui='gothic'] .g-player::after {
 }
 
 html[data-ui='gothic'] .g-player::before {
+  --g-player-rail-plain: linear-gradient(
+      transparent 6.5px,
+      #000 6.5px,
+      #000 7.5px,
+      transparent 7.5px
+    )
+    0 0 / var(--g-player-rail-clear) 14px no-repeat;
   background: var(--g-accent);
   opacity: 0.6;
-  -webkit-mask: var(--g-rail-line) center / 360px 14px repeat-x;
-  mask: var(--g-rail-line) center / 360px 14px repeat-x;
+  -webkit-mask:
+    var(--g-player-rail-plain),
+    var(--g-rail-line) center / 360px 14px repeat-x,
+    var(--g-player-rail-cut);
+  -webkit-mask-composite: source-over, source-in;
+  mask:
+    var(--g-player-rail-plain),
+    var(--g-rail-line) center / 360px 14px repeat-x,
+    var(--g-player-rail-cut);
+  mask-composite: add, intersect;
 }
 
 html[data-ui='gothic'] .g-player::after {
   background: var(--g-ink);
-  -webkit-mask: var(--g-rail-gem) center / 360px 14px repeat-x;
-  mask: var(--g-rail-gem) center / 360px 14px repeat-x;
+  -webkit-mask:
+    var(--g-rail-gem) center / 360px 14px repeat-x,
+    var(--g-player-rail-cut);
+  -webkit-mask-composite: source-in;
+  mask:
+    var(--g-rail-gem) center / 360px 14px repeat-x,
+    var(--g-player-rail-cut);
+  mask-composite: intersect;
 }
 
 html[data-ui='gothic'] .g-player.hidden {
