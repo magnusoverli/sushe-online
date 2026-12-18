@@ -1,5 +1,35 @@
 const { test, expect } = require('@playwright/test');
 const { useTestAccount } = require('./test-account');
+const {
+  gothicPlayerComponent,
+} = require('../../templates/gothic-player-component');
+
+test('play/pause stays centered under the footer rail across desktop widths', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await page.setContent(`
+    <html data-ui="gothic">
+      <link rel="stylesheet" href="/styles/global.css">
+      <link rel="stylesheet" href="/styles/app.css">
+      <link rel="stylesheet" href="/styles/gothic.css">
+      <body>${gothicPlayerComponent()}</body>
+    </html>`);
+  await page.evaluate(() => {
+    document.querySelector('#spotifyMiniplayer').classList.remove('hidden');
+    document.querySelector('#miniplayerNotConnected').classList.add('hidden');
+    document.querySelector('#miniplayerActive').classList.remove('hidden');
+    document.querySelector('#miniplayerTrack').textContent =
+      'Long title '.repeat(10);
+  });
+
+  for (const width of [1024, 1280, 1699, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const rail = await page.locator('.g-player-rail').boundingBox();
+    const play = await page.locator('#miniplayerPlayPause').boundingBox();
+    expect(play.x + play.width / 2).toBeCloseTo(rail.x + rail.width / 2, 1);
+  }
+});
 
 test.describe('Gothic Precision', () => {
   const { id, signIn } = useTestAccount();

@@ -5,7 +5,7 @@ html[data-ui='gothic'] {
   --g-player-height: 92px;
   --g-player-art-size: 80px;
   --g-player-art-lift: 18px;
-  --g-player-side-width: 380px;
+  --g-player-side-column: minmax(380px, 1fr);
   --g-player-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h80M22 7l-8-6M36 7l-8 6M81 7l4-4 4 4-4 4z'/%3E%3C/svg%3E");
   /* Rail tiles: thorn pairs near each end, a seal-like gem in the middle
      (outer diamond solid stroke, inner diamond faint, as on the phone's
@@ -54,24 +54,21 @@ html[data-ui='gothic'] .g-player.spotify-miniplayer {
 /* The thorned rail along the top edge: one unbroken accent line across
    the full width, with thorns and gems repeated a whole number of times
    between the two clear ends (mask-repeat: round), so the pattern is
-   symmetric. Each gem sits in a soft halo of the ground, like the phone's
-   Add album seal, which also makes it read solid. */
+   symmetric. */
 html[data-ui='gothic'] .g-player-rail {
   position: absolute;
-  top: -20px;
+  top: -7px;
   left: 0;
   right: 0;
-  /* Layer 0, first in the footer: the play hexagon and the cover (both
-     positioned, later in the DOM) paint over a gem's halo. */
   z-index: 0;
-  height: 40px;
+  height: 14px;
   pointer-events: none;
 }
 
 html[data-ui='gothic'] .g-player-rail > span {
   position: absolute;
-  top: 13px;
-  height: 14px;
+  top: 0;
+  bottom: 0;
 }
 
 html[data-ui='gothic'] .g-player-rail-line {
@@ -90,34 +87,14 @@ html[data-ui='gothic'] .g-player-rail-line {
       content-box content-box;
 }
 
-/* The halo only falls upwards, over the list behind the rail: it stops
-   just above the line, so neither the rail nor the footer is dimmed. Soft
-   like the phone's Add album seal: solid at the gem, fading out wide. */
-html[data-ui='gothic'] .g-player-rail-halos {
-  position: absolute;
-  /* Tall enough for the gradient's full radius, so it fades to nothing
-     before the top edge; the bottom edge stays just above the line. */
-  top: -8px !important;
+html[data-ui='gothic'] .g-player-rail-gem-fill,
+html[data-ui='gothic'] .g-player-rail-gems {
   left: var(--g-player-rail-clear);
   right: var(--g-player-rail-clear);
-  height: 27px !important;
-  background: radial-gradient(
-      56px 26px at 50% 100%,
-      var(--g-ground) 25%,
-      color-mix(in srgb, var(--g-ground) 70%, transparent) 55%,
-      transparent
-    )
-    0 0 / var(--g-player-rail-tile) 27px round;
 }
 
 /* The gem's solid body, under its outline. */
-html[data-ui='gothic'] .g-player-rail-halos::after {
-  content: '';
-  position: absolute;
-  top: 21px;
-  left: 0;
-  right: 0;
-  height: 14px;
+html[data-ui='gothic'] .g-player-rail-gem-fill {
   background: color-mix(in srgb, var(--g-accent) 14%, var(--g-ground));
   -webkit-mask: var(--g-player-rail-gem-body) 0 0 / var(--g-player-rail-tile)
     14px round;
@@ -125,8 +102,6 @@ html[data-ui='gothic'] .g-player-rail-halos::after {
 }
 
 html[data-ui='gothic'] .g-player-rail-gems {
-  left: var(--g-player-rail-clear);
-  right: var(--g-player-rail-clear);
   background: var(--g-accent);
   -webkit-mask: var(--g-player-rail-gem) 0 0 / var(--g-player-rail-tile) 14px
     round;
@@ -161,12 +136,11 @@ html[data-ui='gothic'] .g-player-active.hidden {
 
 html[data-ui='gothic'] .g-player-active {
   display: grid;
-  /* The now-playing column grows past the sidebar width so long titles in
-     the display face have room. */
+  /* Equal side columns keep play/pause on the rail's centerline. */
   grid-template-columns:
-    minmax(var(--sidebar-width), 1fr)
+    var(--g-player-side-column)
     minmax(0, 2fr)
-    var(--g-player-side-width);
+    var(--g-player-side-column);
   align-items: center;
   width: 100%;
 }
@@ -370,6 +344,7 @@ html[data-ui='gothic'] .g-player-time {
 html[data-ui='gothic'] .g-player #miniplayerProgress,
 html[data-ui='gothic'] .g-player #miniplayerVolume {
   flex: 1;
+  min-width: 0;
   height: 12px;
   margin: 0;
   border-radius: 0;

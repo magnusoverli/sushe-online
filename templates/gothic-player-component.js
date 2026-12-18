@@ -9,7 +9,7 @@ const { gothicIcon } = require('./gothic-icons');
 
 const gothicPlayerComponent = () => `
   <footer id="spotifyMiniplayer" class="g-player spotify-miniplayer hidden" aria-label="Spotify player">
-    <div class="g-player-rail" aria-hidden="true"><span class="g-player-rail-line"></span><span class="g-player-rail-halos"></span><span class="g-player-rail-gems"></span></div>
+    <div class="g-player-rail" aria-hidden="true"><span class="g-player-rail-line"></span><span class="g-player-rail-gem-fill"></span><span class="g-player-rail-gems"></span></div>
     <div id="miniplayerNotConnected" class="g-player-state">
       <span class="g-player-note">Control Spotify playback from here.</span>
       <a href="#" data-app-action="open-settings" class="g-btn g-btn-outline g-btn-hex-wide">Connect Spotify</a>
