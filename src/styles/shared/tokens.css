@@ -197,6 +197,9 @@
   /* ---------- z-index scale ---------- */
   --z-dropdown: 60;
   --z-sticky-header: 50;
+  /* Desktop footer player: over list rows, sticky list headers (10) and
+     column toggles (20); under context menus (50). */
+  --z-player: 40;
   --z-drawer: 9999;
   --z-modal: 10000;
   --z-modal-elevated: 10001;

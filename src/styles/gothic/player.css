@@ -32,7 +32,10 @@ html[data-ui='gothic'] {
    max-height + overflow: hidden, which would clip the device picker that
    opens above the footer, and paints its own background over the glow. */
 html[data-ui='gothic'] .g-player.spotify-miniplayer {
+  /* Its own layer, above list rows and headers (so they never cover the
+     rail, the raised cover or the device picker) and below context menus. */
   position: relative;
+  z-index: var(--z-player);
   max-height: none;
   overflow: visible;
   display: flex;
@@ -58,7 +61,9 @@ html[data-ui='gothic'] .g-player-rail {
   top: -20px;
   left: 0;
   right: 0;
-  z-index: 1;
+  /* Layer 0, first in the footer: the play hexagon and the cover (both
+     positioned, later in the DOM) paint over a gem's halo. */
+  z-index: 0;
   height: 40px;
   pointer-events: none;
 }
@@ -150,10 +155,6 @@ html[data-ui='gothic'] .g-player-active.hidden {
 }
 
 html[data-ui='gothic'] .g-player-active {
-  /* Above the rail, so a gem's halo never paints over the controls; the
-     cover still rises over the rail line. */
-  position: relative;
-  z-index: 2;
   display: grid;
   /* The now-playing column grows past the sidebar width so long titles in
      the display face have room. */
@@ -483,6 +484,22 @@ html[data-ui='gothic'] .g-player-devices {
   z-index: var(--z-dropdown);
   overflow: hidden;
   border-top-color: var(--g-accent-quiet-edge);
+}
+
+/* The bar's own layer (--z-player) sits under the page header, so the
+   picker never grows tall enough to reach it: on short viewports the
+   device list scrolls instead. */
+html[data-ui='gothic'] .g-player-devices:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    100dvh - var(--g-header-height) - var(--g-player-height) - 28px
+  );
+}
+
+html[data-ui='gothic'] .g-player-devices #miniplayerDeviceList {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 html[data-ui='gothic'] .g-player-devices .g-popover-head {
