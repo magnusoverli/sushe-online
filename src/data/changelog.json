@@ -2,6 +2,13 @@
   {
     "date": "2026-12-18",
     "category": "ui",
+    "description": "Improved footer rail layout for a cleaner, more symmetric look.",
+    "hash": "573ff8b70e80dd2a33d96c33542245db9b690f34",
+    "commitMessage": "Make the footer rail one symmetric line with sealed gems (#462)\n\n* Make the footer rail one symmetric line with sealed gems\n\nThe rail is now its own element: one unbroken accent line across the\nfull width, with thorns and gems repeated a whole number of times\n(mask-repeat: round) between two 160px clear ends, so the pattern is\nsymmetric and nothing crowds the cover. Each gem takes the phone Add\nalbum seal's look: a solid body, an inner diamond and a halo of the\nground that the line fades into.\n\nThe sidebar spine reaches the footer again; its last thorns keep their\nplace through --g-spine-thorn-lift.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Keep the rail's gem halos under the player controls\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-18",
+    "category": "ui",
     "description": "Cleaned up clutter around the footer album cover.",
     "hash": "79a5200630784a3c1afb891cb3a31bf16f7c413d",
     "commitMessage": "Clear the footer cover of nearby ornaments (#461)\n\n* Clear the footer cover of nearby ornaments\n\nThe footer rail stays a plain line for its first 160px, so no thorn or\ngem crowds the cover that rises through it. The sidebar spine now ends\njust above the cover and counts its tiles from the bottom, so its last\nthorns sit a fixed 40-62px above the end. The sidebar actions lift 12px.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Use the black keyword for footer rail masks\n\nThe design-token test keeps hex colours out of component CSS; mask\nlayers only read alpha, so the keyword is enough.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
