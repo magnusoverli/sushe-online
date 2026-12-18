@@ -64,6 +64,7 @@ describe('emoji autocomplete', () => {
     assert.strictEqual(shouldRefreshAfterKeyup('Enter', true), false);
     assert.strictEqual(shouldRefreshAfterKeyup('a', true), true);
     assert.strictEqual(shouldRefreshAfterKeyup('ArrowDown', false), true);
+    assert.strictEqual(shouldRefreshAfterKeyup('Escape', false), false);
   });
 
   it('searches the full emoji data set by shortcode', async () => {

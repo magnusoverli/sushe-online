@@ -45,5 +45,6 @@ export function replaceEmojiTrigger(value, trigger, emoji) {
 }
 
 export function shouldRefreshAfterKeyup(key, menuOpen) {
-  return !(menuOpen && MENU_CONTROL_KEYS.has(key));
+  // Escape has already dismissed the suggestions on keydown.
+  return key !== 'Escape' && !(menuOpen && MENU_CONTROL_KEYS.has(key));
 }

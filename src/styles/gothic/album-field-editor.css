@@ -1,0 +1,169 @@
+html[data-ui='gothic'] .album-row [aria-controls='albumFieldEditor'] {
+  background: color-mix(in srgb, var(--g-accent) 10%, transparent);
+}
+
+html[data-ui='gothic'] .album-row [aria-controls='albumFieldEditor'] > span {
+  opacity: 1;
+}
+
+html[data-ui='gothic']
+  [aria-controls='albumFieldEditor']
+  [data-comment]::after {
+  display: none;
+}
+
+html[data-ui='gothic'] .album-field-editor {
+  position: fixed;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-width: calc(100vw - 20px);
+  max-height: var(--popover-space, calc(100vh - 20px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--g-panel);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-lift);
+  color: var(--g-ink);
+  font-size: 14px;
+}
+
+html[data-ui='gothic'] .af-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+html[data-ui='gothic'] .af-head > div {
+  min-width: 0;
+}
+
+html[data-ui='gothic'] .af-head h2 {
+  font: 500 20px/1.2 var(--font-display);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .af-head p {
+  overflow: hidden;
+  color: var(--g-ink-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-ui='gothic'] .af-head button {
+  flex: 0 0 28px;
+  height: 28px;
+  color: var(--g-ink-muted);
+}
+
+html[data-ui='gothic'] .af-search {
+  flex: none;
+  padding: 10px 12px;
+}
+
+html[data-ui='gothic'] .album-field-editor :is(input, textarea) {
+  border: 1px solid var(--hairline-strong);
+  border-radius: 0;
+  background: var(--g-ground);
+  padding: 6px 8px;
+  line-height: 20px;
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .album-field-editor :is(input, textarea):focus {
+  border-color: var(--g-ink);
+  outline: none;
+}
+
+html[data-ui='gothic'] .af-search input {
+  width: 100%;
+}
+
+html[data-ui='gothic'] .album-field-editor ul {
+  /* Keep the search field still while filtering above the anchor. */
+  height: 256px;
+  min-height: 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-ui='gothic'] .album-field-editor [role='option'] {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+html[data-ui='gothic'] .album-field-editor [role='option'] > span:first-child {
+  color: var(--g-accent);
+}
+
+html[data-ui='gothic'] .album-field-editor strong {
+  color: var(--g-ink-bright);
+  font-weight: 500;
+}
+
+html[data-ui='gothic'] .album-field-editor [aria-selected='true'] {
+  background: var(--g-accent-quiet-bg);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .af-empty,
+html[data-ui='gothic'] .af-clear {
+  flex: none;
+  padding: 8px 12px;
+  color: var(--g-ink-muted);
+  text-align: left;
+  font-size: 13px;
+}
+
+html[data-ui='gothic'] .af-clear {
+  border-top: 1px solid var(--hairline);
+}
+
+html[data-ui='gothic'] .album-field-editor [role='option'].is-active {
+  box-shadow: inset 2px 0 var(--g-ink);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic']
+  .album-field-editor
+  :is([role='option'], .af-clear, .af-head button):hover {
+  background: var(--tint-active);
+  color: var(--g-ink-strong);
+}
+
+html[data-ui='gothic'] .album-field-editor.af-comment {
+  width: 400px;
+}
+
+html[data-ui='gothic'] .af-comment textarea {
+  margin: 12px;
+  min-height: 54px;
+  max-height: calc(12lh + 14px);
+  resize: none;
+}
+
+html[data-ui='gothic'] .af-comment .dialog-foot {
+  padding: 8px 12px;
+  min-height: 0;
+  gap: 8px;
+}
+
+html[data-ui='gothic'] .af-comment .dialog-foot button {
+  font-size: 13px;
+  padding-inline: 12px;
+}
+
+html[data-ui='gothic'] .af-comment .dialog-foot .btn-primary {
+  padding-inline: 24px;
+}

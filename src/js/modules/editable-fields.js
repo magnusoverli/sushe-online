@@ -1,16 +1,16 @@
 /**
  * Editable Fields Module
  *
- * Handles inline editing of album fields (country, genre, comments) with
- * datalist autocomplete and validation. Uses dependency injection for testability.
+ * Gothic Precision opens a popover; Classic keeps the editor inside the cell.
+ * Both use the same validation, writes and comment draft ownership.
  *
  * @module editable-fields
  */
 
 import { escapeHtmlAttr } from '../utils/html-utils.js';
-import { patchAlbumCopies, patchListItem } from './app-state.js';
-import { markListUnsaved } from './unsaved-lists.js';
-import { liveAlbumPatches } from './realtime-album-patches.js';
+import { isGothicUi } from '../utils/ui-variant.js';
+import { createFieldPopover } from './album-field-editor/popover.js';
+import { createFieldService } from './album-field-editor/field-service.js';
 import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
 
 /**
@@ -27,8 +27,6 @@ import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
  * @returns {Object} Editable fields module API
  */
 export function createEditableFields(deps = {}) {
-  const fieldWrites = new Map();
-  const commentDrafts = new Map();
   const {
     getListData,
     getCurrentList,
@@ -42,6 +40,17 @@ export function createEditableFields(deps = {}) {
     refreshLockedYearStatus = () => {},
     attachEmojiAutocomplete = () => () => {},
   } = deps;
+  const fields = createFieldService({
+    apiCall,
+    findItem,
+    showToast,
+    handleLockedError,
+  });
+  const popover = createFieldPopover({
+    getCurrentList,
+    getListData,
+    attachEmojiAutocomplete,
+  });
 
   /**
    * Advisory sync check: is the current list locked for editing?
@@ -81,43 +90,60 @@ export function createEditableFields(deps = {}) {
     );
   }
 
-  /**
-   * Make country field editable with datalist autocomplete
-   * @param {HTMLElement} countryDiv - Country container element
-   * @param {number} albumIndex - Album index in list
-   */
-  function makeCountryEditable(countryDiv, albumIndex) {
-    if (isCurrentListLocked()) {
-      notifyLocked();
-      return;
+  function editField(cell, index, field) {
+    if (isCurrentListLocked()) return notifyLocked();
+    if (cell.querySelector('input, textarea')) return;
+    const listId = getCurrentList();
+    const item = getListData(listId)?.[index];
+    if (!item) return;
+    if (field === 'comments' || field === 'comments_2') {
+      const draft = fields.commentDraft(listId, item, field);
+      if (draft.saving) return;
+      if (isGothicUi()) return popover.open(cell, item, field, { draft });
+      return editClassicComment(cell, listId, item, field, draft);
     }
-
-    const currentList = getCurrentList();
-    const availableCountries = getAvailableCountries();
-
-    // Check if we're already editing
-    if (countryDiv.querySelector('input')) {
-      return;
+    const choices =
+      field === 'country' ? getAvailableCountries() : getAvailableGenres();
+    const current = item[field] || '';
+    const saver = (restore) =>
+      fields.metadataSaver(listId, item, field, choices, restore);
+    if (isGothicUi()) {
+      return popover.open(cell, item, field, {
+        current,
+        choices,
+        save: saver(),
+      });
     }
+    if (field === 'country') {
+      return editClassicCountry(
+        cell,
+        `${listId}-${index}`,
+        current,
+        choices,
+        saver
+      );
+    }
+    return editClassicGenre(cell, field, current, choices, saver);
+  }
 
-    // Get current country from the live data
-    const albums = getListData(currentList);
-    if (!albums || !albums[albumIndex]) return;
-    const currentCountry = albums[albumIndex].country || '';
-    const originalItem = albums[albumIndex];
-    let editingClosed = false;
-
+  function editClassicCountry(
+    countryDiv,
+    id,
+    currentCountry,
+    availableCountries,
+    saver
+  ) {
     // Create input with datalist
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'inline-edit-input';
     input.value = currentCountry;
     input.placeholder = 'Type to search countries...';
-    input.setAttribute('list', `country-list-${currentList}-${albumIndex}`);
+    input.setAttribute('list', `country-list-${id}`);
 
     // Create datalist
     const datalist = document.createElement('datalist');
-    datalist.id = `country-list-${currentList}-${albumIndex}`;
+    datalist.id = `country-list-${id}`;
 
     // Add all available countries
     availableCountries.forEach((country) => {
@@ -141,7 +167,6 @@ export function createEditableFields(deps = {}) {
     let handleClickOutside;
 
     const restoreDisplay = (valueToDisplay) => {
-      editingClosed = true;
       // Remove the click outside listener if it exists
       if (handleClickOutside) {
         document.removeEventListener('click', handleClickOutside);
@@ -158,86 +183,7 @@ export function createEditableFields(deps = {}) {
       countryDiv.onclick = originalOnClick;
     };
 
-    const saveCountry = async (newCountry) => {
-      if (editingClosed) return;
-      // Trim the input
-      newCountry = newCountry.trim();
-
-      // Check if value actually changed
-      if (newCountry === currentCountry) {
-        restoreDisplay(currentCountry);
-        return;
-      }
-
-      // VALIDATION: Only allow empty string or values from availableCountries
-      if (newCountry !== '') {
-        const isValid = availableCountries.some(
-          (country) => country.toLowerCase() === newCountry.toLowerCase()
-        );
-
-        if (!isValid) {
-          // Invalid country entered - revert to original
-          restoreDisplay(currentCountry);
-          return;
-        }
-
-        // Find the exact case-matched country from the list
-        const matchedCountry = availableCountries.find(
-          (country) => country.toLowerCase() === newCountry.toLowerCase()
-        );
-        newCountry = matchedCountry; // Use the properly cased version
-      }
-
-      // Update the data
-      const album = findItem(currentList, originalItem);
-      if (!album) return;
-      const albumId = album.album_id;
-
-      if (!albumId) {
-        showToast('Cannot update - album not linked', 'error');
-        restoreDisplay(currentCountry);
-        return;
-      }
-
-      // Close the dropdown immediately for better UX
-      const writeKey = `${albumId}:country`;
-      const token = Symbol();
-      fieldWrites.set(writeKey, token);
-      restoreDisplay(newCountry);
-
-      // Update local state immediately (optimistic)
-      album.country = newCountry;
-      const requestGeneration = liveAlbumPatches.generation;
-
-      try {
-        // Use lightweight endpoint to update canonical country
-        await apiCall(`/api/albums/${encodeURIComponent(albumId)}/country`, {
-          method: 'PATCH',
-          body: JSON.stringify({ country: newCountry || null }),
-        });
-
-        if (fieldWrites.get(writeKey) !== token) return;
-        patchAlbumCopies(
-          albumId,
-          { country: newCountry || null },
-          requestGeneration
-        );
-
-        showToast(newCountry === '' ? 'Country cleared' : 'Country updated');
-      } catch (error) {
-        if (fieldWrites.get(writeKey) !== token) return;
-        const handled = handleLockedError(error);
-        if (!handled) {
-          showToast('Error saving country', 'error');
-        }
-        // Revert on error
-        const latest = findItem(currentList, originalItem);
-        if (latest?.country === newCountry) {
-          latest.country = currentCountry;
-          restoreDisplay(currentCountry);
-        }
-      }
-    };
+    const saveCountry = saver(restoreDisplay);
 
     // Handle input change (when selecting from datalist)
     input.addEventListener('change', (e) => {
@@ -256,7 +202,7 @@ export function createEditableFields(deps = {}) {
         saveCountry(input.value);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        restoreDisplay(currentCountry);
+        saveCountry(currentCountry);
       }
     });
 
@@ -273,39 +219,16 @@ export function createEditableFields(deps = {}) {
     }, 100);
   }
 
-  /**
-   * Make genre field editable with searchable dropdown
-   * Features: search/filter with highlight, matches float to top, non-matches dimmed but visible
-   * @param {HTMLElement} genreDiv - Genre container element
-   * @param {number} albumIndex - Album index in list
-   * @param {string} genreField - Field name ('genre_1' or 'genre_2')
-   */
-  function makeGenreEditable(genreDiv, albumIndex, genreField) {
-    if (isCurrentListLocked()) {
-      notifyLocked();
-      return;
-    }
-
-    const currentList = getCurrentList();
-    const availableGenres = getAvailableGenres();
-
-    // Check if we're already editing
-    if (genreDiv.querySelector('input')) {
-      return;
-    }
-
-    // Get current genre from the live data
-    const albumsForGenre = getListData(currentList);
-    if (!albumsForGenre || !albumsForGenre[albumIndex]) return;
-    const currentGenre = albumsForGenre[albumIndex][genreField] || '';
-    const originalItem = albumsForGenre[albumIndex];
-
+  function editClassicGenre(
+    genreDiv,
+    genreField,
+    currentGenre,
+    availableGenres,
+    saver
+  ) {
     // Track highlighted index for keyboard navigation
     let highlightedIndex = -1;
     let isDropdownOpen = false;
-
-    // Guards against duplicate saves when blur + click-outside fire together.
-    let editingClosed = false;
 
     // Remove any orphaned genre dropdown stranded in <body> by a previous edit
     // (the dropdown is portaled to <body>, so a mid-edit list rebuild could
@@ -379,7 +302,6 @@ export function createEditableFields(deps = {}) {
     let handleClickOutside;
 
     const restoreDisplay = (valueToDisplay) => {
-      editingClosed = true;
       // Tear down the portaled dropdown and its scroll/resize listeners
       teardownDropdown();
       // Remove the click outside listener if it exists
@@ -417,91 +339,7 @@ export function createEditableFields(deps = {}) {
       genreDiv.onclick = originalOnClick;
     };
 
-    const saveGenre = async (newGenre) => {
-      // Guard against duplicate saves (blur + click-outside can both fire)
-      if (editingClosed) return;
-      // Trim the input
-      newGenre = newGenre.trim();
-
-      // Check if value actually changed
-      if (newGenre === currentGenre) {
-        restoreDisplay(currentGenre);
-        return;
-      }
-
-      // VALIDATION: Only allow empty string or values from availableGenres
-      if (newGenre !== '') {
-        const isValid = availableGenres.some(
-          (genre) => genre.toLowerCase() === newGenre.toLowerCase()
-        );
-
-        if (!isValid) {
-          // Invalid genre entered - revert to original
-          restoreDisplay(currentGenre);
-          return;
-        }
-
-        // Find the exact case-matched genre from the list
-        const matchedGenre = availableGenres.find(
-          (genre) => genre.toLowerCase() === newGenre.toLowerCase()
-        );
-        newGenre = matchedGenre; // Use the properly cased version
-      }
-
-      // Update the data
-      const album = findItem(currentList, originalItem);
-      if (!album) return;
-      const albumId = album.album_id;
-
-      if (!albumId) {
-        showToast('Cannot update - album not linked', 'error');
-        restoreDisplay(currentGenre);
-        return;
-      }
-
-      // Close the dropdown immediately for better UX
-      const writeKey = `${albumId}:${genreField}`;
-      const token = Symbol();
-      fieldWrites.set(writeKey, token);
-      restoreDisplay(newGenre);
-
-      // Update local state immediately (optimistic)
-      album[genreField] = newGenre;
-      const requestGeneration = liveAlbumPatches.generation;
-
-      try {
-        // Use lightweight endpoint to update canonical genre
-        // Build request body with only the field being updated
-        const body = {};
-        body[genreField] = newGenre || null;
-
-        await apiCall(`/api/albums/${encodeURIComponent(albumId)}/genres`, {
-          method: 'PATCH',
-          body: JSON.stringify(body),
-        });
-
-        if (fieldWrites.get(writeKey) !== token) return;
-        patchAlbumCopies(
-          albumId,
-          { [genreField]: newGenre || null },
-          requestGeneration
-        );
-
-        showToast(newGenre === '' ? 'Genre cleared' : 'Genre updated');
-      } catch (error) {
-        if (fieldWrites.get(writeKey) !== token) return;
-        const handled = handleLockedError(error);
-        if (!handled) {
-          showToast('Error saving genre', 'error');
-        }
-        // Revert on error
-        const latest = findItem(currentList, originalItem);
-        if (latest?.[genreField] === newGenre) {
-          latest[genreField] = currentGenre;
-          restoreDisplay(currentGenre);
-        }
-      }
-    };
+    const saveGenre = saver(restoreDisplay);
 
     /**
      * Render the dropdown with filtered/sorted options
@@ -724,7 +562,7 @@ export function createEditableFields(deps = {}) {
         if (isDropdownOpen) {
           hideDropdown();
         } else {
-          restoreDisplay(currentGenre);
+          saveGenre(currentGenre);
         }
       } else if (e.key === 'Tab') {
         // Allow tab to save and move focus
@@ -758,37 +596,17 @@ export function createEditableFields(deps = {}) {
     }, 100);
   }
 
-  /**
-   * Make comment field editable with textarea
-   * @param {HTMLElement} commentDiv - Comment container element
-   * @param {number} albumIndex - Album index in list
-   */
-  function makeCommentEditable(commentDiv, albumIndex, secondary = false) {
-    if (isCurrentListLocked()) {
-      notifyLocked();
-      return;
-    }
-
-    const currentList = getCurrentList();
-    const albumsForComment = getListData(currentList);
-    if (!albumsForComment || !albumsForComment[albumIndex]) return;
-
-    if (commentDiv.querySelector('textarea')) return;
-    const field = secondary ? 'comments_2' : 'comments';
-    const route = secondary ? 'comment2' : 'comment';
+  function editClassicComment(
+    commentDiv,
+    currentList,
+    originalItem,
+    field,
+    draft
+  ) {
+    const secondary = field === 'comments_2';
     const textClass = secondary ? 'comment-2-text' : 'comment-text';
     const placeholder = secondary ? 'Comment 2' : 'Comment';
-    const originalItem = albumsForComment[albumIndex];
-    const draftKey = `${currentList}:${originalItem._id || originalItem.album_id}:${field}`;
-    const draft = commentDrafts.get(draftKey) || {
-      base: originalItem[field] || '',
-      value: originalItem[field] || '',
-      owner: { draft: true },
-    };
-    const currentComment = draft.base;
-    let saving = false;
     let closed = false;
-    const draftOwner = draft.owner;
 
     // Create textarea
     const textarea = document.createElement('textarea');
@@ -796,15 +614,12 @@ export function createEditableFields(deps = {}) {
     textarea.value = draft.value;
     textarea.rows = 2;
     textarea.addEventListener('input', () => {
-      draft.value = textarea.value;
-      commentDrafts.set(draftKey, draft);
-      markListUnsaved(currentList, true, draftOwner);
+      draft.update(textarea.value);
     });
     let detachEmojiAutocomplete = () => {};
     const teardownCommentEditor = () => {
       closed = true;
-      commentDrafts.delete(draftKey);
-      markListUnsaved(currentList, false, draftOwner);
+      draft.discard();
       detachEmojiAutocomplete();
       detachEmojiAutocomplete = () => {};
     };
@@ -826,7 +641,7 @@ export function createEditableFields(deps = {}) {
         const index = getListData(currentList)?.indexOf(
           findItem(currentList, originalItem)
         );
-        if (index >= 0) makeCommentEditable(commentDiv, index, secondary);
+        if (index >= 0) editField(commentDiv, index, field);
       };
       const text = commentDiv.querySelector(`.${textClass}`);
       if (value)
@@ -838,66 +653,13 @@ export function createEditableFields(deps = {}) {
 
     // Save on blur or enter
     const saveComment = async () => {
-      if (saving || closed) return;
-      const album = findItem(currentList, originalItem);
-      if (!album) {
-        showToast('Album was removed while editing', 'error');
-        return;
-      }
-
-      const newComment = textarea.value.trim();
-      if (newComment === currentComment) {
+      if (draft.saving || closed) return;
+      textarea.readOnly = true;
+      if (await draft.save()) {
         restoreDisplay();
-        return;
-      }
-      if (
-        (album[field] || '') !== currentComment &&
-        album[field] !== newComment
-      ) {
-        showToast(
-          'This comment changed elsewhere. Your draft is kept; press Escape to load the current comment.',
-          'error'
-        );
-        return;
-      }
-
-      // Get canonical album identifier
-      const identifier = album.album_id;
-
-      if (!identifier) {
-        showToast('Cannot update - album not identified', 'error');
-        return;
-      }
-
-      try {
-        saving = true;
-        textarea.disabled = true;
-        // Use lightweight endpoint to update comment
-        await apiCall(
-          `/api/lists/${encodeURIComponent(currentList)}/items/${encodeURIComponent(identifier)}/${route}`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({ comment: newComment || null }),
-          }
-        );
-
-        const latest = findItem(currentList, originalItem);
-        if (latest) latest[field] = newComment;
-        patchListItem(currentList, originalItem._id, { [field]: newComment });
-        restoreDisplay();
-      } catch (error) {
-        const handled = handleLockedError(error);
-        if (!handled) {
-          showToast(
-            'Comment not saved. Your draft is kept; press Enter to retry.',
-            'error'
-          );
-        }
-        textarea.disabled = false;
+      } else {
+        textarea.readOnly = false;
         textarea.focus();
-      } finally {
-        saving = false;
-        textarea.disabled = false;
       }
     };
 
@@ -909,25 +671,15 @@ export function createEditableFields(deps = {}) {
       }
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (!saving) restoreDisplay();
+        if (!draft.saving) restoreDisplay();
       }
     });
   }
 
-  /**
-   * Make comment 2 field editable with textarea
-   * @param {HTMLElement} commentDiv - Comment 2 container element
-   * @param {number} albumIndex - Album index in list
-   */
-  function makeComment2Editable(commentDiv, albumIndex) {
-    return makeCommentEditable(commentDiv, albumIndex, true);
-  }
-
-  // Return public API
   return {
-    makeCountryEditable,
-    makeGenreEditable,
-    makeCommentEditable,
-    makeComment2Editable,
+    makeCountryEditable: (cell, index) => editField(cell, index, 'country'),
+    makeGenreEditable: (cell, index, field) => editField(cell, index, field),
+    makeCommentEditable: (cell, index) => editField(cell, index, 'comments'),
+    makeComment2Editable: (cell, index) => editField(cell, index, 'comments_2'),
   };
 }

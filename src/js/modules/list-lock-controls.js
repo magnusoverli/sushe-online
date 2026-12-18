@@ -12,6 +12,12 @@ export function setYearLockDisabled(button, disabled) {
   }
 }
 
+export function setFieldLocked(cell, locked) {
+  cell.tabIndex = locked ? -1 : 0;
+  if (locked) cell.setAttribute('aria-disabled', 'true');
+  else cell.removeAttribute('aria-disabled');
+}
+
 // Playback, copying out and creating a recommendation don't edit this list.
 export const ALBUM_WRITE_ACTIONS = {
   edit: 'editAlbumOption',

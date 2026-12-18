@@ -4,7 +4,7 @@
  * Frontend helpers for checking year lock status and handling locked year UI
  */
 
-import { setYearLockDisabled } from './list-lock-controls.js';
+import { setFieldLocked, setYearLockDisabled } from './list-lock-controls.js';
 import { apiCall } from './api-client.js';
 
 /**
@@ -111,6 +111,9 @@ export function isListLockedSync(year, isMain) {
 
 function setListLockUI(container, locked) {
   container?.toggleAttribute('data-list-locked', locked);
+  container?.querySelectorAll?.('[data-field-trigger]').forEach((cell) => {
+    setFieldLocked(cell, locked);
+  });
   setYearLockDisabled(document.getElementById('addAlbumFAB'), locked);
   setYearLockDisabled(container?.querySelector('[data-g-add-album]'), locked);
 }

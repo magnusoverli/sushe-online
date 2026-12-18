@@ -142,6 +142,7 @@ test.describe('Live album editing', () => {
     });
     await rows.first().locator('.comment-cell').click();
     await expect(rows.locator('textarea')).toHaveCount(0);
+    await expect(page.locator('#albumFieldEditor')).toHaveCount(0);
     await rows.first().click({ button: 'right' });
     await expect(page.locator('#editAlbumOption')).toBeHidden();
     expect(
@@ -397,7 +398,8 @@ test.describe('Live album editing', () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await expect(row).toBeVisible();
       await row.locator('.comment-text').click();
-      await row.locator('textarea').fill('Retryable inline draft');
+      const comment = page.locator('#albumFieldEditor textarea');
+      await comment.fill('Retryable draft');
       await page.route(
         '**/items/*/comment',
         (route) =>
@@ -408,15 +410,11 @@ test.describe('Live album editing', () => {
           }),
         { times: 1 }
       );
-      await row.locator('textarea').press('Enter');
-      await expect(row.locator('textarea')).toHaveValue(
-        'Retryable inline draft'
-      );
-      await expect(row.locator('textarea')).toBeEnabled();
-      await row.locator('textarea').press('Enter');
-      await expect(row.locator('.comment-text')).toHaveText(
-        'Retryable inline draft'
-      );
+      await comment.press('Enter');
+      await expect(comment).toHaveValue('Retryable draft');
+      await expect(comment).toBeEditable();
+      await comment.press('Enter');
+      await expect(row.locator('.comment-text')).toHaveText('Retryable draft');
       await page.screenshot({
         path: testInfo.outputPath('reactive-desktop.png'),
       });

@@ -18,7 +18,7 @@
   z-index: var(--z-modal-elevated);
   width: 380px;
   max-width: calc(100vw - 20px);
-  max-height: min(540px, calc(100vh - 20px));
+  max-height: min(540px, var(--popover-space, calc(100vh - 20px)));
   overflow: hidden;
   background: var(--surface-1);
   border: 1px solid var(--border);
