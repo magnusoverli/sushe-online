@@ -386,6 +386,10 @@ function updatePlayPauseIcon(isPlaying) {
   if (icon) {
     icon.className = isPlaying ? 'fas fa-pause text-sm' : 'fas fa-play text-sm';
   }
+  // Lets the footer pause its now-playing bars with playback.
+  if (elements.container) {
+    elements.container.dataset.playing = String(Boolean(isPlaying));
+  }
 }
 
 /**
@@ -606,9 +610,10 @@ function toggleDeviceDropdown() {
   const isHidden = elements.deviceDropdown.classList.contains('hidden');
   if (isHidden) {
     elements.deviceDropdown.classList.remove('hidden');
+    elements.deviceBtn?.setAttribute('aria-expanded', 'true');
     loadDevices();
   } else {
-    elements.deviceDropdown.classList.add('hidden');
+    hideDeviceDropdown();
   }
 }
 
@@ -618,6 +623,7 @@ function toggleDeviceDropdown() {
 function hideDeviceDropdown() {
   devicesGeneration++;
   elements.deviceDropdown?.classList.add('hidden');
+  elements.deviceBtn?.setAttribute('aria-expanded', 'false');
 }
 
 // ============ PROGRESS ANIMATION (requestAnimationFrame) ============
