@@ -58,7 +58,10 @@ html[data-ui='gothic'] .g-player-rail {
   top: -20px;
   left: 0;
   right: 0;
-  z-index: 1;
+  /* Layer 0, first in the footer: the play hexagon and the cover (both
+     positioned, later in the DOM) paint over a gem's halo, while the
+     device picker keeps its own z-index in the page. */
+  z-index: 0;
   height: 40px;
   pointer-events: none;
 }
@@ -150,10 +153,6 @@ html[data-ui='gothic'] .g-player-active.hidden {
 }
 
 html[data-ui='gothic'] .g-player-active {
-  /* Above the rail, so a gem's halo never paints over the controls; the
-     cover still rises over the rail line. */
-  position: relative;
-  z-index: 2;
   display: grid;
   /* The now-playing column grows past the sidebar width so long titles in
      the display face have room. */
