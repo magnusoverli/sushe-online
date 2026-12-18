@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-18",
+    "category": "feature",
+    "description": "Your main list rankings now appear while browsing other lists of the same year.",
+    "hash": "ecf9eae01785bde8e35b99625b5b1902e2a60304",
+    "commitMessage": "Show personal main-list ranks in other lists for the same year (#467)\n\n- Match albums by ID against the signed-in user’s main list, including on first open.\n- Update desktop positions and mobile badges in place so edits and list order stay independent.\n- Cover live changes, navigation, year boundaries and account isolation."
+  },
+  {
+    "date": "2026-12-18",
     "category": "ui",
     "description": "Decorative gems now look consistent throughout the app.",
     "hash": "2057682509f55c59cd079862ff3715c21ff2e97c",
