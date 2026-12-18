@@ -29,6 +29,7 @@ import {
 } from './album-display-shared.js';
 import { detectUpdateType } from './album-display/incremental-update-detector.js';
 import { createAlbumDataProcessor } from './album-display/album-data.js';
+import { createTooltipPositioner } from './album-display/tooltip-position.js';
 import { createMainListRanks } from './album-display/main-list-ranks.js';
 import {
   labelMainRank,
@@ -942,6 +943,7 @@ export function createAlbumDisplay(deps = {}) {
   }
 
   // Summary tooltip state
+  const tooltipPosition = createTooltipPositioner();
   let activeTooltip = null;
   let activeBadge = null; // Track which badge the tooltip is for
   let tooltipHideTimeout = null;
@@ -991,7 +993,7 @@ export function createAlbumDisplay(deps = {}) {
 
     if (activeTooltip && activeBadge === badge && activeTooltip.parentNode) {
       activeTooltip.classList.add('visible');
-      positionTooltip(badge, activeTooltip);
+      tooltipPosition.place(badge, activeTooltip);
       return;
     }
     if (activeTooltip && activeBadge !== badge) {
@@ -1014,7 +1016,7 @@ export function createAlbumDisplay(deps = {}) {
     document.body.appendChild(tooltip);
     activeTooltip = tooltip;
     activeBadge = badge;
-    positionTooltip(badge, tooltip);
+    tooltipPosition.place(badge, tooltip);
     requestAnimationFrame(() => tooltip.classList.add('visible'));
   }
 
@@ -1234,53 +1236,13 @@ export function createAlbumDisplay(deps = {}) {
       tooltipRemoveTimeout = setTimeout(() => {
         tooltipToRemove.remove();
         if (activeTooltip === tooltipToRemove) {
+          tooltipPosition.clear();
           activeTooltip = null;
           activeBadge = null;
         }
         tooltipRemoveTimeout = null;
       }, 200);
     }
-  }
-
-  /**
-   * Position tooltip to the right of the badge
-   * @param {HTMLElement} badge - Badge element
-   * @param {HTMLElement} tooltip - Tooltip element
-   */
-  function positionTooltip(badge, tooltip) {
-    const badgeRect = badge.getBoundingClientRect();
-    const tooltipWidth = tooltip.offsetWidth || 320;
-    const gap = 8; // Gap between badge and tooltip
-
-    // Position to the right of the badge, top-aligned
-    let left = badgeRect.right + gap;
-    let top = badgeRect.top;
-
-    // Check if tooltip would overflow right edge of viewport
-    if (left + tooltipWidth > window.innerWidth - 16) {
-      // Position to the left of the badge instead
-      left = badgeRect.left - tooltipWidth - gap;
-
-      // Check if left position would overflow left edge
-      if (left < 16) {
-        // Center tooltip horizontally in viewport
-        left = Math.max(16, (window.innerWidth - tooltipWidth) / 2);
-      }
-    }
-
-    // Check if tooltip would overflow bottom of viewport
-    const tooltipHeight = Math.min(400, tooltip.scrollHeight || 300);
-    if (top + tooltipHeight > window.innerHeight - 16) {
-      top = window.innerHeight - tooltipHeight - 16;
-    }
-
-    // Ensure tooltip doesn't go above viewport
-    if (top < 16) {
-      top = 16;
-    }
-
-    tooltip.style.left = `${left}px`;
-    tooltip.style.top = `${top}px`;
   }
 
   /**
@@ -1879,6 +1841,7 @@ export function createAlbumDisplay(deps = {}) {
     hideAllContextMenus();
     clearTimeout(tooltipHideTimeout);
     clearTimeout(tooltipRemoveTimeout);
+    tooltipPosition.clear();
     activeTooltip?.remove();
     activeTooltip = null;
     activeBadge = null;
