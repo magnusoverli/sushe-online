@@ -156,6 +156,21 @@ describe('gothic header search markup', () => {
     );
   });
 
+  it('gives search, About and Settings the list head hexagon button', () => {
+    const html = gothicHeaderComponent({}, 'home');
+    for (const id of [
+      'albumSearchToggle',
+      'mobileAlbumSearchBtn',
+      'aboutButton',
+      'newSettingsButton',
+    ]) {
+      const tag = html.slice(html.lastIndexOf('<', html.indexOf(`id="${id}"`)));
+      const button = tag.slice(0, tag.indexOf('</button>'));
+      assert.match(button, /class="[^"]*g-btn g-btn-quiet g-btn-hex\b/, id);
+      assert.match(button, /width="16" height="16"/, id);
+    }
+  });
+
   it('has no search on other pages', () => {
     assert.ok(
       !gothicHeaderComponent({}, 'aggregate').includes('albumSearchToggle')

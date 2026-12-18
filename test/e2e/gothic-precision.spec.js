@@ -268,17 +268,20 @@ test.describe('Gothic Precision', () => {
     await expect(page.locator('#albumSearchToggle')).toBeFocused();
   });
 
-  test('a selected accent tints the header icon frame immediately and after reload', async ({
+  test('a selected accent tints the header hexagon frame immediately and after reload', async ({
     page,
   }) => {
     await signIn(page);
-    const frame = page.locator('#aboutButton .g-icon-frame');
+    // The hexagon's edge is the button's ::before layer.
+    const button = page.locator('#aboutButton');
     const frameColor = () =>
-      frame.evaluate(async (el) => {
+      button.evaluate(async (el) => {
         await Promise.all(
-          el.getAnimations().map((animation) => animation.finished)
+          el
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished)
         );
-        return globalThis.getComputedStyle(el).stroke;
+        return globalThis.getComputedStyle(el, '::before').backgroundColor;
       });
     const original = await frameColor();
 
@@ -291,7 +294,7 @@ test.describe('Gothic Precision', () => {
     expect(tinted).not.toBe(original);
 
     await page.reload();
-    await expect(frame).toHaveCSS('stroke', tinted);
+    await expect.poll(frameColor).toBe(tinted);
   });
 
   test('phone settings stays open under a dismissed dialog and restores focus on close', async ({

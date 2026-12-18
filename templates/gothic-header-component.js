@@ -1,7 +1,7 @@
 /**
  * The Gothic Precision app header: spaced logo over the sidebar column,
- * the year-lock indicator, and on the right a search spyglass beside the
- * About / Settings hexagon buttons. The spyglass opens the album search,
+ * the year-lock indicator, and on the right the search, About and Settings
+ * hexagon buttons. The spyglass opens the album search,
  * which grows leftwards (src/js/modules/header-search-toggle.js). Element IDs and data-app-action hooks
  * match the classic header (templates/header-component.js), so the same
  * scripts drive both. The mobile row keeps the classic menu control beside the same hexagon
@@ -16,10 +16,15 @@ const {
 const { gothicLogo } = require('./gothic-ornaments');
 const { gothicIcon } = require('./gothic-icons');
 
+// Search, About and Settings take the list head's hexagon icon button
+// (Columns, ⋮): same frame, size and 16px glyph.
+const HEADER_BUTTON = 'g-btn g-btn-quiet g-btn-hex';
+const HEADER_GLYPH = { size: 16 };
+
 const albumSearchField = () => `
         <div id="albumSearchContainer" class="g-search relative min-w-0">
-          <button id="albumSearchToggle" type="button" class="g-search-toggle" title="Search albums" aria-label="Search albums" aria-expanded="false" aria-controls="albumSearchInput">
-            ${gothicIcon('search', { className: 'g-search-icon' })}
+          <button id="albumSearchToggle" type="button" class="g-search-toggle ${HEADER_BUTTON}" title="Search albums" aria-label="Search albums" aria-expanded="false" aria-controls="albumSearchInput">
+            ${gothicIcon('search', HEADER_GLYPH)}
           </button>
           <input
             id="albumSearchInput"
@@ -48,7 +53,7 @@ const gothicHeaderComponent = (_user, activeSection = 'home') => `
     <div class="absolute bottom-full left-0 right-0 z-50 chrome-bar" style="height: env(safe-area-inset-top, 0px)"></div>
     <div class="g-header-row mobile-header-row relative flex items-center justify-between h-12 px-3 lg:px-0">
       <div class="g-header-brand mobile-header-left flex items-center gap-3 pl-1 lg:pl-0">
-${mobileNavButtons(activeSection, gothicIcon('search', { size: 22 }))}
+${mobileNavButtons(activeSection, gothicIcon('search', HEADER_GLYPH), HEADER_BUTTON)}
         <a href="/" class="g-header-logo hidden lg:flex" aria-label="SuShe Online home">${gothicLogo()}</a>
       </div>
 
@@ -61,8 +66,8 @@ ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}
 
       <div class="g-header-actions mobile-header-actions flex items-center">
         ${activeSection === 'home' ? `<div class="g-header-search hidden lg:flex">${albumSearchField()}</div>` : ''}
-        ${headerPanelControl(activeSection, 'About', 'g-icon-btn touch-target', gothicIcon('about'))}
-        ${headerPanelControl(activeSection, 'Settings', 'g-icon-btn touch-target', gothicIcon('settings'))}
+        ${headerPanelControl(activeSection, 'About', `${HEADER_BUTTON} touch-target`, gothicIcon('about', HEADER_GLYPH))}
+        ${headerPanelControl(activeSection, 'Settings', `${HEADER_BUTTON} touch-target`, gothicIcon('settings', HEADER_GLYPH))}
       </div>
     </div>
   </header>
