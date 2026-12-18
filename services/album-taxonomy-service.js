@@ -57,6 +57,19 @@ function reconcileLegacyOverrides(taxonomy, rymProjection) {
   });
 }
 
+// Imports can populate the genre columns before the first taxonomy write.
+// Match migration 071 for the untouched genre when recomputing both columns.
+function preserveImportedGenres(taxonomy, row, fields) {
+  if (taxonomy.rym) return;
+  for (const field of GENRE_FIELDS) {
+    if (fields.includes(field) || !row[field]) continue;
+    taxonomy.manual_overrides[field] ??= {
+      value: row[field],
+      source: 'legacy_backfill',
+    };
+  }
+}
+
 function deriveStoredGenres(taxonomy) {
   const rymProjection = deriveGenreProjection(taxonomy.rym);
   return Object.fromEntries(
@@ -99,7 +112,7 @@ function createAlbumTaxonomyService(deps = {}) {
 
   async function updateLockedAlbum(client, albumId, mutateTaxonomy) {
     const locked = await client.query(
-      `SELECT album_taxonomy
+      `SELECT album_taxonomy, genre_1, genre_2
        FROM albums
        WHERE album_id = $1
        FOR UPDATE`,
@@ -110,7 +123,7 @@ function createAlbumTaxonomyService(deps = {}) {
     }
 
     const taxonomy = parseTaxonomy(locked.rows[0].album_taxonomy);
-    mutateTaxonomy(taxonomy);
+    mutateTaxonomy(taxonomy, locked.rows[0]);
     const genres = deriveStoredGenres(taxonomy);
     const updated = await client.query(
       `UPDATE albums
@@ -182,7 +195,8 @@ function createAlbumTaxonomyService(deps = {}) {
           : normalizeTaxonomyTerm(overrides[field], field),
       ])
     );
-    const result = await runMutation(albumId, options, (taxonomy) => {
+    const result = await runMutation(albumId, options, (taxonomy, row) => {
+      preserveImportedGenres(taxonomy, row, fields);
       fields.forEach((field) => {
         const value = normalized[field];
         if (overrides === null) {

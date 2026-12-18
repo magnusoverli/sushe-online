@@ -49,8 +49,15 @@ test.describe('Locked main lists', () => {
     await expect(add).toHaveCSS('opacity', '0.45');
     await expect(page.locator('.g-list-head-columns')).toBeEnabled();
     const row = page.locator('.album-row');
-    await row.locator('.comment-text').click();
+    await expect(row.locator('.comment-cell')).toBeDisabled();
+    await expect(row.locator('.country-cell')).toHaveAttribute(
+      'tabindex',
+      '-1'
+    );
+    // Bypass Playwright's aria-disabled check to exercise the click guard.
+    await row.locator('.comment-text').click({ force: true });
     await expect(row.locator('textarea')).toHaveCount(0);
+    await expect(page.locator('#albumFieldEditor')).toHaveCount(0);
     await expect(row.locator('.track-cell .text-empty-field')).toBeHidden();
     await row.locator('.track-cell').click();
     await expect(page.locator('#trackPicker')).toHaveCount(0);
@@ -76,6 +83,8 @@ test.describe('Locked main lists', () => {
     await page.locator('.g-list-head-title').click();
     await other.click();
     await expect(add).toBeEnabled();
+    await expect(row.locator('.comment-cell')).toBeEnabled();
+    await expect(row.locator('.country-cell')).toHaveAttribute('tabindex', '0');
     await openAlbumMenu();
     await expect(page.locator('#editAlbumOption')).toBeEnabled();
     await page.locator('#copyAlbumOption').hover();

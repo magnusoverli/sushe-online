@@ -63,6 +63,7 @@ import {
   refreshGothicListEyebrow,
 } from './album-display/gothic-list-head.js';
 import { isGothicUi } from '../utils/ui-variant.js';
+import { bindFieldTrigger } from './album-field-editor/popover.js';
 
 // Feature flag for incremental updates (can be disabled if issues arise)
 const ENABLE_INCREMENTAL_UPDATES = true;
@@ -377,6 +378,12 @@ export function createAlbumDisplay(deps = {}) {
   function attachDesktopEventHandlers(row) {
     const currentList = getCurrentList();
     const locked = () => row.closest?.('[data-list-locked]');
+    const gothic = isGothicUi(document);
+    const initiallyLocked =
+      gothic &&
+      document
+        .getElementById('albumContainer')
+        ?.hasAttribute('data-list-locked');
 
     const trackCell = row.querySelector('.track-cell');
     if (trackCell) {
@@ -391,15 +398,16 @@ export function createAlbumDisplay(deps = {}) {
     function bindEditor(selector, edit, field) {
       const cell = row.querySelector(selector);
       if (!cell) return;
+      if (gothic) bindFieldTrigger(cell, field, initiallyLocked);
       cell.onclick = () => {
         if (!locked()) edit(cell, Number(row.dataset.index), field);
       };
     }
-    bindEditor('.country-cell', makeCountryEditable);
+    bindEditor('.country-cell', makeCountryEditable, 'country');
     bindEditor('.genre-1-cell', makeGenreEditable, 'genre_1');
     bindEditor('.genre-2-cell', makeGenreEditable, 'genre_2');
-    bindEditor('.comment-cell', makeCommentEditable);
-    bindEditor('.comment-2-cell', makeComment2Editable);
+    bindEditor('.comment-cell', makeCommentEditable, 'comments');
+    bindEditor('.comment-2-cell', makeComment2Editable, 'comments_2');
 
     // Right-click handler for album rows: the context menu module decides
     // whether it acts on this album or on the multi-row selection it is in.
