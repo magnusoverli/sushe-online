@@ -3,11 +3,9 @@ const assert = require('node:assert');
 
 describe('gothic list head', () => {
   let mod;
-  let uiVariant;
 
   beforeEach(async () => {
     mod = await import('../src/js/modules/album-display/gothic-list-head.js');
-    uiVariant = await import('../src/js/utils/ui-variant.js');
   });
 
   it('builds the eyebrow from year, main status and count', () => {
@@ -90,28 +88,13 @@ describe('gothic list head', () => {
     assert.strictEqual(attrs['aria-label'], 'Columns');
   });
 
-  it('knows which interface the page was rendered with', () => {
-    const doc = (ui) => ({ documentElement: { dataset: ui ? { ui } : {} } });
-    assert.strictEqual(uiVariant.isGothicUi(doc('gothic')), true);
-    assert.strictEqual(uiVariant.isGothicUi(doc()), false);
-    assert.strictEqual(uiVariant.isGothicUi(undefined), false);
-  });
-
   it('sizes the rank and track columns for Gothic Precision', async () => {
     const { computeGridTemplate, getAllColumns } =
       await import('../src/js/modules/column-config.js');
     const cols = getAllColumns().filter((c) =>
       ['position', 'cover', 'track'].includes(c.id)
     );
-    const saved = globalThis.document;
-    try {
-      globalThis.document = { documentElement: { dataset: {} } };
-      assert.strictEqual(computeGridTemplate(cols), '7px 75px 0.7fr');
-      globalThis.document = { documentElement: { dataset: { ui: 'gothic' } } };
-      assert.strictEqual(computeGridTemplate(cols), '24px 64px 1fr');
-    } finally {
-      globalThis.document = saved;
-    }
+    assert.strictEqual(computeGridTemplate(cols), '24px 64px 1fr');
   });
 
   it('marks mobile track rows on editable and read-only cards', async () => {

@@ -8,10 +8,8 @@ const HASH_LENGTH = 12;
 const STYLE_ENTRY_NAMES = [
   'global',
   'app',
-  'auth',
   'aggregate',
   'extension-auth',
-  'gothic',
   'gothic-auth',
 ];
 // Vendor stylesheets copied by scripts/build-vendor-assets.js. Static files

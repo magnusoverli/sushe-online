@@ -15,7 +15,6 @@
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
-import { isGothicUi } from '../utils/ui-variant.js';
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { createModal } from './modal-factory.js';
 import {
@@ -35,7 +34,6 @@ import {
   positionContextMenu,
 } from './context-menu.js';
 import { createTransferHelpers, formatAlbumCount } from './album-transfer.js';
-import { createAlbumSummaryRegenerate } from './album-summary-regenerate.js';
 import {
   canManageListItemDisqualification,
   updateListItemDisqualification,
@@ -52,7 +50,6 @@ const SINGLE_ALBUM_OPTION_IDS = [
   'recommendAlbumOption',
   'adminMenuDivider',
   'reidentifyAlbumOption',
-  'regenerateSummaryOption',
 ];
 
 /** Element ids of the two-level move/copy target submenus. */
@@ -110,11 +107,6 @@ export function createAlbumContextMenu(deps = {}) {
     createContextSubmenuController:
       makeContextSubmenuController = createContextSubmenuController,
   } = deps;
-
-  const { regenerateSummary } = createAlbumSummaryRegenerate({
-    apiCall,
-    showToast,
-  });
 
   const getListMetadata = (listId) => getLists()[listId] || null;
   const transferHelpers = createTransferHelpers(
@@ -310,8 +302,6 @@ export function createAlbumContextMenu(deps = {}) {
     toggleOption('playAlbumOption', true);
     toggleOption('adminMenuDivider', isAdmin);
     toggleOption('reidentifyAlbumOption', isAdmin);
-    // Gothic Precision leaves summary regeneration out of the album menu.
-    toggleOption('regenerateSummaryOption', isAdmin && !isGothicUi());
 
     toggleOption(
       'disqualifyAlbumOption',
@@ -582,32 +572,12 @@ export function createAlbumContextMenu(deps = {}) {
     clearContextAlbumSelection();
   }
 
-  async function regenerateSummaryAction(target) {
-    const album = resolveAlbumTarget(target)?.album;
-
-    // Cleared before awaiting: the menu is already closed, and holding the
-    // selection across a request that can run for tens of seconds would
-    // pin it to an album the admin may have navigated away from.
-    clearContextAlbumSelection();
-
-    if (!album || !album.artist || !album.album) {
-      showToast('Could not find album data', 'error');
-      return;
-    }
-
-    // The summary rendered on the row updates itself: storing one
-    // broadcasts album:summary-updated, which the realtime sync applies
-    // in place. No list reload needed here.
-    await regenerateSummary(album);
-  }
-
   /** Action name (data-action on menu items) -> implementation. */
   const ALBUM_ACTIONS = {
     edit: editAction,
     remove: removeAction,
     recommend: recommendAction,
     reidentify: reidentifyAction,
-    'regenerate-summary': regenerateSummaryAction,
     disqualification: disqualificationAction,
   };
 

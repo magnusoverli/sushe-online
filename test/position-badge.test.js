@@ -13,21 +13,14 @@ describe('position-badge color contract', () => {
   });
 
   it('returns gold/silver/bronze medal tokens for ranks 1-3, without glow', () => {
-    assert.deepStrictEqual(getPositionBadgeColor(1), {
-      border: 'var(--medal-gold)',
-      ink: 'var(--medal-gold)',
-    });
-    assert.strictEqual(getPositionBadgeColor(2).border, 'var(--medal-silver)');
-    assert.strictEqual(getPositionBadgeColor(3).border, 'var(--medal-bronze)');
+    assert.strictEqual(getPositionBadgeColor(1), 'var(--medal-gold)');
+    assert.strictEqual(getPositionBadgeColor(2), 'var(--medal-silver)');
+    assert.strictEqual(getPositionBadgeColor(3), 'var(--medal-bronze)');
   });
 
-  it('falls back to the control edge for ranks beyond 3 and for nullish', () => {
+  it('falls back to the ornament color for ranks beyond 3 and for nullish', () => {
     for (const p of [4, 99, null, undefined]) {
-      assert.strictEqual(
-        getPositionBadgeColor(p).border,
-        'var(--control-edge)'
-      );
-      assert.strictEqual(getPositionBadgeColor(p).ink, 'var(--text-ornament)');
+      assert.strictEqual(getPositionBadgeColor(p), 'var(--text-ornament)');
     }
   });
 });

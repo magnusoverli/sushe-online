@@ -82,8 +82,7 @@ export function refreshGothicListEyebrow(root, meta) {
 }
 
 /**
- * Turn the classic column toggle (an icon pinned in the table header) into
- * the hexagonal "Columns" icon button of the list head.
+ * Style the column toggle for the list head.
  *
  * @param {HTMLButtonElement} toggleBtn
  */

@@ -14,7 +14,6 @@ const { changePasswordHash } = require('../db/repositories/password-mutations');
 const {
   createUsersRepository,
 } = require('../db/repositories/users-repository');
-const { isUiVariant } = require('../utils/ui-variant');
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -323,12 +322,6 @@ function createUserService(deps = {}) {
         }
         return { valid: true, value };
 
-      case 'uiVariant':
-        if (!isUiVariant(value)) {
-          return { valid: false, error: 'Invalid interface' };
-        }
-        return { valid: true, value };
-
       default:
         return { valid: false, error: `Unknown setting: ${field}` };
     }
@@ -368,7 +361,6 @@ function camelToSnake(field) {
     dateFormat: 'date_format',
     musicService: 'music_service',
     columnVisibility: 'column_visibility',
-    uiVariant: 'ui_variant',
     lastSelectedList: 'last_selected_list',
     email: 'email',
     username: 'username',

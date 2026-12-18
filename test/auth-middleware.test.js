@@ -27,15 +27,9 @@ describe('sanitizeUser', () => {
     assert.strictEqual(sanitizeUser(undefined), null);
   });
 
-  it('should pass the interface variant through, defaulting to gothic', () => {
-    assert.strictEqual(
-      sanitizeUser({ _id: 'u1', uiVariant: 'classic' }).uiVariant,
-      'classic'
-    );
-    assert.strictEqual(
-      sanitizeUser({ _id: 'u1', uiVariant: 'bogus' }).uiVariant,
-      'gothic'
-    );
+  it('does not expose the retired interface preference', () => {
+    const user = sanitizeUser({ _id: 'u1', uiVariant: 'classic' });
+    assert.ok(!Object.hasOwn(user, 'uiVariant'));
   });
 
   it('should return only safe user fields', () => {
@@ -66,7 +60,6 @@ describe('sanitizeUser', () => {
     assert.strictEqual(sanitized.timeFormat, '12h');
     assert.strictEqual(sanitized.dateFormat, 'DD/MM/YYYY');
     assert.strictEqual(sanitized.musicService, 'spotify');
-    assert.strictEqual(sanitized.uiVariant, 'gothic');
 
     // Should NOT include sensitive fields
     assert.strictEqual(sanitized.hash, undefined);

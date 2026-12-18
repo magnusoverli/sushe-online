@@ -1,6 +1,5 @@
 import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { PLACEHOLDER_GIF } from '../album-display-shared.js';
-import { renderAvailabilityBadges } from './availability-badges.js';
 
 const INITIAL_DESKTOP_COVER_COUNT = 16;
 const INITIAL_MOBILE_COVER_COUNT = 8;
@@ -125,13 +124,6 @@ export function renderMobileCoverSection(data, index, options = {}) {
     options.placeholderHtml ||
     '<i class="fas fa-compact-disc text-xl text-ornament"></i>';
   const dateText = options.dateText ?? data.releaseDate;
-  const availabilityHtml =
-    options.includeAvailability === false
-      ? ''
-      : renderAvailabilityBadges(data.availability, {
-          variant: 'mobile',
-          links: options.includeAvailabilityLinks ? data.availabilityLinks : [],
-        });
   const dateHtml =
     options.includeDate === false
       ? ''
@@ -164,6 +156,5 @@ export function renderMobileCoverSection(data, index, options = {}) {
       }
     </div>
     ${wrappedDateHtml}
-    ${availabilityHtml}
   </div>`;
 }

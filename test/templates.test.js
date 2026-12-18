@@ -382,28 +382,8 @@ describe('templates utilities', () => {
       assert.ok(result.length > 0);
     });
 
-    it('should render Gothic Precision unless asked for the classic layout', () => {
-      for (const variant of [undefined, 'gothic', 'bogus']) {
-        const result = templates.htmlTemplate(
-          '<p>Body</p>',
-          'T',
-          null,
-          variant
-        );
-        assert.ok(result.includes('data-ui="gothic"'), String(variant));
-      }
-      const classic = templates.htmlTemplate(
-        '<p>Body</p>',
-        'T',
-        null,
-        'classic'
-      );
-      assert.ok(!classic.includes('data-ui="gothic"'));
-      assert.ok(!classic.includes('/styles/gothic'));
-    });
-
     it('should render the Gothic Precision layout around the same body', () => {
-      const result = templates.htmlTemplate('<p>Body</p>', 'T', null, 'gothic');
+      const result = templates.htmlTemplate('<p>Body</p>', 'T');
       assert.ok(result.includes('<html lang="en" data-ui="gothic">'));
       assert.ok(result.includes('/styles/gothic-auth'));
       assert.ok(result.includes('S·U·S·H·E'));
@@ -427,18 +407,6 @@ describe('templates utilities', () => {
       assert.match(result, /\/vendor\/fonts\/fonts-[a-f0-9]{12}\.css/);
       assert.ok(!result.includes('fonts.googleapis.com'));
       assert.ok(!result.includes('@import url('));
-    });
-
-    it('should allow classic auth pages to scroll on short mobile screens', () => {
-      const result = templates.htmlTemplate(
-        '<div>Content</div>',
-        'T',
-        null,
-        'classic'
-      );
-
-      assert.ok(result.includes('overflow-y-auto'));
-      assert.ok(!result.includes('relative overflow-hidden'));
     });
 
     it('should use an opaque iOS PWA status bar', () => {
@@ -745,17 +713,18 @@ describe('templates utilities', () => {
       assert.ok(result.includes('SuShe Online'));
     });
 
-    it('should opt the app page into Gothic Precision for users on it', () => {
-      const classic = templates.spotifyTemplate({ username: 'a' });
-      assert.ok(!classic.includes('data-ui="gothic"'));
-      assert.ok(!classic.includes('/styles/gothic'));
-
+    it('renders Gothic Precision even for a stale Classic preference', () => {
       const gothic = templates.spotifyTemplate({
         username: 'a',
-        uiVariant: 'gothic',
+        uiVariant: 'classic',
       });
       assert.ok(gothic.includes('<html lang="en" data-ui="gothic">'));
-      assert.ok(gothic.includes('/styles/gothic'));
+      assert.ok(gothic.includes('/styles/app'));
+      assert.doesNotMatch(gothic, /\/styles\/gothic[.-]/);
+      assert.doesNotMatch(
+        gothic,
+        /regenerateSummaryOption|regenerateSummaryModal/
+      );
     });
 
     it('should include user data in the page data block', () => {
@@ -801,11 +770,16 @@ describe('templates utilities', () => {
       const result = templates.spotifyTemplate({ username: 'test' });
       const layoutCss = readStyle('app/layout.css');
 
-      assert.ok(layoutCss.includes('--sidebar-width: 15rem'));
+      const shell = readStyle('gothic/header.css');
+      assert.ok(shell.includes('--sidebar-width: 17rem'));
       assert.ok(
         layoutCss.includes('grid-template-columns: var(--sidebar-width) 1fr')
       );
-      assert.ok(result.includes('lg:w-60'));
+      assert.ok(
+        shell.includes(
+          'grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto'
+        )
+      );
       assert.ok(!result.includes('14.5rem'));
     });
 
@@ -910,17 +884,15 @@ describe('templates utilities', () => {
       );
     });
 
-    it('should allow mobile pinch zoom', () => {
+    it('keeps the Gothic mobile viewport and safe area settings', () => {
       const user = { username: 'test' };
       const result = templates.spotifyTemplate(user);
 
       assert.ok(
         result.includes(
-          'content="width=device-width, initial-scale=1.0, viewport-fit=cover"'
+          'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"'
         )
       );
-      assert.ok(!result.includes('maximum-scale'));
-      assert.ok(!result.includes('user-scalable'));
     });
 
     it('should use an opaque iOS PWA status bar', () => {
@@ -971,30 +943,33 @@ describe('templates utilities', () => {
       assert.ok(result.includes('class="aoty-list'));
       assert.ok(cardsCss.includes('@media (prefers-reduced-motion: reduce)'));
       assert.ok(cardsCss.includes('opacity: 1 !important'));
-      assert.ok(!readStyle('aggregate/page.css').includes('.burn-overlay'));
+      assert.doesNotMatch(readStyle('gothic/aoty.css'), /\.burn-overlay/);
     });
   });
 
-  describe('headerComponent', () => {
+  describe('gothicHeaderComponent', () => {
+    const {
+      gothicHeaderComponent,
+    } = require('../templates/gothic-header-component');
     it('should render header with user info', () => {
       const user = { username: 'testuser', email: 'test@example.com' };
-      const result = templates.headerComponent(user);
+      const result = gothicHeaderComponent(user);
 
       assert.ok(typeof result === 'string');
       assert.ok(result.includes('<header'));
     });
 
     it('should avoid fixed and sticky compositor layers in the mobile header', () => {
-      const result = templates.headerComponent({ username: 'test' });
+      const result = gothicHeaderComponent({ username: 'test' });
 
-      assert.ok(result.includes('<header class="relative '));
+      assert.ok(result.includes('<header class="g-header relative '));
       assert.ok(result.includes('class="absolute bottom-full'));
       assert.ok(!result.includes('class="fixed top-0'));
     });
 
     it('should include SuShe logo link', () => {
       const user = { username: 'test' };
-      const result = templates.headerComponent(user);
+      const result = gothicHeaderComponent(user);
 
       assert.ok(result.includes('SuShe'));
       assert.ok(result.includes('href="/"'));
@@ -1002,17 +977,17 @@ describe('templates utilities', () => {
 
     it('should include settings button', () => {
       const user = { username: 'test' };
-      const result = templates.headerComponent(user);
+      const result = gothicHeaderComponent(user);
 
       // Settings is now a button that opens a drawer, not a direct link
       assert.ok(result.includes('data-app-action="open-settings"'));
       assert.ok(!result.includes('onclick='));
-      assert.ok(result.includes('fa-sliders-h'));
+      assert.ok(result.includes('id="newSettingsButton"'));
     });
 
     it('should not include logout link in header', () => {
       const user = { username: 'test' };
-      const result = templates.headerComponent(user);
+      const result = gothicHeaderComponent(user);
 
       assert.ok(!result.includes('href="/logout"'));
       assert.ok(!result.includes('fa-sign-out-alt'));
@@ -1020,7 +995,7 @@ describe('templates utilities', () => {
 
     it('should render mobile menu button for home section', () => {
       const user = { username: 'test' };
-      const result = templates.headerComponent(user, 'home');
+      const result = gothicHeaderComponent(user, 'home');
 
       assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));
       assert.ok(result.includes('fa-bars'));
@@ -1031,7 +1006,7 @@ describe('templates utilities', () => {
 
     it('should default to home section', () => {
       const user = { username: 'test' };
-      const result = templates.headerComponent(user);
+      const result = gothicHeaderComponent(user);
 
       // Default is 'home', so should have mobile menu toggle
       assert.ok(result.includes('data-app-action="toggle-mobile-menu"'));

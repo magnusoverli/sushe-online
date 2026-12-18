@@ -75,7 +75,6 @@ function createSpotifyComponents(deps) {
     <!-- Admin-only option to re-identify album from MusicBrainz -->
     <div id="adminMenuDivider" class="hidden context-menu-divider"></div>
     ${menuItem({ id: 'reidentifyAlbumOption', action: 'reidentify', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
-    ${menuItem({ id: 'regenerateSummaryOption', action: 'regenerate-summary', icon: 'fa-wand-magic-sparkles', label: 'Regenerate Summary', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
     <div class="context-menu-divider"></div>
     ${menuItem({ id: 'removeAlbumOption', action: 'remove', icon: 'fa-times', label: 'Remove from List', hoverColor: 'hover:text-danger' })}
   </div>
@@ -555,31 +554,6 @@ function createSpotifyComponents(deps) {
       `,
     });
 
-  // Component: single-album summary regeneration status.
-  //
-  // Its only action, Close, is revealed once an outcome needs acknowledging;
-  // the header's close button dismisses it at any time.
-  const regenerateSummaryModalComponent = () =>
-    modalShell({
-      id: 'regenerateSummaryModal',
-      size: 'sm',
-      eyebrow: dialogEyebrow('Album summary'),
-      title: 'Regenerating summary',
-      titleId: 'regenerateSummaryHeading',
-      body: `
-        <div class="flex items-start gap-4">
-          <div id="regenerateSummaryIcon" class="text-3xl text-faint"><i class="fas fa-spinner fa-spin"></i></div>
-          <div class="flex flex-col gap-2 min-w-0">
-            <p id="regenerateSummarySubtitle" class="dialog-text"></p>
-            <p id="regenerateSummaryDetail" class="hidden dialog-text-quiet"></p>
-          </div>
-        </div>
-      `,
-      footerId: 'regenerateSummaryFooter',
-      footerClass: 'hidden',
-      footer: `<button type="button" id="regenerateSummaryCloseBtn" class="btn-modal-cancel">Close</button>`,
-    });
-
   // Component: Modal Portal - contains all modals for proper z-index stacking above settings drawer
   const modalPortalComponent = () => `
   <div id="modalPortal">
@@ -595,7 +569,6 @@ function createSpotifyComponents(deps) {
     ${viewReasoningModalComponent()}
     ${listSetupWizardComponent()}
     ${releaseSelectionModalComponent()}
-    ${regenerateSummaryModalComponent()}
   </div>
 `;
 

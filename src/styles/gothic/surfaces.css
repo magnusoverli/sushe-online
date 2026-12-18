@@ -1,8 +1,6 @@
 /* Gothic Precision surfaces: dialogs, popovers (context menus, column
    picker, summary and taxonomy panels, search results), toasts and the
-   settings drawer. The markup is shared with the classic interface; these
-   rules only restyle it. Sharp corners come from the radius tokens in
-   foundation.css. */
+   settings drawer. Sharp corners come from the radius tokens in foundation.css. */
 
 /* ---------- Popovers ---------- */
 html[data-ui='gothic'] #contextMenu,
@@ -68,8 +66,7 @@ html[data-ui='gothic'] .column-toggle-dropdown > div:first-child > span {
 }
 
 /* Summary, recommendation and taxonomy panels: a label head over the text. */
-html[data-ui='gothic'] .summary-tooltip-header,
-html[data-ui='gothic'] .summary-tooltip-footer {
+html[data-ui='gothic'] .summary-tooltip-header {
   border-color: var(--hairline);
 }
 

@@ -5,8 +5,6 @@
  * Follows dependency injection pattern for testability.
  */
 
-const { normalizeUiVariant } = require('../utils/ui-variant');
-
 /**
  * Sanitize user object for client consumption
  * Removes sensitive fields like password hash
@@ -30,7 +28,6 @@ function sanitizeUser(user) {
     tidalAuth: !!user.tidalAuth,
     musicService: user.musicService || null,
     columnVisibility: user.columnVisibility || null,
-    uiVariant: normalizeUiVariant(user.uiVariant),
   };
 }
 

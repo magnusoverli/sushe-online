@@ -114,7 +114,6 @@ describe('settings core handlers', () => {
     const accentColor = createElement();
     const timeFormat = createElement();
     const dateFormat = createElement();
-    const uiVariant = createElement();
     const checkbox = createElement({ dataset: { settingsColumnId: 'artist' } });
     const columnVisibilityToggles = createElement({
       querySelectorAll() {
@@ -136,7 +135,6 @@ describe('settings core handlers', () => {
       accent: [],
       time: [],
       date: [],
-      ui: [],
       columns: [],
       ranges: [],
       sync: 0,
@@ -155,7 +153,6 @@ describe('settings core handlers', () => {
         accentSwatches,
         timeFormatSelect: timeFormat,
         dateFormatSelect: dateFormat,
-        uiVariantSelect: uiVariant,
         columnVisibilityToggles,
         spotifyRangeButtons,
         syncPreferencesBtn,
@@ -163,7 +160,6 @@ describe('settings core handlers', () => {
       handleAccentColorChange: (value) => calls.accent.push(value),
       handleTimeFormatChange: (value) => calls.time.push(value),
       handleDateFormatChange: (value) => calls.date.push(value),
-      handleUiVariantChange: (value) => calls.ui.push(value),
       toggleColumnVisibility: (id) => calls.columns.push(id),
       handleSetTimeRange: (service, range) =>
         calls.ranges.push([service, range]),
@@ -180,7 +176,6 @@ describe('settings core handlers', () => {
     redSwatch.listeners.click();
     timeFormat.listeners.change({ target: { value: '12h' } });
     dateFormat.listeners.change({ target: { value: 'DD/MM/YYYY' } });
-    uiVariant.listeners.change({ target: { value: 'gothic' } });
     checkbox.listeners.change();
     syncPreferencesBtn.listeners.click();
     spotifyBtn.listeners.click();
@@ -189,7 +184,6 @@ describe('settings core handlers', () => {
     assert.strictEqual(accentColor.value, '#dc2626');
     assert.deepStrictEqual(calls.time, ['12h']);
     assert.deepStrictEqual(calls.date, ['DD/MM/YYYY']);
-    assert.deepStrictEqual(calls.ui, ['gothic']);
     assert.deepStrictEqual(calls.columns, ['artist']);
     assert.deepStrictEqual(calls.ranges, [['spotify', 'medium_term']]);
     assert.strictEqual(calls.sync, 1);

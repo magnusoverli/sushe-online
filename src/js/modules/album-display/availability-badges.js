@@ -85,7 +85,7 @@ function badgeInner(meta) {
  * @param {string[]} availability - canonical service names available for the album
  * @param {Object} [options]
  * @param {'mobile'} [options.variant] - 'mobile' renders smaller, centered
- *   badges sized to fit the narrow cover column on a mobile album card.
+ *   badges for the mobile album menu.
  * @param {{service: string, url: string}[]} [options.links] - validated backend
  *   provider links; invalid or mismatched URLs render as non-link badges.
  * @returns {string} HTML for the badge row, or ''

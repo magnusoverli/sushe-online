@@ -156,8 +156,7 @@
     'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-display: 'EB Garamond Variable', Georgia, 'Times New Roman', serif;
-  /* Display serif of the opt-in Gothic Precision interface (Cormorant is
-     only downloaded on pages that use it). */
+  /* Cormorant is only downloaded on pages that use it. */
   --font-display-gothic:
     'Cormorant Garamond Variable', 'EB Garamond Variable', Georgia, serif;
   --font-data:

@@ -79,10 +79,6 @@
     --fa: '\ea5f'; /* chevron-down */
   }
 
-  &.fa-chevron-left {
-    --fa: '\ea60'; /* chevron-left */
-  }
-
   &.fa-chevron-right {
     --fa: '\ea61'; /* chevron-right */
   }
@@ -93,22 +89,6 @@
 
   &.fa-circle {
     --fa: '\ea6b'; /* circle */
-  }
-
-  &.fa-circle-check {
-    --fa: '\ea67'; /* circle-check */
-  }
-
-  &.fa-circle-exclamation {
-    --fa: '\ea05'; /* alert-circle */
-  }
-
-  &.fa-circle-minus {
-    --fa: '\ea68'; /* circle-minus */
-  }
-
-  &.fa-circle-question {
-    --fa: '\f91d'; /* help-circle */
   }
 
   &.fa-clipboard-list {
@@ -187,10 +167,6 @@
     --fa: '\f03e'; /* file-spreadsheet */
   }
 
-  &.fa-file-import {
-    --fa: '\edea'; /* file-import */
-  }
-
   &.fa-file-pdf {
     --fa: '\fb10'; /* file-type-pdf */
   }
@@ -207,10 +183,6 @@
     --fa: '\faf7'; /* folder-open */
   }
 
-  &.fa-folder-plus {
-    --fa: '\eaab'; /* folder-plus */
-  }
-
   &.fa-forward {
     --fa: '\ed4b'; /* player-track-next */
   }
@@ -221,10 +193,6 @@
 
   &.fa-gauge-high {
     --fa: '\eab1'; /* gauge */
-  }
-
-  &.fa-globe {
-    --fa: '\eb54'; /* world */
   }
 
   &.fa-hand-paper {
@@ -355,24 +323,12 @@
     --fa: '\f226'; /* loader-2 */
   }
 
-  &.fa-square-plus {
-    --fa: '\eb2a'; /* square-plus */
-  }
-
   &.fa-star {
     --fa: '\eb2e'; /* star */
   }
 
   &.fa-star-half-alt {
     --fa: '\ed19'; /* star-half */
-  }
-
-  &.fa-step-backward {
-    --fa: '\ed48'; /* player-skip-back */
-  }
-
-  &.fa-step-forward {
-    --fa: '\ed49'; /* player-skip-forward */
   }
 
   &.fa-sync-alt {
@@ -453,10 +409,6 @@
 
   &.fa-volume-up {
     --fa: '\eb51'; /* volume */
-  }
-
-  &.fa-wand-magic-sparkles {
-    --fa: '\ebcb'; /* wand */
   }
 
   &.fa-wave-square {

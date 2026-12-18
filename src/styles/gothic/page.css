@@ -1,0 +1,5 @@
+/* The list app and standalone Album of the Year share the same frame. */
+@import './foundation.css';
+@import './ornaments.css';
+@import './components.css';
+@import './header.css';

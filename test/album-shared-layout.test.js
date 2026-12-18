@@ -165,18 +165,15 @@ describe('shared mobile album layout', () => {
       includeTracks: true,
       badgeHTML: '<span data-test-badge>Badge &amp; text</span>',
       badgeState: 'badge-state',
-      badgePaddingRight: '31px',
     });
-    assert.equal(readonly.wrapperClassName, 'album-card-wrapper h-[145px]');
+    assert.equal(readonly.wrapperClassName, 'album-card-wrapper h-[120px]');
     assert.equal(owner.wrapperClassName, readonly.wrapperClassName);
     assert.equal(
       readonly.className,
-      'album-card album-row relative h-[145px] bg-gray-900'
+      'album-card album-row relative h-[120px] g-mcard-card'
     );
     assert.equal(owner.className, readonly.className);
     assert.match(readonly.outerHTML, /data-index="2"/);
-    assert.match(readonly.html, /h-full shrink-0 w-\[88px\].*justify-evenly/);
-    assert.match(readonly.html, /justify-evenly h-\[130px\] leading-\[18px\]/);
     assert.doesNotMatch(
       readonly.html,
       /data-album-menu-btn|data-track-play-btn|data-playcount-mobile|track-mobile-text|cursor-pointer/
@@ -189,11 +186,6 @@ describe('shared mobile album layout', () => {
     assert.match(owner.html, /data-field="primary-track-mobile-duration"/);
     assert.match(owner.html, /data-field="secondary-track-mobile-duration"/);
     assert.match(owner.html, /<span data-test-badge>Badge &amp; text<\/span>/);
-    assert.equal(
-      (owner.html.match(/data-mobile-badge-padding/g) || []).length,
-      3
-    );
-    assert.equal((owner.html.match(/padding-right: 31px/g) || []).length, 4);
     for (const field of [
       'album-mobile-title',
       'artist-mobile-text',
@@ -259,7 +251,6 @@ describe('shared layout slots and safety', () => {
       badgeHTML,
       badgeState: 'raw "state"',
       coverOptions: { loadMode: 'lazy' },
-      includeAvailabilityLinks: true,
       menuHTML: '<span data-test-menu>Menu</span>',
     });
     for (const { html } of [desktop, mobile]) {
@@ -270,14 +261,14 @@ describe('shared layout slots and safety', () => {
         html,
         /data-cover-src="\/api\/albums\/album-1\/cover\?size=thumb"/
       );
-      assert.match(html, /href="https:\/\/open.spotify.com\/album\/album-1"/);
       assert.doesNotMatch(html, /\son\w+=/);
     }
-    assert.match(mobile.html, /<span data-test-menu>Menu<\/span>/);
-    assert.doesNotMatch(
-      renderMobileAlbumCard(data, 0, { includeAvailability: false }).html,
-      /album-availability/
+    assert.match(
+      desktop.html,
+      /href="https:\/\/open.spotify.com\/album\/album-1"/
     );
+    assert.match(mobile.html, /<span data-test-menu>Menu<\/span>/);
+    assert.doesNotMatch(mobile.html, /album-availability/);
     assert.doesNotMatch(
       renderDesktopAlbumRow(data, 0, {
         columns: getAllColumns(),

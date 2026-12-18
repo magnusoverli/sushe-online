@@ -1,0 +1,141 @@
+/* Shared by the list app and the standalone Album of the Year page. */
+html[data-ui='gothic'] {
+  --sidebar-width: 17rem;
+  --sidebar-collapsed-width: 3.5rem;
+  --g-header-height: 76px;
+}
+
+html[data-ui='gothic'] body.g-app {
+  background-color: var(--g-ground);
+  color: var(--g-ink);
+}
+
+/* ---------- Header ---------- */
+html[data-ui='gothic'] .g-header {
+  background: var(--g-ground);
+  border-bottom: 1px solid var(--hairline);
+}
+
+html[data-ui='gothic'] .g-header-actions {
+  gap: 4px;
+  color: var(--g-ink);
+}
+
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] .g-header-row {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+    height: var(--g-header-height);
+  }
+
+  /* The logo centres between the sidebar spine's line (4px offset + 7px
+     into its 14px track) and the sidebar's right edge. */
+  html[data-ui='gothic'] .g-header-brand {
+    justify-content: center;
+    padding-left: 11px;
+  }
+
+  html[data-ui='gothic'] .g-header-logo {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* .g-btn's display outranks Tailwind's lg:hidden on the phone spyglass. */
+  html[data-ui='gothic'] #mobileAlbumSearchBtn {
+    display: none;
+  }
+
+  html[data-ui='gothic'] .g-header-actions {
+    grid-column: 3;
+    gap: 12px;
+    padding-right: 40px;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* Not zoomable: iOS ignores user-scalable=no for pinches but honours
+     touch-action, which here allows panning and taps only. */
+  html[data-ui='gothic'] {
+    touch-action: pan-x pan-y;
+  }
+
+  /* ---------- Header ---------- */
+  /* The header owns the status-bar strip: Safari 26 blurs whatever sits
+     under its top edge unless a solid sticky header touches the top, in
+     which case it tints the bar with the header's colour instead. */
+  html[data-ui='gothic'] .app-layout {
+    padding-top: 0;
+  }
+
+  html[data-ui='gothic'] .g-header {
+    --g-rail-placement: center / 360px 14px repeat-x;
+    position: sticky;
+    top: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    border-bottom: 0;
+    background: var(--g-ground);
+  }
+
+  /* The sidebar's thorned spine laid on its side along the top of the
+     list: a hairline with a pair of thorns and a gem every 360px, the gem
+     centred on screen. */
+  html[data-ui='gothic'] .g-header::before,
+  html[data-ui='gothic'] .g-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -7px;
+    height: 14px;
+    pointer-events: none;
+  }
+
+  html[data-ui='gothic'] .g-header-row {
+    height: 56px;
+  }
+
+  html[data-ui='gothic'] .g-mobile-title {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    max-width: 55%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  html[data-ui='gothic'] .g-mobile-logo {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.32em;
+    margin-right: -0.32em;
+    color: var(--g-ink-strong);
+  }
+
+  /* The list name sits under the logo instead of in the middle. */
+  html[data-ui='gothic'] .g-mobile-title #mobileCurrentListName {
+    position: static;
+    max-width: 100%;
+    /* Tailwind's -translate-x-1/2 sets the translate property. */
+    transform: none;
+    translate: none;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--g-ink-muted);
+  }
+
+  html[data-ui='gothic'] header.mobile-search-active .g-mobile-title {
+    opacity: 0;
+  }
+
+  html[data-ui='gothic'] .mobile-header-left > button,
+  html[data-ui='gothic'] .mobile-header-left > a {
+    color: var(--g-ink);
+  }
+}

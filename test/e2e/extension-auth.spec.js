@@ -97,6 +97,17 @@ function addFromRym(fixture, info) {
   }, info);
 }
 
+// Chrome can use a newly opened tab for its automatic install navigation.
+// Let that navigation finish before opening a test popup or installing a clock.
+async function waitForInstallSettings({ context, worker }) {
+  const settingsUrl = new URL('options.html', worker.url()).href;
+  const findPage = () => context.pages().find((p) => p.url() === settingsUrl);
+  await expect.poll(() => Boolean(findPage())).toBe(true);
+  const page = findPage();
+  await page.waitForLoadState();
+  return page;
+}
+
 async function startExtension(
   testInfo,
   overrides,
@@ -530,6 +541,7 @@ test('authorization without an active content script times out with actionable f
     fixture.app.get('/test/authorize', (_req, res) =>
       res.send(require('../../templates').extensionAuthTemplate())
     );
+    await waitForInstallSettings(fixture);
     const page = await fixture.context.newPage();
     await page.goto(`${fixture.apiBase}/test/authorize`);
     await page.clock.install();
@@ -1034,6 +1046,7 @@ test('a new install has no server access and connecting asks for it first', asyn
     expect(
       await worker.evaluate(() => chrome.permissions.getAll())
     ).toMatchObject({ origins: ['*://*.rateyourmusic.com/*'] });
+    await waitForInstallSettings(fixture);
     const popup = await context.newPage();
     await popup.goto(new URL('popup.html', worker.url()).href);
     await popup.locator('#setupUrl').fill(apiBase);
@@ -1067,12 +1080,8 @@ test('a new install opens Settings, where saving the server continues into sign-
 }, testInfo) => {
   const fixture = await startExtension(testInfo, {}, { authenticate: false });
   try {
-    const { context, worker, apiBase } = fixture;
-    const settingsUrl = new URL('options.html', worker.url()).href;
-    await expect
-      .poll(() => context.pages().some((page) => page.url() === settingsUrl))
-      .toBe(true);
-    const options = context.pages().find((page) => page.url() === settingsUrl);
+    const { context, apiBase } = fixture;
+    const options = await waitForInstallSettings(fixture);
     await options.locator('#apiUrl').fill(apiBase);
     await expect(options.locator('#saveBtn')).toHaveText('Save and sign in');
     const authPagePromise = context.waitForEvent('page');

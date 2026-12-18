@@ -4,9 +4,7 @@
  * release month, it is a sidebar selection only and never has a list ID.
  */
 import { createGothicListHead } from './album-display/gothic-list-head.js';
-import { renderAggregateList } from '../aggregate-list/cards.js';
 import { mountAggregateList } from '../aggregate-list/contributor-filter.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { AOTY_TITLE } from './aoty-actions.js';
 
@@ -24,27 +22,27 @@ export function aotyEyebrowDetails(data = {}) {
  * @param {HTMLElement} container - #albumContainer
  * @param {number} year
  * @param {{ albums?: Array, participantCount?: number }} data
- * @param {{ doc: Document, gothic: boolean, mobile?: boolean, showMenu?: Function }} options
+ * @param {{ doc: Document, mobile?: boolean, showMenu?: Function }} options
  */
 export function renderAotyView(
   container,
   year,
   data,
-  { doc, gothic, mobile = false, showMenu }
+  { doc, mobile = false, showMenu }
 ) {
   const albums = Array.isArray(data?.albums) ? data.albums : [];
   // The Gothic rules match rows inside a .g-aoty ancestor, as on the page.
   const view = doc.createElement('div');
-  view.className = `aoty-view${gothic ? ' g-aoty' : ''}`;
+  view.className = 'aoty-view g-aoty';
   view.dataset.readOnly = 'true';
   const body = doc.createElement('div');
-  body.className = `aoty-list${gothic ? '' : ' space-y-4 p-4'}`;
+  body.className = 'aoty-list';
   view.appendChild(body);
   container.replaceChildren(view);
 
   // The list head is desktop-only, as for the user's own lists; the mobile
   // header carries the title.
-  if (gothic && !mobile) {
+  if (!mobile) {
     container.prepend(
       createGothicListHead({
         doc,
@@ -60,15 +58,7 @@ export function renderAotyView(
       })
     );
   }
-  if (gothic) {
-    mountAggregateList(
-      body,
-      { albums },
-      { win: doc.defaultView, useUrl: false }
-    );
-  } else {
-    renderAggregateList(body, { albums });
-  }
+  mountAggregateList(body, { albums }, { win: doc.defaultView, useUrl: false });
 }
 
 /**
@@ -92,7 +82,6 @@ export function createAotyView(deps = {}) {
     if (!container || activeYear === null || !activeData) return;
     renderAotyView(container, activeYear, activeData, {
       doc,
-      gothic: isGothicUi(doc),
       mobile: isMobileViewport(doc.defaultView),
       showMenu: deps.showMenu,
     });

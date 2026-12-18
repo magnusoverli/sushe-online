@@ -2,7 +2,6 @@
  * Aggregate list card markup (revealed cards and pre-reveal placeholders).
  */
 import { escapeHtml } from '../utils/html-utils.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 
 const MEDAL_CLASSES = { 1: 'gold', 2: 'silver', 3: 'bronze' };
 const EMPTY_LIST_HTML =
@@ -24,15 +23,6 @@ function coverHtml(album) {
   return album.coverImage
     ? `<img src="${escapeHtml(album.coverImage)}" alt="${escapeHtml(album.album)}" width="64" height="64" loading="lazy" decoding="async" class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm object-cover">`
     : '<div class="w-14 h-14 lg:w-16 lg:h-16 rounded-sm bg-gray-700 flex items-center justify-center"><i class="fas fa-compact-disc text-ornament text-xl"></i></div>';
-}
-
-function votersHtml(album) {
-  return album.voters
-    .map(
-      (v) =>
-        `<span class="voter-chip"><span class="text-gray-300">${escapeHtml(v.username)}</span><span class="text-faint ml-0.5">#${v.position}</span></span>`
-    )
-    .join('');
 }
 
 /** Key that identifies an album across re-rankings. */
@@ -103,52 +93,6 @@ export function gothicRowClass(album) {
   return `album-card agg-row${album.rank <= 3 ? ' agg-podium' : ''}`;
 }
 
-function gothicAlbumCardHtml(album, fadeIn, style) {
-  return (
-    `<div class="${gothicRowClass(album)}${fadeIn ? ' animate-fade-in' : ''}" data-rank="${album.rank}" data-key="${escapeHtml(albumKey(album))}"${style}>` +
-    gothicRowInnerHtml(album) +
-    '</div>'
-  );
-}
-
-/**
- * Compact album card. Pass `fadeInDelayMs` to fade the card in.
- */
-export function albumCardHtml(
-  album,
-  { fadeInDelayMs, gothic = isGothicUi() } = {}
-) {
-  const fadeIn = fadeInDelayMs !== undefined;
-  const style = fadeIn
-    ? ` style="animation-delay: ${fadeInDelayMs}ms; opacity: 0;"`
-    : '';
-  if (gothic) return gothicAlbumCardHtml(album, fadeIn, style);
-  const className = `album-card album-card-compact bg-gray-800/50 rounded-lg p-3${fadeIn ? ' animate-fade-in' : ''}`;
-  return (
-    `<div class="${className}" data-rank="${album.rank}"${style}>` +
-    '<div class="flex items-center gap-3">' +
-    `<div class="position-badge ${medalClass(album.rank)} text-gray-200 shrink-0">${album.rank}</div>` +
-    `<div class="shrink-0">${coverHtml(album)}</div>` +
-    '<div class="flex-1 min-w-0">' +
-    '<div class="card-header">' +
-    '<div class="card-title-area">' +
-    `<h3 class="font-bold text-white text-sm lg:text-base truncate">${escapeHtml(album.album || 'Unknown Album')}</h3>` +
-    '</div>' +
-    `<div class="card-voters">${votersHtml(album)}</div>` +
-    '</div>' +
-    '<div class="card-stats">' +
-    `<span class="text-gray-400 truncate">${escapeHtml(album.artist || 'Unknown Artist')}</span>` +
-    '<span class="stat-divider">·</span>' +
-    `<span class="points">${album.totalPoints} pts</span>` +
-    '<span class="stat-divider">·</span>' +
-    `<span>avg ${formatPosition(Math.round(album.averagePosition))}</span>` +
-    '</div>' +
-    '</div>' +
-    '</div>' +
-    '</div>'
-  );
-}
-
 /** Locked placeholder card shown before the list is revealed. */
 export function placeholderCardHtml(rank, delayMs) {
   return (
@@ -168,21 +112,6 @@ export function placeholderCardHtml(rank, delayMs) {
     '</div>' +
     '</div>'
   );
-}
-
-/** Render the revealed list. */
-export function renderAggregateList(container, data) {
-  if (!data.albums || data.albums.length === 0) {
-    container.innerHTML = EMPTY_LIST_HTML;
-    return;
-  }
-  container.innerHTML = data.albums
-    .map((album, index) =>
-      albumCardHtml(album, {
-        fadeInDelayMs: Math.min(index * 50, 500),
-      })
-    )
-    .join('');
 }
 
 export { EMPTY_LIST_HTML };

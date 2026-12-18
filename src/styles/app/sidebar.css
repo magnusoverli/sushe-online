@@ -1,6 +1,6 @@
 /* Sidebar collapse functionality */
 .sidebar {
-  width: var(--sidebar-width, 15rem);
+  width: var(--sidebar-width);
   overflow: hidden; /* Clip content during width transition */
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   /* Soft shadow edge instead of hard border */
@@ -9,7 +9,7 @@
 }
 
 .sidebar.collapsed {
-  width: var(--sidebar-collapsed-width, 3rem);
+  width: var(--sidebar-collapsed-width);
 }
 
 /* Nav and title transitions - defined on base elements so they work both ways */
@@ -22,35 +22,10 @@
     visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Sidebar action buttons are icon-only squares — prevent shrinking during collapse */
+/* Prevent shrinking during collapse */
 .sidebar #createListBtn,
 .sidebar #importBtn {
   flex-shrink: 0;
-}
-
-/* Sidebar and mobile drawer action buttons: neutral tint, brighter on use */
-.sidebar-action-btn,
-.mobile-action-btn {
-  background-color: var(--tint);
-}
-
-/* Sidebar action buttons base transition */
-.sidebar .sidebar-action-btn {
-  transition:
-    opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.sidebar .sidebar-action-btn:hover {
-  background-color: var(--tint-active);
-}
-
-/* Mobile drawer action buttons */
-.mobile-action-btn:active {
-  background-color: var(--tint-active);
-  transform: scale(0.92);
 }
 
 /* Sidebar action buttons container transition */
@@ -66,39 +41,20 @@
   border-color: transparent;
 }
 
-/* Toggle button icon transition */
-#sidebarToggle i {
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 /* Hide everything except the toggle button when collapsed */
 .sidebar.collapsed nav {
   opacity: 0;
   visibility: hidden;
 }
 
-/* Hide sidebar action buttons when collapsed */
-.sidebar.collapsed .sidebar-action-btn {
-  opacity: 0;
-  visibility: hidden;
-  width: 0;
-  padding: 0;
-}
-
-/* Rotate toggle arrow */
-.sidebar.collapsed #sidebarToggle i {
-  transform: rotate(180deg);
-}
-
 /* Adjust main content grid when sidebar is collapsed */
 @media (min-width: 1024px) {
   .main-content {
-    grid-template-columns: var(--sidebar-width, 15rem) 1fr;
     transition: grid-template-columns 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .main-content.sidebar-collapsed {
-    grid-template-columns: var(--sidebar-collapsed-width, 3rem) 1fr;
+    grid-template-columns: var(--sidebar-collapsed-width) 1fr;
   }
 }
 

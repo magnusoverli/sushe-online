@@ -21,7 +21,6 @@ import { loadSortable } from './sortable-loader.js';
 import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 import { createCommunityListNav } from './community-list-nav.js';
 import { createAotyNav } from './aoty-nav.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 import {
   splitSidebarSections,
   buildGroupReorder,
@@ -402,7 +401,7 @@ export function createListNav(deps = {}) {
    * @param {boolean} isExpanded - Whether section is expanded
    * @param {boolean} isYearGroup - Whether this is a year-based group
    * @param {boolean} isMobile - Whether rendering for mobile
-   * @param {number} listCount - Lists in the group (shown in Gothic only)
+   * @param {number} listCount - Lists in the group
    * @returns {string} HTML string
    */
   function createGroupHeaderHTML(name, isExpanded, isYearGroup, listCount) {
@@ -415,7 +414,7 @@ export function createListNav(deps = {}) {
         <i class="fas ${chevronClass} fa-fw mr-1.5 text-xs group-chevron shrink-0" aria-hidden="true"></i>
         <i class="fas ${iconClass} mr-1.5 text-xs text-gray-300 shrink-0" aria-hidden="true"></i>
         <span class="sidebar-label">${escapeHtml(name)}</span>${meta.lock}
-      </div>${isGothicUi() ? meta.count : ''}
+      </div>${meta.count}
     `;
   }
 

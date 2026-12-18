@@ -6,11 +6,6 @@ html[data-ui='gothic'] body.g-aoty {
   background: var(--g-ground);
 }
 
-/* The page's gradient backdrop. */
-html[data-ui='gothic'] body.g-aoty > .fixed.inset-0 {
-  display: none;
-}
-
 html[data-ui='gothic'] .g-aoty-eyebrow {
   margin-bottom: 10px;
 }
@@ -25,8 +20,7 @@ html[data-ui='gothic'] .g-aoty-rule {
   margin: 22px auto 0;
 }
 
-html[data-ui='gothic'] .g-aoty .album-card,
-html[data-ui='gothic'] .g-aoty .confirmation-card {
+html[data-ui='gothic'] .g-aoty .album-card {
   border: 0;
   border-bottom: 1px solid var(--hairline);
   background: transparent;

@@ -53,40 +53,9 @@
   color: var(--text);
 }
 
-.summary-tooltip-footer {
-  padding: 12px 14px;
-  border-top: 1px solid var(--border);
-}
-
-.summary-tooltip-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  color: var(--text-strong);
-  font-size: 12px;
-  font-weight: 500;
-  border-radius: var(--radius-input);
-  text-decoration: none;
-  transition: background 0.2s ease;
-}
-
-.summary-tooltip-link i {
-  font-size: 11px;
-}
-
 /* Recommendation tooltip - blue theme (reuses summary-tooltip structure) */
 .summary-tooltip.recommendation-tooltip .summary-tooltip-header i {
   color: var(--palette-blue-400); /* blue-400 */
-}
-
-.summary-tooltip.recommendation-tooltip .summary-tooltip-link {
-  background: var(--palette-blue-600); /* blue-600 */
-  cursor: default;
-}
-
-.summary-tooltip.recommendation-tooltip .summary-tooltip-link:hover {
-  background: var(--palette-blue-600); /* blue-700 */
 }
 
 .view-reasoning-btn {

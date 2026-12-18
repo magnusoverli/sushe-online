@@ -28,9 +28,7 @@ html[data-ui='gothic'] {
   }
 }
 
-/* .spotify-miniplayer is also the classic bar's class: it folds away with
-   max-height + overflow: hidden, which would clip the device picker that
-   opens above the footer, and paints its own background over the glow. */
+/* Keep the device picker visible above the footer. */
 html[data-ui='gothic'] .g-player.spotify-miniplayer {
   /* Its own layer, above list rows and headers (so they never cover the
      rail, the raised cover or the device picker) and below context menus. */
@@ -41,6 +39,11 @@ html[data-ui='gothic'] .g-player.spotify-miniplayer {
   display: flex;
   align-items: center;
   min-height: var(--g-player-height);
+  transition:
+    opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    padding 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   background:
     radial-gradient(
       ellipse 38% 120% at 50% 0%,

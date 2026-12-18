@@ -7,90 +7,10 @@
     box-shadow 0.2s ease;
 }
 
-.aoty-list .album-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-medium);
-}
-
 .aoty-list .position-badge {
-  width: 3rem;
-  height: 3rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  border-radius: 50%;
-  border: 2px solid;
-}
-
-.aoty-list .position-badge.gold {
-  border-color: var(--medal-gold);
-  box-shadow: 0 0 12px
-    color-mix(in srgb, var(--palette-amber-400) 60%, transparent);
-}
-.aoty-list .position-badge.silver {
-  border-color: var(--medal-silver);
-  box-shadow: 0 0 12px
-    color-mix(in srgb, var(--palette-gray-400) 60%, transparent);
-}
-.aoty-list .position-badge.bronze {
-  border-color: var(--medal-bronze);
-  box-shadow: 0 0 12px
-    color-mix(in srgb, var(--palette-amber-600) 60%, transparent);
-}
-
-.aoty-list .voter-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.375rem;
-  background: var(--surface-raised);
-  border-radius: var(--radius-pill);
-  font-size: 0.65rem;
-  margin: 0.0625rem;
-  white-space: nowrap;
-}
-
-/* Compact card layout */
-.aoty-list .album-card-compact {
-  position: relative;
-}
-
-.aoty-list .album-card-compact .card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.aoty-list .album-card-compact .card-title-area {
-  flex: 1;
-  min-width: 0;
-}
-
-.aoty-list .album-card-compact .card-voters {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  max-width: 45%;
-  gap: 0.125rem;
-}
-
-.aoty-list .album-card-compact .card-stats {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 0.25rem;
-}
-
-.aoty-list .album-card-compact .card-stats .stat-divider {
-  color: var(--text-faint);
-}
-
-.aoty-list .album-card-compact .card-stats .points {
-  color: var(--accent-color);
-  font-weight: 600;
 }
 
 @keyframes aotyFadeIn {

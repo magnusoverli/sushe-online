@@ -4,7 +4,7 @@
  * Instead of the sideways tab strip, the drawer opens on a list of
  * sections, each with a one-line summary of what is set. Tapping a section
  * shows that section's usual content (rendered by the shared renderers) with
- * a back button in the header. Desktop and the classic interface keep the
+ * a back button in the header. Desktop keeps the
  * tabbed drawer: this controller does nothing unless `isActive()` is true.
  *
  * @module settings-drawer/phone-nav

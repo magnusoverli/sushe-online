@@ -19,11 +19,3 @@
     }
   }
 }
-
-/* Main header soft edge - desktop only */
-@media (min-width: 1024px) {
-  header.bg-gray-900 {
-    border-bottom: none !important;
-    box-shadow: var(--shadow-low);
-  }
-}

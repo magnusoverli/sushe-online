@@ -13,36 +13,9 @@
   appearance: none;
 }
 
-#albumSearchInput {
-  color: var(--text);
-  background: color-mix(in srgb, var(--palette-gray-800) 72%, transparent);
-  border-color: var(--hairline);
-}
 #albumSearchInput::placeholder {
   color: var(--text-muted);
   opacity: 0.75;
-}
-#albumSearchInput:focus {
-  background: var(--surface-2);
-  border-color: var(--accent-color, var(--accent-default));
-  box-shadow: 0 0 0 1px
-    var(
-      --accent-shadow,
-      color-mix(in srgb, var(--accent-default) 40%, transparent)
-    );
-}
-#albumSearchClear,
-#albumSearchOptionsBtn {
-  color: var(--text-muted);
-}
-#albumSearchClear:hover,
-#albumSearchOptionsBtn:hover,
-#albumSearchClear:focus-visible,
-#albumSearchOptionsBtn:focus-visible {
-  color: var(--text);
-}
-#albumSearchOptionsBtn[aria-expanded='true'] {
-  color: var(--accent-color, var(--accent-default));
 }
 #albumSearchClear:focus-visible,
 #albumSearchOptionsBtn:focus-visible {

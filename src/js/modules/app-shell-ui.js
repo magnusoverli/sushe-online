@@ -19,16 +19,12 @@ export function createAppShellUi(deps = {}) {
   }
 
   function updateHeaderTitle(listName, { readOnly = false } = {}) {
-    const headerAddAlbumBtn = doc?.getElementById('headerAddAlbumBtn');
     const mobileListName = doc?.getElementById('mobileCurrentListName');
 
     if (listName) {
       if (readOnly) {
-        headerAddAlbumBtn?.classList.add('hidden');
         const fab = doc?.getElementById('addAlbumFAB');
         if (fab) fab.style.display = 'none';
-      } else if (headerAddAlbumBtn) {
-        headerAddAlbumBtn.classList.remove('hidden');
       }
 
       if (mobileListName) {
@@ -38,20 +34,14 @@ export function createAppShellUi(deps = {}) {
       return;
     }
 
-    headerAddAlbumBtn?.classList.add('hidden');
     if (mobileListName) {
       mobileListName.classList.add('hidden');
       mobileListName.textContent = '';
     }
   }
 
-  function isTextTruncated(element) {
-    return element.scrollHeight > element.clientHeight;
-  }
-
   return {
     showLoadingSpinner,
     updateHeaderTitle,
-    isTextTruncated,
   };
 }

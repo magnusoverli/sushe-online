@@ -1,7 +1,7 @@
 /* ============================================================
    Global stylesheet -> public/styles/global.css
    Loaded on every page (app, auth, aggregate list). Tailwind is
-   compiled here; page bundles (app.css, auth.css, aggregate.css)
+   compiled here; page bundles (app.css, gothic-auth.css, aggregate.css)
    load after it and may override.
 
    Partials are imported in cascade order — moving an @import changes

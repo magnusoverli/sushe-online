@@ -6,20 +6,12 @@
 import { escapeHtml } from './utils/html-utils.js';
 import { readPageData } from './modules/page-data.js';
 import { createAggregateListApi } from './aggregate-list/api.js';
-import { isGothicUi } from './utils/ui-variant.js';
-import { renderAggregateList } from './aggregate-list/cards.js';
 import { mountAggregateList } from './aggregate-list/contributor-filter.js';
 import { renderPendingReveal } from './aggregate-list/pending.js';
 
-/** The plain revealed list; Gothic adds the contributor filter. */
-function renderList(container, data) {
-  if (isGothicUi()) mountAggregateList(container, data);
-  else renderAggregateList(container, data);
-}
-
 async function renderRevealed(container, api) {
   const { data } = await api.getList();
-  renderList(container, data);
+  mountAggregateList(container, data);
 }
 
 export async function loadAggregateList({ container, api }) {

@@ -9,7 +9,6 @@
 @import './app/mobile-album-search.css';
 @import './app/album-grid.css';
 @import './app/album-rows.css';
-@import './app/editable-fields.css';
 @import './app/toast.css';
 @import './app/cell-content.css';
 @import './app/sidebar.css';
@@ -19,3 +18,16 @@
 @import './app/layout.css';
 @import './app/sidebar-prepaint.css';
 @import './aggregate/cards.css';
+
+/* Keep the original cascade order against the base rules above. */
+@import './gothic/page.css';
+@import './gothic/app-shell.css';
+@import './gothic/player.css';
+@import './gothic/album-table.css';
+@import './gothic/surfaces.css';
+@import './gothic/add-album.css';
+@import './gothic/dialog.css';
+@import './gothic/aoty.css';
+@import './gothic/mobile.css';
+@import './gothic/track-picker.css';
+@import './gothic/album-field-editor.css';

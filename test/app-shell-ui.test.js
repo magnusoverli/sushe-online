@@ -57,7 +57,6 @@ describe('app-shell-ui module', () => {
   });
 
   it('updates header title state when list is selected', () => {
-    const headerAddAlbumBtn = { classList: createClassList() };
     const mobileListName = {
       textContent: '',
       classList: createClassList(),
@@ -65,7 +64,6 @@ describe('app-shell-ui module', () => {
 
     const doc = {
       getElementById(id) {
-        if (id === 'headerAddAlbumBtn') return headerAddAlbumBtn;
         if (id === 'mobileCurrentListName') return mobileListName;
         return null;
       },
@@ -77,7 +75,6 @@ describe('app-shell-ui module', () => {
     const ui = createAppShellUi({ doc, win: {} });
     ui.updateHeaderTitle('Best of 2024');
 
-    assert.deepStrictEqual(headerAddAlbumBtn.classList.removed, ['hidden']);
     assert.deepStrictEqual(mobileListName.classList.removed, ['hidden']);
     assert.strictEqual(mobileListName.textContent, 'Best of 2024');
   });
@@ -103,18 +100,5 @@ describe('app-shell-ui module', () => {
 
     assert.deepStrictEqual(mobileListName.classList.added, ['hidden']);
     assert.strictEqual(mobileListName.textContent, '');
-  });
-
-  it('detects text truncation by comparing heights', () => {
-    const ui = createAppShellUi({ doc: {}, win: {} });
-
-    assert.strictEqual(
-      ui.isTextTruncated({ scrollHeight: 120, clientHeight: 100 }),
-      true
-    );
-    assert.strictEqual(
-      ui.isTextTruncated({ scrollHeight: 80, clientHeight: 100 }),
-      false
-    );
   });
 });

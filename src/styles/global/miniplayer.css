@@ -2,15 +2,6 @@
    Spotify Miniplayer Styles
    ============================================ */
 
-/* Miniplayer container - desktop only */
-.spotify-miniplayer {
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.4) 0%,
-    color-mix(in srgb, var(--palette-gray-900) 20%, transparent) 100%
-  );
-}
-
 /* Progress bar styling (native input range) */
 #miniplayerProgress {
   -webkit-appearance: none;
@@ -138,11 +129,6 @@
     transform 0.15s ease;
 }
 
-#miniplayerPlayPause:hover {
-  background-color: var(--palette-spotify);
-  transform: scale(1.05);
-}
-
 #miniplayerPlayPause:active {
   transform: scale(0.95);
 }
@@ -167,16 +153,7 @@
 
 /* Album art styling */
 #miniplayerArt {
-  background: linear-gradient(
-    135deg,
-    var(--palette-gray-800),
-    var(--palette-gray-700)
-  );
   transition: transform 0.2s ease;
-}
-
-#miniplayerArt:hover {
-  transform: scale(1.02);
 }
 
 #miniplayerArt img {
@@ -205,14 +182,6 @@
     transform 0.15s ease;
 }
 
-#miniplayerPrev:hover,
-#miniplayerNext:hover,
-#miniplayerMute:hover,
-#miniplayerDeviceBtn:hover {
-  color: var(--text-strong);
-  transform: scale(1.1);
-}
-
 #miniplayerPrev:active,
 #miniplayerNext:active {
   transform: scale(0.9);
@@ -221,7 +190,6 @@
 /* Device dropdown styling */
 #miniplayerDeviceDropdown {
   animation: slideUp 0.15s ease;
-  background: var(--palette-gray-800);
 }
 
 @keyframes slideUp {
@@ -311,26 +279,6 @@
   }
 }
 
-/* Smooth collapse transition for miniplayer */
-.spotify-miniplayer {
-  max-height: 300px;
-  overflow: hidden;
-  transition:
-    opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    padding 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Collapsed sidebar - smoothly hide miniplayer */
-#sidebar.collapsed .spotify-miniplayer {
-  opacity: 0;
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-color: transparent;
-}
-
 /* Loading spinner */
 #miniplayerLoading i {
   animation: spin 1s linear infinite;
@@ -384,17 +332,6 @@
 #miniplayerPrev.opacity-50,
 #miniplayerNext.opacity-50 {
   cursor: wait;
-}
-
-/* Smooth progress bar - GPU accelerated */
-#miniplayerProgressFill {
-  will-change: width;
-  transition: none; /* Disable CSS transition, using RAF */
-}
-
-/* Progress bar during seeking */
-.miniplayer-progress.seeking #miniplayerProgressFill {
-  transition: none;
 }
 
 /* Active control feedback */

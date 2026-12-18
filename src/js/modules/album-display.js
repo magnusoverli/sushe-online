@@ -68,7 +68,6 @@ import {
   createGothicListHead,
   refreshGothicListEyebrow,
 } from './album-display/gothic-list-head.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 import { bindFieldTrigger } from './album-field-editor/popover.js';
 
 // Feature flag for incremental updates (can be disabled if issues arise)
@@ -194,54 +193,36 @@ export function createAlbumDisplay(deps = {}) {
     formatTrackTime,
   });
 
-  function getMobileBadgeData(data) {
-    const badges = [
+  function getBadgeState(data, mobile) {
+    const taxonomy = mobile ? `${JSON.stringify(data.taxonomy || {})}|` : '';
+    return `${data.recommendedBy || ''}|${data.recommendedAt || ''}|${data.summary || ''}|${data.summarySource || ''}|${taxonomy}${data.albumName}|${data.artist}`;
+  }
+
+  function renderBadges(data, mobile) {
+    if (!mobile)
+      return renderRecommendationBadge(data) + renderSummaryBadge(data);
+    return [
       renderSummaryBadge(data, { mobile: true }),
       renderRecommendationBadge(data, { mobile: true }),
       renderMobileTaxonomyBadge(data),
-    ].filter(Boolean);
-    const padding = badges.length ? 31 : 0;
-
-    return {
-      html: badges.join(''),
-      paddingRight: `${padding}px`,
-      state: `${data.recommendedBy || ''}|${data.recommendedAt || ''}|${data.summary || ''}|${data.summarySource || ''}|${JSON.stringify(data.taxonomy || {})}|${data.albumName}|${data.artist}`,
-    };
-  }
-
-  function updateMobileBadgePadding(row, cache, paddingRight) {
-    // Gothic cards keep their icons in a rail of their own.
-    if (isGothicUi(document)) return;
-    if (cache.titleRow) {
-      cache.titleRow.style.paddingRight = paddingRight;
-    }
-    row.querySelectorAll('[data-mobile-badge-padding]').forEach((element) => {
-      element.style.paddingRight = paddingRight;
-    });
+    ]
+      .filter(Boolean)
+      .join('');
   }
 
   function reconcileAlbumBadges(row, cache, data, isMobile) {
-    const mobileBadgeData = isMobile ? getMobileBadgeData(data) : null;
-    const badgeHtml = mobileBadgeData
-      ? mobileBadgeData.html
-      : `${renderRecommendationBadge(data)}${renderSummaryBadge(data)}`;
-    const badgeState = mobileBadgeData
-      ? mobileBadgeData.state
-      : `${data.recommendedBy || ''}|${data.recommendedAt || ''}|${data.summary || ''}|${data.summarySource || ''}|${data.albumName}|${data.artist}`;
-    if (cache.badgeContainer?.dataset.badgeState === badgeState) return;
-    if (cache.badgeContainer) {
-      cache.badgeContainer.dataset.badgeState = badgeState;
-    }
+    if (!cache.badgeContainer) return;
+    const badgeState = getBadgeState(data, isMobile);
+    if (cache.badgeContainer.dataset.badgeState === badgeState) return;
+    const badgeHtml = renderBadges(data, isMobile);
+    cache.badgeContainer.dataset.badgeState = badgeState;
 
     if (isMobile) {
-      if (!cache.badgeContainer) return;
       cache.badgeContainer.innerHTML = badgeHtml;
-      updateMobileBadgePadding(row, cache, mobileBadgeData.paddingRight);
       attachMobileBadgeHandlers(row);
       return;
     }
 
-    if (!cache.badgeContainer) return;
     cache.badgeContainer
       .querySelectorAll('.summary-badge, .recommendation-badge')
       .forEach((badge) => badge.remove());
@@ -251,30 +232,18 @@ export function createAlbumDisplay(deps = {}) {
     }
   }
 
-  function reconcileDisqualificationBadge(cache, data, isMobile) {
+  function reconcileDisqualificationBadge(cache, data) {
     if (!cache.disqualificationSlot) return;
-    const html = renderDisqualificationBadge(data, { mobile: isMobile });
+    const html = renderDisqualificationBadge(data);
     if (cache.disqualificationSlot.innerHTML !== html) {
       cache.disqualificationSlot.innerHTML = html;
     }
   }
 
-  function updateAvailabilityBadges(
-    row,
-    cache,
-    releaseDate,
-    availability,
-    availabilityLinks,
-    isMobile
-  ) {
-    // Gothic phone cards list services in the album menu, not on the card.
-    if (isMobile && isGothicUi(document)) return;
-    const html = renderAvailabilityBadges(
-      availability,
-      isMobile
-        ? { variant: 'mobile', links: availabilityLinks }
-        : { links: availabilityLinks }
-    );
+  function updateAvailabilityBadges(row, cache, data) {
+    const html = renderAvailabilityBadges(data.availability, {
+      links: data.availabilityLinks,
+    });
     if (cache.availabilityHtml === html) return;
     cache.availabilityHtml = html;
     const existing =
@@ -291,10 +260,8 @@ export function createAlbumDisplay(deps = {}) {
       return;
     }
 
-    if (html && releaseDate) {
-      const anchor = isMobile
-        ? releaseDate
-        : releaseDate.closest('.album-meta-row');
+    if (html && cache.releaseDate) {
+      const anchor = cache.releaseDate.closest('.album-meta-row');
       anchor?.insertAdjacentHTML('afterend', html);
       cache.availabilityBadges = row.querySelector('.album-availability');
     }
@@ -361,14 +328,12 @@ export function createAlbumDisplay(deps = {}) {
   function createDesktopAlbumRow(data, index, readOnly) {
     const row = document.createElement('div');
     row.dataset.index = index;
-    const badgeHtml = `${renderRecommendationBadge(data)}${renderSummaryBadge(data)}`;
-    const badgeState = `${data.recommendedBy || ''}|${data.recommendedAt || ''}|${data.summary || ''}|${data.summarySource || ''}|${data.albumName}|${data.artist}`;
     const layout = renderDesktopAlbumRow(data, index, {
       columns: getAllColumns(),
       visibleColumns: getVisibleColumns(),
       editable: !readOnly,
-      badgeHTML: badgeHtml,
-      badgeState,
+      badgeHTML: renderBadges(data, false),
+      badgeState: getBadgeState(data, false),
       includeAvailabilityLinks: true,
       includeTaxonomy: true,
     });
@@ -396,12 +361,9 @@ export function createAlbumDisplay(deps = {}) {
   function attachDesktopEventHandlers(row) {
     const currentList = getCurrentList();
     const locked = () => row.closest?.('[data-list-locked]');
-    const gothic = isGothicUi(document);
-    const initiallyLocked =
-      gothic &&
-      document
-        .getElementById('albumContainer')
-        ?.hasAttribute('data-list-locked');
+    const initiallyLocked = document
+      .getElementById('albumContainer')
+      ?.hasAttribute('data-list-locked');
 
     const trackCell = row.querySelector('.track-cell');
     if (trackCell) {
@@ -416,7 +378,7 @@ export function createAlbumDisplay(deps = {}) {
     function bindEditor(selector, edit, field) {
       const cell = row.querySelector(selector);
       if (!cell) return;
-      if (gothic) bindFieldTrigger(cell, field, initiallyLocked);
+      bindFieldTrigger(cell, field, initiallyLocked);
       cell.onclick = () => {
         if (!locked()) edit(cell, Number(row.dataset.index), field);
       };
@@ -466,16 +428,12 @@ export function createAlbumDisplay(deps = {}) {
     const cardWrapper = document.createElement('div');
     const card = document.createElement('div');
     card.dataset.index = index;
-    const mobileBadgeData = getMobileBadgeData(data);
     const layout = renderMobileAlbumCard(data, index, {
       editable: !readOnly,
       includeTracks: true,
       menuHTML: readOnly && data.position != null ? MAIN_RANK_ICON : undefined,
-      badgeHTML: mobileBadgeData.html,
-      badgeState: mobileBadgeData.state,
-      badgePaddingRight: mobileBadgeData.paddingRight,
-      includeAvailabilityLinks: true,
-      layout: isGothicUi(document) ? 'gothic' : 'classic',
+      badgeHTML: renderBadges(data, true),
+      badgeState: getBadgeState(data, true),
     });
     cardWrapper.className = layout.wrapperClassName;
     card.className = layout.className;
@@ -759,7 +717,7 @@ export function createAlbumDisplay(deps = {}) {
         });
         if (!isMobile) attachDesktopCoverPreview(coverImage);
         reconcileAlbumBadges(row, cache, data, isMobile);
-        reconcileDisqualificationBadge(cache, data, isMobile);
+        reconcileDisqualificationBadge(cache, data);
 
         // Update artist
         if (!isMobile) {
@@ -802,16 +760,8 @@ export function createAlbumDisplay(deps = {}) {
           }
         }
 
-        updateAvailabilityBadges(
-          row,
-          cache,
-          cache.releaseDate,
-          data.availability,
-          data.availabilityLinks,
-          isMobile
-        );
-
         if (!isMobile) {
+          updateAvailabilityBadges(row, cache, data);
           updateTaxonomyDetails(cache, data);
           // Update country using cached span
           if (cache.countrySpan) {
@@ -866,7 +816,7 @@ export function createAlbumDisplay(deps = {}) {
             cache.genreText.textContent = genreDisplay;
           }
 
-          updateMobileTracks(cache, data, { plainNames: isGothicUi(document) });
+          updateMobileTracks(cache, data);
         }
       });
 
@@ -929,14 +879,11 @@ export function createAlbumDisplay(deps = {}) {
         if (textEl.textContent === String(position)) continue;
         textEl.textContent = position;
 
-        // Mobile rank badge uses inline styles (class name is
-        // .mobile-position-badge), so recolor via style.* from the same shared
-        // contract the initial render uses — keeps medal colors correct after
-        // a drag-reorder.
         if (positionEl.classList.contains('mobile-position-badge')) {
-          const c = getPositionBadgeColor(position);
-          positionEl.style.borderColor = c.border;
-          positionEl.style.setProperty('--rank-ink', c.ink);
+          positionEl.style.setProperty(
+            '--rank-ink',
+            getPositionBadgeColor(position)
+          );
         }
       }
     }
@@ -1426,7 +1373,7 @@ export function createAlbumDisplay(deps = {}) {
       };
     };
     const refreshGothicCount = () => {
-      if (isMobile || readOnly || !isGothicUi(document)) return;
+      if (isMobile || readOnly) return;
       refreshGothicListEyebrow(container, gothicHeadMeta(getCurrentList()));
     };
 
@@ -1629,7 +1576,7 @@ export function createAlbumDisplay(deps = {}) {
     // Gothic Precision (desktop): the list head above the table. Not in the
     // read-only release-month view, which is not a list.
     const gothicListHead = (columnsButton) => {
-      if (isMobile || readOnly || !isGothicUi(document)) return null;
+      if (isMobile || readOnly) return null;
       const listId = getCurrentList();
       if (!listId) return null;
       return createGothicListHead({
@@ -1671,10 +1618,6 @@ export function createAlbumDisplay(deps = {}) {
 
       // Column visibility toggle button + dropdown
       const toggleBtn = document.createElement('button');
-      toggleBtn.className =
-        'column-toggle-btn absolute right-2 top-1/2 -translate-y-1/2 p-1 text-faint hover:text-gray-300 transition-colors duration-150 z-20';
-      toggleBtn.title = 'Show/hide columns';
-      toggleBtn.innerHTML = '<i class="fas fa-columns text-xs"></i>';
 
       // Dropdown appended to body with fixed positioning to avoid
       // clipping by #albumContainer's overflow-y: auto
@@ -1760,9 +1703,15 @@ export function createAlbumDisplay(deps = {}) {
         cleanupColumnControls = () => {};
       };
 
-      // Gothic Precision moves the toggle into the list head as "Columns".
+      // Release months have no list head, so keep their toggle on the table.
       const listHead = gothicListHead(toggleBtn);
-      if (!listHead) header.appendChild(toggleBtn);
+      if (!listHead) {
+        toggleBtn.className =
+          'column-toggle-btn absolute right-2 top-1/2 -translate-y-1/2 p-1 text-faint hover:text-gray-300 transition-colors duration-150 z-20';
+        toggleBtn.title = 'Show/hide columns';
+        toggleBtn.innerHTML = '<i class="fas fa-columns text-xs"></i>';
+        header.appendChild(toggleBtn);
+      }
 
       // Clean up previous body-appended dropdown on rebuild
       const oldDropdown = document.querySelector(

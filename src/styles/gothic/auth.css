@@ -1,6 +1,5 @@
 /* Gothic Precision sign-in pages: login, register, forgot and reset
-   password. Same page bodies as the classic interface (views/*.ejs); the
-   layout (views/layout-gothic.ejs) adds the logo and a thorned rule. */
+   password. The layout (views/layout.ejs) adds the logo and a thorned rule. */
 html[data-ui='gothic'] .g-auth-body {
   position: relative;
   min-height: 100vh;

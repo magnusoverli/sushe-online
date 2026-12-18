@@ -40,7 +40,6 @@ import { createSettingsCoreHandlers } from './settings-drawer/handlers/core-hand
 import { createSettingsAuditHandlers } from './settings-drawer/handlers/audit-handlers.js';
 import { createSettingsAdminHandlers } from './settings-drawer/handlers/admin-handlers.js';
 import { createSettingsPhoneNav } from './settings-drawer/phone-nav.js';
-import { isGothicUi } from '../utils/ui-variant.js';
 import { getCurrentListId, getCurrentUser } from './app-state.js';
 
 const DRAWER_CLOSE_FALLBACK_MS = 350;
@@ -136,7 +135,6 @@ export function createSettingsDrawer(deps = {}) {
     handleAccentColorChange,
     handleTimeFormatChange,
     handleDateFormatChange,
-    handleUiVariantChange,
   } = createSettingsPreferenceActions({
     categoryData,
     showConfirmation,
@@ -170,7 +168,6 @@ export function createSettingsDrawer(deps = {}) {
     handleAccentColorChange,
     handleTimeFormatChange,
     handleDateFormatChange,
-    handleUiVariantChange,
     toggleColumnVisibility,
     handleSyncPreferences,
     handleSetTimeRange,
@@ -364,7 +361,7 @@ export function createSettingsDrawer(deps = {}) {
 
   // Gothic Precision on phones: a list of sections that drills into each one.
   const phoneNav = createSettingsPhoneNav({
-    isActive: () => isGothicUi() && isMobileViewport(),
+    isActive: isMobileViewport,
     getCurrentUser,
     openCategory: async (categoryId) => {
       if (categoryId !== currentCategory) {

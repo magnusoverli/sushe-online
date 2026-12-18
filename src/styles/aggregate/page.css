@@ -1,8 +1,0 @@
-.confirmation-card {
-  background: linear-gradient(
-    135deg,
-    var(--palette-gray-800) 0%,
-    var(--palette-gray-900) 100%
-  );
-  border: 1px solid var(--border);
-}

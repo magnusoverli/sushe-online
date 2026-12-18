@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { downloadPDF } = require('./pdf-download');
-const { useTestAccount } = require('./test-account');
+const { useTestAccount, reloadWithSidebar } = require('./test-account');
 
 async function openPicker(page, listId, mobile) {
   if (mobile) {
@@ -64,7 +64,7 @@ test.describe('PDF downloads', () => {
         data: { isMain: true },
       });
       expect(main.ok()).toBe(true);
-      await page.reload();
+      await reloadWithSidebar(page);
       const picker = await openPicker(page, listId, mobile);
       await page.keyboard.press('Escape');
       await expect(picker).toBeHidden();
