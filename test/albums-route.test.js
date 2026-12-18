@@ -51,6 +51,7 @@ describe('album routes', () => {
 
     const response = await request(createTestApp(albumService))
       .get('/api/albums/requested-album/cover')
+      .set('If-None-Match', '"stale"')
       .expect(200)
       .expect('X-Cover-Cache', 'HIT')
       .expect('Cache-Control', 'private, max-age=300, must-revalidate');
@@ -66,6 +67,53 @@ describe('album routes', () => {
         ['canonical-album', { size: 'full', version }],
       ]
     );
+  });
+
+  it('reads one image per miss, validates HEAD and 304 without bytes and refreshes stale headers', async () => {
+    const cover = {
+      albumId: 'id',
+      coverImageUpdatedAt: new Date('2026-01-01'),
+      contentType: 'image/jpeg',
+      coverLength: 2,
+    };
+    const service = {
+      getCachedCover: () => null,
+      cacheCover: mock.fn(),
+      getCoverMeta: mock.fn(async () => cover),
+      getCoverImage: mock.fn(async () => ({
+        ...cover,
+        contentType: 'image/webp',
+        imageBuffer: Buffer.from('new'),
+      })),
+    };
+    const app = request(createTestApp(service));
+    const url = '/api/albums/id/cover?size=thumb&v=123';
+    const version = cover.coverImageUpdatedAt.getTime();
+    await Promise.all(
+      Array.from({ length: 40 }, () =>
+        app.get(url).expect(200).expect('ETag', `"id-${version}-3"`)
+      )
+    );
+    assert.equal(service.getCoverMeta.mock.callCount(), 0);
+    assert.equal(service.getCoverImage.mock.callCount(), 40);
+    assert.equal(
+      service.cacheCover.mock.calls[0].arguments[1].version,
+      version
+    );
+    await app.head(url).expect(200).expect('Content-Length', '2');
+    await app.get(url).set('If-None-Match', `"id-${version}-2"`).expect(304);
+    await app
+      .get(url)
+      .set('If-Modified-Since', cover.coverImageUpdatedAt.toUTCString())
+      .expect(304);
+    assert.equal(service.getCoverImage.mock.callCount(), 40);
+    await app
+      .get(url)
+      .set('If-None-Match', '"stale"')
+      .expect(200)
+      .expect('Content-Type', 'image/webp')
+      .expect('Content-Length', '3')
+      .expect('ETag', `"id-${version}-3"`);
   });
 
   it('returns complete full and thumbnail metadata after a cover update', async () => {

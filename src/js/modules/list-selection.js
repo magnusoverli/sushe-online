@@ -6,7 +6,9 @@
 
 import { createPostRenderScheduler } from './post-render-scheduler.js';
 import { createListSelectionPreloader } from './list-selection-preload.js';
-import { fetchCoreList } from './app-list-load-helpers.js';
+import { fetchCoreList, mergeListDetails } from './app-list-load-helpers.js';
+import { getListRevision } from './list-revisions.js';
+import { isListUnsaved } from './unsaved-lists.js';
 import { liveAlbumPatches } from './realtime-album-patches.js';
 import { getListWriteState, waitForListWrites } from './list-write-queue.js';
 import {
@@ -99,12 +101,35 @@ export function createListSelection(deps = {}) {
       const writeState = getListWriteState(listId);
       const patchGeneration = liveAlbumPatches.generation;
       const state = getListSaveState(listId);
-      if (state.dirty) return;
-      const fullData = await apiCall(
-        `/api/lists/${encodeURIComponent(listId)}`,
-        { signal: selection.controller.signal }
-      );
-      if (!ownsSelection(selection)) return;
+      if (state.dirty || state.pending || !ownsSelection(selection)) return;
+      const revision = getListRevision(listId);
+      const base = getListData(listId);
+      const url = `/api/lists/${encodeURIComponent(listId)}`;
+      const options = { signal: selection.controller.signal };
+      let fullData;
+      if (revision != null && base?.every((item) => item._id)) {
+        try {
+          const response = await apiCall(`${url}?profile=details`, options);
+          if (!ownsSelection(selection) || getListRevision(listId) !== revision)
+            return;
+          fullData = mergeListDetails(getListData(listId), revision, response);
+        } catch (error) {
+          if (
+            isSelectionAbort(error, selection) ||
+            ![400, 404].includes(error.status)
+          )
+            throw error;
+        }
+      }
+      if (!fullData && ownsSelection(selection)) {
+        // A full response can replace editable fields and advance the revision.
+        // Leave the current snapshot intact while an editor owns a draft.
+        if (isListUnsaved(listId, true)) return;
+        fullData = await apiCall(url, options);
+        if (isListUnsaved(listId, true)) return;
+      }
+      if (!ownsSelection(selection) || getListRevision(listId) !== revision)
+        return;
       const current = getListSaveState(listId);
       const writes = getListWriteState(listId);
       if (writes.pending || writes.version !== writeState.version) return;
@@ -223,7 +248,11 @@ export function createListSelection(deps = {}) {
         }
 
         if (ownsSelection(selection)) {
-          await Promise.all([preloadInitialCoverImages(data), checkLock?.()]);
+          // Start downloads immediately, but only the edit lock gates rendering.
+          void preloadInitialCoverImages(data).catch((error) =>
+            logger.warn('Cover preload failed', error)
+          );
+          await checkLock?.();
           if (!ownsSelection(selection)) return;
 
           displayAlbums(getListData(listId) || data, {

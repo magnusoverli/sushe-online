@@ -270,7 +270,7 @@ function createListWriteOperations(deps = {}) {
         'UPDATE lists SET updated_at = $1 WHERE _id = $2 AND revision = $3',
         [timestamp, list._id, list.revision]
       );
-      await readRevision(client, list);
+      await readRevision(client, list, 'membership');
     });
 
     logger?.info('List items replaced', {
@@ -296,7 +296,7 @@ function createListWriteOperations(deps = {}) {
   async function incrementalUpdate(
     listId,
     userId,
-    { added, removed, updated, expectedRevision }
+    { added, removed, updated, expectedRevision, returnItems, matchTitle }
   ) {
     for (const items of [added, removed, updated]) {
       if (items !== undefined && !Array.isArray(items))
@@ -322,6 +322,7 @@ function createListWriteOperations(deps = {}) {
     const sourceObservationResults = [];
     const warnings = [];
     const backgroundItems = [];
+    let savedItems;
     let list;
 
     await prepareExplicitCovers(added, TransactionAbort);
@@ -342,12 +343,34 @@ function createListWriteOperations(deps = {}) {
         checkRevision(list, expectedRevision);
       }
 
-      await validateMainListNotLocked(
-        client,
-        list.year,
-        list.is_main,
-        'modify list items'
-      );
+      if (matchTitle) {
+        if (
+          added?.length !== 1 ||
+          !added[0] ||
+          typeof added[0].artist !== 'string' ||
+          typeof added[0].album !== 'string' ||
+          removed?.length ||
+          updated?.length
+        ) {
+          throw new TransactionAbort(400, {
+            error: 'Title matching requires a single album addition',
+          });
+        }
+        const [album] = added;
+        const { rows } = await client.query(
+          `SELECT a.artist,a.album,a.album_id FROM list_items li JOIN albums a USING(album_id)
+           WHERE li.list_id=$1`,
+          [listId]
+        );
+        const key = (item) => `${item.artist}::${item.album}`.toLowerCase();
+        const duplicate = rows.find(
+          (row) => row.album_id === album.album_id || key(row) === key(album)
+        );
+        if (duplicate) {
+          duplicateAlbums.push(duplicate);
+          return { status: 'unchanged' };
+        }
+      }
 
       changeCount += await itemOperations.processRemovals(
         client,
@@ -382,7 +405,14 @@ function createListWriteOperations(deps = {}) {
         timestamp,
         list._id,
       ]);
-      await readRevision(client, list);
+      await readRevision(client, list, 'membership');
+      if (returnItems && addedItems.length) {
+        const result = await deps.getListByIdWithItems(listId, userId, {
+          client,
+          itemIds: addedItems.map((item) => item._id),
+        });
+        savedItems = result.items;
+      }
     });
 
     logger?.info('List incrementally updated', {
@@ -403,6 +433,7 @@ function createListWriteOperations(deps = {}) {
     return {
       list,
       changeCount,
+      savedItems,
       addedItems,
       duplicateAlbums,
       sourceObservationResults,

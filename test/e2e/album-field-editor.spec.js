@@ -44,7 +44,9 @@ test.describe('Desktop album field editors', () => {
   }) => {
     const { row, editor, listId } = await openList(page);
     const country = row.locator('.country-cell');
+    await expect(row).toBeVisible();
     const before = await row.boundingBox();
+    expect(before).not.toBeNull();
     await country.press('Enter');
     const search = editor.getByRole('combobox');
     await expect(search).toBeFocused();

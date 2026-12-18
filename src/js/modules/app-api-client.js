@@ -251,7 +251,7 @@ export function createAppApiClient(deps = {}) {
 
   function apiCall(url, options = {}) {
     const method = (options.method || 'GET').toUpperCase();
-    const { prepareWrite, ...requestOptions } = options;
+    const { prepareWrite, transferTarget, ...requestOptions } = options;
     const send = async () => {
       const prepared = prepareWrite ? await prepareWrite() : {};
       return request(url, { ...requestOptions, ...prepared });
@@ -265,6 +265,10 @@ export function createAppApiClient(deps = {}) {
       : track
         ? getItemListId(decodeURIComponent(track[1]))
         : null;
+    if (listId && transferTarget && listId !== transferTarget) {
+      const [first, second] = [listId, transferTarget].sort();
+      return enqueueListWrite(first, () => enqueueListWrite(second, send));
+    }
     return listId && method !== 'GET' ? enqueueListWrite(listId, send) : send();
   }
 

@@ -1,3 +1,33 @@
+export function mergeListDetails(base, revision, response) {
+  if (
+    revision == null ||
+    response?.revision !== revision ||
+    !Array.isArray(base) ||
+    !Array.isArray(response.items) ||
+    base.length !== response.items.length
+  )
+    return null;
+  const details = new Map(response.items.map((item) => [item?._id, item]));
+  if (details.size !== base.length) return null;
+  const merged = [];
+  for (const item of base) {
+    const extra = details.get(item._id);
+    if (!item._id || !extra || extra.album_id !== item.album_id) return null;
+    details.delete(item._id);
+    const { tracks, summary, summary_source, recommended_by, recommended_at } =
+      extra;
+    merged.push({
+      ...item,
+      tracks,
+      summary,
+      summary_source,
+      recommended_by,
+      recommended_at,
+    });
+  }
+  return merged;
+}
+
 export function fetchCoreList(apiCall, listId, options = {}) {
   return apiCall(
     `/api/lists/${encodeURIComponent(listId)}?profile=core`,

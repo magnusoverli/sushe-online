@@ -164,8 +164,11 @@ function normalizeForComparison(str, options = {}) {
  * @returns {Set<string>} - Set of tokens
  */
 function getTokens(str) {
-  const normalized = normalizeForComparison(str);
-  return new Set(normalized.split(' ').filter((t) => t.length > 0));
+  return tokensFromNormalized(normalizeForComparison(str));
+}
+
+function tokensFromNormalized(normalized) {
+  return new Set(normalized ? normalized.split(' ') : []);
 }
 
 /**
@@ -178,10 +181,11 @@ function jaccardSimilarity(a, b) {
   if (a.size === 0 && b.size === 0) return 1;
   if (a.size === 0 || b.size === 0) return 0;
 
-  const intersection = new Set([...a].filter((x) => b.has(x)));
-  const union = new Set([...a, ...b]);
-
-  return intersection.size / union.size;
+  let common = 0;
+  for (const token of a) {
+    if (b.has(token)) common++;
+  }
+  return common / (a.size + b.size - common);
 }
 
 /**
@@ -204,11 +208,15 @@ function isExactMatch(a, b) {
  * @returns {Object} - { score: number (0-1), reason: string }
  */
 function calculateSimilarity(a, b) {
-  if (!a || !b) {
-    return { score: 0, reason: 'empty_input' };
-  }
+  return compareText(prepareText(a), b);
+}
 
-  const normA = normalizeForComparison(a);
+function prepareText(text) {
+  const normalized = normalizeForComparison(text);
+  return { normalized, tokens: tokensFromNormalized(normalized) };
+}
+
+function compareText({ normalized: normA, tokens: tokensA }, b) {
   const normB = normalizeForComparison(b);
 
   if (!normA || !normB) {
@@ -224,8 +232,7 @@ function calculateSimilarity(a, b) {
   const levenshteinScore = similarityRatio(normA, normB);
 
   // Token-based (Jaccard) similarity
-  const tokensA = getTokens(a);
-  const tokensB = getTokens(b);
+  const tokensB = tokensFromNormalized(normB);
   const jaccardScore = jaccardSimilarity(tokensA, tokensB);
 
   // Combined score (weighted average)
@@ -278,32 +285,35 @@ function calculateSimilarity(a, b) {
  * @returns {Object} - { isPotentialMatch, shouldAutoMerge, confidence, artistScore, albumScore }
  */
 function isPotentialDuplicate(album1, album2, options = {}) {
-  // Support legacy call signature: isPotentialDuplicate(a, b, 0.2)
-  /** @type {DuplicateMatchOptions & { threshold: number }} */
-  const opts =
-    typeof options === 'number'
-      ? { threshold: options }
-      : {
-          threshold: MODAL_THRESHOLD,
-          autoMergeThreshold: AUTO_MERGE_THRESHOLD,
-          ...options,
-        };
+  const opts = typeof options === 'number' ? { threshold: options } : options;
+  return scorePair(prepareComparison(album1, opts), album2);
+}
 
-  const { threshold, autoMergeThreshold = AUTO_MERGE_THRESHOLD } = opts;
+/** @param {Object} album @param {DuplicateMatchOptions} options */
+function prepareComparison(album, options) {
+  const {
+    threshold = MODAL_THRESHOLD,
+    autoMergeThreshold = AUTO_MERGE_THRESHOLD,
+  } = options;
+  const minimum = deriveMinScoreFromThreshold(threshold);
+  const { artistMinScore = minimum, albumMinScore = minimum } = options;
+  return {
+    artist: prepareText(album.artist),
+    title: prepareText(album.album),
+    threshold,
+    autoMergeThreshold,
+    artistMinScore,
+    albumMinScore,
+  };
+}
 
-  // Derive minimum individual scores from threshold if not explicitly provided
-  // Lower threshold = lower minimum scores = more aggressive matching
-  const artistMinScore =
-    opts.artistMinScore !== undefined
-      ? opts.artistMinScore
-      : deriveMinScoreFromThreshold(threshold);
-  const albumMinScore =
-    opts.albumMinScore !== undefined
-      ? opts.albumMinScore
-      : deriveMinScoreFromThreshold(threshold);
-
-  const artistScore = calculateSimilarity(album1.artist, album2.artist);
-  const albumScore = calculateSimilarity(album1.album, album2.album);
+function scorePair(input, candidate, matchesOnly = false) {
+  const { threshold, autoMergeThreshold, artistMinScore, albumMinScore } =
+    input;
+  const artistScore = compareText(input.artist, candidate.artist);
+  // Direct pair comparisons need both scores even when a match is impossible.
+  if (matchesOnly && artistScore.score < artistMinScore) return null;
+  const albumScore = compareText(input.title, candidate.album);
 
   // Both artist and album must be similar
   // Artist similarity is weighted slightly less (bands can have similar names)
@@ -361,20 +371,13 @@ function deriveMinScoreFromThreshold(threshold) {
  * @returns {Array<Object>} - Sorted array of potential matches with confidence scores and shouldAutoMerge flags
  */
 function findPotentialDuplicates(newAlbum, candidates, options = {}) {
-  const {
-    threshold = MODAL_THRESHOLD,
-    autoMergeThreshold = AUTO_MERGE_THRESHOLD,
-    artistMinScore,
-    albumMinScore,
-    maxResults = 5,
-    excludePairs = new Set(),
-  } = options;
-
+  const { maxResults = 5, excludePairs = new Set() } = options;
+  const input = prepareComparison(newAlbum, options);
   const results = [];
 
   for (const candidate of candidates) {
     // Skip if this pair was already confirmed as different
-    if (candidate.album_id && newAlbum.album_id) {
+    if (excludePairs.size && candidate.album_id && newAlbum.album_id) {
       const pairKey1 = `${newAlbum.album_id}::${candidate.album_id}`;
       const pairKey2 = `${candidate.album_id}::${newAlbum.album_id}`;
       if (excludePairs.has(pairKey1) || excludePairs.has(pairKey2)) {
@@ -382,14 +385,8 @@ function findPotentialDuplicates(newAlbum, candidates, options = {}) {
       }
     }
 
-    const result = isPotentialDuplicate(newAlbum, candidate, {
-      threshold,
-      autoMergeThreshold,
-      artistMinScore,
-      albumMinScore,
-    });
-
-    if (result.isPotentialMatch) {
+    const result = scorePair(input, candidate, true);
+    if (result?.isPotentialMatch) {
       results.push({
         candidate,
         ...result,

@@ -266,30 +266,61 @@ export function buildManualGenreOverrideUpdates(importedAlbums, savedAlbums) {
   }));
 }
 
-export async function replayManualGenreOverrides(
+const IMPORT_BATCH_SIZE = 50;
+
+export async function replayImportedMetadata(
   importedAlbums,
   savedAlbums,
   request,
-  logger = console
+  logger = console,
+  summaries = []
 ) {
-  let applied = 0;
-  let failed = 0;
-  for (const { albumId, overrides } of buildManualGenreOverrideUpdates(
+  const overrides = buildManualGenreOverrideUpdates(
     importedAlbums,
     savedAlbums
-  )) {
+  );
+  const updates = new Map(
+    overrides.map(({ albumId, overrides: genres }) => [
+      albumId,
+      { albumId, ...genres },
+    ])
+  );
+  for (const album of summaries) {
+    if (!album.summary && !album.summary_source) continue;
+    const albumId = resolveImportedAlbum(album, savedAlbums)?.album_id;
+    if (!albumId) continue;
+    const update = updates.get(albumId) || { albumId };
+    if (album.summary) update.summary = album.summary;
+    if (album.summary_source) update.summary_source = album.summary_source;
+    updates.set(albumId, update);
+  }
+  const saved = new Set();
+  async function apply(batch) {
     try {
-      await request(`/api/albums/${encodeURIComponent(albumId)}/genres`, {
+      const result = await request('/api/albums/batch-update', {
         method: 'PATCH',
-        body: JSON.stringify(overrides),
+        body: JSON.stringify({ updates: batch }),
       });
-      applied++;
+      for (const id of result.updatedIds) saved.add(id);
     } catch (error) {
-      failed++;
-      logger.warn('Failed to import manual genre overrides', albumId, error);
+      // A rejected transaction wrote nothing. Isolate invalid records without
+      // retrying an ambiguous network failure.
+      if ([400, 413, 422].includes(error.status) && batch.length > 1) {
+        const half = Math.floor(batch.length / 2);
+        await apply(batch.slice(0, half));
+        await apply(batch.slice(half));
+      } else
+        logger.warn('Failed to import album metadata', batch.length, error);
     }
   }
-  return { applied, failed };
+  const rows = [...updates.values()];
+  for (let i = 0; i < rows.length; i += IMPORT_BATCH_SIZE)
+    await apply(rows.slice(i, i + IMPORT_BATCH_SIZE));
+  const applied = overrides.filter(({ albumId }) => saved.has(albumId)).length;
+  const summariesImported = rows.filter(
+    (row) => saved.has(row.albumId) && (row.summary || row.summary_source)
+  ).length;
+  return { applied, failed: overrides.length - applied, summariesImported };
 }
 
 /**
@@ -649,7 +680,7 @@ export function createImportConflictHandler(deps = {}) {
           const savedList = await apiCall(
             `/api/lists/${encodeURIComponent(listId)}`
           );
-          const overrideResult = await replayManualGenreOverrides(
+          const overrideResult = await replayImportedMetadata(
             albums,
             savedList,
             apiCall
@@ -751,42 +782,21 @@ export function createImportConflictHandler(deps = {}) {
           }
         }
 
-        // Fetch the saved list to get list item IDs (needed for track picks API)
+        // Resolve exported album identities against the canonical local IDs.
         let savedList = [];
         try {
           savedList = await apiCall(`/api/lists/${encodeURIComponent(listId)}`);
         } catch (_fetchErr) {
-          // Non-critical: track picks won't be imported but merge still succeeds
+          // Picks were persisted with the list. Metadata replay requires IDs.
         }
 
-        const overrideResult = await replayManualGenreOverrides(
+        const overrideResult = await replayImportedMetadata(
           albums,
           savedList,
-          apiCall
+          apiCall,
+          console,
+          newAlbums
         );
-
-        // Import track picks and summaries for new albums only
-        for (const album of newAlbums) {
-          const savedAlbum = resolveImportedAlbum(album, savedList);
-          const albumId = savedAlbum?.album_id;
-          if (!albumId) continue;
-
-          // New item picks are already included in the list save.
-          // Import summary (still uses album_id)
-          if (album.summary || album.summary_source) {
-            try {
-              await apiCall(`/api/albums/${albumId}/summary`, {
-                method: 'PUT',
-                body: JSON.stringify({
-                  summary: album.summary || '',
-                  summary_source: album.summary_source || '',
-                }),
-              });
-            } catch (err) {
-              console.warn('Failed to import summary for album', albumId, err);
-            }
-          }
-        }
 
         updateListNav();
         selectList(listId);

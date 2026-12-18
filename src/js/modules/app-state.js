@@ -174,7 +174,10 @@ export function setListData(
 
   const previous = getListData(listId) || [];
   const normalizedAlbums = normalizeAlbumRecords(albums || []);
-  const profile = options.profile || 'full';
+  const profile =
+    options.profile ||
+    (!updateSnapshot && getListDataProfile(listId)) ||
+    'full';
 
   if (!lists[listId]) {
     lists[listId] = createDefaultListEntry(listId, normalizedAlbums);

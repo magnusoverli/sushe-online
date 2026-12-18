@@ -16,6 +16,13 @@ describe('community-list-service', () => {
           item_count: 3,
           updated_at: '2025-01-01T00:00:00.000Z',
         },
+        {
+          list_id: 'empty',
+          name: 'Empty',
+          year: 2023,
+          username: 'alice',
+          item_count: 0,
+        },
       ],
     }));
     const service = createCommunityListService({ db: { raw } });
@@ -30,6 +37,11 @@ describe('community-list-service', () => {
     assert.match(sql, /l\.user_id <> \$1/);
     assert.match(sql, /u\.approval_status = 'approved'/);
     assert.match(sql, /ORDER BY u\.username ASC, l\.year DESC/);
+    assert.match(
+      sql,
+      /SELECT COUNT\(\*\)::int\s+FROM list_items li\s+WHERE li\.list_id = l\._id/
+    );
+    assert.doesNotMatch(sql, /JOIN list_items|GROUP BY/);
     assert.doesNotMatch(
       sql,
       /aggregate_list_contributors|user_list_year_visibility|COALESCE/
@@ -41,6 +53,13 @@ describe('community-list-service', () => {
         year: 2024,
         owner: { username: 'alice' },
         itemCount: 3,
+      },
+      {
+        id: 'empty',
+        name: 'Empty',
+        year: 2023,
+        owner: { username: 'alice' },
+        itemCount: 0,
       },
     ]);
   });

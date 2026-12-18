@@ -3,12 +3,12 @@
  */
 import {
   prepareAlbumForImport,
-  replayManualGenreOverrides,
+  replayImportedMetadata,
   resolveImportedAlbum,
 } from './import-export.js';
 
 export function createListImporter(deps = {}) {
-  const { apiCall, showToast, getLists, logger = console } = deps;
+  const { apiCall, showToast, getLists, setListData, logger = console } = deps;
 
   function sanitizeImportedAlbums(albums) {
     return albums.map((album) => {
@@ -39,9 +39,8 @@ export function createListImporter(deps = {}) {
     return { year, groupId };
   }
 
-  async function importTrackPicksAndSummaries(albums, savedList) {
+  function countTrackPicks(albums, savedList) {
     let trackPicksImported = 0;
-    let summariesImported = 0;
 
     for (const album of albums) {
       const savedAlbum = resolveImportedAlbum(album, savedList);
@@ -53,24 +52,9 @@ export function createListImporter(deps = {}) {
       trackPicksImported +=
         Number(Boolean(album.primary_track)) +
         Number(Boolean(album.secondary_track));
-
-      if (album.summary || album.summary_source) {
-        try {
-          await apiCall(`/api/albums/${albumId}/summary`, {
-            method: 'PUT',
-            body: JSON.stringify({
-              summary: album.summary || '',
-              summary_source: album.summary_source || '',
-            }),
-          });
-          summariesImported++;
-        } catch (error) {
-          logger.warn('Failed to import summary for album', albumId, error);
-        }
-      }
     }
 
-    return { trackPicksImported, summariesImported };
+    return trackPicksImported;
   }
 
   return async function importList(name, albums, metadata = null) {
@@ -108,12 +92,14 @@ export function createListImporter(deps = {}) {
         updatedAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
       };
+      setListData?.(listId, savedList);
 
-      const overrideResult = await replayManualGenreOverrides(
+      const overrideResult = await replayImportedMetadata(
         albums,
         savedList,
         apiCall,
-        logger
+        logger,
+        albums
       );
       if (overrideResult.failed > 0) {
         showToast(
@@ -121,8 +107,8 @@ export function createListImporter(deps = {}) {
           'warning'
         );
       }
-      const { trackPicksImported, summariesImported } =
-        await importTrackPicksAndSummaries(albums, savedList);
+      const trackPicksImported = countTrackPicks(albums, savedList);
+      const { summariesImported } = overrideResult;
 
       if (trackPicksImported > 0 || summariesImported > 0) {
         logger.log(

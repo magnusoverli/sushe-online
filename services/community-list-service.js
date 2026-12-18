@@ -10,17 +10,17 @@ function createCommunityListService(deps = {}) {
       `SELECT l._id AS list_id,
               l.name,
               l.year,
-               u.username,
-              COUNT(li._id)::int AS item_count
+              u.username,
+              (SELECT COUNT(*)::int
+               FROM list_items li
+               WHERE li.list_id = l._id) AS item_count
        FROM lists l
        JOIN users u ON u._id = l.user_id
        JOIN master_lists aggregate
          ON aggregate.year = l.year AND aggregate.revealed = TRUE
-       LEFT JOIN list_items li ON li.list_id = l._id
        WHERE l.is_main = TRUE
          AND l.user_id <> $1
          AND u.approval_status = 'approved'
-       GROUP BY l.id, u.username
        ORDER BY u.username ASC, l.year DESC`,
       [viewerId],
       { name: 'community-list-main-summaries', retryable: true }

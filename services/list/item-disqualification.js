@@ -67,7 +67,7 @@ function createItemDisqualification(deps) {
         timestamp,
         list._id,
       ]);
-      await readRevision(client, list);
+      await readRevision(client, list, list.isMain ? 'visible' : 'private');
     });
 
     return {

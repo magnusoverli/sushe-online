@@ -235,7 +235,7 @@ export function createRealtimeSync(deps = {}) {
 
     const listId = getEventListId(data, 'list:updated');
     if (!listId) return;
-    stateEvents.publish('list-membership');
+    if (!data.privateEdit) stateEvents.publish('list-membership');
     if (
       data.revision != null &&
       String(data.revision) === getListRevision(listId)
@@ -260,9 +260,9 @@ export function createRealtimeSync(deps = {}) {
         }
       }
     } else {
-      // For non-current lists, always refresh sidebar
+      // Private edits cannot change the membership of an unloaded list.
       if (getListData(listId)) await refreshListData(listId);
-      else await refreshListNav();
+      else if (!data.privateEdit) await refreshListNav();
     }
   }
 

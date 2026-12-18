@@ -71,6 +71,67 @@ describe('album list adder', () => {
     return { ...deps, adder, context, saveApiCall };
   }
 
+  it('uses canonical saved metadata without a second list download', async () => {
+    const f = fixture();
+    f.context.isCurrent = () => !f.closeAddAlbumModal.mock.callCount();
+    const saved = {
+      ...album,
+      _id: 'item-canonical',
+      album_id: 'canonical',
+      country: 'Norway',
+      cover_thumb_url: '/thumb',
+    };
+    f.saveApiCall.mock.mockImplementation(async (_url, options) => {
+      assert.equal(options.headers.Prefer, 'return=representation');
+      return {
+        addedItems: [{ ...saved, inputAlbumId: 'new' }],
+        savedItems: [saved],
+      };
+    });
+    await f.adder.add(album, f.context);
+    assert.equal(f.apiCall.mock.callCount(), 0);
+    assert.deepEqual(state.getLastSavedSnapshots().get('list-1'), [
+      'old',
+      'canonical',
+    ]);
+    assert.deepEqual(state.getListData('list-1').at(-1), saved);
+    assert.deepEqual(
+      f.displayAlbums.mock.calls.at(-1).arguments[0].at(-1),
+      saved
+    );
+  });
+
+  it('keeps a queued edit on the same album when the server assigns a canonical ID', async () => {
+    const f = fixture();
+    const started = Promise.withResolvers();
+    const gate = Promise.withResolvers();
+    f.saveApiCall.mock.mockImplementationOnce(() => {
+      started.resolve();
+      return gate.promise;
+    });
+    const adding = f.adder.add(album, f.context);
+    await started.promise;
+    const current = state.getListData('list-1');
+    current[1].comments = 'keep';
+    const saving = f.saveList('list-1', current);
+    const saved = { ...album, _id: 'item-canonical', album_id: 'canonical' };
+    gate.resolve({
+      addedItems: [{ ...saved, inputAlbumId: 'new' }],
+      savedItems: [saved],
+    });
+    await Promise.all([adding, saving]);
+    const [, options] = f.saveApiCall.mock.calls[1].arguments;
+    assert.equal(options.method, 'PUT');
+    assert.deepEqual(JSON.parse(options.body).data.at(-1), {
+      ...saved,
+      comments: 'keep',
+    });
+    assert.deepEqual(state.getListData('list-1').at(-1), {
+      ...saved,
+      comments: 'keep',
+    });
+  });
+
   for (const manual of [false, true]) {
     for (const baseline of [[], [old]]) {
       it(`${manual ? 'manual' : 'search'} addition preserves the ${baseline.length ? 'populated' : 'empty'} saved snapshot until one PATCH succeeds`, async () => {

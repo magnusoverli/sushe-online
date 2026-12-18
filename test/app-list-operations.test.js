@@ -533,8 +533,8 @@ describe('app-list-operations module', () => {
       if (url === '/api/track-picks/item-1') {
         return { success: true };
       }
-      if (url === '/api/albums/album-1/summary') {
-        return { success: true };
+      if (url === '/api/albums/batch-update') {
+        return { success: true, updatedIds: ['album-1'] };
       }
       throw new Error(`Unexpected URL: ${url}`);
     });
@@ -741,7 +741,11 @@ describe('saveList with real state and diff computation', () => {
     state.setListData('list-2', []);
     await operations.saveList('list-2', []);
     assert.strictEqual(apiCall.mock.callCount(), 2);
-    saving.resolve({ addedItems: [{ album_id: 'new', _id: 'item-new' }] });
+    saving.resolve({
+      addedItems: [
+        { inputAlbumId: 'new', album_id: 'canonical', _id: 'item-new' },
+      ],
+    });
     await Promise.all([add, reorder, drained]);
     assert.strictEqual(
       apiCall.mock.calls[2].arguments[0],
@@ -750,16 +754,16 @@ describe('saveList with real state and diff computation', () => {
     assert.deepStrictEqual(
       JSON.parse(apiCall.mock.calls[2].arguments[1].body),
       {
-        order: ['new', 'old'],
+        order: ['canonical', 'old'],
       }
     );
     assert.deepStrictEqual(state.getLastSavedSnapshots().get('list-1'), [
-      'new',
+      'canonical',
       'old',
     ]);
     assert.deepStrictEqual(
       state.getListData('list-1').map((item) => item.album_id),
-      ['new', 'old']
+      ['canonical', 'old']
     );
     assert.strictEqual(operations.getListSaveState('list-1').pending, 0);
   });

@@ -114,7 +114,7 @@ test.describe('Album and sidebar actions', () => {
       return (await response.json())._id;
     };
     const titles = ['One', 'Two', 'Three', 'Four'];
-    await create({
+    const sourceId = await create({
       name: 'Selection source',
       data: titles.map((album) => ({ artist: 'Selection artist', album })),
     });
@@ -177,9 +177,20 @@ test.describe('Album and sidebar actions', () => {
     await expect(page.locator('#confirmationMessage')).toHaveText(
       'Move 2 albums to "Selection target"?'
     );
+    const requests = [];
+    page.on('request', (req) => {
+      const path = new URL(req.url()).pathname;
+      if (
+        [`/api/lists/${targetId}`, `/api/lists/${sourceId}/transfer`].includes(
+          path
+        )
+      )
+        requests.push([req.method(), path]);
+    });
     await page.locator('#confirmationConfirmBtn').click();
 
     await expect(rows).toHaveCount(2);
+    expect(requests).toEqual([['POST', `/api/lists/${sourceId}/transfer`]]);
     await expect(selectedRows).toHaveCount(0);
     await expect(rows.locator('.album-name')).toHaveText(['Two', 'Four']);
     const target = await (

@@ -184,11 +184,57 @@ function createListFetchers(deps = {}) {
     return buildMetadataListData(userId);
   }
 
+  async function getProjection(listId, userId, profile) {
+    const details = profile === 'details';
+    const { rows } = await db.raw(
+      `SELECT l.revision, li._id, li.album_id
+        ${
+          details
+            ? `, a.tracks, a.summary, a.summary_source,
+          u.username AS recommended_by, r.created_at AS recommended_at`
+            : ''
+        }
+       FROM lists l
+       LEFT JOIN list_items li ON li.list_id = l._id
+       ${
+         details
+           ? `LEFT JOIN albums a ON a.album_id = li.album_id
+         LEFT JOIN recommendations r ON r.year = l.year AND r.album_id = li.album_id
+         LEFT JOIN users u ON u._id = r.recommended_by`
+           : ''
+       }
+       WHERE l._id = $1 AND l.user_id = $2
+       ORDER BY li.position`,
+      [listId, userId],
+      { name: `list-fetchers-${profile}`, retryable: true }
+    );
+    if (!rows.length) return null;
+    const items = rows
+      .filter((row) => row._id)
+      .map((row) =>
+        details
+          ? {
+              _id: row._id,
+              album_id: row.album_id || '',
+              tracks: row.tracks || null,
+              summary: row.summary || '',
+              summary_source: row.summary_source || '',
+              recommended_by: row.recommended_by || null,
+              recommended_at: row.recommended_at || null,
+            }
+          : { album_id: row.album_id }
+      );
+    return { list: { _id: listId, revision: String(rows[0].revision) }, items };
+  }
+
   async function getListByIdWithItems(
     listId,
     userId,
-    { isExport = false, profile = 'full' } = {}
+    { isExport = false, profile = 'full', itemIds = null, client = null } = {}
   ) {
+    if (!isExport && ['details', 'ranks'].includes(profile)) {
+      return getProjection(listId, userId, profile);
+    }
     const includeDetails = isExport || profile !== 'core';
     // Availability is small metadata, so core fetches include it for first-paint
     // badges while scoping the aggregate to this list's albums.
@@ -208,6 +254,7 @@ function createListFetchers(deps = {}) {
           AND service = ANY($3)
           AND album_id IN (
             SELECT album_id FROM list_items WHERE list_id = $1
+            ${itemIds ? 'AND _id = ANY($4::text[])' : ''}
           )
         GROUP BY album_id
       )`;
@@ -234,8 +281,12 @@ function createListFetchers(deps = {}) {
               NULL AS recommended_at,`;
 
     const queryParams = [listId, userId, AVAILABILITY_SERVICES];
+    if (itemIds) queryParams.push(itemIds);
 
-    const itemsResult = await db.raw(
+    const query = client
+      ? (sql, params) => client.query(sql, params)
+      : db.raw.bind(db);
+    const itemsResult = await query(
       `WITH target_list AS (
          SELECT l.id,
                 l._id,
@@ -296,6 +347,7 @@ function createListFetchers(deps = {}) {
               a.cover_thumbnail_updated_at
        FROM target_list tl
        LEFT JOIN list_items li ON li.list_id = tl._id
+         ${itemIds ? 'AND li._id = ANY($4::text[])' : ''}
        LEFT JOIN albums a ON li.album_id = a.album_id
        LEFT JOIN album_service_mappings rym
          ON rym.album_id = li.album_id AND rym.service = 'rateyourmusic'
@@ -304,11 +356,13 @@ function createListFetchers(deps = {}) {
        ORDER BY li.position`,
       queryParams,
       {
-        name: isExport
-          ? 'list-fetchers-list-with-items-export'
-          : includeDetails
-            ? 'list-fetchers-list-with-items-full'
-            : 'list-fetchers-list-with-items-core',
+        name: itemIds
+          ? undefined
+          : isExport
+            ? 'list-fetchers-list-with-items-export'
+            : includeDetails
+              ? 'list-fetchers-list-with-items-full'
+              : 'list-fetchers-list-with-items-core',
         retryable: true,
       }
     );

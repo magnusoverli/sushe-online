@@ -16,7 +16,7 @@ const defaultLogger = require('../utils/logger');
 const { ensureDb } = require('../db/postgres');
 const { TransactionAbort } = require('../db/transaction');
 // withTransaction is provided via db.withTransaction now.
-const { buildPartialUpdate } = require('../utils/query-builder');
+const { createBatchUpdate } = require('./album-batch-update');
 const { findPotentialDuplicates } = require('../utils/fuzzy-match');
 const { resolveCountryCode } = require('../utils/musicbrainz');
 const { normalizeImageBuffer } = require('../utils/image-processing');
@@ -159,34 +159,6 @@ function createAlbumService(deps = {}) {
     return resolveCountryCode(normalized) || normalized;
   }
 
-  /**
-   * Build the column/value pairs for a partial album metadata update.
-   * Each key is optional: an omitted key leaves that column untouched.
-   *
-   * @param {Object} input
-   * @param {string|null} [input.country]
-   * @param {string|null} [input.genre_1]
-   * @param {string|null} [input.genre_2]
-   * @returns {Array<{ column: string, value: string|null }>}
-   */
-  function buildAlbumMetadataFields({ country, genre_1, genre_2 }) {
-    const fields = [];
-
-    if (country !== undefined) {
-      fields.push({ column: 'country', value: normalizeCountryValue(country) });
-    }
-
-    if (genre_1 !== undefined) {
-      fields.push({ column: 'genre_1', value: normalizeOptionalText(genre_1) });
-    }
-
-    if (genre_2 !== undefined) {
-      fields.push({ column: 'genre_2', value: normalizeOptionalText(genre_2) });
-    }
-
-    return fields;
-  }
-
   async function resolveAuditUserId(userId) {
     if (userId === null || userId === undefined) {
       return null;
@@ -322,14 +294,14 @@ function createAlbumService(deps = {}) {
     const album = result.rows[0];
 
     // If cover is missing, trigger async fetch
-    if (!album.cover_image && album.artist && album.album) {
+    if (!album.cover_image?.length && album.artist && album.album) {
       triggerLazyCoverFetch(albumId, album.artist, album.album);
       throw new TransactionAbort(404, {
         error: 'Image not found (fetching in background)',
       });
     }
 
-    if (!album.cover_image) {
+    if (!album.cover_image?.length) {
       throw new TransactionAbort(404, { error: 'Image not found' });
     }
 
@@ -545,136 +517,15 @@ function createAlbumService(deps = {}) {
     };
   }
 
-  /**
-   * Batch update album metadata (country, genres).
-   * @param {Array} updates - Array of { albumId, country?, genre_1?, genre_2? }
-   * @param {string} userId - For logging
-   * @returns {Promise<number>} Number of albums updated
-   */
-  async function batchUpdate(updates, userId) {
-    if (!updates || !Array.isArray(updates) || updates.length === 0) {
-      throw new TransactionAbort(400, { error: 'Updates array is required' });
-    }
-
-    if (updates.length > 50) {
-      throw new TransactionAbort(400, {
-        error: 'Maximum 50 updates per batch',
-      });
-    }
-
-    const timestamp = new Date();
-    let successCount = 0;
-    const albumIds = new Set();
-    const countryUpdates = new Map();
-    const taxonomyUpdates = new Map();
-
-    await db.withTransaction(async (client) => {
-      for (const update of updates) {
-        const { albumId, country, genre_1, genre_2 } = update;
-        if (!albumId) continue;
-
-        validateOptionalTextField(country, 'Invalid country value');
-        validateOptionalTextField(genre_1, 'Invalid genre values');
-        validateOptionalTextField(genre_2, 'Invalid genre values');
-
-        let wasUpdated = false;
-        const countryFields = buildAlbumMetadataFields({ country });
-        for (const field of ['artist', 'album', 'release_date']) {
-          if (!Object.hasOwn(update, field)) continue;
-          validateOptionalTextField(update[field], `Invalid ${field} value`);
-          const value = normalizeOptionalText(update[field]);
-          if (field !== 'release_date' && !value)
-            throw new TransactionAbort(400, { error: `${field} is required` });
-          countryFields.push({ column: field, value });
-        }
-        const partialUpdate = buildPartialUpdate(
-          'albums',
-          'album_id',
-          albumId,
-          countryFields,
-          { timestamp }
-        );
-        if (partialUpdate) {
-          const result = await client.query(
-            partialUpdate.query,
-            partialUpdate.values
-          );
-          wasUpdated = result.rowCount > 0;
-          if (wasUpdated) {
-            countryUpdates.set(
-              albumId,
-              Object.fromEntries(
-                countryFields.map(({ column, value }) => [column, value])
-              )
-            );
-          }
-        }
-
-        if (genre_1 !== undefined || genre_2 !== undefined) {
-          try {
-            const taxonomyResult =
-              await albumTaxonomyService.applyManualGenreOverrides(
-                albumId,
-                {
-                  ...(genre_1 !== undefined && { genre_1 }),
-                  ...(genre_2 !== undefined && { genre_2 }),
-                },
-                {
-                  client,
-                  updatedBy: userId == null ? null : String(userId),
-                }
-              );
-            wasUpdated = !!taxonomyResult || wasUpdated;
-            if (taxonomyResult) {
-              taxonomyUpdates.set(
-                albumId,
-                taxonomyResult.taxonomy_updated_at || null
-              );
-            }
-          } catch (error) {
-            if (
-              !(error instanceof TransactionAbort) ||
-              error.statusCode !== 404
-            ) {
-              throw error;
-            }
-          }
-        }
-
-        if (wasUpdated) {
-          successCount++;
-          albumIds.add(albumId);
-        }
-      }
-    });
-
-    for (const albumId of albumIds) {
-      if (countryUpdates.has(albumId) && (responseCache || deps.broadcast)) {
-        await publishAlbumMetadataUpdate({
-          db,
-          responseCache,
-          broadcast,
-          logger,
-          albumId,
-          patch: countryUpdates.get(albumId),
-          operation: 'album-service-batch-country',
-        });
-      } else {
-        await invalidateCachesForAlbumUsers(albumId);
-      }
-    }
-    for (const [albumId, taxonomyUpdatedAt] of taxonomyUpdates) {
-      await broadcastTaxonomyUpdate(albumId, taxonomyUpdatedAt);
-    }
-
-    logger.info('Batch album update completed', {
-      userId,
-      requestedCount: updates.length,
-      successCount,
-    });
-
-    return successCount;
-  }
+  const batchUpdate = createBatchUpdate({
+    db,
+    logger,
+    broadcast,
+    responseCache,
+    validateOptionalTextField,
+    normalizeOptionalText,
+    normalizeCountryValue,
+  });
 
   /**
    * Check for similar albums (fuzzy duplicate detection).
@@ -690,11 +541,8 @@ function createAlbumService(deps = {}) {
       });
     }
 
-    // Run the candidate scan and the excluded-pairs lookup concurrently
-    // instead of serially. (A pg_trgm pre-filter on the candidate scan was
-    // considered, but the fuzzy scorer uses Levenshtein/token similarity with
-    // a low 0.35 per-field floor that trigram similarity cannot reproduce
-    // exactly, so pre-filtering risks changing which review candidates surface.)
+    // Keep every candidate: a trigram pre-filter cannot reproduce the fuzzy
+    // scorer's artist and title thresholds. Only exclusions are ID-specific.
     const [albumsResult, excludedPairsResult] = await Promise.all([
       db.raw(`
         SELECT album_id, artist, album, cover_image IS NOT NULL as has_cover
@@ -702,30 +550,24 @@ function createAlbumService(deps = {}) {
         WHERE artist IS NOT NULL AND artist != ''
           AND album IS NOT NULL AND album != ''
       `),
-      db.raw(`
-        SELECT album_id_1, album_id_2 FROM album_distinct_pairs
-      `),
+      album_id
+        ? db.raw(
+            `SELECT album_id_1, album_id_2 FROM album_distinct_pairs
+             WHERE album_id_1 = $1 OR album_id_2 = $1`,
+            [album_id]
+          )
+        : { rows: [] },
     ]);
 
     const excludePairs = new Set();
     for (const row of excludedPairsResult.rows) {
       excludePairs.add(`${row.album_id_1}::${row.album_id_2}`);
-      excludePairs.add(`${row.album_id_2}::${row.album_id_1}`);
     }
-
-    const candidates = albumsResult.rows.map((row) => ({
-      album_id: row.album_id,
-      artist: row.artist,
-      album: row.album,
-      hasCover: row.has_cover,
-    }));
 
     const matches = findPotentialDuplicates(
       { artist, album, album_id },
-      candidates,
+      albumsResult.rows,
       {
-        threshold: 0.1,
-        autoMergeThreshold: 0.98,
         maxResults: 3,
         excludePairs,
       }
@@ -741,7 +583,7 @@ function createAlbumService(deps = {}) {
         album_id: m.candidate.album_id,
         artist: m.candidate.artist,
         album: m.candidate.album,
-        hasCover: m.candidate.hasCover,
+        hasCover: m.candidate.has_cover,
         confidence: Math.round(m.confidence * 100),
         shouldAutoMerge: m.shouldAutoMerge,
       })),

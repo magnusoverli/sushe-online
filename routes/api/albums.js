@@ -5,11 +5,71 @@
  * Handles: request parsing, response formatting, HTTP-specific concerns.
  */
 
-/**
- * Register album routes
- * @param {Object} app - Express app instance
- * @param {Object} deps - Dependencies
- */
+function coverHeaders(cover, cacheControl) {
+  const { albumId, coverImageUpdatedAt, contentType } = cover;
+  const length = cover.imageBuffer?.length ?? cover.coverLength;
+  const date = coverImageUpdatedAt && new Date(coverImageUpdatedAt);
+  const version = date ? date.getTime() : length;
+  return {
+    version,
+    headers: {
+      'Cache-Control': cacheControl,
+      'Content-Type': contentType,
+      'Content-Length': length,
+      ETag: `"${albumId}-${version}-${length}"`,
+      ...(date && { 'Last-Modified': date.toUTCString() }),
+    },
+  };
+}
+
+async function sendCover(service, req, res) {
+  const id = req.params.album_id;
+  const size = req.query.size === 'thumb' ? 'thumb' : 'full';
+  const version = typeof req.query.v === 'string' ? req.query.v : null;
+  const control =
+    version !== null
+      ? 'private, max-age=31536000, immutable'
+      : 'private, max-age=300, must-revalidate';
+  const hit = service.getCachedCover(id, { size, version });
+  if (hit) {
+    res.set({
+      ...hit.headers,
+      'Cache-Control': control,
+      'X-Cover-Cache': 'HIT',
+    });
+    return req.fresh ? res.status(304).end() : res.send(hit.imageBuffer);
+  }
+
+  if (
+    req.method === 'HEAD' ||
+    req.get('If-None-Match') ||
+    req.get('If-Modified-Since')
+  ) {
+    const meta = await service.getCoverMeta(id, { size });
+    const current = coverHeaders(meta, control);
+    const cached = service.getCachedCover(meta.albumId, {
+      size,
+      version: current.version,
+    });
+    res.set({ ...current.headers, 'X-Cover-Cache': cached ? 'HIT' : 'MISS' });
+    if (req.fresh) return res.status(304).end();
+    if (req.method === 'HEAD') return res.end();
+    if (cached) return res.send(cached.imageBuffer);
+    // The cover may change between validation and loading the bytes.
+    for (const key of Object.keys(current.headers)) res.removeHeader(key);
+  }
+  const cover = await service.getCoverImage(id, { size });
+  const current = coverHeaders(cover, control);
+  res.set({ ...current.headers, 'X-Cover-Cache': 'MISS' });
+  service.cacheCover(cover.albumId, {
+    size,
+    ...current,
+    imageBuffer: cover.imageBuffer,
+    contentType: cover.contentType,
+  });
+  return res.send(cover.imageBuffer);
+}
+
 module.exports = (app, deps) => {
   const { ensureAuthAPI, logger, albumService } = deps;
 
@@ -21,106 +81,7 @@ module.exports = (app, deps) => {
     '/api/albums/:album_id/cover',
     ensureAuthAPI,
     asyncHandler(
-      async (req, res) => {
-        const coverSize = req.query.size === 'thumb' ? 'thumb' : 'full';
-        const hasVersion = typeof req.query.v === 'string';
-        const requestedVersion = hasVersion ? req.query.v : null;
-        const cachedCover = albumService.getCachedCover(req.params.album_id, {
-          size: coverSize,
-          version: requestedVersion,
-        });
-
-        if (cachedCover) {
-          res.set({
-            ...cachedCover.headers,
-            'Cache-Control': hasVersion
-              ? 'private, max-age=31536000, immutable'
-              : 'private, max-age=300, must-revalidate',
-            'X-Cover-Cache': 'HIT',
-          });
-          if (req.fresh) {
-            res.status(304).end();
-            return;
-          }
-          res.send(cachedCover.imageBuffer);
-          return;
-        }
-
-        // Read cheap metadata first so a conditional GET can be answered with a
-        // 304 without ever reading the cover BYTEA out of Postgres.
-        const { contentType, albumId, coverImageUpdatedAt, coverLength } =
-          await albumService.getCoverMeta(req.params.album_id, {
-            size: coverSize,
-          });
-        const version = coverImageUpdatedAt
-          ? new Date(coverImageUpdatedAt).getTime()
-          : coverLength;
-        const cacheControl = hasVersion
-          ? 'private, max-age=31536000, immutable'
-          : 'private, max-age=300, must-revalidate';
-        const lastModified = coverImageUpdatedAt
-          ? new Date(coverImageUpdatedAt).toUTCString()
-          : undefined;
-
-        const currentCachedCover = albumService.getCachedCover(albumId, {
-          size: coverSize,
-          version,
-        });
-
-        if (currentCachedCover) {
-          const cachedHeaders = {
-            ...currentCachedCover.headers,
-            'Cache-Control': cacheControl,
-            ETag: `"${albumId}-${version}-${coverLength}"`,
-            'X-Cover-Cache': 'HIT',
-          };
-          if (lastModified) cachedHeaders['Last-Modified'] = lastModified;
-          res.set(cachedHeaders);
-          if (req.fresh) {
-            res.status(304).end();
-            return;
-          }
-          res.send(currentCachedCover.imageBuffer);
-          return;
-        }
-
-        res.set({
-          'Cache-Control': cacheControl,
-          ETag: `"${albumId}-${version}-${coverLength}"`,
-          'X-Cover-Cache': 'MISS',
-        });
-
-        if (lastModified) res.set('Last-Modified', lastModified);
-
-        // If the client's cached copy is still valid, skip the blob read.
-        if (req.fresh) {
-          res.status(304).end();
-          return;
-        }
-
-        const { imageBuffer } = await albumService.getCoverImage(
-          req.params.album_id,
-          { size: coverSize }
-        );
-        const imageHeaders = {
-          'Content-Type': contentType,
-          'Content-Length': imageBuffer.length,
-        };
-        res.set(imageHeaders);
-        albumService.cacheCover(albumId, {
-          size: coverSize,
-          version,
-          imageBuffer,
-          contentType,
-          headers: {
-            ...imageHeaders,
-            'Cache-Control': res.get('Cache-Control'),
-            ETag: res.get('ETag'),
-            'Last-Modified': res.get('Last-Modified'),
-          },
-        });
-        res.send(imageBuffer);
-      },
+      (req, res) => sendCover(albumService, req, res),
       'fetching album cover',
       { errorMessage: 'Error fetching image' }
     )
@@ -263,11 +224,12 @@ module.exports = (app, deps) => {
     '/api/albums/batch-update',
     ensureAuthAPI,
     asyncHandler(async (req, res) => {
-      const updated = await albumService.batchUpdate(
+      const result = await albumService.batchUpdate(
         req.body.updates,
-        req.user._id
+        req.user._id,
+        { includeIds: true }
       );
-      res.json({ success: true, updated });
+      res.json({ success: true, ...result });
     }, 'batch updating albums')
   );
 

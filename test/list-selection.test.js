@@ -600,7 +600,7 @@ describe('list-selection module', () => {
     ]);
   });
 
-  it('preloads first-screen cover images before rendering the selected list', async () => {
+  it('renders the selected list while first-screen covers are still loading', async () => {
     const images = [];
     const timers = new Map();
     const renderCalls = [];
@@ -671,21 +671,22 @@ describe('list-selection module', () => {
       images.map((image) => image.srcValue),
       ['/thumb-1.jpg', '/thumb-2.jpg']
     );
-    assert.strictEqual(renderCalls.length, 0);
+    assert.strictEqual(renderCalls.length, 1);
     assert.strictEqual([...timers.values()][0].ms, 650);
 
     images[0].onload();
     await new Promise((resolve) => setImmediate(resolve));
-    assert.strictEqual(renderCalls.length, 0);
+    assert.strictEqual(renderCalls.length, 1);
 
     images[1].onload();
     await selectPromise;
+    await new Promise((resolve) => setImmediate(resolve));
 
     assert.strictEqual(renderCalls.length, 1);
     assert.strictEqual(timers.size, 0);
   });
 
-  it('does not render stale list data if selection changes during cover preload', async () => {
+  it('does not render again if selection changes during cover preload', async () => {
     const timers = [];
     const renderCalls = [];
     let currentListId = null;
@@ -740,10 +741,10 @@ describe('list-selection module', () => {
     timers[0].callback();
     await selectPromise;
 
-    assert.strictEqual(renderCalls.length, 0);
+    assert.strictEqual(renderCalls.length, 1);
   });
 
-  it('renders the selected list after cover preload timeout', async () => {
+  it('does not wait for a cover preload timeout', async () => {
     const timers = [];
     const renderCalls = [];
     let currentListId = null;
@@ -794,7 +795,7 @@ describe('list-selection module', () => {
     const selectPromise = selectList('list-1');
     await new Promise((resolve) => setImmediate(resolve));
 
-    assert.strictEqual(renderCalls.length, 0);
+    assert.strictEqual(renderCalls.length, 1);
     assert.strictEqual(timers[0].ms, 650);
 
     timers[0].callback();

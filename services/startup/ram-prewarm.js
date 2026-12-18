@@ -65,6 +65,7 @@ async function warmUserResponses({
   if (!responseCache || userIds.length === 0) return { users: 0 };
 
   let warmed = 0;
+  const invalidationVersion = responseCache.invalidationVersion;
   const recommendationYears = recommendationService?.getYears
     ? await recommendationService.getYears().catch((error) => {
         logger.warn('Failed to prewarm recommendation years', {
@@ -85,12 +86,14 @@ async function warmUserResponses({
       responseCache.set(
         `GET:/api/lists:${userId}`,
         lists,
-        USER_RESPONSE_TTL_MS
+        USER_RESPONSE_TTL_MS,
+        { invalidationVersion }
       );
       responseCache.set(
         `GET:/api/lists?full=true:${userId}`,
         fullLists,
-        USER_RESPONSE_TTL_MS
+        USER_RESPONSE_TTL_MS,
+        { invalidationVersion }
       );
       responseCache.set(
         `GET:/api/app-bootstrap:${userId}`,
@@ -102,7 +105,8 @@ async function warmUserResponses({
           selectedListItems: null,
           selectedListProfile: null,
         },
-        USER_RESPONSE_TTL_MS
+        USER_RESPONSE_TTL_MS,
+        { invalidationVersion }
       );
       warmed++;
     } catch (error) {

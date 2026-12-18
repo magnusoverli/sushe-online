@@ -70,11 +70,14 @@ export function createAlbumListAdder(deps) {
         displayAlbums(updatedData);
         closeAddAlbumModal();
 
-        await saveList(listId, updatedData);
+        const result = await saveList(listId, updatedData);
         const suffix =
           manual && usedExisting ? ' (using existing album)' : ' to the list';
         showToast(`Added "${resolved.album}" by ${resolved.artist}${suffix}`);
-        reconcileListFromServer(listId).catch(() => {});
+        if (result?.savedItems?.length && !result.duplicates?.length) {
+          // The modal is already closed; only the selected list owns this paint.
+          if (getCurrentListId() === listId) displayAlbums(getListData(listId));
+        } else reconcileListFromServer(listId).catch(() => {});
       } catch (_error) {
         // A failed preflight must not remove anything; a failed write owns only
         // its unsaved album, never the last item or a remotely persisted copy.

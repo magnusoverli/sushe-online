@@ -10,6 +10,54 @@ const PNG_1X1_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
 
 describe('album-service', () => {
+  const incoming = { artist: 'The Lights', album: 'North' };
+  const candidates = ['a', 'b', 'c', 'd', 'e'].map((album_id) => ({
+    ...incoming,
+    album_id,
+    has_cover: album_id === 'b',
+  }));
+
+  it('checks the three best matches without reading exclusions for a new manual album', async () => {
+    const db = createMockPool([{ rows: candidates }]);
+    const result = await createAlbumService({ db }).checkSimilar(incoming);
+    assert.deepStrictEqual(result, {
+      hasSimilar: true,
+      shouldAutoMerge: true,
+      matches: candidates.slice(0, 3).map(({ album_id, has_cover }) => ({
+        ...incoming,
+        album_id,
+        hasCover: has_cover,
+        confidence: 100,
+        shouldAutoMerge: true,
+      })),
+    });
+    assert.strictEqual(db.raw.mock.callCount(), 1);
+  });
+
+  it('reads only exclusions involving the incoming ID, in either direction', async () => {
+    const db = createMockPool([
+      { rows: candidates },
+      {
+        rows: [
+          { album_id_1: 'a', album_id_2: 'bb' },
+          { album_id_1: 'bb', album_id_2: 'c' },
+        ],
+      },
+    ]);
+    const result = await createAlbumService({ db }).checkSimilar({
+      ...incoming,
+      album_id: 'bb',
+    });
+    assert.deepStrictEqual(
+      result.matches.map((m) => m.album_id),
+      ['b', 'd', 'e']
+    );
+    assert.strictEqual(db.raw.mock.callCount(), 2);
+    const [sql, params] = db.raw.mock.calls[1].arguments;
+    assert.match(sql, /WHERE album_id_1 = \$1 OR album_id_2 = \$1/);
+    assert.deepStrictEqual(params, ['bb']);
+  });
+
   it('updateSummary should throw 404 when album does not exist', async () => {
     const pool = createMockPool([{ rows: [], rowCount: 0 }]);
 
@@ -242,7 +290,6 @@ describe('album-service', () => {
     );
 
     assert.strictEqual(updated, 1);
-    assert.ok(pool.query.mock.calls[1].arguments[0].includes('country = $1'));
     assert.strictEqual(pool.query.mock.calls[1].arguments[1][0], 'Norway');
     assert.deepStrictEqual(albumMetadataUpdated.mock.calls[0].arguments, [
       'user-1',
@@ -253,16 +300,20 @@ describe('album-service', () => {
 
   it('batchUpdate applies genre fields as taxonomy overrides in its transaction', async () => {
     const taxonomyUpdatedAt = new Date('2026-08-17T12:00:00.000Z');
-    const albumTaxonomyService = {
-      applyManualGenreOverrides: mock.fn(async () => ({
-        genre_1: 'Rock',
-        taxonomy_updated_at: taxonomyUpdatedAt,
-      })),
-      resetManualGenreOverrides: mock.fn(async () => ({})),
-    };
     const albumTaxonomyUpdated = mock.fn();
     const pool = createMockPool([
       { rows: [], rowCount: 0 },
+      {
+        rows: [
+          {
+            album_id: 'album-1',
+            album_taxonomy: { schema_version: 1, manual_overrides: {} },
+          },
+        ],
+      },
+      {
+        rows: [{ album_id: 'album-1', taxonomy_updated_at: taxonomyUpdatedAt }],
+      },
       { rows: [], rowCount: 0 },
       { rows: [{ user_id: 'user-1' }], rowCount: 1 },
     ]);
@@ -270,7 +321,6 @@ describe('album-service', () => {
       db: pool,
       logger: createMockLogger(),
       upsertAlbumRecord: mock.fn(),
-      albumTaxonomyService,
       broadcast: { albumTaxonomyUpdated },
     });
 
@@ -280,12 +330,16 @@ describe('album-service', () => {
     );
 
     assert.strictEqual(updated, 1);
-    const [albumId, overrides, options] =
-      albumTaxonomyService.applyManualGenreOverrides.mock.calls[0].arguments;
-    assert.strictEqual(albumId, 'album-1');
-    assert.deepStrictEqual(overrides, { genre_1: 'Rock', genre_2: null });
-    assert.strictEqual(options.updatedBy, 'user-1');
-    assert.ok(options.client);
+    const { album_taxonomy, genre_1, genre_2 } = JSON.parse(
+      pool.query.mock.calls[2].arguments[1][1][0]
+    );
+    assert.strictEqual(genre_1, 'Rock');
+    assert.strictEqual(genre_2, '');
+    assert.strictEqual(album_taxonomy.manual_overrides.genre_2.value, null);
+    assert.strictEqual(
+      album_taxonomy.manual_overrides.genre_1.updated_by,
+      'user-1'
+    );
     assert.deepStrictEqual(albumTaxonomyUpdated.mock.calls[0].arguments, [
       'user-1',
       'album-1',

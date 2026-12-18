@@ -16,12 +16,7 @@ const { createAsyncHandler } = require('../../middleware/async-handler');
  * @param {Object} deps - Dependencies
  */
 module.exports = (app, deps) => {
-  const {
-    ensureAuthAPI,
-    logger,
-    listService,
-    helpers: { invalidateListCaches },
-  } = deps;
+  const { ensureAuthAPI, logger, listService } = deps;
   const asyncHandler = createAsyncHandler(logger);
 
   app.put(
@@ -59,7 +54,6 @@ module.exports = (app, deps) => {
         return res.status(404).json({ error: 'List item not found' });
       if (result.status === 'forbidden')
         return res.status(403).json({ error: 'Access denied' });
-      invalidateListCaches(req.user._id, result.listId);
       res.json({
         success: true,
         listItemId: req.params.listItemId,
@@ -108,9 +102,6 @@ module.exports = (app, deps) => {
         return res.status(403).json({ error: 'Access denied' });
       }
 
-      // Invalidate cache for this list so refreshes show updated track picks
-      invalidateListCaches(req.user._id, result.listId);
-
       logger.debug('Track pick updated', {
         userId: req.user._id,
         listItemId,
@@ -158,9 +149,6 @@ module.exports = (app, deps) => {
       if (result.status === 'forbidden') {
         return res.status(403).json({ error: 'Access denied' });
       }
-
-      // Invalidate cache for this list so refreshes show updated track picks
-      invalidateListCaches(req.user._id, result.listId);
 
       logger.debug('Track pick removed', {
         userId: req.user._id,

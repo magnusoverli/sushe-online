@@ -196,7 +196,7 @@ describe('list taxonomy import', () => {
           },
         ];
       }
-      return { success: true };
+      return { success: true, updatedIds: ['album-local'] };
     };
     const lists = {};
     const importList = createListImporter({
@@ -225,15 +225,18 @@ describe('list taxonomy import', () => {
       false
     );
 
-    const genreCall = calls.find(({ url }) => url.endsWith('/genres'));
-    assert.strictEqual(genreCall.url, '/api/albums/album-local/genres');
+    const genreCall = calls.find(({ url }) => url.endsWith('/batch-update'));
+    assert.strictEqual(calls.length, 3);
     assert.deepStrictEqual(JSON.parse(genreCall.options.body), {
-      genre_1: 'Avant-Garde',
+      updates: [
+        {
+          albumId: 'album-local',
+          genre_1: 'Avant-Garde',
+          summary: 'Imported summary',
+        },
+      ],
     });
     assert.strictEqual(createBody.data[0].primary_track, 'Track One');
     assert.ok(calls.every(({ url }) => !url.startsWith('/api/track-picks/')));
-    assert.ok(
-      calls.some(({ url }) => url === '/api/albums/album-local/summary')
-    );
   });
 });

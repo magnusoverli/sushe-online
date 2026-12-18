@@ -19,6 +19,7 @@ const {
 const { createSetupStatus } = require('./list/setup-status');
 const { createListWriteOperations } = require('./list/write-operations');
 const { withListTransaction } = require('./list/transaction');
+const { transferItems } = require('./list/transfer');
 const { checkRevision, readRevision } = require('./list/revision');
 const {
   acquireYearLocks,
@@ -200,6 +201,7 @@ function createListService(deps = {}) {
     crypto,
     managementOperations,
     itemOperations,
+    getListByIdWithItems: listFetchers.getListByIdWithItems,
     triggerAlbumBackgroundFetches: helpers.triggerAlbumBackgroundFetches,
     findListByIdOrThrow,
     findOrCreateYearGroup,
@@ -323,19 +325,6 @@ function createListService(deps = {}) {
     );
   }
 
-  async function incrementalUpdate(
-    listId,
-    userId,
-    { added, removed, updated, expectedRevision }
-  ) {
-    return writeOperations.incrementalUpdate(listId, userId, {
-      added,
-      removed,
-      updated,
-      expectedRevision,
-    });
-  }
-
   async function toggleMainStatus(listId, userId, isMain) {
     return managementOperations.toggleMainStatus(listId, userId, isMain);
   }
@@ -404,7 +393,7 @@ function createListService(deps = {}) {
       );
       if (expectedRevision !== undefined) checkRevision(list, expectedRevision);
       const result = await mutate(client);
-      if (result) await readRevision(client, list);
+      if (result) await readRevision(client, list, 'private');
       return result
         ? {
             status: 'ok',
@@ -432,7 +421,9 @@ function createListService(deps = {}) {
     updateItemComment,
     updateItemComment2,
     updateItemDisqualification,
-    incrementalUpdate,
+    incrementalUpdate: writeOperations.incrementalUpdate,
+    transferItems: (userId, sourceId, request) =>
+      transferItems(db, userId, sourceId, request),
     toggleMainStatus,
     deleteList,
     getUserListSummaries,

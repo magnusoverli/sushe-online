@@ -147,10 +147,13 @@ class ResponseCache {
   }
 
   invalidate(pattern) {
+    this.invalidateMatching((key) => key.includes(pattern));
+  }
+
+  invalidateMatching(matches) {
     this.invalidationVersion += 1;
-    // Invalidate cache entries matching a pattern
     for (const key of this.cache.keys()) {
-      if (key.includes(pattern)) {
+      if (matches(key)) {
         this.deleteEntry(key);
       }
     }

@@ -145,7 +145,7 @@ describe('list item disqualification', () => {
     assert.strictEqual(result.list.revision, '2');
     assert.strictEqual(publish.mock.calls.length, 1);
     assert.deepStrictEqual(publish.mock.calls[0].arguments[0].changes, [
-      { listId: 'list-1', revision: '2' },
+      { listId: 'list-1', revision: '2', kind: 'visible' },
     ]);
     const updateCall = client.query.mock.calls.find((call) =>
       call.arguments[0].includes('UPDATE list_items')

@@ -1,6 +1,7 @@
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
+import { isListUnsaved } from './unsaved-lists.js';
 import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
 import { setYearLockDisabled } from './list-lock-controls.js';
 import {
@@ -72,7 +73,6 @@ export function createRecommendations(deps = {}) {
     editRecommendationReasoning,
     removeRecommendation,
     getListData,
-    setListData,
     getLists,
     isListLockedSync = () => false,
     getLockedYears = async () => [],
@@ -1622,20 +1622,10 @@ export function createRecommendations(deps = {}) {
     const targetMeta = getLists()[targetListId];
     const targetListName = targetMeta?.name || 'Unknown';
 
-    let targetAlbums = getListData(targetListId);
-
-    if (!targetAlbums) {
-      try {
-        const data = await apiCall(
-          `/api/lists/${encodeURIComponent(targetListId)}`
-        );
-        setListData(targetListId, data);
-        targetAlbums = data;
-      } catch (_err) {
-        showToast('Failed to load list data', 'error');
-        currentRecommendationContext = null;
-        return;
-      }
+    const targetAlbums = getListData(targetListId);
+    if (isListUnsaved(targetListId, true)) {
+      showToast('Save pending changes before adding an album', 'error');
+      return;
     }
 
     const key = `${rec.artist}::${rec.album}`.toLowerCase();
@@ -1660,17 +1650,29 @@ export function createRecommendations(deps = {}) {
     };
 
     try {
-      await apiCall(`/api/lists/${encodeURIComponent(targetListId)}/items`, {
-        method: 'PATCH',
-        body: JSON.stringify({ added: [albumToAdd] }),
-      });
+      const result = await apiCall(
+        `/api/lists/${encodeURIComponent(targetListId)}/items`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ added: [albumToAdd], matchTitle: true }),
+        }
+      );
 
-      showToast(`Added "${rec.album}" to "${targetListName}"`, 'success');
+      if (result.duplicates?.length)
+        showToast(`"${rec.album}" is already in "${targetListName}"`, 'info');
+      else showToast(`Added "${rec.album}" to "${targetListName}"`, 'success');
 
       const listMetadata = getLists()[targetListId];
-      if (listMetadata) {
+      if (
+        listMetadata &&
+        !isListUnsaved(targetListId, true) &&
+        getListData(targetListId) === targetAlbums
+      ) {
         listMetadata._data = null;
+        listMetadata._dataProfile = null;
+        if (result.changes) listMetadata.count += result.changes;
       }
+      stateEvents.publish('list-membership');
     } catch (_err) {
       showToast('Failed to add album to list', 'error');
     }
