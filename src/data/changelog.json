@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-18",
+    "category": "feature",
+    "description": "Edit album fields directly in anchored popovers on the page.",
+    "hash": "61acb9888844c6847c4f639ef3883cba795fa985",
+    "commitMessage": "Edit Gothic Precision album fields in anchored popovers (#463)\n\n* Keep the other imported genre when editing one genre\n\n- Read both genre columns while the album is locked.\n- Preserve an untouched imported value when the album has no taxonomy source yet.\n- Cover changing and clearing a single genre.\n\n* Edit Gothic desktop album fields in anchored popovers\n\n- Keep row sizes stable while searching countries and genres or writing comments.\n- Share positioning with the track picker and persistence with the Classic editors.\n- Keep drafts tied to list items across live updates, reordering and viewport changes.\n- Test keyboard navigation, emoji selection, locks, retries and Classic editing."
+  },
+  {
+    "date": "2026-12-18",
     "category": "ui",
     "description": "Improved footer rail layout for a cleaner, more symmetric look.",
     "hash": "573ff8b70e80dd2a33d96c33542245db9b690f34",
