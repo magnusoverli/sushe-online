@@ -150,6 +150,10 @@ html[data-ui='gothic'] .g-player-active.hidden {
 }
 
 html[data-ui='gothic'] .g-player-active {
+  /* Above the rail, so a gem's halo never paints over the controls; the
+     cover still rises over the rail line. */
+  position: relative;
+  z-index: 2;
   display: grid;
   /* The now-playing column grows past the sidebar width so long titles in
      the display face have room. */
