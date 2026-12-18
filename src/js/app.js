@@ -517,6 +517,8 @@ function initializeAlbumContextMenu() {
  */
 const getAlbumDisplayModule = createLazyModule(() =>
   createAlbumDisplay({
+    getLists,
+    apiCall,
     getListData,
     getListMetadata,
     getCurrentList: () => getCurrentListId(),

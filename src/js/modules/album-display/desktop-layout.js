@@ -33,6 +33,12 @@ export function renderTrackDisplayHtml(display) {
 
 const EMPTY_TRACK_TEXT = 'Pick track';
 
+export function renderDesktopPosition(position) {
+  return position != null
+    ? `<div class="position-cell flex items-center justify-center text-gray-400 font-medium text-sm position-display" data-position-element="true">${escapeHtml(position)}</div>`
+    : '<div class="position-cell"></div>';
+}
+
 function renderTrack(data, secondary, editable) {
   const prefix = secondary ? 'secondary' : 'primary';
   const display = data[`${prefix}TrackDisplay`];
@@ -104,10 +110,7 @@ export function renderDesktopAlbumRow(
     ...(editable ? {} : { emptyText: '' }),
   };
   const cellMap = {
-    position:
-      data.position != null
-        ? `<div class="position-cell flex items-center justify-center text-gray-400 font-medium text-sm position-display" data-position-element="true">${escapeHtml(data.position)}</div>`
-        : '<div class="position-cell"></div>',
+    position: renderDesktopPosition(data.position),
     cover: renderDesktopCoverCell(data, index, coverOptions),
     album: renderDesktopAlbumCell(data, {
       alwaysShowReleaseDate: true,

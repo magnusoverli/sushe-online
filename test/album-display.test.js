@@ -1021,7 +1021,7 @@ describe('album-display module', () => {
 
       const data = module.processAlbumData(album, 0);
 
-      // Position is only set for main lists
+      // Main lists use their own ordering.
       assert.strictEqual(data.position, 1);
       assert.strictEqual(data.albumName, 'Test Album');
       assert.strictEqual(data.artist, 'Test Artist');
@@ -1049,7 +1049,7 @@ describe('album-display module', () => {
       const album = {};
       const data = module.processAlbumData(album, 0);
 
-      // Position is null for non-main lists (isMain not set)
+      // A list without a year has no main rank.
       assert.strictEqual(data.position, null);
       assert.strictEqual(data.albumName, 'Unknown Album');
       assert.strictEqual(data.artist, 'Unknown Artist');
@@ -1119,7 +1119,7 @@ describe('album-display module', () => {
       assert.strictEqual(data.primaryTrackDisplay, '#5 - Track 5');
     });
 
-    it('should set position only for main lists', () => {
+    it('uses local positions only for main lists and leaves unmatched albums unranked', () => {
       // Test with main list - position should be set
       let mockDeps = {
         getListData: mock.fn(() => []),

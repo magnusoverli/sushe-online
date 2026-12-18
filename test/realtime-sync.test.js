@@ -140,6 +140,22 @@ describe('realtime-sync module', () => {
     assert.deepStrictEqual(refreshCalls, ['list-1']);
   });
 
+  it('refreshes a reordered main list supplying ranks to another list', async () => {
+    const socket = createFakeSocket();
+    const calls = [];
+    const sync = createRealtimeSync({
+      ioFactory: () => socket,
+      getCurrentList: () => 'other',
+      isMainList: (id) => id === 'main',
+      getListData: () => [{ album_id: 'a' }],
+      refreshListData: async (id) => calls.push(id),
+    });
+    sync.connect();
+    await socket.trigger('list:reordered', { listId: 'unrelated' });
+    await socket.trigger('list:reordered', { listId: 'main' });
+    assert.deepStrictEqual(calls, ['main']);
+  });
+
   it('rebuilds current list display on list:main-changed using listId', async () => {
     const fakeSocket = createFakeSocket();
     const displayCalls = [];
