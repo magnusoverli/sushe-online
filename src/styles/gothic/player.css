@@ -486,6 +486,22 @@ html[data-ui='gothic'] .g-player-devices {
   border-top-color: var(--g-accent-quiet-edge);
 }
 
+/* The bar's own layer (--z-player) sits under the page header, so the
+   picker never grows tall enough to reach it: on short viewports the
+   device list scrolls instead. */
+html[data-ui='gothic'] .g-player-devices:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    100dvh - var(--g-header-height) - var(--g-player-height) - 28px
+  );
+}
+
+html[data-ui='gothic'] .g-player-devices #miniplayerDeviceList {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
 html[data-ui='gothic'] .g-player-devices .g-popover-head {
   display: flex;
   align-items: center;
