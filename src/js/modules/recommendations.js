@@ -18,6 +18,7 @@ import {
   renderMobileTitleRow,
 } from './album-display/render-parts.js';
 import { createAlbumDisplayShared } from './album-display-shared.js';
+import { createTooltipPositioner } from './album-display/tooltip-position.js';
 import { getCurrentUser } from './app-state.js';
 import { EMPTY_FIELD_CLASS } from './album-display/empty-field.js';
 import { createGothicListHead } from './album-display/gothic-list-head.js';
@@ -109,6 +110,7 @@ export function createRecommendations(deps = {}) {
   let recommendationSubmenuController = null;
 
   /** Active recommendation-detail tooltip + trigger (reasoning/lists) */
+  const tooltipPosition = createTooltipPositioner();
   let activeReasoningTooltip = null;
   let activeReasoningTrigger = null;
   let reasoningTooltipHideTimeout = null;
@@ -198,33 +200,6 @@ export function createRecommendations(deps = {}) {
     }
   }
 
-  function positionReasoningTooltip(trigger, tooltip) {
-    const triggerRect = trigger.getBoundingClientRect();
-    const tooltipWidth = 320;
-    const gap = 8;
-
-    let left = triggerRect.right + gap;
-    let top = triggerRect.top;
-
-    if (left + tooltipWidth > window.innerWidth - 16) {
-      left = triggerRect.left - tooltipWidth - gap;
-      if (left < 16) {
-        left = Math.max(16, (window.innerWidth - tooltipWidth) / 2);
-      }
-    }
-
-    const tooltipHeight = Math.min(400, tooltip.scrollHeight || 300);
-    if (top + tooltipHeight > window.innerHeight - 16) {
-      top = window.innerHeight - tooltipHeight - 16;
-    }
-    if (top < 16) {
-      top = 16;
-    }
-
-    tooltip.style.left = `${left}px`;
-    tooltip.style.top = `${top}px`;
-  }
-
   function hideReasoningTooltip(immediate = false) {
     if (!activeReasoningTooltip) return;
 
@@ -232,6 +207,7 @@ export function createRecommendations(deps = {}) {
     activeReasoningTooltip.classList.remove('visible');
 
     const removeNow = () => {
+      tooltipPosition.clear();
       if (activeReasoningTooltip?.parentNode) {
         activeReasoningTooltip.parentNode.removeChild(activeReasoningTooltip);
       }
@@ -288,7 +264,8 @@ export function createRecommendations(deps = {}) {
 
     document.addEventListener(
       'scroll',
-      () => {
+      (event) => {
+        if (activeReasoningTooltip?.contains(event.target)) return;
         hideReasoningTooltip(true);
       },
       true
@@ -313,7 +290,7 @@ export function createRecommendations(deps = {}) {
       activeReasoningTooltip.parentNode
     ) {
       activeReasoningTooltip.classList.add('visible');
-      positionReasoningTooltip(trigger, activeReasoningTooltip);
+      tooltipPosition.place(trigger, activeReasoningTooltip);
       return;
     }
 
@@ -346,7 +323,7 @@ export function createRecommendations(deps = {}) {
     activeReasoningTooltip = tooltip;
     activeReasoningTrigger = trigger;
 
-    positionReasoningTooltip(trigger, tooltip);
+    tooltipPosition.place(trigger, tooltip);
 
     requestAnimationFrame(() => {
       tooltip.classList.add('visible');
