@@ -2,6 +2,13 @@
   {
     "date": "2026-12-18",
     "category": "ui",
+    "description": "Decorative gems now look consistent throughout the app.",
+    "hash": "2057682509f55c59cd079862ff3715c21ff2e97c",
+    "commitMessage": "Use the footer rail's gem everywhere a gem appears (#466)\n\nThe logo thorn, the thorned rule, the rail under the list title and along\nthe phone header, and the sidebar spine now draw the footer rail's gem:\na long diamond with a faint accent body, an accent edge and a faint inner\ndiamond (upright on the spine). Lines stop at the gem's tips. The glow\nstays on the footer rail only.\n\ngothicGemPaths() builds the gem for inline SVG ornaments; .g-gem-* style it.\n\n\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-18",
+    "category": "ui",
     "description": "Gem halos in the rail now appear only over the list.",
     "hash": "a6bd15afdd40b14a46838582a758c01166e3e1af",
     "commitMessage": "Let the rail's gem halos fall only over the list (#465)\n\n* Let the rail's gem halos fall only over the list\n\nThe halo now stops just above the rail line, so neither the line nor the\nfooter is dimmed, and it fades out wider and softer, like the phone's Add\nalbum seal.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n* Give the gem halo room to fade out fully\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8wDBwnWQ9yAyRoTWRG\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
