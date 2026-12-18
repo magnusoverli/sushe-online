@@ -7,10 +7,10 @@ import { DEFAULT_ACCENT } from '../../utils/color-utils.js';
  */
 export const ACCENT_SWATCHES = [
   { color: DEFAULT_ACCENT, name: 'Glacial silver' },
-  { color: '#8db5e2', name: 'Steel blue' },
-  { color: '#8fc9c4', name: 'Frost' },
-  { color: '#a9c7a4', name: 'Lichen' },
-  { color: '#d8c38a', name: 'Pale gold' },
+  { color: '#86b5e9', name: 'Steel blue' },
+  { color: '#87d1cb', name: 'Frost' },
+  { color: '#a4ce9d', name: 'Lichen' },
+  { color: '#e0c782', name: 'Pale gold' },
   { color: '#dc2626', name: 'Classic red' },
 ];
 

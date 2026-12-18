@@ -33,7 +33,7 @@ describe('accent swatches', async () => {
     );
   });
 
-  it('syncs the pressed state to a new accent', () => {
+  it('marks only the selected swatch as pressed for every preset', () => {
     const swatches = ACCENT_SWATCHES.map(({ color }) => {
       const attrs = { 'data-accent-swatch': color };
       return {
@@ -46,12 +46,15 @@ describe('accent swatches', async () => {
     });
     const root = { querySelectorAll: () => swatches };
 
-    syncAccentSwatches(root, '#8DB5E2');
-
-    const pressed = swatches.filter((s) => s.attrs['aria-pressed'] === 'true');
-    assert.deepStrictEqual(
-      pressed.map((s) => s.attrs['data-accent-swatch']),
-      ['#8db5e2']
-    );
+    for (const { color } of ACCENT_SWATCHES) {
+      syncAccentSwatches(root, color.toUpperCase());
+      const pressed = swatches.filter(
+        (s) => s.attrs['aria-pressed'] === 'true'
+      );
+      assert.deepStrictEqual(
+        pressed.map((s) => s.attrs['data-accent-swatch']),
+        [color]
+      );
+    }
   });
 });
