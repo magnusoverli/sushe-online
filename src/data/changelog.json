@@ -2,6 +2,13 @@
   {
     "date": "2026-12-18",
     "category": "ui",
+    "description": "Removed the Classic interface, Gothic Precision is now the only theme.",
+    "hash": "432c9d42085251f8ab9070c9e89c8902732743e0",
+    "commitMessage": "Retire Classic and keep Gothic Precision as the sole interface (#470)\n\n- Remove the interface switch, cookie handling and Classic renderers, editors and styles.\n- Bundle shared Gothic styles with each page and preserve the current header, sidebar and admin menus.\n- Leave stored interface preferences and database migrations intact for rollback.\n- Cover former Classic accounts, read-only lists and mobile interactions, and update the README screenshots."
+  },
+  {
+    "date": "2026-12-18",
+    "category": "ui",
     "description": "Sidebar footer buttons are now centered with an icon button for creating lists.",
     "hash": "ed22be4cea9e67d9d4fc5dbbcb7d6d649a149ca1",
     "commitMessage": "Center the sidebar footer buttons and make Create list an icon button (#469)\n\n* Center the Gothic sidebar footer as three icon buttons\n\n- Make Create list a hexagon icon button matching Collection and Import.\n- Center the row between the spine's line and the sidebar's right edge.\n- Give each button a short descriptive tooltip.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xAwHstnCRgXswViSW\n\n* Give the header's Search, About and Settings the list head hexagon button\n\n- The three header controls (and the phone's spyglass) now use the same\n  .g-btn-quiet .g-btn-hex as the list head's Columns and ⋮ buttons: 40×44\n  hexagon frame, 16px bare glyph.\n- Header icons drop their drawn-in hexagon frame; About gets a diamond-dot\n  \"i\" and Settings a gear so they read without it.\n- The open search field sheds the spyglass's hexagon so it stays a muted\n  lead icon inside the field.\n- Drop the now unused .g-icon-frame styling and --g-icon-frame token.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xYKfHYqrp576jPuP7\n\n* Keep a focus ring on the open search field's spyglass\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xYKfHYqrp576jPuP7\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
