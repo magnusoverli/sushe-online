@@ -6,21 +6,24 @@ html[data-ui='gothic'] {
   --g-player-art-size: 80px;
   --g-player-art-lift: 18px;
   --g-player-side-width: 380px;
-  /* The rail runs plain over the cover; thorns and gems start past it. */
-  --g-player-rail-clear: 160px;
-  --g-player-rail-cut: linear-gradient(
-    to right,
-    transparent var(--g-player-rail-clear),
-    black var(--g-player-rail-clear)
-  );
   --g-player-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='14' fill='none' stroke='black'%3E%3Cpath d='M0 7h80M22 7l-8-6M36 7l-8 6M81 7l4-4 4 4-4 4z'/%3E%3C/svg%3E");
+  /* Rail tiles: thorn pairs near each end, a seal-like gem in the middle
+     (outer diamond solid stroke, inner diamond faint, as on the phone's
+     Add album seal). */
+  --g-player-rail-tile: 360px;
+  --g-player-rail-thorns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' viewBox='0 0 360 14' preserveAspectRatio='none' fill='none' stroke='black'%3E%3Cpath d='M30 7l-8-6M44 7l-8 6M316 7l8 6M330 7l8-6'/%3E%3C/svg%3E");
+  --g-player-rail-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' viewBox='0 0 360 14' fill='none' stroke='black'%3E%3Cpath stroke-width='1.3' d='M164 7l16-5.5 16 5.5-16 5.5z'/%3E%3Cpath stroke-opacity='.4' d='M171 7l9-3 9 3-9 3z'/%3E%3C/svg%3E");
+  --g-player-rail-gem-body: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='14' viewBox='0 0 360 14'%3E%3Cpath d='M164 7l16-5.5 16 5.5-16 5.5z'/%3E%3C/svg%3E");
+  /* Ornaments keep this far from each end, so none crowds the cover and
+     the pattern stays symmetric. */
+  --g-player-rail-clear: 160px;
 }
 
-/* The cover rises above the footer: the sidebar's spine ends, and its
-   actions sit, clear of it. */
+/* The cover rises above the footer: the sidebar spine's last thorns and
+   the sidebar actions sit clear of it. */
 @media (min-width: 1024px) {
   html[data-ui='gothic'] {
-    --g-spine-end: calc(var(--g-player-art-lift) + 14px);
+    --g-spine-thorn-lift: calc(var(--g-player-art-lift) + 14px);
     --g-sidebar-actions-lift: 12px;
   }
 }
@@ -45,50 +48,79 @@ html[data-ui='gothic'] .g-player.spotify-miniplayer {
   color: var(--g-ink);
 }
 
-/* The thorned rail along the top edge: accent line, brighter gems. */
-html[data-ui='gothic'] .g-player::before,
-html[data-ui='gothic'] .g-player::after {
-  content: '';
+/* The thorned rail along the top edge: one unbroken accent line across
+   the full width, with thorns and gems repeated a whole number of times
+   between the two clear ends (mask-repeat: round), so the pattern is
+   symmetric. Each gem sits in a soft halo of the ground, like the phone's
+   Add album seal, which also makes it read solid. */
+html[data-ui='gothic'] .g-player-rail {
   position: absolute;
-  top: -7px;
+  top: -20px;
   left: 0;
   right: 0;
-  height: 14px;
+  z-index: 1;
+  height: 40px;
   pointer-events: none;
 }
 
-html[data-ui='gothic'] .g-player::before {
-  --g-player-rail-plain: linear-gradient(
-      transparent 6.5px,
-      black 6.5px,
-      black 7.5px,
-      transparent 7.5px
-    )
-    0 0 / var(--g-player-rail-clear) 14px no-repeat;
+html[data-ui='gothic'] .g-player-rail > span {
+  position: absolute;
+  top: 13px;
+  height: 14px;
+}
+
+html[data-ui='gothic'] .g-player-rail-line {
+  left: 0;
+  right: 0;
+  padding: 0 var(--g-player-rail-clear);
   background: var(--g-accent);
   opacity: 0.6;
   -webkit-mask:
-    var(--g-player-rail-plain),
-    var(--g-rail-line) center / 360px 14px repeat-x,
-    var(--g-player-rail-cut);
-  -webkit-mask-composite: source-over, source-in;
+    linear-gradient(black, black) 0 50% / 100% 1px no-repeat border-box,
+    var(--g-player-rail-thorns) 0 0 / var(--g-player-rail-tile) 14px round
+      content-box content-box;
   mask:
-    var(--g-player-rail-plain),
-    var(--g-rail-line) center / 360px 14px repeat-x,
-    var(--g-player-rail-cut);
-  mask-composite: add, intersect;
+    linear-gradient(black, black) 0 50% / 100% 1px no-repeat border-box,
+    var(--g-player-rail-thorns) 0 0 / var(--g-player-rail-tile) 14px round
+      content-box content-box;
 }
 
-html[data-ui='gothic'] .g-player::after {
-  background: var(--g-ink);
-  -webkit-mask:
-    var(--g-rail-gem) center / 360px 14px repeat-x,
-    var(--g-player-rail-cut);
-  -webkit-mask-composite: source-in;
-  mask:
-    var(--g-rail-gem) center / 360px 14px repeat-x,
-    var(--g-player-rail-cut);
-  mask-composite: intersect;
+html[data-ui='gothic'] .g-player-rail-halos {
+  position: absolute;
+  top: 0 !important;
+  left: var(--g-player-rail-clear);
+  right: var(--g-player-rail-clear);
+  height: 40px !important;
+  background: radial-gradient(
+      44px 18px at 50% 50%,
+      var(--g-ground) 50%,
+      color-mix(in srgb, var(--g-ground) 70%, transparent) 70%,
+      transparent
+    )
+    0 0 / var(--g-player-rail-tile) 40px round;
+}
+
+/* The gem's solid body, under its outline. */
+html[data-ui='gothic'] .g-player-rail-halos::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: color-mix(in srgb, var(--g-accent) 14%, var(--g-ground));
+  -webkit-mask: var(--g-player-rail-gem-body) 0 0 / var(--g-player-rail-tile)
+    14px round;
+  mask: var(--g-player-rail-gem-body) 0 0 / var(--g-player-rail-tile) 14px round;
+}
+
+html[data-ui='gothic'] .g-player-rail-gems {
+  left: var(--g-player-rail-clear);
+  right: var(--g-player-rail-clear);
+  background: var(--g-accent);
+  -webkit-mask: var(--g-player-rail-gem) 0 0 / var(--g-player-rail-tile) 14px
+    round;
+  mask: var(--g-player-rail-gem) 0 0 / var(--g-player-rail-tile) 14px round;
 }
 
 html[data-ui='gothic'] .g-player.hidden {
