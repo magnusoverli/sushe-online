@@ -152,8 +152,9 @@
           )
         ),
         linear-gradient(var(--g-ground), var(--g-ground)),
-        /* Over the list, the header's ground opens its bottom strip once
-           the rail has stuck there, so the rail's upper half shows. */
+        /* Over a list with a rail, the header's ground leaves its bottom
+           strip open so the rail shows whole as it rises into it. The
+           head's text has faded before it gets there. */
           linear-gradient(
             var(--g-ground)
               calc(100% - var(--g-rail-overlap) * var(--g-header-open)),
@@ -182,8 +183,8 @@
     }
 
     @keyframes g-header-line-handoff {
-      99.9% {
-        --g-header-open: 0;
+      from {
+        --g-header-open: 1;
       }
 
       to {
