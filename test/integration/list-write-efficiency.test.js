@@ -471,7 +471,7 @@ test('transfers preserve owner, ordering, private fields, revision and year lock
         statusCode: 409,
       });
       await client.query(
-        'CREATE TEMP TABLE master_lists(year int,locked boolean); INSERT INTO master_lists VALUES(2026,true)'
+        'CREATE TEMP TABLE master_lists(year int,locked boolean,lock_at timestamptz); INSERT INTO master_lists VALUES(2026,true,NULL)'
       );
       await client.query('UPDATE lists SET is_main=true WHERE _id=$1', [
         target,

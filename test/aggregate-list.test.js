@@ -1282,7 +1282,7 @@ describe('aggregate-list', () => {
             sql === 'COMMIT' ||
             sql === 'ROLLBACK' ||
             sql.includes('pg_advisory_xact_lock') ||
-            sql.includes('SELECT locked FROM master_lists')
+            sql.includes('AS locked FROM master_lists')
           ) {
             return { rows: [], rowCount: 0 };
           }
@@ -1329,7 +1329,7 @@ describe('aggregate-list', () => {
             sql === 'COMMIT' ||
             sql === 'ROLLBACK' ||
             sql.includes('pg_advisory_xact_lock') ||
-            sql.includes('SELECT locked FROM master_lists')
+            sql.includes('AS locked FROM master_lists')
           ) {
             return { rows: [], rowCount: 0 };
           }
@@ -1376,7 +1376,7 @@ describe('aggregate-list', () => {
             sql === 'COMMIT' ||
             sql === 'ROLLBACK' ||
             sql.includes('pg_advisory_xact_lock') ||
-            sql.includes('SELECT locked FROM master_lists')
+            sql.includes('AS locked FROM master_lists')
           ) {
             return { rows: [], rowCount: 0 };
           }
@@ -1416,7 +1416,7 @@ describe('aggregate-list', () => {
       );
       assert.ok(queries.includes('BEGIN'));
       assert.ok(
-        queries.some((sql) => sql.includes('SELECT locked FROM master_lists'))
+        queries.some((sql) => sql.includes('AS locked FROM master_lists'))
       );
       assert.ok(
         queries.some((sql) =>
@@ -1439,7 +1439,7 @@ describe('aggregate-list', () => {
             sql === 'COMMIT' ||
             sql === 'ROLLBACK' ||
             sql.includes('pg_advisory_xact_lock') ||
-            sql.includes('SELECT locked FROM master_lists')
+            sql.includes('AS locked FROM master_lists')
           ) {
             return { rows: [], rowCount: 0 };
           }
@@ -1468,7 +1468,7 @@ describe('aggregate-list', () => {
       );
       assert.ok(queries.includes('BEGIN'));
       assert.ok(
-        queries.some((sql) => sql.includes('SELECT locked FROM master_lists'))
+        queries.some((sql) => sql.includes('AS locked FROM master_lists'))
       );
       assert.ok(
         queries.some((sql) =>

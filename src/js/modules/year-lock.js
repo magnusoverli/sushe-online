@@ -6,18 +6,14 @@
 
 import { setFieldLocked, setYearLockDisabled } from './list-lock-controls.js';
 import { apiCall } from './api-client.js';
+import { stateEvents } from './state-events.js';
 
-/**
- * Fetch list of all locked years
- * @returns {Promise<number[]>} Array of locked year numbers
- */
-export async function fetchLockedYears() {
+async function fetchLockState() {
   try {
-    const response = await apiCall('/api/locked-years');
-    return (response.years || []).map(Number);
+    return await apiCall('/api/locked-years');
   } catch (err) {
     console.error('Error fetching locked years:', err);
-    return [];
+    return null;
   }
 }
 
@@ -28,6 +24,32 @@ let lockedYearsCache = null;
 let pendingYears = null;
 let cacheTimestamp = 0;
 const CACHE_DURATION = 30000; // 30 seconds
+const MAX_TIMER_DELAY = 2 ** 31 - 1;
+let deadlineTimer;
+const listeners = new Set();
+
+function recheckLocks() {
+  cacheTimestamp = 0;
+  pendingYears = null;
+  return getLockedYears();
+}
+
+stateEvents.subscribe('year-locks', recheckLocks);
+
+export function onYearLocksLoaded(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function scheduleRefresh(delay) {
+  clearTimeout(deadlineTimer);
+  if (!Number.isFinite(delay)) return;
+  // Recheck with the server: another admin may have changed the deadline.
+  deadlineTimer = setTimeout(
+    recheckLocks,
+    Math.min(MAX_TIMER_DELAY, Math.max(1, delay))
+  );
+}
 
 /**
  * Get locked years from cache or fetch if expired
@@ -40,12 +62,20 @@ export async function getLockedYears() {
   }
 
   // The sidebar and the current list need the same answer on startup.
-  const request = (pendingYears ??= fetchLockedYears());
-  const years = await request;
+  const request = (pendingYears ??= fetchLockState());
+  const state = await request;
   if (pendingYears !== request) return getLockedYears();
   pendingYears = null;
-  lockedYearsCache = years;
+  const previous = lockedYearsCache;
   cacheTimestamp = now;
+  if (!state) {
+    scheduleRefresh(CACHE_DURATION);
+    return (lockedYearsCache ??= []);
+  }
+  lockedYearsCache = (state.years || []).map(Number);
+  scheduleRefresh(state.nextLockInMs);
+  for (const listener of listeners)
+    listener(lockedYearsCache, previous, state.schedules, state.nextLockInMs);
   return lockedYearsCache;
 }
 

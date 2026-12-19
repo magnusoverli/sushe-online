@@ -79,7 +79,7 @@ test('bulk move cannot change a main list in a locked source year', async () => 
     query: async (sql, params) => {
       if (sql.includes('SELECT _id, year, is_main'))
         return { rows: [{ _id: 'list', year: 2025, is_main: true }] };
-      if (sql.includes('SELECT locked')) {
+      if (sql.includes('AS locked FROM master_lists')) {
         checked.push(params[0]);
         return { rows: [{ locked: params[0] === 2025 }] };
       }

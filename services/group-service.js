@@ -18,6 +18,7 @@ const {
 const { ensureDb } = require('../db/postgres');
 const { findOwnedGroup } = require('../db/repositories/auto-list-groups');
 const { acquireYearLocks, isYearLocked } = require('./year-lock-service');
+const { findLockedYears } = require('../db/year-locks');
 const { TransactionAbort } = require('../db/transaction');
 const { buildPartialUpdate } = require('../utils/query-builder');
 const {
@@ -280,11 +281,7 @@ function createGroupService(deps = {}) {
         await acquireYearLocks(client, uniqueYears);
         let lockedYears;
         try {
-          const lockedResult = await client.query(
-            `SELECT year FROM master_lists WHERE year = ANY($1::int[]) AND locked = TRUE`,
-            [uniqueYears]
-          );
-          lockedYears = new Set(lockedResult.rows.map((r) => r.year));
+          lockedYears = await findLockedYears(client, uniqueYears);
         } catch (err) {
           logger.error('Error checking locked years for group delete', {
             userId,

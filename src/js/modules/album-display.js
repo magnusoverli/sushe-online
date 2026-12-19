@@ -1506,6 +1506,7 @@ export function createAlbumDisplay(deps = {}) {
     };
     const applyListLock = () => {
       if (readOnly) return;
+      deps.refreshLockCountdown?.();
       const listId = getCurrentList();
       const meta = getListMetadata(listId);
       if (!meta?.year || !meta.isMain) {

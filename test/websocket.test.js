@@ -2,6 +2,21 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { createWebSocketService } = require('../utils/websocket.js');
 const { createMockLogger } = require('./helpers');
+const { withRealtimeOrigin } = require('../utils/realtime-origin');
+
+test('year lock changes notify other sessions without sending admin data', () => {
+  const { createBroadcast } = require('../utils/websocket');
+  const events = [];
+  const io = {
+    except(id) {
+      assert.strictEqual(id, 'admin-tab');
+      return { emit: (...args) => events.push(args) };
+    },
+  };
+  const broadcast = createBroadcast(() => io, createMockLogger());
+  withRealtimeOrigin('admin-tab', () => broadcast.yearLocksUpdated());
+  assert.deepStrictEqual(events, [['year-locks:updated', {}]]);
+});
 
 // =============================================================================
 // WebSocket Service Creation Tests

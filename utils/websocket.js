@@ -50,6 +50,11 @@ function createBroadcast(getIO, logger) {
     sharedViewsUpdated() {
       getIO()?.emit('shared-views:updated', {});
     },
+    yearLocksUpdated() {
+      const io = getIO();
+      const origin = getRealtimeOrigin();
+      (origin ? io?.except(origin) : io)?.emit('year-locks:updated', {});
+    },
     libraryUpdated(userId) {
       emitToUser('library:updated', 'WebSocket not initialized', userId, {});
     },

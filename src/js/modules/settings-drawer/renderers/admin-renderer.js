@@ -2,6 +2,7 @@ import { renderSummaryConfig } from './summary-config-renderer.js';
 import { escapeHtml } from '../../../utils/html-utils.js';
 import { renderAvailabilityPanel } from './availability-panel.js';
 import { getCurrentUser } from '../../app-state.js';
+import { renderLockSchedule } from '../year-lock-schedule.js';
 
 /**
  * Settings drawer admin renderer.
@@ -209,7 +210,8 @@ export function createSettingsAdminRenderer() {
                   actionsHtml += `
                   <button class="settings-button aggregate-toggle-lock" data-year="${year}" data-locked="${isLocked}">
                     <i class="fas fa-${isLocked ? 'unlock' : 'lock'} mr-2"></i>${isLocked ? 'Unlock' : 'Lock'} Year
-                  </button>`;
+                  </button>
+                  ${renderLockSchedule(year, status)}`;
 
                   const isRecLocked = item.recStatus?.locked || false;
                   actionsHtml += `

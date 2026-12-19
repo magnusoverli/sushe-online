@@ -631,7 +631,7 @@ describe('list-service management operations', () => {
 
     const pool = {
       query: mock.fn(async (sql) => {
-        if (sql.includes('SELECT locked FROM master_lists')) {
+        if (sql.includes('AS locked FROM master_lists')) {
           return { rows: [{ locked: false }] };
         }
 
@@ -679,7 +679,7 @@ describe('list-service management operations', () => {
 
     const pool = {
       query: mock.fn(async (sql) => {
-        if (sql.includes('SELECT locked FROM master_lists')) {
+        if (sql.includes('AS locked FROM master_lists')) {
           return { rows: [{ locked: false }] };
         }
 
@@ -734,7 +734,7 @@ describe('list-service management operations', () => {
 
     const pool = {
       query: mock.fn(async (sql) => {
-        if (sql.includes('SELECT locked FROM master_lists')) {
+        if (sql.includes('AS locked FROM master_lists')) {
           return { rows: [{ locked: false }] };
         }
 
@@ -810,7 +810,7 @@ describe('list-service write operations', () => {
         if (sql.includes('pg_advisory_xact_lock')) {
           return { rows: [], rowCount: 1 };
         }
-        if (sql.includes('SELECT locked FROM master_lists')) {
+        if (sql.includes('AS locked FROM master_lists')) {
           return { rows: [{ locked: false }] };
         }
         if (sql.startsWith('SELECT 1 FROM lists WHERE user_id = $1')) {
@@ -916,7 +916,7 @@ describe('list-service write operations', () => {
           return { rows: [], rowCount: 0 };
         }
 
-        if (sql.includes('SELECT locked FROM master_lists')) {
+        if (sql.includes('AS locked FROM master_lists')) {
           return { rows: [] };
         }
 
@@ -966,7 +966,7 @@ describe('list-service write operations', () => {
           return { rows: [], rowCount: 0 };
         }
 
-        if (sql.includes('SELECT locked FROM master_lists')) {
+        if (sql.includes('AS locked FROM master_lists')) {
           return { rows: [] };
         }
 

@@ -194,6 +194,7 @@ export interface MasterListsRow {
   created_at: Date | null;
   updated_at: Date | null;
   locked: boolean | null;
+  lock_at: Date | null;
 }
 
 export interface PasswordResetCooldownsRow {

@@ -29,7 +29,7 @@ const {
 function createMockPool(locked = false) {
   return {
     query: async (sql, _params) => {
-      if (sql.includes('SELECT locked FROM master_lists')) {
+      if (sql.includes('AS locked FROM master_lists')) {
         return {
           rows: locked ? [{ locked: true }] : [],
         };

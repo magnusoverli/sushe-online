@@ -20,6 +20,10 @@ export function createYearLockStatusRefresh(deps = {}) {
 
   async function refreshLockedYearStatus(year = null) {
     invalidateLockedYearsCache();
+    return applyLockedYearStatus(year);
+  }
+
+  async function applyLockedYearStatus(year = null) {
     // Sidebar lock glyphs follow every lock change, whichever list is open.
     onLocksChanged();
 
@@ -59,5 +63,6 @@ export function createYearLockStatusRefresh(deps = {}) {
 
   return {
     refreshLockedYearStatus,
+    applyLockedYearStatus,
   };
 }

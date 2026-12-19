@@ -67,7 +67,7 @@ describe('Year Locking Feature', () => {
   beforeEach(async () => {
     // Unlock test years before each test (testYear + 1 is used as an unlocked year in move tests)
     await pool.query(
-      'UPDATE master_lists SET locked = FALSE WHERE year IN ($1, $2)',
+      'UPDATE master_lists SET locked = FALSE, lock_at = NULL WHERE year IN ($1, $2)',
       [testYear, testYear + 1]
     );
   });
@@ -131,6 +131,106 @@ describe('Year Locking Feature', () => {
       await loginAs(agent, regularUser);
 
       await agent.post(`/api/aggregate-list/${testYear}/unlock`).expect(403);
+    });
+  });
+
+  describe('Scheduled year locks', () => {
+    const future = () => new Date(Date.now() + 3600000).toISOString();
+    const url = () => `/api/aggregate-list/${testYear}/lock-schedule`;
+
+    it('requires admin access and a valid future instant or explicit cancellation', async () => {
+      const member = request.agent(app);
+      await loginAs(member, regularUser);
+      await member.put(url()).send({ lockAt: future() }).expect(403);
+      await member.put(url()).send({ lockAt: null }).expect(403);
+      const admin = request.agent(app);
+      await loginAs(admin, adminUser);
+      for (const lockAt of [
+        undefined,
+        1,
+        '2099-02-30T12:00:00Z',
+        '2099-01-01T12:00',
+        new Date(0).toISOString(),
+      ]) {
+        await admin.put(url()).send({ lockAt }).expect(400);
+      }
+    });
+
+    it('supports rescheduling and cancellation, and clears the deadline on manual lock', async () => {
+      const admin = request.agent(app);
+      await loginAs(admin, adminUser);
+      const first = future();
+      const next = new Date(Date.now() + 7200000).toISOString();
+      const statusUrl = `/api/aggregate-list/${testYear}/status`;
+      for (const lockAt of [first, next, null, first]) {
+        await admin.put(url()).send({ lockAt }).expect(200);
+        const { body } = await admin.get(statusUrl).expect(200);
+        assert.strictEqual(body.lockAt, lockAt);
+        assert.strictEqual(body.locked, false);
+      }
+      await admin.post(`/api/aggregate-list/${testYear}/lock`).expect(200);
+      const { body } = await admin.get(statusUrl).expect(200);
+      assert.strictEqual(body.lockAt, null);
+      assert.strictEqual(body.locked, true);
+    });
+
+    it('enforces a due lock on main lists and contributor changes until explicit unlock', async () => {
+      const admin = request.agent(app);
+      await loginAs(admin, adminUser);
+      const member = request.agent(app);
+      await loginAs(member, regularUser);
+      async function create(name) {
+        const res = await member
+          .post('/api/lists')
+          .send({ name, year: testYear })
+          .expect(201);
+        return `/api/lists/${res.body._id}`;
+      }
+      const main = await create('Scheduled final');
+      const other = await create('Scheduled listening');
+      const aggregate = `/api/aggregate-list/${testYear}`;
+      await admin.put(url()).send({ lockAt: future() }).expect(200);
+      await member.post(`${main}/main`).send({ isMain: true }).expect(200);
+      await member.patch(main).send({ name: 'Before cutoff' }).expect(200);
+      const before = await member.get('/api/locked-years').expect(200);
+      assert.ok(!before.body.years.includes(testYear));
+      assert.ok(before.body.nextLockInMs > 0);
+      const scheduled = before.body.schedules.find(
+        (item) => item.year === testYear
+      );
+      const bootstrap = await admin.get('/api/admin/bootstrap').expect(200);
+      const adminYear = bootstrap.body.aggregateLists.find(
+        (item) => item.year === testYear
+      );
+      assert.strictEqual(adminYear.status.lockAt, scheduled.lockAt);
+
+      // Advance the persisted deadline without relying on timers.
+      await pool.query(
+        'UPDATE master_lists SET lock_at = NOW() WHERE year = $1',
+        [testYear]
+      );
+      const after = await member.get('/api/locked-years').expect(200);
+      assert.ok(after.body.years.includes(testYear));
+      assert.ok(!after.body.schedules.some((item) => item.year === testYear));
+      assert.strictEqual(
+        (await admin.get(`${aggregate}/status`)).body.locked,
+        true
+      );
+      await member.patch(main).send({ name: 'After cutoff' }).expect(403);
+      await member.patch(other).send({ name: 'Still editable' }).expect(200);
+      await member.post(`${main}/main`).send({ isMain: false }).expect(403);
+      await admin
+        .put(`${aggregate}/contributors`)
+        .send({ userIds: [] })
+        .expect(403);
+      await admin.put(url()).send({ lockAt: null }).expect(403);
+      await admin.put(url()).send({ lockAt: future() }).expect(403);
+      await admin.post(`${aggregate}/unlock`).expect(200);
+      await member.patch(main).send({ name: 'Reopened' }).expect(200);
+      assert.strictEqual(
+        (await admin.get(`${aggregate}/status`)).body.lockAt,
+        null
+      );
     });
   });
 

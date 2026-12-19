@@ -4,6 +4,8 @@
  * Owns reveal confirmation, lock toggles, recompute, and audit workflows.
  */
 
+import { openLockSchedule, syncLockSchedule } from '../year-lock-schedule.js';
+
 export function createSettingsAggregateActions(deps = {}) {
   const doc =
     deps.doc || (typeof document !== 'undefined' ? document : undefined);
@@ -91,14 +93,41 @@ export function createSettingsAggregateActions(deps = {}) {
     }
   }
 
+  function findYear(year) {
+    return categoryData.admin?.aggregateLists?.find(
+      (item) => item.year === year
+    );
+  }
+
+  function handleScheduleYearLock(year) {
+    const item = findYear(year);
+    if (item) openLockSchedule(item, { ...deps, doc });
+  }
+
+  function syncScheduledLocks(years, _previous, schedules) {
+    for (const item of categoryData.admin?.aggregateLists ?? []) {
+      const locked = years.includes(item.year);
+      if (locked !== Boolean(item.status?.locked)) {
+        updateSingleYearLockStatus(item.year, locked);
+      }
+      if (!locked && schedules) {
+        const lockAt =
+          schedules.find((entry) => entry.year === item.year)?.lockAt ?? null;
+        if (lockAt !== (item.status?.lockAt ?? null)) {
+          syncLockSchedule(doc, item, false, lockAt);
+        }
+      }
+    }
+  }
+
   async function handleToggleYearLock(year, isCurrentlyLocked) {
     const action = isCurrentlyLocked ? 'unlock' : 'lock';
     const confirmed = await showConfirmation(
       `${action === 'lock' ? 'Lock' : 'Unlock'} Year ${year}`,
       `Are you sure you want to ${action} year ${year}?`,
       action === 'lock'
-        ? 'This will prevent all users (including admins) from creating or editing lists for this year.'
-        : 'This will allow users to create and edit lists for this year again.',
+        ? 'Main lists become read-only for everyone, including admins. This replaces any scheduled lock. Other lists stay editable.'
+        : 'Everyone can edit their main lists again. Any lock schedule will be cleared.',
       action === 'lock' ? 'Lock Year' : 'Unlock Year'
     );
 
@@ -110,7 +139,7 @@ export function createSettingsAggregateActions(deps = {}) {
       });
 
       if (response.success) {
-        await updateSingleYearLockStatus(year, !isCurrentlyLocked);
+        updateSingleYearLockStatus(year, !isCurrentlyLocked);
 
         if (typeof refreshLockedYearStatus === 'function') {
           await refreshLockedYearStatus(year);
@@ -208,7 +237,9 @@ export function createSettingsAggregateActions(deps = {}) {
     }
   }
 
-  async function updateSingleYearLockStatus(year, newLockStatus) {
+  function updateSingleYearLockStatus(year, newLockStatus) {
+    const item = findYear(year);
+    if (item) syncLockSchedule(doc, item, newLockStatus, null);
     const lockButton = doc.querySelector(
       `.aggregate-toggle-lock[data-year="${year}"]`
     );
@@ -237,7 +268,7 @@ export function createSettingsAggregateActions(deps = {}) {
       `.aggregate-manage-contributors[data-year="${year}"]`
     );
     const disabledContributorsButton = doc.querySelector(
-      `button[disabled][data-year="${year}"][title*="Unlock"]`
+      `button[disabled][data-year="${year}"][title*="manage contributors"]`
     );
 
     if (newLockStatus) {
@@ -267,15 +298,6 @@ export function createSettingsAggregateActions(deps = {}) {
         disabledContributorsButton.replaceWith(newButton);
       }
     }
-
-    if (categoryData.admin?.aggregateLists) {
-      const statusIndex = categoryData.admin.aggregateLists.findIndex(
-        (status) => status.year === year
-      );
-      if (statusIndex !== -1) {
-        categoryData.admin.aggregateLists[statusIndex].locked = newLockStatus;
-      }
-    }
   }
 
   async function handleRecomputeAggregateList(year) {
@@ -300,11 +322,10 @@ export function createSettingsAggregateActions(deps = {}) {
         );
 
         if (response.status && categoryData.admin?.aggregateLists) {
-          const yearIndex = categoryData.admin.aggregateLists.findIndex(
-            (status) => status.year === year
-          );
-          if (yearIndex !== -1) {
-            categoryData.admin.aggregateLists[yearIndex] = response.status;
+          const item = findYear(year);
+          if (item) {
+            item.status = response.status;
+            if (response.status.stats) item.stats = response.status.stats;
           }
 
           const yearContent = doc.getElementById(
@@ -582,6 +603,8 @@ export function createSettingsAggregateActions(deps = {}) {
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
     handleToggleYearLock,
+    handleScheduleYearLock,
+    syncScheduledLocks,
     handleToggleRecommendationLock,
     handleRecomputeAggregateList,
     handleAuditAggregateList,

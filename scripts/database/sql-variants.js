@@ -15,6 +15,9 @@ const {
 } = require('../../services/user-preferences-service');
 const { createAggregateList } = require('../../services/aggregate-list');
 const {
+  createAdminBootstrapService,
+} = require('../../services/admin-bootstrap-service');
+const {
   createRecommendationService,
 } = require('../../services/recommendation-service');
 const { listWrites } = require('./list-variants');
@@ -94,6 +97,9 @@ async function accountVariants(db) {
     await saveRefreshedToken(db, 'user', provider, {}, '');
   for (const chatId of [null, 1]) await findLinkedAdmin(db, 1, chatId);
   const aggregate = createAggregateList({ db, logger });
+  await aggregate.get(2026);
+  await aggregate.getMeta(2026);
+  await createAdminBootstrapService({ db }).getAggregateStatuses([2026]);
   const recommendations = createRecommendationService({ db, logger });
   for (const ids of [['a'], ['a', 'b', 'c']]) {
     await aggregate.setContributors(2026, ids, 'admin');

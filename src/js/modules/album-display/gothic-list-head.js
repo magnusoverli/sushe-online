@@ -55,7 +55,10 @@ export function renderGothicListHead(meta) {
   return `<div class="g-list-head-row">
       <div class="g-list-head-text">
         <div class="g-eyebrow g-list-head-eyebrow">${eyebrow}</div>
-        <h1 class="g-list-head-title display-title">${escapeHtml(meta.name || '')}</h1>
+        <div class="g-list-head-title-line">
+          <h1 class="g-list-head-title display-title">${escapeHtml(meta.name || '')}</h1>
+          <span data-lock-countdown role="timer" hidden></span>
+        </div>
       </div>
       <div class="g-list-head-actions">
         <span data-g-columns-slot></span>

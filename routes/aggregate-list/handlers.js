@@ -1,3 +1,12 @@
+function isUtcTimestamp(value) {
+  if (typeof value !== 'string' || ![20, 24].includes(value.length))
+    return false;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return false;
+  const iso = date.toISOString();
+  return value === iso || value === iso.replace('.000Z', 'Z');
+}
+
 function createAggregateListHandlers(deps = {}) {
   const { aggregateList, logger, scheduleAggregateRecompute } = deps;
 
@@ -177,9 +186,29 @@ function createAggregateListHandlers(deps = {}) {
     });
   }
 
+  async function scheduleYearLock(req, res) {
+    const year = req.validatedYear;
+    const lockAt = req.body?.lockAt;
+    if (lockAt !== null && !isUtcTimestamp(lockAt)) {
+      return res
+        .status(400)
+        .json({ error: 'Provide a UTC lock time or null to cancel.' });
+    }
+    await aggregateList.scheduleYearLock(year, lockAt);
+    deps.onYearLocksUpdated?.();
+    logger.info('Admin action', {
+      action: lockAt ? 'schedule_year_lock' : 'cancel_year_lock',
+      adminId: req.user._id,
+      year,
+      lockAt,
+    });
+    res.json({ success: true, year, lockAt });
+  }
+
   async function lockYear(req, res) {
     const year = req.validatedYear;
     await aggregateList.lockYear(year);
+    deps.onYearLocksUpdated?.();
 
     logger.info('Admin action', {
       action: 'lock_year',
@@ -195,6 +224,7 @@ function createAggregateListHandlers(deps = {}) {
   async function unlockYear(req, res) {
     const year = req.validatedYear;
     await aggregateList.unlockYear(year);
+    deps.onYearLocksUpdated?.();
 
     logger.info('Admin action', {
       action: 'unlock_year',
@@ -208,8 +238,7 @@ function createAggregateListHandlers(deps = {}) {
   }
 
   async function getLockedYears(req, res) {
-    const years = await aggregateList.getLockedYears();
-    res.json({ years });
+    res.json(await aggregateList.getYearLocks());
   }
 
   async function getRevealedYears(req, res) {
@@ -232,6 +261,7 @@ function createAggregateListHandlers(deps = {}) {
     getRevealedYears,
     getStats,
     getStatus,
+    scheduleYearLock,
     lockYear,
     recompute,
     removeConfirmation,
