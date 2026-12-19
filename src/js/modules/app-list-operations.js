@@ -319,6 +319,7 @@ export function createAppListOperations(deps = {}) {
             }
           }
 
+          // Rebases need the original intent; both write paths need confirmed edits.
           requestedData = cleanedData;
           markLocalSave(listId);
 
@@ -326,19 +327,18 @@ export function createAppListOperations(deps = {}) {
           const previousCount = Array.isArray(oldSnapshot)
             ? oldSnapshot.length
             : getLists()[listId]?.count;
-          const reconciled = carryAcknowledgedFields(
-            cleanedData,
+          cleanedData = carryAcknowledgedFields(
+            requestedData,
             baseline,
             oldSnapshot
           );
-          const diff = computeListDiff(oldSnapshot, reconciled);
+          const diff = computeListDiff(oldSnapshot, cleanedData);
           const previousIds = new Set(oldSnapshot || []);
           addedIds = cleanedData
             .filter((album) => !previousIds.has(album.album_id))
             .map((album) => album.album_id);
 
           if (diff && diff.totalChanges > 0) {
-            cleanedData = reconciled;
             const result = await persist(
               `/api/lists/${encodeURIComponent(listId)}/items`,
               {

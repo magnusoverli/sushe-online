@@ -769,6 +769,28 @@ describe('saveList with real state and diff computation', () => {
     assert.strictEqual(state.getListData(id)[0].comments_2, 'draft');
   });
 
+  it('carries confirmed metadata into a queued full save while keeping the requested edit', async () => {
+    const id = 'list-1';
+    const original = { album_id: 'a', _id: 'item-a', country: 'Norway' };
+    state.setListData(id, [original]);
+    const edited = { ...original, comments: 'My edit' };
+    state.setListData(id, [edited], false);
+    const saving = operations.saveList(id, [edited], undefined, {
+      expectedRevision: 7,
+    });
+    state.patchAlbumCopies('a', { country: 'Sweden' });
+    await saving;
+
+    const expected = { ...edited, country: 'Sweden' };
+    const [, options] = apiCall.mock.calls[0].arguments;
+    assert.strictEqual(options.method, 'PUT');
+    assert.strictEqual(options.headers['If-Match'], '"7"');
+    assert.deepStrictEqual(JSON.parse(options.body), { data: [expected] });
+    const saved = state.getLastSavedSnapshots().get(id);
+    assert.deepStrictEqual(JSON.parse(saved.records.a), expected);
+    assert.deepStrictEqual(state.getListData(id), [expected]);
+  });
+
   it('queues reorders behind additions while tracking pending intent before its timer fires', async (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     state.setListData('list-1', [{ album_id: 'old', _id: 'item-old' }]);
