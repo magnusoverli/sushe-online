@@ -11,6 +11,12 @@
   initial-value: 1;
 }
 
+@property --g-header-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 @media (min-width: 1024px) {
   @supports (animation-timeline: view()) {
     /* The header sits outside the list's scroller, so the title row's
@@ -19,15 +25,58 @@
       timeline-scope: --g-list-head;
     }
 
+    /* The list area starts under the header's bottom edge by half a rail,
+       so the stuck rail's line can sit level with the header's line over
+       the sidebar. Its top padding grows to match, so nothing moves. */
+    html[data-ui='gothic'] {
+      --g-rail-overlap: 7px;
+    }
+
+    html[data-ui='gothic'] .main-content:has(#albumContainer) {
+      margin-top: calc(-1 * var(--g-rail-overlap));
+    }
+
+    html[data-ui='gothic'] .main-content:has(#albumContainer) > #sidebar {
+      margin-top: var(--g-rail-overlap);
+    }
+
+    html[data-ui='gothic'] #albumContainer {
+      padding-top: calc(10px + var(--g-rail-overlap));
+      /* Stroke (7px into the tile) on the header line, with the nudge
+         below. */
+      --g-rail-sticky-top: calc(-10px - var(--g-rail-overlap) - 1px);
+    }
+
     html[data-ui='gothic']
       .g-list-head:has(~ .album-header)
       > .g-list-head-row {
       view-timeline: --g-list-head block;
     }
 
+    /* The title, its info line and the buttons fade as they scroll
+       away, on the same timeline as the rail. */
+    html[data-ui='gothic']
+      .g-list-head:has(~ .album-header)
+      > .g-list-head-row
+      :is(.g-list-head-eyebrow, .g-list-head-title, .g-list-head-actions) {
+      animation: g-list-head-fade linear both;
+      animation-timeline: --g-list-head;
+      animation-range: exit 0% exit 80%;
+    }
+
+    @keyframes g-list-head-fade {
+      to {
+        opacity: 0;
+      }
+    }
+
     html[data-ui='gothic']
       .g-list-head:has(~ .album-header)
       > .g-list-head-rule {
+      /* The tile's stroke is centred on a half pixel and sticky offsets
+         snap to whole ones; this half-pixel nudge lands it exactly on the
+         header line. */
+      translate: 0 0.5px;
       animation: g-list-rail-widen linear both;
       animation-timeline: --g-list-head;
       animation-range: exit 0% exit 100%;
@@ -47,6 +96,7 @@
     html[data-ui='gothic'] .g-header {
       --g-header-split: var(--sidebar-width);
       border-bottom-color: transparent;
+      background-color: transparent;
       background-image:
         linear-gradient(var(--hairline), var(--hairline)),
         linear-gradient(
@@ -60,15 +110,27 @@
             var(--hairline) calc(var(--g-list-line) * 100%),
             transparent
           )
-        );
+        ),
+        linear-gradient(var(--g-ground), var(--g-ground)),
+        /* Over the list, the header's ground opens its bottom strip once
+           the rail has stuck there, so the rail's upper half shows. */
+          linear-gradient(
+            var(--g-ground)
+              calc(100% - var(--g-rail-overlap) * var(--g-header-open)),
+            transparent 0
+          );
       background-repeat: no-repeat;
       background-origin: border-box;
       background-position:
         left bottom,
-        var(--g-header-split) bottom;
+        var(--g-header-split) bottom,
+        left top,
+        var(--g-header-split) top;
       background-size:
         var(--g-header-split) 1px,
-        100% 1px;
+        100% 1px,
+        var(--g-header-split) 100%,
+        100% 100%;
       animation: g-header-line-handoff linear both;
       animation-timeline: --g-list-head;
       animation-range: exit 0% exit 100%;
@@ -80,8 +142,13 @@
     }
 
     @keyframes g-header-line-handoff {
+      99.9% {
+        --g-header-open: 0;
+      }
+
       to {
         --g-list-line: 0;
+        --g-header-open: 1;
       }
     }
   }
