@@ -19,6 +19,8 @@
     "watch:css": "postcss \"src/styles/*.css\" --dir public/styles --watch",
     "watch:js": "vite build --watch",
     "test": "npm run lint:strict && node scripts/run-tests.js",
+    "db:generate-types": "node scripts/database/row-types.js",
+    "db:check-types": "node scripts/database/row-types.js --check",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.operations.json --noEmit && tsc -p tsconfig.boundaries.json --noEmit",
     "test:watch": "node --test --watch",
     "test:e2e": "playwright test",
