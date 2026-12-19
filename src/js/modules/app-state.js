@@ -16,7 +16,11 @@ import {
 import { rememberListItems, rememberListRevision } from './list-revisions.js';
 import { stateEvents } from './state-events.js';
 import { liveAlbumPatches } from './realtime-album-patches.js';
-import { createListSnapshot, saveSnapshotToStorage } from './list-snapshots.js';
+import {
+  acknowledgeFields,
+  createListSnapshot,
+  saveSnapshotToStorage,
+} from './list-snapshots.js';
 export {
   createListSnapshot,
   saveSnapshotToStorage,
@@ -194,6 +198,13 @@ export function setListData(
     const snapshot = createListSnapshot(normalizedAlbums);
     lastSavedSnapshots.set(listId, snapshot);
     saveSnapshotToStorage(listId, snapshot);
+  } else if (options.acknowledged) {
+    const saved = lastSavedSnapshots.get(listId);
+    const next = acknowledgeFields(saved, options.acknowledged);
+    if (next !== saved) {
+      lastSavedSnapshots.set(listId, next);
+      saveSnapshotToStorage(listId, next);
+    }
   }
   stateEvents.publish(`list:${listId}`);
   const oldItems = new Map(previous.map((item) => [item._id, item]));
@@ -213,7 +224,9 @@ export function patchListItem(listId, itemId, patch) {
   if (index < 0) return null;
   const next = [...items];
   next[index] = { ...items[index], ...patch };
-  setListData(listId, next, false, { profile: getListDataProfile(listId) });
+  setListData(listId, next, false, {
+    acknowledged: { albumId: items[index].album_id, itemId, patch },
+  });
   stateEvents.publish(`item:${itemId}`);
   return next[index];
 }
@@ -221,10 +234,11 @@ export function patchListItem(listId, itemId, patch) {
 export function patchAlbumCopies(
   albumId,
   patch,
-  requestGeneration = liveAlbumPatches.generation
+  requestGeneration = liveAlbumPatches.generation,
+  { persisted = true } = {}
 ) {
   patch = liveAlbumPatches.reconcile(albumId, patch, requestGeneration);
-  liveAlbumPatches.remember(albumId, patch);
+  if (persisted) liveAlbumPatches.remember(albumId, patch);
   for (const [listId, list] of Object.entries(lists)) {
     if (!list._data?.some((item) => item.album_id === albumId)) continue;
     setListData(
@@ -233,7 +247,10 @@ export function patchAlbumCopies(
         item.album_id === albumId ? { ...item, ...patch } : item
       ),
       false,
-      { profile: list._dataProfile }
+      {
+        profile: list._dataProfile,
+        acknowledged: persisted && { albumId, patch },
+      }
     );
   }
   stateEvents.publish(`album:${albumId}`);

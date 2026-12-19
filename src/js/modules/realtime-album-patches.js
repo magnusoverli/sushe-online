@@ -1,10 +1,10 @@
-function compareVersions(left, right) {
+export function compareVersions(left, right) {
   if (left.length !== right.length) return left.length - right.length;
   if (left === right) return 0;
   return left < right ? -1 : 1;
 }
 
-function normalizeVersion(version) {
+export function normalizeVersion(version) {
   const normalized = String(version ?? '').trim();
   return /^\d+$/.test(normalized) ? normalized.replace(/^0+(?=\d)/, '') : null;
 }

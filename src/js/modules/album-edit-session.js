@@ -43,7 +43,14 @@ export function createAlbumEditSession({
           ? { ...item, ...accepted }
           : item
       ),
-      false
+      false,
+      {
+        acknowledged: {
+          albumId: base.album_id,
+          itemId: base._id,
+          patch: accepted,
+        },
+      }
     );
     Object.assign(base, patch);
   }
@@ -52,9 +59,13 @@ export function createAlbumEditSession({
     const current = findItem();
     if (!current) throw new Error('Album was removed while editing');
     const changes = Object.fromEntries(
-      Object.entries(values).filter(
-        ([key, value]) => (base[key] ?? '') !== (value ?? '')
-      )
+      Object.entries(values)
+        .map(([key, value]) =>
+          Object.hasOwn(COMMENT_ROUTES, key)
+            ? [key, value?.trim() || '']
+            : [key, value]
+        )
+        .filter(([key, value]) => (base[key] ?? '') !== (value ?? ''))
     );
     for (const [key, value] of Object.entries(changes)) {
       if (
@@ -79,13 +90,23 @@ export function createAlbumEditSession({
       });
       apply(metadata, true, requestGeneration);
     }
-    for (const [field, route] of Object.entries(COMMENT_ROUTES)) {
-      if (!Object.hasOwn(changes, field)) continue;
+    const fields = Object.keys(COMMENT_ROUTES).filter((field) =>
+      Object.hasOwn(changes, field)
+    );
+    if (fields.length) {
+      const patch = Object.fromEntries(
+        fields.map((field) => [field, changes[field]])
+      );
+      const single = fields.length === 1;
+      const route = single ? COMMENT_ROUTES[fields[0]] : 'comments';
       await apiCall(
         `/api/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(base.album_id)}/${route}`,
-        { method: 'PATCH', body: JSON.stringify({ comment: changes[field] }) }
+        {
+          method: 'PATCH',
+          body: JSON.stringify(single ? { comment: patch[fields[0]] } : patch),
+        }
       );
-      apply({ [field]: changes[field] });
+      apply(patch);
     }
     if (cover) {
       const requestGeneration = liveAlbumPatches.generation;

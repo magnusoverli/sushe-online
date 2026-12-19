@@ -268,61 +268,27 @@ module.exports = (app, deps) => {
     }, 'reordering list')
   );
 
-  // Update single album's comment
-  app.patch(
-    '/api/lists/:id/items/:identifier/comment',
-    ensureAuthAPI,
-    asyncHandler(async (req, res) => {
-      const { id, identifier } = req.params;
-      const { comment } = req.body;
+  for (const [route, method] of Object.entries({
+    comment: 'updateItemComment',
+    comment2: 'updateItemComment2',
+    comments: 'updateItemComments',
+  }))
+    app.patch(
+      `/api/lists/:id/items/:identifier/${route}`,
+      ensureAuthAPI,
+      asyncHandler(async (req, res) => {
+        const { id, identifier } = req.params;
+        const result = await listService[method](
+          id,
+          req.user._id,
+          identifier,
+          route === 'comments' ? req.body : req.body.comment,
+          req.get('If-Match')?.replace(/^"|"$/g, '')
+        );
 
-      if (
-        comment !== null &&
-        comment !== undefined &&
-        typeof comment !== 'string'
-      ) {
-        return res.status(400).json({ error: 'Invalid comment value' });
-      }
-
-      const result = await listService.updateItemComment(
-        id,
-        req.user._id,
-        identifier,
-        comment,
-        req.get('If-Match')?.replace(/^"|"$/g, '')
-      );
-
-      res.json({ success: true, ...result });
-    }, 'updating comment')
-  );
-
-  // Update single album's comment 2
-  app.patch(
-    '/api/lists/:id/items/:identifier/comment2',
-    ensureAuthAPI,
-    asyncHandler(async (req, res) => {
-      const { id, identifier } = req.params;
-      const { comment } = req.body;
-
-      if (
-        comment !== null &&
-        comment !== undefined &&
-        typeof comment !== 'string'
-      ) {
-        return res.status(400).json({ error: 'Invalid comment value' });
-      }
-
-      const result = await listService.updateItemComment2(
-        id,
-        req.user._id,
-        identifier,
-        comment,
-        req.get('If-Match')?.replace(/^"|"$/g, '')
-      );
-
-      res.json({ success: true, ...result });
-    }, 'updating comment 2')
-  );
+        res.json({ success: true, ...result });
+      }, 'updating comments')
+    );
 
   app.patch(
     '/api/lists/:id/items/:itemId/disqualification',

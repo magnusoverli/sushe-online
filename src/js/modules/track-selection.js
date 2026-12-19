@@ -68,6 +68,7 @@ export function createTrackSelection(deps = {}) {
     injectedPicker ||
     createTrackPicker({
       trackPickService,
+      ensureListDetails: deps.ensureListDetails,
       getListData,
       getCurrentListId,
       fetchTracksForAlbum,

@@ -63,25 +63,21 @@ export function createListSelection(deps = {}) {
     createImage: deps.createImage,
     logger,
   });
-  let selectionGeneration = 0;
-  let selectionAbortController = null;
+  let activeSelection = null;
 
   function beginSelection(listId) {
-    selectionAbortController?.abort();
-    selectionGeneration += 1;
-    selectionAbortController = createAbortController();
-
-    return {
-      controller: selectionAbortController,
-      generation: selectionGeneration,
+    activeSelection?.controller.abort();
+    activeSelection = {
+      controller: createAbortController(),
       listId,
+      details: null,
     };
+    return activeSelection;
   }
 
   function ownsSelection(selection) {
     return (
-      selection.generation === selectionGeneration &&
-      selection.controller === selectionAbortController &&
+      selection === activeSelection &&
       !selection.controller.signal.aborted &&
       getCurrentListId() === selection.listId
     );
@@ -89,6 +85,18 @@ export function createListSelection(deps = {}) {
 
   function isSelectionAbort(error, selection) {
     return error?.name === 'AbortError' || selection.controller.signal.aborted;
+  }
+
+  // A picker opened immediately after first paint can request the same details
+  // before the deferred background task starts.
+  function ensureListDetails(listId) {
+    const selection = activeSelection;
+    if (!selection || selection.listId !== listId || !ownsSelection(selection))
+      return;
+    selection.details ??= hydrateListDetails(selection).finally(() => {
+      selection.details = null;
+    });
+    return selection.details;
   }
 
   async function hydrateListDetails(selection) {
@@ -264,7 +272,7 @@ export function createListSelection(deps = {}) {
             scheduleCurrentListTask(
               selection,
               () => {
-                hydrateListDetails(selection);
+                ensureListDetails(listId);
               },
               { timeoutMs: 2500 }
             );
@@ -299,5 +307,6 @@ export function createListSelection(deps = {}) {
 
   return {
     selectList,
+    ensureListDetails,
   };
 }

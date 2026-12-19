@@ -71,12 +71,14 @@ export async function updateListItemDisqualification(
     }
 
     const nextAlbums = [...albums];
-    nextAlbums[itemIndex] = {
-      ...nextAlbums[itemIndex],
+    const patch = {
       is_disqualified: response.is_disqualified,
       disqualification_reason: response.disqualification_reason ?? null,
     };
-    setListData(listId, nextAlbums, false);
+    nextAlbums[itemIndex] = { ...nextAlbums[itemIndex], ...patch };
+    setListData(listId, nextAlbums, false, {
+      acknowledged: { albumId: album.album_id, itemId: album._id, patch },
+    });
     if (getCurrentList() === listId) displayAlbums(nextAlbums);
     showToast(
       response.is_disqualified

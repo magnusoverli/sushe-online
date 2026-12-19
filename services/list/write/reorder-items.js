@@ -33,7 +33,7 @@ async function reorderItems(ctx, listId, userId, order, expectedRevision) {
         });
       }
       effectivePos = 0;
-      return;
+      return { status: 'unchanged' };
     }
 
     const itemIdsByAlbumId = new Map();
@@ -84,8 +84,8 @@ async function reorderItems(ctx, listId, userId, order, expectedRevision) {
     );
 
     effectivePos = orderedItemIds.length;
-    if (list.isMain && updated.rowCount)
-      recordAggregateYears(client, list.year);
+    if (updated.rowCount === 0) return { status: 'unchanged' };
+    if (list.isMain) recordAggregateYears(client, list.year);
     await readRevision(client, list, 'order');
   });
 

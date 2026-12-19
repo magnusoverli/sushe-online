@@ -221,6 +221,15 @@ function projectTaxonomyForRead(value) {
   );
 }
 
+function taxonomySnapshot(row) {
+  return {
+    taxonomy: projectTaxonomyForRead(row.album_taxonomy),
+    taxonomy_updated_at: row.taxonomy_updated_at || null,
+    genre_1: row.genre_1 || '',
+    genre_2: row.genre_2 || '',
+  };
+}
+
 module.exports = {
   MAX_TERM_LENGTH,
   MAX_PRIMARY_GENRES,
@@ -239,4 +248,5 @@ module.exports = {
   normalizeRymSnapshot,
   deriveGenreProjection,
   projectTaxonomyForRead,
+  taxonomySnapshot,
 };

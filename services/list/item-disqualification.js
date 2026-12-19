@@ -63,11 +63,12 @@ function createItemDisqualification(deps) {
       }
       if (list.isMain && result.rows[0].eligibility_changed)
         recordAggregateYears(client, list.year);
-      await client.query('UPDATE lists SET updated_at = $1 WHERE _id = $2', [
-        timestamp,
-        list._id,
-      ]);
-      await readRevision(client, list, list.isMain ? 'visible' : 'private');
+      await readRevision(
+        client,
+        list,
+        list.isMain ? 'visible' : 'private',
+        timestamp
+      );
     });
 
     return {

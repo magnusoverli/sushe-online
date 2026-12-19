@@ -42,7 +42,10 @@ function setupListWrite(t, failCommit = false) {
   }
   const client = {
     query: mock.fn(async (sql) => {
-      if (sql.startsWith('SELECT revision FROM lists'))
+      if (
+        sql.startsWith('SELECT revision FROM lists') ||
+        sql.endsWith('RETURNING revision')
+      )
         return { rows: [{ revision: '1' }] };
       if (sql.includes('SET cover_image = $1')) {
         events.push('upload');
@@ -332,7 +335,7 @@ describe('background worker preservation', () => {
             return { rows: [{ album_id: albumId }], rowCount: 1 };
           }
           assert.match(sql, /SELECT DISTINCT l.user_id/);
-          return { rows: [{ user_id: 'user-1' }], rowCount: 1 };
+          return { rows: [{ user_ids: ['user-1'] }], rowCount: 1 };
         });
         const fetch = mock.fn(async (url) => {
           if (race === 'explicit edit') stored = 'explicit value';

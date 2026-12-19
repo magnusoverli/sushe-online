@@ -10,13 +10,7 @@ describe('album-metadata-publisher', () => {
       raw: mock.fn(async () => ({
         rows: [
           {
-            user_id: 'user-1',
-            album_id: 'album-1',
-            country: 'Sweden',
-            metadata_version: '42',
-          },
-          {
-            user_id: 'user-2',
+            user_ids: ['user-1', 'user-2'],
             album_id: 'album-1',
             country: 'Sweden',
             metadata_version: '42',

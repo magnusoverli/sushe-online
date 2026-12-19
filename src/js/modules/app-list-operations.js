@@ -5,6 +5,7 @@ import { createListImporter } from './app-list-import.js';
 import { createListWriteQueue } from './list-write-queue.js';
 import { createListReorder } from './list-reorder.js';
 import { getListRevision } from './list-revisions.js';
+import { carryAcknowledgedFields } from './list-snapshots.js';
 import { rebaseListChanges } from '../utils/rebase-list.js';
 import {
   buildListMetadataEntries,
@@ -318,6 +319,7 @@ export function createAppListOperations(deps = {}) {
             }
           }
 
+          // Rebases need the original intent; both write paths need confirmed edits.
           requestedData = cleanedData;
           markLocalSave(listId);
 
@@ -325,6 +327,11 @@ export function createAppListOperations(deps = {}) {
           const previousCount = Array.isArray(oldSnapshot)
             ? oldSnapshot.length
             : getLists()[listId]?.count;
+          cleanedData = carryAcknowledgedFields(
+            requestedData,
+            baseline,
+            oldSnapshot
+          );
           const diff = computeListDiff(oldSnapshot, cleanedData);
           const previousIds = new Set(oldSnapshot || []);
           addedIds = cleanedData
@@ -398,7 +405,13 @@ export function createAppListOperations(deps = {}) {
               (item) => saved.get(item._id) || item
             );
           }
-          const snapshot = createListSnapshot(cleanedData);
+          const snapshot = createListSnapshot(
+            carryAcknowledgedFields(
+              cleanedData,
+              oldSnapshot,
+              getLastSavedSnapshots().get(listId)
+            )
+          );
           getLastSavedSnapshots().set(listId, snapshot);
           saveSnapshotToStorage(listId, snapshot);
 

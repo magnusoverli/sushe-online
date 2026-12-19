@@ -6,7 +6,11 @@ async function invalidateResponseCacheForAlbumUsers({
   operation,
   onInvalidate = null,
 }) {
-  if (!responseCache || typeof responseCache.invalidate !== 'function')
+  if (
+    !responseCache?.invalidate &&
+    !responseCache?.invalidateMatching &&
+    !onInvalidate
+  )
     return 0;
 
   const ids = Array.from(
@@ -27,10 +31,15 @@ async function invalidateResponseCacheForAlbumUsers({
       }
     );
 
-    for (const row of result.rows) {
-      responseCache.invalidate(`:${row.user_id}`);
-      await onInvalidate?.(row.user_id);
+    const owners = new Set(result.rows.map((row) => row.user_id));
+    if (responseCache?.invalidateMatching) {
+      responseCache.invalidateMatching((key) =>
+        owners.has(key.slice(key.lastIndexOf(':') + 1))
+      );
+    } else {
+      for (const owner of owners) responseCache?.invalidate?.(`:${owner}`);
     }
+    if (onInvalidate) for (const owner of owners) await onInvalidate(owner);
     return result.rows.length;
   } catch (error) {
     logger?.warn('Failed to invalidate response caches for album users', {

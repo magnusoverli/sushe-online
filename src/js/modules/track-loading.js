@@ -29,7 +29,8 @@ export async function fetchTracksForAlbum(album, signal = null) {
   const patch = patchAlbumCopies(
     album.album_id,
     { tracks: data.tracks },
-    requestGeneration
+    requestGeneration,
+    { persisted: false }
   );
   album.tracks = patch.tracks;
   return patch.tracks;

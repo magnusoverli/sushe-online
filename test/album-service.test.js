@@ -34,6 +34,38 @@ describe('album-service', () => {
     assert.strictEqual(db.raw.mock.callCount(), 1);
   });
 
+  it('keeps concurrent candidate snapshots independent and falls back to a full read without a reset token', async () => {
+    const {
+      createDuplicateCandidates,
+    } = require('../services/duplicate-candidates');
+    const delay = Promise.withResolvers();
+    const snapshot = (version, album) => ({
+      rows: [
+        { snapshot: version, token: 't' },
+        ...(album ? [{ ...candidates[0], id: 1, album }] : []),
+      ],
+    });
+    const responses = [
+      snapshot('base', 'old'),
+      delay.promise,
+      snapshot('new', 'latest'),
+      snapshot('same'),
+      { rows: [] },
+      { rows: candidates },
+    ];
+    const db = { raw: mock.fn(async () => responses.shift()) };
+    const read = createDuplicateCandidates({ db });
+    const prior = await read();
+    const slow = read();
+    assert.strictEqual((await read())[0].album, 'latest');
+    delay.resolve(snapshot('earlier', 'intermediate'));
+    assert.strictEqual((await slow)[0].album, 'intermediate');
+    assert.strictEqual(prior[0].album, 'old');
+    assert.strictEqual((await read())[0].album, 'latest');
+    assert.deepStrictEqual(await read(), candidates);
+    assert.deepStrictEqual(db.raw.mock.calls.at(-1).arguments[1], []);
+  });
+
   it('reads only exclusions involving the incoming ID, in either direction', async () => {
     const db = createMockPool([
       { rows: candidates },
@@ -88,7 +120,7 @@ describe('album-service', () => {
     const albumMetadataUpdated = mock.fn();
     const pool = createMockPool([
       { rows: [{ album_id: 'a1' }], rowCount: 1 },
-      { rows: [{ user_id: 'user-1' }], rowCount: 1 },
+      { rows: [{ user_ids: ['user-1'] }], rowCount: 1 },
     ]);
 
     const service = createAlbumService({
@@ -152,7 +184,7 @@ describe('album-service', () => {
     };
     const albumTaxonomyUpdated = mock.fn();
     const pool = createMockPool([
-      { rows: [{ user_id: 'user-1' }], rowCount: 1 },
+      { rows: [{ user_ids: ['user-1'] }], rowCount: 1 },
     ]);
     const service = createAlbumService({
       db: pool,
@@ -273,7 +305,7 @@ describe('album-service', () => {
       { rows: [], rowCount: 0 },
       { rows: [{ album_id: 'a1' }], rowCount: 1 },
       { rows: [], rowCount: 0 },
-      { rows: [{ user_id: 'user-1' }], rowCount: 1 },
+      { rows: [{ user_ids: ['user-1'] }], rowCount: 1 },
     ]);
 
     const service = createAlbumService({
@@ -315,7 +347,7 @@ describe('album-service', () => {
         rows: [{ album_id: 'album-1', taxonomy_updated_at: taxonomyUpdatedAt }],
       },
       { rows: [], rowCount: 0 },
-      { rows: [{ user_id: 'user-1' }], rowCount: 1 },
+      { rows: [{ user_ids: ['user-1'] }], rowCount: 1 },
     ]);
     const service = createAlbumService({
       db: pool,
@@ -429,7 +461,7 @@ describe('album-service', () => {
         ],
         rowCount: 1,
       },
-      { rows: [{ user_id: 'user-1' }], rowCount: 1 },
+      { rows: [{ user_ids: ['user-1'] }], rowCount: 1 },
     ]);
 
     const service = createAlbumService({

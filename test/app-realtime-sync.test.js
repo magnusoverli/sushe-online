@@ -37,9 +37,26 @@ describe('app-realtime-sync module', () => {
       'list',
       [{ album_id: 'summary-album', summary: 'Current', summary_source: '' }],
       false,
-      { profile: 'core' },
+      {
+        profile: 'core',
+        acknowledged: {
+          albumId: 'summary-album',
+          patch: { summary: 'Current', summary_source: '' },
+        },
+      },
     ]);
     assert.strictEqual(displayAlbums.mock.calls.length, 1);
+    const delayed = config.onAlbumSummaryUpdated(event);
+    config.onAlbumMetadataUpdated({
+      ...event,
+      metadataVersion: '11',
+      patch: { summary: 'Edited' },
+    });
+    pending[2]({ summary: 'Old', summarySource: 'original' });
+    await delayed;
+    const latest = setListData.mock.calls.at(-1).arguments[1][0];
+    assert.strictEqual(latest.summary, 'Edited');
+    assert.strictEqual(latest.summary_source, 'original');
   });
 
   it('initializes sync module once and disconnects on unload', () => {
@@ -252,6 +269,33 @@ describe('app-realtime-sync module', () => {
       taxonomyResponse.taxonomy_updated_at
     );
     assert.strictEqual(displayAlbums.mock.calls.length, 4);
+    const snapshot = {
+      ...taxonomyResponse,
+      genre_1: 'Jazz',
+      metadataVersion: '10',
+    };
+    await realtimeConfig.onAlbumTaxonomyUpdated({
+      albumId: 'album/1',
+      snapshot,
+    });
+    await realtimeConfig.onAlbumTaxonomyUpdated({
+      albumId: 'album/1',
+      snapshot: { ...snapshot, genre_1: 'stale', metadataVersion: '9' },
+    });
+    assert.equal(apiCall.mock.callCount(), 1);
+    assert.equal(sharedAlbumTwo.genre_1, 'Jazz');
+    const earlierStart = '2026-08-17T11:59:59.000Z';
+    await realtimeConfig.onAlbumTaxonomyUpdated({
+      albumId: 'album/1',
+      taxonomyUpdatedAt: earlierStart,
+      snapshot: {
+        ...snapshot,
+        genre_1: 'Soul',
+        metadataVersion: '11',
+        taxonomy_updated_at: earlierStart,
+      },
+    });
+    assert.equal(sharedAlbumTwo.genre_1, 'Soul');
   });
 
   it('does not full-refetch when a taxonomy patch request fails', async () => {

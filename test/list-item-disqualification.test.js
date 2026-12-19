@@ -15,7 +15,7 @@ function createHarness({ updateRows = [{}] } = {}) {
   const client = {
     query: mock.fn(async (sql) => {
       if (sql.includes('UPDATE list_items')) return { rows: updateRows };
-      if (sql.startsWith('SELECT revision'))
+      if (sql.endsWith('RETURNING revision'))
         return { rows: [{ revision: '2' }] };
       return { rows: [], rowCount: 1 };
     }),

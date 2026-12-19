@@ -23,7 +23,8 @@ function createAlbumCoverService(deps = {}) {
     dbOrClient,
     albumId,
     coverImagePayload,
-    userId = null
+    userId = null,
+    { deferInvalidation = false } = {}
   ) {
     if (!albumId) {
       throw new TransactionAbort(400, { error: 'album_id is required' });
@@ -61,9 +62,7 @@ function createAlbumCoverService(deps = {}) {
       throw new TransactionAbort(404, { error: 'Album not found' });
     }
 
-    if (coverCache && typeof coverCache.invalidateAlbum === 'function') {
-      coverCache.invalidateAlbum(albumId);
-    }
+    if (!deferInvalidation) coverCache?.invalidateAlbum?.(albumId);
 
     logger?.info('Album cover updated', {
       albumId,

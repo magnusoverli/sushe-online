@@ -5,16 +5,8 @@
  * multiple comment endpoints without duplicating transactional SQL flow.
  */
 
-const COMMENT_FIELD_CONFIG = {
-  comments: {
-    action: 'update comment',
-    logMessage: 'Comment updated',
-  },
-  comments_2: {
-    action: 'update comment 2',
-    logMessage: 'Comment 2 updated',
-  },
-};
+const { buildPartialUpdate } = require('../../utils/query-builder');
+const COMMENT_FIELDS = ['comments', 'comments_2'];
 const { withListTransaction } = require('./transaction');
 const { readRevision, checkRevision } = require('./revision');
 
@@ -25,34 +17,44 @@ function createItemComments(deps = {}) {
   if (!TransactionAbort) throw new Error('TransactionAbort is required');
   if (!findListByIdOrThrow) throw new Error('findListByIdOrThrow is required');
 
-  async function updateItemCommentField(
+  async function updateItemComments(
     listId,
     userId,
     identifier,
-    comment,
-    field,
+    patch,
     expectedRevision
   ) {
-    const fieldConfig = COMMENT_FIELD_CONFIG[field];
-    if (!fieldConfig) {
-      throw new Error(`Unsupported comment field: ${field}`);
+    const fields = COMMENT_FIELDS.filter((column) =>
+      Object.hasOwn(patch ?? {}, column)
+    );
+    if (
+      !fields.length ||
+      fields.length !== Object.keys(patch).length ||
+      fields.some(
+        (key) => patch[key] !== null && typeof patch[key] !== 'string'
+      )
+    ) {
+      throw new TransactionAbort(400, { error: 'Invalid comment value' });
     }
-
-    const trimmedComment = comment ? comment.trim() : null;
-    const now = new Date();
+    const { query, values } = buildPartialUpdate(
+      'list_items',
+      'list_id',
+      listId,
+      fields.map((column) => ({ column, value: patch[column]?.trim() || null }))
+    );
 
     const result = await withListTransaction(db, userId, async (client) => {
       const list = await findListByIdOrThrow(
         listId,
         userId,
-        fieldConfig.action,
+        'update comments',
         client
       );
       if (expectedRevision !== undefined) checkRevision(list, expectedRevision);
 
       const updateResult = await client.query(
-        `UPDATE list_items SET ${field} = $1, updated_at = $2 WHERE list_id = $3 AND album_id = $4 RETURNING _id`,
-        [trimmedComment, now, list._id, identifier]
+        `${query} AND album_id = $${values.length + 1} RETURNING _id`,
+        [...values, identifier]
       );
 
       if (updateResult.rowCount === 0) {
@@ -64,12 +66,12 @@ function createItemComments(deps = {}) {
       return { listId: list._id, revision: list.revision };
     });
 
-    logger?.info(fieldConfig.logMessage, { userId, listId, identifier });
+    logger?.info('Comments updated', { userId, listId, identifier });
     return result;
   }
 
   return {
-    updateItemCommentField,
+    updateItemComments,
   };
 }
 

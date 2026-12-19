@@ -90,6 +90,16 @@ test.describe('Track picker', () => {
   test('mobile: Pick track opens the sheet, the menu has Pick tracks', async ({
     page,
   }) => {
+    const details = Promise.withResolvers();
+    const external = [];
+    await page.route('**/api/lists/*?profile=details', async (route) => {
+      await details.promise;
+      await route.continue();
+    });
+    await page.route('**/api/musicbrainz/tracks?*', async (route) => {
+      external.push(route.request().url());
+      await route.fulfill({ json: { tracks: [] } });
+    });
     await openList(page, { mobile: true });
     const card = page.locator('.mobile-album-list .album-card').first();
     const labels = card.locator('[data-field$="track-mobile-text"]');
@@ -97,10 +107,12 @@ test.describe('Track picker', () => {
     await labels.first().click();
     const sheet = page.locator('[data-sheet-panel] [data-track-picker]');
     await expect(sheet).toBeVisible();
+    details.resolve();
     await sheet
       .locator('[data-tp-row="First"] [data-tp-pick="secondary"]')
       .click();
     await expect(labels).toHaveText(['', 'First']);
+    expect(external).toEqual([]);
     await sheet.locator('[data-tp-close]').click();
     await expect(sheet).toHaveCount(0);
 

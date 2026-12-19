@@ -1,5 +1,6 @@
 const { coverImageUrl } = require('./list/item-mapper');
 const { invalidateViews } = require('./view-invalidation');
+const { taxonomySnapshot } = require('../utils/album-taxonomy');
 
 function buildCurrentPatch(row, requestedPatch) {
   const currentValues = {};
@@ -7,6 +8,8 @@ function buildCurrentPatch(row, requestedPatch) {
     'album',
     'artist',
     'country',
+    'genre_1',
+    'genre_2',
     'release_date',
     'tracks',
     'summary',
@@ -53,51 +56,66 @@ async function publishAlbumMetadataUpdate(options) {
   });
 }
 
-function notifyRecipient(broadcast, row, albumId, change) {
+function notifyOwners(broadcast, row, albumId, change) {
   if (Object.hasOwn(change, 'taxonomyUpdatedAt')) {
-    broadcast?.albumTaxonomyUpdated?.(
-      row.user_id,
-      albumId,
-      row.taxonomy_updated_at ?? change.taxonomyUpdatedAt
-    );
+    const snapshot = Object.hasOwn(row, 'album_taxonomy')
+      ? [{ ...taxonomySnapshot(row), metadataVersion: row.metadata_version }]
+      : [];
+    for (const userId of row.user_ids) {
+      broadcast?.albumTaxonomyUpdated?.(
+        userId,
+        albumId,
+        row.taxonomy_updated_at ?? change.taxonomyUpdatedAt,
+        ...snapshot
+      );
+    }
   }
   if (!Object.keys(change.patch).length) return;
   const currentPatch = buildCurrentPatch(row, change.patch);
-  if (row.metadata_version == null) {
-    broadcast?.albumMetadataUpdated?.(row.user_id, albumId, currentPatch);
-  } else {
+  const version = row.metadata_version == null ? [] : [row.metadata_version];
+  for (const userId of row.user_ids) {
     broadcast?.albumMetadataUpdated?.(
-      row.user_id,
+      userId,
       albumId,
       currentPatch,
-      row.metadata_version
+      ...version
     );
   }
 }
 
-async function publishAlbumMetadataBatch({
-  db,
-  responseCache,
-  broadcast,
-  logger,
-  changes,
-  operation,
-}) {
-  if (!changes.size) return 0;
-  const ids = [...changes.keys()];
+async function readPublicationRows(db, ids, changes, committedTaxonomy) {
   const predicate = ids.length === 1 ? '= $1' : '= ANY($1::text[])';
+  const inlineTaxonomy =
+    ids.length === 1 && Object.hasOwn(changes.get(ids[0]), 'taxonomyUpdatedAt');
   const fields = new Set(
     [...changes.values()].flatMap(({ patch }) => Object.keys(patch))
   );
 
-  try {
-    const result = await db.raw(
-      `WITH album_snapshot AS MATERIALIZED (
+  // Manual edits allocate their version under the album write lock. Only
+  // ownership still needs resolving after commit; avoid locking the row twice.
+  if (
+    inlineTaxonomy &&
+    !fields.size &&
+    committedTaxonomy?.metadata_version &&
+    committedTaxonomy.album_id === ids[0]
+  ) {
+    const { rows } = await db.raw(
+      `SELECT DISTINCT l.user_id FROM lists l
+       JOIN list_items li ON li.list_id = l._id WHERE li.album_id = $1`,
+      ids,
+      { retryable: true }
+    );
+    return [{ ...committedTaxonomy, user_ids: rows.map((row) => row.user_id) }];
+  }
+  const result = await db.raw(
+    `WITH album_snapshot AS MATERIALIZED (
          SELECT a.album_id,
                 a.artist,
                 a.album,
-                 a.country,
-                 a.release_date,
+                a.country,
+                ${inlineTaxonomy || fields.has('genre_1') || fields.has('genre_2') ? 'a.genre_1,a.genre_2,' : ''}
+                ${inlineTaxonomy ? 'a.album_taxonomy,' : ''}
+                a.release_date,
                 ${fields.has('tracks') ? 'a.tracks,' : ''}
                 ${fields.has('summary') || fields.has('summary_source') ? 'a.summary,a.summary_source,' : ''}
                 a.taxonomy_updated_at,
@@ -121,26 +139,42 @@ async function publishAlbumMetadataBatch({
          JOIN list_items li ON li.list_id = l._id
          WHERE li.album_id ${predicate}
        )
-       SELECT affected_users.user_id, versioned_snapshot.*
-       FROM affected_users
+       SELECT recipients.user_ids, versioned_snapshot.*
+       FROM (SELECT album_id, array_agg(user_id) AS user_ids
+             FROM affected_users GROUP BY album_id) recipients
        JOIN versioned_snapshot USING(album_id)`,
-      ids.length === 1 ? ids : [ids],
-      {
-        retryable: true,
-      }
-    );
+    ids.length === 1 ? ids : [ids],
+    { retryable: true }
+  );
+  return result.rows;
+}
 
+async function publishAlbumMetadataBatch({
+  db,
+  responseCache,
+  broadcast,
+  logger,
+  changes,
+  operation,
+  committedTaxonomy,
+}) {
+  if (!changes.size) return 0;
+  const ids = [...changes.keys()];
+  try {
+    const rows = await readPublicationRows(db, ids, changes, committedTaxonomy);
+    // Keep one copy of large tracks and taxonomy documents per album.
+    const recipients = rows.flatMap((r) => r.user_ids);
     invalidateViews(responseCache, {
-      users: new Set(result.rows.map((r) => r.user_id)),
+      users: new Set(recipients),
       shared: true,
     });
-    for (const row of result.rows) {
+    for (const row of rows) {
       const albumId = row.album_id ?? ids[0];
       const change = changes.get(albumId);
-      if (change) notifyRecipient(broadcast, row, albumId, change);
+      if (change) notifyOwners(broadcast, row, albumId, change);
     }
     broadcast?.sharedViewsUpdated?.();
-    return result.rows.length;
+    return recipients.length;
   } catch (error) {
     responseCache?.clear?.();
     logger?.warn('Failed to publish album metadata update', {

@@ -13,7 +13,10 @@ function createServiceDeps(pool) {
       fn({
         ...client,
         query: async (sql, params) => {
-          if (sql.startsWith('SELECT revision FROM lists'))
+          if (
+            sql.startsWith('SELECT revision FROM lists') ||
+            sql.endsWith('RETURNING revision')
+          )
             return { rows: [{ revision: '1' }] };
           if (sql.startsWith('SELECT _id, position FROM list_items'))
             return { rows: [] };

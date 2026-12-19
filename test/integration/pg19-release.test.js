@@ -210,7 +210,8 @@ test('duplicate checks read only applicable exclusions and preserve match orderi
   const { createAlbumService } = require('../../services/album-service');
   await inTestTransaction(async (client) => {
     await client.query(`
-      CREATE TEMP TABLE albums(album_id text, artist text, album text, cover_image bytea);
+      CREATE TEMP TABLE albums(album_id text, artist text, album text, cover_image bytea,
+        id serial, candidate_xid xid8);
       CREATE TEMP TABLE album_distinct_pairs(album_id_1 text, album_id_2 text);
       INSERT INTO albums VALUES ('a','The Lights','Winter',NULL),
         ('b','Lights','Winter (Deluxe Edition)',NULL), ('d','Lights','Wintre',NULL);
@@ -226,18 +227,93 @@ test('duplicate checks read only applicable exclusions and preserve match orderi
     const { checkSimilar } = createAlbumService({ db, broadcast: {} });
     const input = { artist: 'Lights', album: 'Winter' };
     const manual = await checkSimilar(input);
-    assert.deepEqual(reads, [3]);
+    assert.deepEqual(reads, [4]); // Three candidates and one snapshot cursor.
     assert.equal(manual.matches.length, 3);
     assert.equal(manual.matches[2].album_id, 'd');
     reads.length = 0;
     const known = await checkSimilar({ ...input, album_id: 'c' });
-    assert.deepEqual(reads, [3, 2]);
+    assert.deepEqual(reads, [1, 2]); // Only the cursor and applicable exclusions.
     assert.deepEqual(
       known.matches,
       manual.matches.filter((m) => m.album_id === 'b')
     );
     assert.equal(known.shouldAutoMerge, true);
   });
+});
+
+test('candidate cache follows late commits, renames, covers, exclusions and deletions across connections', async () => {
+  const { createAlbumService } = require('../../services/album-service');
+  const {
+    createDuplicateCandidates,
+  } = require('../../services/duplicate-candidates');
+  const { pool, db } = fixture();
+  const writer = await pool.connect();
+  const [early, late, incoming] = Array.from({ length: 3 }, () =>
+    crypto.randomUUID()
+  );
+  const artist = crypto.randomUUID();
+  const input = { artist, album: artist };
+  const read = createAlbumService({ db }).checkSimilar;
+  const matches = async () =>
+    (await read(input)).matches.filter((row) => row.artist === artist);
+  const insert = `INSERT INTO albums(album_id,artist,album) VALUES ($1,$2,$2)`;
+  try {
+    await writer.query('BEGIN');
+    await writer.query(insert, [early, artist]);
+    await pool.query(insert, [late, artist]);
+    assert.deepEqual(
+      (await matches()).map((r) => r.album_id),
+      [late]
+    );
+    await writer.query('COMMIT');
+    assert.deepEqual(
+      (await matches()).map((r) => r.album_id),
+      [early, late]
+    );
+    await pool.query(`UPDATE albums SET cover_image='x' WHERE album_id=$1`, [
+      early,
+    ]);
+    assert.equal((await matches())[0].hasCover, true);
+    await pool.query(`UPDATE albums SET artist='' WHERE album_id=$1`, [late]);
+    assert.equal((await matches()).length, 1);
+    await pool.query('UPDATE albums SET artist=$2 WHERE album_id=$1', [
+      late,
+      artist,
+    ]);
+    await pool.query(
+      'INSERT INTO album_distinct_pairs(album_id_1,album_id_2) VALUES ($1,$2)',
+      [early, late].sort()
+    );
+    assert.ok(
+      !(await read({ ...input, album_id: early })).matches.some(
+        (r) => r.album_id === late
+      )
+    );
+    const overBudget = createDuplicateCandidates({ db, maxEntries: 1 });
+    assert.ok((await overBudget()).some((r) => r.album_id === late));
+    await pool.query(`DELETE FROM albums WHERE album_id=$1`, [early]);
+    assert.deepEqual(
+      (await matches()).map((r) => r.album_id),
+      [late]
+    );
+    await pool.query(insert, [incoming, artist]);
+    assert.ok((await overBudget()).some((r) => r.album_id === incoming));
+    assert.deepEqual(
+      await read(input),
+      await createAlbumService({ db }).checkSimilar(input)
+    );
+  } finally {
+    await writer.query('ROLLBACK');
+    writer.release();
+    await pool.query(
+      'DELETE FROM album_distinct_pairs WHERE album_id_1=ANY($1::text[])',
+      [[early, late]]
+    );
+    await pool.query('DELETE FROM albums WHERE album_id=ANY($1::text[])', [
+      [early, late, incoming],
+    ]);
+    await pool.end();
+  }
 });
 
 test('community counts include empty lists and disqualified items only for eligible lists', async () => {

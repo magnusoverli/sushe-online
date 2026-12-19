@@ -171,9 +171,15 @@ function createHelpers(deps) {
    * @param {Object} album - Album data to upsert
    * @param {Date} timestamp - Timestamp for created_at/updated_at
    * @param {Object} client - Database client (optional, for transactions)
-   * @returns {Promise<string>} - The canonical album_id to use
+   * @param {boolean} includeChanges - Return the upsert details for a metadata merge
+   * @returns {Promise<string|Object>} - The canonical album_id or upsert details
    */
-  async function upsertAlbumRecord(album, timestamp, client = null) {
+  async function upsertAlbumRecord(
+    album,
+    timestamp,
+    client = null,
+    includeChanges = false
+  ) {
     // Keep canonical metadata upserts lightweight; explicit cover payloads are
     // persisted through the dedicated cover path after the canonical ID resolves.
     const albumDataWithoutCover = stripLegacyCoverFields(album);
@@ -181,15 +187,19 @@ function createHelpers(deps) {
     const result = await albumCanonical.upsertCanonical(
       albumDataWithoutCover,
       timestamp,
-      client
+      client,
+      includeChanges
     );
 
     if (album.cover_image) {
-      await albumCoverService.updateCoverImageWithClient(
+      const cover = await albumCoverService.updateCoverImageWithClient(
         client || db,
         result.albumId,
-        album.cover_image
+        album.cover_image,
+        null,
+        { deferInvalidation: includeChanges }
       );
+      if (includeChanges) result.cover = cover;
       result.needsCoverFetch = false;
     }
 
@@ -267,7 +277,7 @@ function createHelpers(deps) {
       }
     }
 
-    return result.albumId;
+    return includeChanges ? result : result.albumId;
   }
 
   /**

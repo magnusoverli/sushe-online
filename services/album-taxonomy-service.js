@@ -98,6 +98,7 @@ function preserveOmittedRymFields(snapshot, previousSnapshot) {
 function formatMutationResult(row) {
   return {
     album_id: row.album_id,
+    metadata_version: row.metadata_version,
     album_taxonomy: projectTaxonomyForRead(row.album_taxonomy),
     genre_1: row.genre_1,
     genre_2: row.genre_2,
@@ -170,7 +171,8 @@ function createAlbumTaxonomyService(deps = {}) {
            taxonomy_updated_at = NOW(),
            updated_at = NOW()
        WHERE album_id = $4
-       RETURNING album_id, album_taxonomy, genre_1, genre_2, taxonomy_updated_at`,
+       RETURNING album_id, album_taxonomy, genre_1, genre_2, taxonomy_updated_at,
+                 nextval('album_metadata_event_version_seq')::text AS metadata_version`,
       [JSON.stringify(taxonomy), genres.genre_1, genres.genre_2, albumId]
     );
     return formatMutationResult(updated.rows[0]);

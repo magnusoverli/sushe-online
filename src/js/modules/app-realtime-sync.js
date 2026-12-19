@@ -1,5 +1,9 @@
 import { createRealtimeSync as createRealtimeSyncDefault } from './realtime-sync.js';
-import { liveAlbumPatches } from './realtime-album-patches.js';
+import {
+  liveAlbumPatches,
+  compareVersions,
+  normalizeVersion,
+} from './realtime-album-patches.js';
 import { getListWriteState, waitForListWrites } from './list-write-queue.js';
 import { isListUnsaved } from './unsaved-lists.js';
 import { stateEvents } from './state-events.js';
@@ -35,6 +39,8 @@ export function createAppRealtimeSync(deps = {}) {
     'artist',
     'release_date',
     'country',
+    'genre_1',
+    'genre_2',
     'cover_image_url',
     'cover_image_format',
     'cover_image_updated_at',
@@ -62,7 +68,7 @@ export function createAppRealtimeSync(deps = {}) {
             album?.album_id === albumId ? { ...album, ...patch } : album
           ),
           false,
-          { profile: list._dataProfile }
+          { profile: list._dataProfile, acknowledged: { albumId, patch } }
         );
       if (listChanged && listId === currentListId) {
         currentListChanged = true;
@@ -138,7 +144,12 @@ export function createAppRealtimeSync(deps = {}) {
 
     const eventTimestamp = Date.parse(data.taxonomyUpdatedAt || '');
     const previousRequest = taxonomyRequests.get(data.albumId);
-    if (
+    // Transaction timestamps can predate the previous writer's timestamp.
+    // Prefer versions assigned under the album lock when both events have one.
+    const version = normalizeVersion(data.snapshot?.metadataVersion);
+    if (version && previousRequest?.version) {
+      if (compareVersions(version, previousRequest.version) <= 0) return;
+    } else if (
       previousRequest?.timestamp &&
       Number.isFinite(eventTimestamp) &&
       eventTimestamp < previousRequest.timestamp
@@ -148,15 +159,18 @@ export function createAppRealtimeSync(deps = {}) {
     const token = Symbol(data.albumId);
     taxonomyRequests.set(data.albumId, {
       token,
+      version,
       timestamp: Number.isFinite(eventTimestamp)
         ? eventTimestamp
         : previousRequest?.timestamp || null,
     });
 
     try {
-      const taxonomy = await apiCall(
-        `/api/albums/${encodeURIComponent(data.albumId)}/taxonomy`
-      );
+      const taxonomy =
+        data.snapshot ??
+        (await apiCall(
+          `/api/albums/${encodeURIComponent(data.albumId)}/taxonomy`
+        ));
       if (!taxonomy || typeof taxonomy !== 'object') {
         throw new Error('Invalid taxonomy response');
       }
@@ -177,8 +191,13 @@ export function createAppRealtimeSync(deps = {}) {
         taxonomy_updated_at:
           taxonomy.taxonomy_updated_at ?? data.taxonomyUpdatedAt ?? null,
       };
-      albumPatches.remember(data.albumId, patch);
-      patchLoadedAlbumCopies(data.albumId, patch);
+      const accepted = albumPatches.remember(
+        data.albumId,
+        patch,
+        taxonomy.metadataVersion
+      );
+      if (Object.keys(accepted).length)
+        patchLoadedAlbumCopies(data.albumId, accepted);
     } catch (error) {
       logger.warn?.('[RealtimeSync] Failed to apply taxonomy update', {
         albumId: data.albumId,
@@ -191,16 +210,21 @@ export function createAppRealtimeSync(deps = {}) {
     if (typeof data?.albumId !== 'string') return;
     const { albumId } = data;
     const token = Symbol();
+    const generation = albumPatches.generation;
     summaryRequests.set(albumId, token);
     try {
       const summary = await apiCall(
         `/api/albums/${encodeURIComponent(albumId)}/summary`
       );
       if (summaryRequests.get(albumId) !== token) return;
-      const patch = {
-        summary: summary.summary || '',
-        summary_source: summary.summarySource || '',
-      };
+      const patch = albumPatches.reconcile(
+        albumId,
+        {
+          summary: summary.summary || '',
+          summary_source: summary.summarySource || '',
+        },
+        generation
+      );
       albumPatches.remember(albumId, patch);
       patchLoadedAlbumCopies(albumId, patch);
     } finally {

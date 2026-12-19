@@ -185,12 +185,12 @@ function createBroadcast(getIO, logger) {
       );
       logger.debug('Broadcast album:metadata-updated', { userId, albumId });
     },
-    albumTaxonomyUpdated(userId, albumId, taxonomyUpdatedAt) {
+    albumTaxonomyUpdated(userId, albumId, taxonomyUpdatedAt, snapshot) {
       emitToUser(
         'album:taxonomy-updated',
         'WebSocket not initialized, cannot broadcast album:taxonomy-updated',
         userId,
-        { albumId, taxonomyUpdatedAt }
+        { albumId, taxonomyUpdatedAt, ...(snapshot && { snapshot }) }
       );
       logger.debug('Broadcast album:taxonomy-updated', { userId, albumId });
     },

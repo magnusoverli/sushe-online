@@ -18,21 +18,39 @@ const { TransactionAbort } = require('../db/transaction');
 // withTransaction is provided via db.withTransaction now.
 const { createBatchUpdate } = require('./album-batch-update');
 const { findPotentialDuplicates } = require('../utils/fuzzy-match');
+const { createDuplicateCandidates } = require('./duplicate-candidates');
 const { resolveCountryCode } = require('../utils/musicbrainz');
 const { normalizeImageBuffer } = require('../utils/image-processing');
 const {
   invalidateResponseCacheForAlbumUsers,
 } = require('./album-cache-invalidation');
-const { publishAlbumMetadataUpdate } = require('./album-metadata-publisher');
+const {
+  publishAlbumMetadataUpdate,
+  publishAlbumMetadataBatch,
+} = require('./album-metadata-publisher');
 const {
   publishAlbumAvailabilityUpdate,
 } = require('./album-availability-publisher');
 const { coverImageUrl } = require('./list/item-mapper');
 const { createAlbumCoverService } = require('./album-cover-service');
-const {
-  createAlbumTaxonomyService,
-  projectTaxonomyForRead,
-} = require('./album-taxonomy-service');
+const { prepareExplicitCovers } = require('./list/cover-preparation');
+const { createAlbumTaxonomyService } = require('./album-taxonomy-service');
+const { taxonomySnapshot } = require('../utils/album-taxonomy');
+
+function coverPatch(albumId, result) {
+  return {
+    cover_image_url: coverImageUrl(albumId, result.coverImageUpdatedAt),
+    cover_thumb_url: coverImageUrl(
+      albumId,
+      result.coverThumbnailUpdatedAt || result.coverImageUpdatedAt,
+      { size: 'thumb' }
+    ),
+    cover_image_format: result.format,
+    cover_image_updated_at: result.coverImageUpdatedAt,
+    cover_thumbnail_format: result.thumbnailFormat,
+    cover_thumbnail_updated_at: result.coverThumbnailUpdatedAt,
+  };
+}
 
 /**
  * Create album service with injected dependencies
@@ -41,6 +59,7 @@ const {
  *   Required at runtime: ensureDb() throws when it is absent.
  * @param {Object} [deps.logger] - Logger instance (defaults to utils/logger)
  * @param {Function} [deps.upsertAlbumRecord] - Helper from _helpers.js
+ * @param {Function} [deps.triggerAlbumBackgroundFetches] - Queue enrichment after commit
  * @param {Object} [deps.responseCache] - Response cache for list invalidation
  * @param {Object} [deps.coverCache] - Cover cache passed through to the cover service
  * @param {ReturnType<typeof createAlbumTaxonomyService>} [deps.albumTaxonomyService]
@@ -54,6 +73,7 @@ function createAlbumService(deps = {}) {
   const responseCache = deps.responseCache;
   const coverCache = deps.coverCache;
   const db = ensureDb(deps.db, 'album-service');
+  const getCandidates = createDuplicateCandidates({ db });
   const albumCoverService = createAlbumCoverService({
     db,
     logger,
@@ -63,6 +83,20 @@ function createAlbumService(deps = {}) {
     deps.albumTaxonomyService || createAlbumTaxonomyService({ db, logger });
   const sourceObservationService = deps.sourceObservationService;
   const broadcast = deps.broadcast || require('../utils/websocket').broadcast;
+
+  function publishPatch(albumId, patch, operation) {
+    if (!Object.keys(patch).length || (!responseCache && !deps.broadcast))
+      return;
+    return publishAlbumMetadataUpdate({
+      db,
+      responseCache,
+      broadcast,
+      logger,
+      albumId,
+      patch,
+      operation,
+    });
+  }
 
   async function invalidateCachesForAlbumUsers(albumId) {
     return invalidateResponseCacheForAlbumUsers({
@@ -74,35 +108,20 @@ function createAlbumService(deps = {}) {
     });
   }
 
-  async function broadcastTaxonomyUpdate(albumId, taxonomyUpdatedAt) {
-    if (typeof broadcast?.albumTaxonomyUpdated !== 'function') return;
-
-    try {
-      const result = await db.raw(
-        `SELECT DISTINCT l.user_id
-         FROM lists l
-         JOIN list_items li ON li.list_id = l._id
-         WHERE li.album_id = $1`,
-        [albumId],
-        {
-          name: 'album-service-broadcast-taxonomy-update',
-          retryable: true,
-        }
-      );
-      for (const row of result.rows) {
-        broadcast.albumTaxonomyUpdated(row.user_id, albumId, taxonomyUpdatedAt);
-      }
-    } catch (error) {
-      logger.warn('Failed to broadcast album taxonomy update', {
-        albumId,
-        error: error.message,
-      });
-    }
-  }
-
-  async function notifyTaxonomyUpdated(albumId, taxonomyUpdatedAt) {
-    await invalidateCachesForAlbumUsers(albumId);
-    await broadcastTaxonomyUpdate(albumId, taxonomyUpdatedAt);
+  async function notifyTaxonomyUpdated(
+    albumId,
+    taxonomyUpdatedAt,
+    committedTaxonomy = null
+  ) {
+    await publishAlbumMetadataBatch({
+      db,
+      responseCache,
+      broadcast,
+      logger,
+      operation: 'album-service-taxonomy',
+      committedTaxonomy,
+      changes: new Map([[albumId, { patch: {}, taxonomyUpdatedAt }]]),
+    });
   }
 
   async function updateSourceObservation(albumId, sourceObservation, userId) {
@@ -342,30 +361,11 @@ function createAlbumService(deps = {}) {
       coverImagePayload,
       userId
     );
-    if (responseCache || deps.broadcast) {
-      await publishAlbumMetadataUpdate({
-        db,
-        responseCache,
-        broadcast,
-        logger,
-        albumId,
-        patch: {
-          cover_image_url: coverImageUrl(albumId, result.coverImageUpdatedAt),
-          cover_thumb_url: coverImageUrl(
-            albumId,
-            result.coverThumbnailUpdatedAt || result.coverImageUpdatedAt,
-            { size: 'thumb' }
-          ),
-          cover_image_format: result.format,
-          cover_image_updated_at: result.coverImageUpdatedAt,
-          cover_thumbnail_format: result.thumbnailFormat,
-          cover_thumbnail_updated_at: result.coverThumbnailUpdatedAt,
-        },
-        operation: 'album-service-cover',
-      });
-    } else {
-      await invalidateCachesForAlbumUsers(albumId);
-    }
+    await publishPatch(
+      albumId,
+      coverPatch(albumId, result),
+      'album-service-cover'
+    );
     return result;
   }
 
@@ -403,13 +403,23 @@ function createAlbumService(deps = {}) {
            summary_source = COALESCE($2, summary_source),
            updated_at = NOW()
        WHERE album_id = $3
-       RETURNING album_id`,
+       RETURNING album_id, OLD.summary IS DISTINCT FROM NEW.summary AS changed_summary,
+                 OLD.summary_source IS DISTINCT FROM NEW.summary_source AS changed_source`,
       [summary || null, summarySource || null, albumId]
     );
 
     if (result.rows.length === 0) {
       throw new TransactionAbort(404, { error: 'Album not found' });
     }
+    const row = result.rows[0];
+    await publishPatch(
+      albumId,
+      {
+        ...(row.changed_summary && { summary }),
+        ...(row.changed_source && { summary_source: summarySource }),
+      },
+      'album-service-summary'
+    );
   }
 
   /**
@@ -432,17 +442,11 @@ function createAlbumService(deps = {}) {
       throw new TransactionAbort(404, { error: 'Album not found' });
     }
 
-    if (responseCache || deps.broadcast) {
-      await publishAlbumMetadataUpdate({
-        db,
-        responseCache,
-        broadcast,
-        logger,
-        albumId,
-        patch: { country: trimmedCountry },
-        operation: 'album-service-country',
-      });
-    }
+    await publishPatch(
+      albumId,
+      { country: trimmedCountry },
+      'album-service-country'
+    );
 
     logger.info('Album country updated', {
       userId,
@@ -479,7 +483,8 @@ function createAlbumService(deps = {}) {
 
     await notifyTaxonomyUpdated(
       albumId,
-      taxonomyResult?.taxonomy_updated_at || null
+      taxonomyResult?.taxonomy_updated_at || null,
+      taxonomyResult
     );
 
     logger.info('Album genres updated', { userId, albumId, genre_1, genre_2 });
@@ -494,7 +499,8 @@ function createAlbumService(deps = {}) {
     );
     await notifyTaxonomyUpdated(
       albumId,
-      taxonomyResult?.taxonomy_updated_at || null
+      taxonomyResult?.taxonomy_updated_at || null,
+      taxonomyResult
     );
     logger.info('Album genre overrides reset', { userId, albumId });
   }
@@ -508,13 +514,7 @@ function createAlbumService(deps = {}) {
     if (result.rows.length === 0) {
       throw new TransactionAbort(404, { error: 'Album not found' });
     }
-    const row = result.rows[0];
-    return {
-      taxonomy: projectTaxonomyForRead(row.album_taxonomy),
-      taxonomy_updated_at: row.taxonomy_updated_at || null,
-      genre_1: row.genre_1 || '',
-      genre_2: row.genre_2 || '',
-    };
+    return taxonomySnapshot(result.rows[0]);
   }
 
   const batchUpdate = createBatchUpdate({
@@ -543,13 +543,8 @@ function createAlbumService(deps = {}) {
 
     // Keep every candidate: a trigram pre-filter cannot reproduce the fuzzy
     // scorer's artist and title thresholds. Only exclusions are ID-specific.
-    const [albumsResult, excludedPairsResult] = await Promise.all([
-      db.raw(`
-        SELECT album_id, artist, album, cover_image IS NOT NULL as has_cover
-        FROM albums
-        WHERE artist IS NOT NULL AND artist != ''
-          AND album IS NOT NULL AND album != ''
-      `),
+    const [candidates, excludedPairsResult] = await Promise.all([
+      getCandidates(),
       album_id
         ? db.raw(
             `SELECT album_id_1, album_id_2 FROM album_distinct_pairs
@@ -566,7 +561,7 @@ function createAlbumService(deps = {}) {
 
     const matches = findPotentialDuplicates(
       { artist, album, album_id },
-      albumsResult.rows,
+      candidates,
       {
         maxResults: 3,
         excludePairs,
@@ -640,8 +635,29 @@ function createAlbumService(deps = {}) {
       throw new TransactionAbort(400, { error: 'album_id is required' });
     }
 
-    const timestamp = new Date();
-    const canonicalId = await upsertAlbumRecord(albumData, timestamp);
+    const input = { ...albumData };
+    await prepareExplicitCovers([input], TransactionAbort);
+    const result = await db.withTransaction((client) =>
+      upsertAlbumRecord(input, new Date(), client, true)
+    );
+    const canonicalId = result.albumId;
+    // The publisher resolves the actual current values in one versioned read.
+    const patch = Object.fromEntries(
+      result.changedFields.map((field) => [field, null])
+    );
+    if (result.cover) {
+      coverCache?.invalidateAlbum?.(canonicalId);
+      Object.assign(patch, coverPatch(canonicalId, result.cover));
+    }
+    await publishPatch(canonicalId, patch, 'album-service-merge');
+    deps.triggerAlbumBackgroundFetches?.([
+      {
+        ...result,
+        album_id: canonicalId,
+        artist: input.artist,
+        album: input.album,
+      },
+    ]);
 
     logger.info('Album metadata merged', {
       album_id: canonicalId,

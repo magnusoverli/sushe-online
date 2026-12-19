@@ -39,7 +39,27 @@ function generateInternalAlbumId() {
 
 const FETCH_FLAGS = `cover_image IS NULL AS needs_cover_fetch,
   summary_fetched_at IS NULL AS needs_summary_fetch, tracks IS NULL AS needs_tracks_fetch`;
+const MERGE_CHANGES = [
+  'artist',
+  'album',
+  'tracks',
+  'country',
+  'release_date',
+  'genre_1',
+  'genre_2',
+]
+  .map(
+    (field) => `OLD.${field} IS DISTINCT FROM NEW.${field} AS changed_${field}`
+  )
+  .join(', ');
 const MANUAL_ROW = `starts_with(a.album_id,'internal-') AND NOT a.manual_identity_alias`;
+
+function coverBuffer(cover) {
+  if (!cover) return null;
+  if (Buffer.isBuffer(cover)) return cover;
+  if (Buffer.isBuffer(cover.buffer)) return cover.buffer;
+  return Buffer.from(cover, 'base64');
+}
 
 function identityMatch(byId) {
   return byId
@@ -341,12 +361,18 @@ function createAlbumCanonical(deps = {}) {
    * @param {Object} albumData - Album data (album_id, artist, album, release_date, etc.)
    * @param {Date} timestamp - Timestamp for created_at/updated_at
    * @param {Object} client - Database client (optional, for transactions)
+   * @param {boolean} includeChanges - Return changed fields for post-commit publication
    * @returns {Promise<Object>} - { albumId, wasInserted, wasMerged, needsSummaryFetch, needsCoverFetch }
    */
-  async function upsertCanonical(albumData, timestamp, client = null) {
+  async function upsertCanonical(
+    albumData,
+    timestamp,
+    client = null,
+    includeChanges = false
+  ) {
     if (!client && dbStore.withTransaction)
       return dbStore.withTransaction((tx) =>
-        upsertCanonical(albumData, timestamp, tx)
+        upsertCanonical(albumData, timestamp, tx, includeChanges)
       );
     // Sanitize artist and album names for consistent storage
     const sanitizedArtist = sanitizeForStorage(albumData.artist);
@@ -354,16 +380,7 @@ function createAlbumCanonical(deps = {}) {
 
     // Convert cover image to Buffer if needed. Explicit cover preparation may
     // pass an object with processed buffers to keep sharp work outside locks.
-    let coverImageBuffer = null;
-    if (albumData.cover_image) {
-      if (Buffer.isBuffer(albumData.cover_image)) {
-        coverImageBuffer = albumData.cover_image;
-      } else if (Buffer.isBuffer(albumData.cover_image.buffer)) {
-        coverImageBuffer = albumData.cover_image.buffer;
-      } else {
-        coverImageBuffer = Buffer.from(albumData.cover_image, 'base64');
-      }
-    }
+    const coverImageBuffer = coverBuffer(albumData.cover_image);
 
     // Generate album_id if not provided
     const albumId = albumData.album_id || generateInternalAlbumId();
@@ -394,7 +411,8 @@ function createAlbumCanonical(deps = {}) {
           cover_image_updated_at, created_at, updated_at
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          ${conflictUpdate(byId, true)}
-         RETURNING album_id, OLD.id IS NULL AS was_inserted, ${FETCH_FLAGS}`,
+         RETURNING album_id, OLD.id IS NULL AS was_inserted, ${FETCH_FLAGS}
+         ${includeChanges ? `, ${MERGE_CHANGES}` : ''}`,
       [
         albumId,
         sanitizedArtist,
@@ -438,6 +456,11 @@ function createAlbumCanonical(deps = {}) {
 
     return {
       albumId: row.album_id,
+      ...(includeChanges && {
+        changedFields: Object.keys(row)
+          .filter((key) => key.startsWith('changed_') && row[key])
+          .map((key) => key.slice('changed_'.length)),
+      }),
       metadataChanged: !!result.rows.length && !row.was_inserted,
       wasInserted: row.was_inserted,
       wasMerged: !row.was_inserted,
