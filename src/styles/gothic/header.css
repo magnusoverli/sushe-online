@@ -1,6 +1,6 @@
 /* Shared by the list app and the standalone Album of the Year page. */
 html[data-ui='gothic'] {
-  --sidebar-width: 17rem;
+  --sidebar-width: 16.5rem;
   --sidebar-collapsed-width: 3.5rem;
   --g-header-height: 76px;
 }
