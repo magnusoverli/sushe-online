@@ -10,6 +10,7 @@
 
   html[data-ui='gothic'] #albumContainer {
     /* The list info sits just under the header's bottom rule. */
+    --g-sticky-top: 0px;
     padding: 10px 40px 72px 12px;
     scrollbar-width: none;
   }
@@ -20,6 +21,16 @@
 
   /* ---------- List head ---------- */
   html[data-ui='gothic'] .g-list-head {
+    flex-shrink: 0;
+  }
+
+  /* Above a table, the head's box is dropped so its rail can stick to the
+     top of the scrolling list, with the column header row under it. */
+  html[data-ui='gothic'] .g-list-head:has(+ .album-header) {
+    display: contents;
+  }
+
+  html[data-ui='gothic'] .g-list-head:has(+ .album-header) > * {
     flex-shrink: 0;
   }
 
@@ -81,6 +92,21 @@
     margin: 0 0 7px;
   }
 
+  /* Sticky above the column header; the ground behind it (and the gap
+     below it) hides rows scrolling past. */
+  html[data-ui='gothic'] .g-list-head:has(+ .album-header) > .g-list-head-rule {
+    position: sticky;
+    top: var(--g-sticky-top);
+    z-index: 11;
+    height: calc(14px + 7px);
+    margin-bottom: 0;
+    padding-bottom: 7px;
+    background: var(--g-ground);
+    /* Also covers the list's 10px top padding, which sticky keeps clear. */
+    box-shadow: 0 -10px 0 var(--g-ground);
+    box-sizing: border-box;
+  }
+
   html[data-ui='gothic'] .g-list-head-rule > * {
     visibility: hidden;
   }
@@ -122,13 +148,20 @@
 
   /* ---------- Header row ---------- */
   /* !important: the base desktop padding in album-rows.css is too. */
-  /* The header scrolls away with the list instead of sticking. */
+  /* The header row sticks to the top of the list, under the head's rail.
+     !important: the list's renderer sets position: relative inline. */
   html[data-ui='gothic'] #albumContainer > .album-header {
-    position: static;
+    position: sticky !important;
+    top: var(--g-sticky-top);
+    z-index: 10;
     padding-top: 14px !important;
     padding-bottom: 10px !important;
     background: var(--g-ground);
     border-bottom: 1px solid var(--hairline);
+  }
+
+  html[data-ui='gothic'] #albumContainer > .g-list-head + .album-header {
+    top: calc(var(--g-sticky-top) + 21px);
   }
 
   html[data-ui='gothic'] .album-header > div {
