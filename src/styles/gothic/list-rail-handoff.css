@@ -1,0 +1,88 @@
+/* Gothic Precision (desktop): as a list's title scrolls away, the thorned
+   rail under it widens to the full width of the list area, and the
+   header's bottom line above that area fades out. Once the rail sticks,
+   it is the header's bottom edge over the list; over the sidebar the
+   header keeps its line. Both follow the title row's exit from the list's
+   scrollport, so they reverse exactly on scrolling back. Without
+   scroll-driven animations the rail simply sticks at its own width. */
+@property --g-list-line {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@media (min-width: 1024px) {
+  @supports (animation-timeline: view()) {
+    /* The header sits outside the list's scroller, so the title row's
+       timeline is lifted to their shared ancestor. */
+    html[data-ui='gothic'] .app-layout {
+      timeline-scope: --g-list-head;
+    }
+
+    html[data-ui='gothic']
+      .g-list-head:has(~ .album-header)
+      > .g-list-head-row {
+      view-timeline: --g-list-head block;
+    }
+
+    html[data-ui='gothic']
+      .g-list-head:has(~ .album-header)
+      > .g-list-head-rule {
+      animation: g-list-rail-widen linear both;
+      animation-timeline: --g-list-head;
+      animation-range: exit 0% exit 100%;
+    }
+
+    /* The list's own side padding, from album-table.css. */
+    @keyframes g-list-rail-widen {
+      to {
+        margin-left: calc(-1 * var(--g-list-pad-left));
+        margin-right: calc(-1 * var(--g-list-pad-right));
+      }
+    }
+
+    /* The header's bottom line in two parts: over the sidebar, and over
+       the list area (which fades). Drawn as backgrounds in place of the
+       border so the two can differ. */
+    html[data-ui='gothic'] .g-header {
+      --g-header-split: var(--sidebar-width);
+      border-bottom-color: transparent;
+      background-image:
+        linear-gradient(var(--hairline), var(--hairline)),
+        linear-gradient(
+          color-mix(
+            in srgb,
+            var(--hairline) calc(var(--g-list-line) * 100%),
+            transparent
+          ),
+          color-mix(
+            in srgb,
+            var(--hairline) calc(var(--g-list-line) * 100%),
+            transparent
+          )
+        );
+      background-repeat: no-repeat;
+      background-origin: border-box;
+      background-position:
+        left bottom,
+        var(--g-header-split) bottom;
+      background-size:
+        var(--g-header-split) 1px,
+        100% 1px;
+      animation: g-header-line-handoff linear both;
+      animation-timeline: --g-list-head;
+      animation-range: exit 0% exit 100%;
+    }
+
+    html[data-ui='gothic']:is(.sidebar-is-collapsed, :has(#sidebar.collapsed))
+      .g-header {
+      --g-header-split: var(--sidebar-collapsed-width);
+    }
+
+    @keyframes g-header-line-handoff {
+      to {
+        --g-list-line: 0;
+      }
+    }
+  }
+}

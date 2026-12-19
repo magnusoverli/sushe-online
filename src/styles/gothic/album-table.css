@@ -14,7 +14,9 @@
     /* The stuck rail sits so its gems' top tips (1.5px into the 14px
        tile) touch the list's top edge, past its 10px top padding. */
     --g-rail-sticky-top: -11.5px;
-    padding: 10px 40px 72px 12px;
+    --g-list-pad-left: 12px;
+    --g-list-pad-right: 40px;
+    padding: 10px var(--g-list-pad-right) 72px var(--g-list-pad-left);
     scrollbar-width: none;
   }
 
