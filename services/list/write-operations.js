@@ -1,4 +1,5 @@
 const { reorderItems } = require('./write/reorder-items');
+const { findOwnedGroup } = require('../../db/repositories/auto-list-groups');
 const {
   LOCK_NAMESPACES,
   acquireTransactionLocks,
@@ -81,100 +82,92 @@ function createListWriteOperations(deps = {}) {
     await prepareExplicitCovers(rawAlbums, TransactionAbort);
 
     let observationResult = { sourceObservationResults: [], warnings: [] };
-    const listYear = await withListTransaction(db, userId, async (client) => {
-      let resultYear = null;
-      let groupIdInternal;
+    const { year: listYear, groupExternalId } = await withListTransaction(
+      db,
+      userId,
+      async (client) => {
+        const group =
+          requestGroupId != null
+            ? await findOwnedGroup(client, userId, requestGroupId)
+            : year != null
+              ? await findOrCreateYearGroup(client, userId, year)
+              : await findOrCreateUncategorizedGroup(client, userId);
+        if (!group) throw new TransactionAbort(400, { error: 'Invalid group' });
+        const { groupInternalId, year: resultYear } = group;
 
-      if (requestGroupId) {
-        const groupResult = await client.query(
-          `SELECT id, year FROM list_groups WHERE _id = $1 AND user_id = $2`,
-          [requestGroupId, userId]
-        );
-        if (groupResult.rows.length === 0) {
-          throw new TransactionAbort(400, { error: 'Invalid group' });
+        if (isMain && !resultYear) {
+          throw new TransactionAbort(400, {
+            error: 'A main list must be assigned to a year',
+          });
         }
-        groupIdInternal = groupResult.rows[0].id;
-        resultYear = groupResult.rows[0].year;
-      } else if (year !== undefined && year !== null) {
-        const yearGroup = await findOrCreateYearGroup(client, userId, year);
-        groupIdInternal = yearGroup.groupId;
-        resultYear = yearGroup.year;
-      } else {
-        groupIdInternal = await findOrCreateUncategorizedGroup(client, userId);
-      }
+        if (isMain) {
+          await acquireYearLocks(client, [resultYear]);
+          await validateMainListNotLocked(
+            client,
+            resultYear,
+            true,
+            'create main list'
+          );
+        }
 
-      if (isMain && !resultYear) {
-        throw new TransactionAbort(400, {
-          error: 'A main list must be assigned to a year',
-        });
-      }
-      if (isMain) {
-        await acquireYearLocks(client, [resultYear]);
-        await validateMainListNotLocked(
+        await managementOperations.checkDuplicateListName(
           client,
-          resultYear,
-          true,
-          'create main list'
+          userId,
+          trimmedName,
+          groupInternalId
         );
-      }
 
-      await managementOperations.checkDuplicateListName(
-        client,
-        userId,
-        trimmedName,
-        groupIdInternal
-      );
+        await acquireTransactionLocks(client, LOCK_NAMESPACES.LISTS_GROUP, [
+          groupInternalId,
+        ]);
 
-      await acquireTransactionLocks(client, LOCK_NAMESPACES.LISTS_GROUP, [
-        groupIdInternal,
-      ]);
+        const maxListOrder = await client.query(
+          `SELECT COALESCE(MAX(sort_order), -1) + 1 as next_order FROM lists WHERE group_id = $1`,
+          [groupInternalId]
+        );
 
-      const maxListOrder = await client.query(
-        `SELECT COALESCE(MAX(sort_order), -1) + 1 as next_order FROM lists WHERE group_id = $1`,
-        [groupIdInternal]
-      );
-
-      if (isMain) {
-        await client.query(
-          `UPDATE lists SET is_main = FALSE, updated_at = NOW()
+        if (isMain) {
+          await client.query(
+            `UPDATE lists SET is_main = FALSE, updated_at = NOW()
             WHERE user_id = $1 AND is_main
              AND id IN (
                SELECT l.id FROM lists l
                LEFT JOIN list_groups g ON l.group_id = g.id
                WHERE l.user_id = $1 AND (l.year = $2 OR g.year = $2)
              )`,
-          [userId, resultYear]
-        );
-      }
+            [userId, resultYear]
+          );
+        }
 
-      await client.query(
-        `INSERT INTO lists (_id, user_id, name, year, group_id, is_main, sort_order, created_at, updated_at)
+        await client.query(
+          `INSERT INTO lists (_id, user_id, name, year, group_id, is_main, sort_order, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [
-          listId,
-          userId,
-          trimmedName,
-          resultYear,
-          groupIdInternal,
-          isMain,
-          maxListOrder.rows[0].next_order,
-          timestamp,
-          timestamp,
-        ]
-      );
-
-      if (rawAlbums && Array.isArray(rawAlbums)) {
-        observationResult = await itemOperations.insertListItems(
-          client,
-          listId,
-          rawAlbums,
-          timestamp
+          [
+            listId,
+            userId,
+            trimmedName,
+            resultYear,
+            groupInternalId,
+            isMain,
+            maxListOrder.rows[0].next_order,
+            timestamp,
+            timestamp,
+          ]
         );
-      }
 
-      if (isMain) recordAggregateYears(client, resultYear);
-      return resultYear;
-    });
+        if (rawAlbums && Array.isArray(rawAlbums)) {
+          observationResult = await itemOperations.insertListItems(
+            client,
+            listId,
+            rawAlbums,
+            timestamp
+          );
+        }
+
+        if (isMain) recordAggregateYears(client, resultYear);
+        return group;
+      }
+    );
 
     logger?.info('List created', {
       userId,
@@ -194,7 +187,7 @@ function createListWriteOperations(deps = {}) {
       name: trimmedName,
       year: listYear,
       isMain,
-      groupId: requestGroupId || null,
+      groupId: groupExternalId,
       count: rawAlbums?.length || 0,
       sourceObservationResults: observationResult.sourceObservationResults,
       warnings: observationResult.warnings,

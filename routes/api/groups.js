@@ -115,7 +115,7 @@ module.exports = (app, deps) => {
         res.json({
           success: true,
           year: result.targetYear,
-          groupId: result.targetGroupId,
+          groupId: result.groupExternalId,
         });
       },
       'moving list',

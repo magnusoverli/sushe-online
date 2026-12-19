@@ -3,10 +3,10 @@ async function checkDuplicateListName(
   TransactionAbort,
   userId,
   name,
-  groupId,
+  groupInternalId,
   excludeListId
 ) {
-  const params = [userId, name, groupId];
+  const params = [userId, name, groupInternalId];
   let query =
     'SELECT 1 FROM lists WHERE user_id = $1 AND name = $2 AND group_id = $3';
 

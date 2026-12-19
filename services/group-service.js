@@ -16,6 +16,7 @@ const {
   acquireTransactionLocks,
 } = require('../db/advisory-locks');
 const { ensureDb } = require('../db/postgres');
+const { findOwnedGroup } = require('../db/repositories/auto-list-groups');
 const { acquireYearLocks, isYearLocked } = require('./year-lock-service');
 const { TransactionAbort } = require('../db/transaction');
 const { buildPartialUpdate } = require('../utils/query-builder');
@@ -324,10 +325,8 @@ function createGroupService(deps = {}) {
 
       // Move lists to Uncategorized if needed, then delete group
       if (listCount > 0) {
-        const uncategorizedId = await findOrCreateUncategorizedGroup(
-          client,
-          userId
-        );
+        const { groupInternalId: uncategorizedId } =
+          await findOrCreateUncategorizedGroup(client, userId);
 
         // Block (don't silently rename) if a list being moved would collide
         // by name with one already in Uncategorized — that would violate
@@ -466,7 +465,7 @@ function createGroupService(deps = {}) {
    * @param {string} userId
    * @param {string} listExternalId - The list's _id
    * @param {Object} target - { groupId?, year? } - one must be provided
-   * @returns {Promise<Object>} { oldYear, targetYear, targetGroupId }
+   * @returns {Promise<Object>} { oldYear, targetYear, groupExternalId }
    */
   async function moveList(userId, listExternalId, target) {
     const { groupId, year } = target;
@@ -498,28 +497,13 @@ function createGroupService(deps = {}) {
 
       const list = listResult.rows[0];
       const oldYear = list.year || list.current_group_year;
-      let targetGroupId;
-      let targetYear;
-
-      if (year !== undefined) {
-        const yearGroup = await findOrCreateYearGroup(client, userId, year);
-        targetGroupId = yearGroup.groupId;
-        targetYear = yearGroup.year;
-      } else {
-        const groupResult = await client.query(
-          `SELECT id, year FROM list_groups WHERE _id = $1 AND user_id = $2`,
-          [groupId, userId]
-        );
-
-        if (groupResult.rows.length === 0) {
-          throw new TransactionAbort(404, {
-            error: 'Target group not found',
-          });
-        }
-
-        targetGroupId = groupResult.rows[0].id;
-        targetYear = groupResult.rows[0].year;
-      }
+      const group =
+        year !== undefined
+          ? await findOrCreateYearGroup(client, userId, year)
+          : await findOwnedGroup(client, userId, groupId);
+      if (!group)
+        throw new TransactionAbort(404, { error: 'Target group not found' });
+      const { groupInternalId, groupExternalId, year: targetYear } = group;
 
       // Check year locks for main lists
       if (list.is_main) {
@@ -567,24 +551,24 @@ function createGroupService(deps = {}) {
       }
 
       await acquireTransactionLocks(client, LOCK_NAMESPACES.LISTS_GROUP, [
-        targetGroupId,
+        groupInternalId,
       ]);
 
       // Get max sort_order in target group
       const maxOrder = await client.query(
         `SELECT COALESCE(MAX(sort_order), -1) + 1 as next_order FROM lists WHERE group_id = $1`,
-        [targetGroupId]
+        [groupInternalId]
       );
 
       await client.query(
         `UPDATE lists SET group_id = $1, year = $2, sort_order = $3, updated_at = NOW() WHERE id = $4`,
-        [targetGroupId, targetYear, maxOrder.rows[0].next_order, list.id]
+        [groupInternalId, targetYear, maxOrder.rows[0].next_order, list.id]
       );
 
       // Auto-delete empty year-groups and "Uncategorized"
       await deleteGroupIfEmptyAutoGroup(client, list.group_id);
 
-      return { oldYear, targetYear, targetGroupId };
+      return { oldYear, targetYear, groupExternalId };
     });
   }
 

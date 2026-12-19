@@ -1,23 +1,8 @@
 const { ensureDb } = require('../postgres');
 
 /**
- * Raw `lists` row as selected by this repository. Column types follow the
- * schema: `id` SERIAL, `_id`/`user_id`/`name` TEXT NOT NULL, `year` INTEGER
- * (nullable), `is_main` BOOLEAN DEFAULT FALSE, `group_id` INTEGER referencing
- * list_groups(id) (nullable), `sort_order` INTEGER DEFAULT 0, and the two
- * TIMESTAMPTZ audit columns (returned by pg as Date).
- *
- * @typedef {Object} ListRow
- * @property {number} id
- * @property {string} _id
- * @property {string} user_id
- * @property {string} name
- * @property {number|null} year
- * @property {boolean|null} is_main
- * @property {number|null} group_id
- * @property {number|null} sort_order
- * @property {Date|null} created_at
- * @property {Date|null} updated_at
+ * @typedef {Pick<import('../schema/database').ListsRow,
+ * 'id'|'_id'|'user_id'|'name'|'year'|'is_main'|'group_id'|'sort_order'|'created_at'|'updated_at'>} ListRow
  */
 
 /**
@@ -30,7 +15,7 @@ const { ensureDb } = require('../postgres');
  * @property {string} name
  * @property {number|null} year
  * @property {boolean|null} isMain
- * @property {number|null} groupId
+ * @property {number} groupInternalId
  * @property {number|null} sortOrder
  * @property {Date|null} createdAt
  * @property {Date|null} updatedAt
@@ -58,7 +43,7 @@ function mapListRow(row) {
     name: row.name,
     year: row.year,
     isMain: row.is_main,
-    groupId: row.group_id,
+    groupInternalId: row.group_id,
     sortOrder: row.sort_order,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

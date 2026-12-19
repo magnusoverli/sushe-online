@@ -110,7 +110,7 @@ function createListService(deps = {}) {
       name: row.name,
       year: row.year,
       isMain: row.is_main,
-      groupId: row.group_id,
+      groupInternalId: row.group_id,
       groupExternalId: row.group_external_id,
       groupName: row.group_name,
       groupYear: row.group_year,

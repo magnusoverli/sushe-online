@@ -361,7 +361,11 @@ describe('group-service', () => {
     const service = createGroupService({
       db: pool,
       logger,
-      findOrCreateUncategorizedGroup: async () => 99,
+      findOrCreateUncategorizedGroup: async () => ({
+        groupInternalId: 99,
+        groupExternalId: 'default',
+        year: null,
+      }),
     });
 
     await assert.rejects(

@@ -45,13 +45,19 @@ function createListManagementOperations(deps = {}) {
   }
 
   return {
-    checkDuplicateListName: (client, userId, name, groupId, excludeListId) =>
+    checkDuplicateListName: (
+      client,
+      userId,
+      name,
+      groupInternalId,
+      excludeListId
+    ) =>
       checkDuplicateListName(
         client,
         ctx.TransactionAbort,
         userId,
         name,
-        groupId,
+        groupInternalId,
         excludeListId
       ),
     bulkUpdate: (userId, updates) => bulkUpdate(ctx, userId, updates),
