@@ -6,7 +6,6 @@ const {
 const {
   gothicHeaderComponent,
 } = require('../../templates/gothic-header-component');
-const { gothicSidebarHead } = require('../../templates/gothic-sidebar-parts');
 
 async function renderGothic(page, content) {
   await page.goto('/login');
@@ -22,13 +21,11 @@ test('rail gems keep their solid interiors over light and dark content', async (
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  // Cancel the spine's bottom offset so its single tile is centered.
   await renderGothic(
     page,
     `
     ${gothicHeaderComponent()}
-    <div id="content" style="position:relative;height:360px;--g-spine-thorn-lift:276px">
-      ${gothicSidebarHead()}
+    <div id="content" style="position:relative;height:360px">
       <div class="g-rule g-list-head-rule" style="width:360px;margin:auto"></div>
     </div>
     ${gothicPlayerComponent()}`
@@ -61,10 +58,8 @@ test('rail gems keep their solid interiors over light and dark content', async (
     .locator('#spotifyMiniplayer')
     .evaluate((el) => el.classList.remove('hidden'));
   expect(await sample('.g-player-rail', 'white', -2)).toEqual(mobile);
-  for (const selector of ['.g-list-head-rule', '.g-spine']) {
-    expect(await sample(selector, 'black')).toEqual(mobile);
-    expect(await sample(selector, 'white')).toEqual(mobile);
-  }
+  expect(await sample('.g-list-head-rule', 'black')).toEqual(mobile);
+  expect(await sample('.g-list-head-rule', 'white')).toEqual(mobile);
 });
 
 test('play/pause stays centered under the footer rail across desktop widths', async ({

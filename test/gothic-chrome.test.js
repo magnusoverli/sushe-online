@@ -115,7 +115,7 @@ describe('gothic app page', () => {
     assert.match(gothic, /class="g-header /);
     assert.ok(gothic.includes('S·U·S·H·E'));
     assert.ok(gothic.includes('g-sidebar-actions'));
-    assert.ok(gothic.includes('class="g-spine"'));
+    assert.ok(!gothic.includes('g-spine'));
   });
 
   it('draws the hexagonal seal in the Add album button', () => {

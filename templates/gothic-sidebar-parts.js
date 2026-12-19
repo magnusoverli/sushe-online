@@ -1,18 +1,13 @@
 /**
- * Static parts of the Gothic Precision sidebar: the collapse button, the
- * thorned spine in the left margin, and the footer actions (Create list,
+ * Static parts of the Gothic Precision sidebar: the collapse button and
+ * the footer actions (Create list,
  * Collection and Import as hexagon icon buttons). The list tree itself
  * is rendered by src/js/modules/list-nav.js.
  */
 const { gothicIcon } = require('./gothic-icons');
 const { gothicLogo } = require('./gothic-ornaments');
 
-// The thorned spine runs the full height of the sidebar; its line, thorns
-// and gem repeat as mask tiles (src/styles/gothic/app-shell.css).
-const SPINE = `<div class="g-spine" aria-hidden="true"></div>`;
-
 const gothicSidebarHead = () => `
-      ${SPINE}
       <div class="g-sidebar-head">
         <button id="sidebarToggle" type="button" class="g-sidebar-toggle" title="Toggle sidebar" aria-label="Collapse sidebar">
           ${gothicIcon('collapse', { size: 16 })}
