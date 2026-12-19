@@ -2,6 +2,13 @@
   {
     "date": "2026-12-19",
     "category": "ui",
+    "description": "Column headers now stay visible while scrolling through your album list.",
+    "hash": "950b3f08e7a352e995c5661b9e58fe91369f5d66",
+    "commitMessage": "Stick the column header and rail to the top of the list (#474)\n\n* Stick the list rail and column header to the top of the list\n\nOn desktop, the column header row now scrolls up to the top of the list\nand stays there, with the list head's thorned rail fixed just above it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n* Keep the rail sticky above locked Recommendations; mask header top gap\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-19",
+    "category": "ui",
     "description": "Removed decorative spine line from the sidebar panel.",
     "hash": "f4a9fa2018976ed2dd5266ced26a014d2d1816cb",
     "commitMessage": "Preview: sidebar without the spine line (#473)\n\n* Remove the sidebar's thorned spine and realign the sidebar\n\nThe sidebar's left padding drops from 20px to 12px, the logo centres\nacross the full sidebar width, and the footer buttons centre between\nboth sidebar edges.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ydzWFcnQQYopRJZAk\n\n* Narrow the sidebar by the 8px the spine used\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ydzWFcnQQYopRJZAk\n\n* Update sidebar width test to 16.5rem\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ydzWFcnQQYopRJZAk\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
