@@ -11,6 +11,9 @@
   html[data-ui='gothic'] #albumContainer {
     /* The list info sits just under the header's bottom rule. */
     --g-sticky-top: 0px;
+    /* The stuck rail sits so its gems' top tips (1.5px into the 14px
+       tile) touch the list's top edge, past its 10px top padding. */
+    --g-rail-sticky-top: -11.5px;
     padding: 10px 40px 72px 12px;
     scrollbar-width: none;
   }
@@ -97,14 +100,12 @@
      below it) hides rows scrolling past. */
   html[data-ui='gothic'] .g-list-head:has(~ .album-header) > .g-list-head-rule {
     position: sticky;
-    top: var(--g-sticky-top);
+    top: var(--g-rail-sticky-top);
     z-index: 11;
     height: calc(14px + 7px);
     margin-bottom: 0;
     padding-bottom: 7px;
     background: var(--g-ground);
-    /* Also covers the list's 10px top padding, which sticky keeps clear. */
-    box-shadow: 0 -10px 0 var(--g-ground);
     box-sizing: border-box;
   }
 
@@ -164,7 +165,7 @@
   }
 
   html[data-ui='gothic'] #albumContainer > .g-list-head ~ .album-header {
-    top: calc(var(--g-sticky-top) + 21px);
+    top: calc(var(--g-rail-sticky-top) + 21px);
   }
 
   html[data-ui='gothic'] .album-header > div {
