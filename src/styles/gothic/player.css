@@ -19,11 +19,9 @@ html[data-ui='gothic'] {
   --g-player-rail-clear: 160px;
 }
 
-/* The cover rises above the footer: the sidebar spine's last thorns and
-   the sidebar actions sit clear of it. */
+/* The cover rises above the footer: the sidebar actions sit clear of it. */
 @media (min-width: 1024px) {
   html[data-ui='gothic'] {
-    --g-spine-thorn-lift: calc(var(--g-player-art-lift) + 14px);
     --g-sidebar-actions-lift: 12px;
   }
 }

@@ -771,7 +771,7 @@ describe('templates utilities', () => {
       const layoutCss = readStyle('app/layout.css');
 
       const shell = readStyle('gothic/header.css');
-      assert.ok(shell.includes('--sidebar-width: 17rem'));
+      assert.ok(shell.includes('--sidebar-width: 16.5rem'));
       assert.ok(
         layoutCss.includes('grid-template-columns: var(--sidebar-width) 1fr')
       );
