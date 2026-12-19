@@ -1,4 +1,5 @@
 const { ensureDb } = require('../../db/postgres');
+const { recordAuditEvent } = require('../../db/repositories/audit-events');
 
 function isOrphanedAlbum(album) {
   return album.artist === null && album.album === null && !album.has_cover;
@@ -283,6 +284,18 @@ async function findManualAlbumsForReconciliation(ctx, options = {}) {
   };
 }
 
+function summarizeImpact(rows) {
+  return {
+    affectedLists: rows.map(({ list_id, list_name, year, username }) => ({
+      listId: list_id,
+      listName: list_name,
+      year,
+      username,
+    })),
+    affectedYears: [...new Set(rows.map((row) => row.year))],
+  };
+}
+
 async function mergeManualAlbum(
   ctx,
   manualAlbumId,
@@ -292,7 +305,7 @@ async function mergeManualAlbum(
   const { db, log, duplicateService } = ctx;
   const { syncMetadata = true, adminUserId = null } = options;
 
-  log.info(`Merging manual album ${manualAlbumId} into ${canonicalAlbumId}`);
+  log.info('Merging manual album', { manualAlbumId, canonicalAlbumId });
 
   if (!manualAlbumId || !manualAlbumId.startsWith('manual-')) {
     throw new Error('Invalid manual album ID');
@@ -333,66 +346,44 @@ async function mergeManualAlbum(
     [manualAlbumId]
   );
 
-  const affectedLists = affectedResult.rows;
-  const affectedYears = [...new Set(affectedLists.map((list) => list.year))];
+  const impact = summarizeImpact(affectedResult.rows);
 
   const mergeResult = await duplicateService.mergeAlbums(
     canonicalAlbumId,
     manualAlbumId,
     {
       mergeMetadata: syncMetadata,
+      beforeCommit: (client, result) =>
+        recordAuditEvent(client, {
+          type: 'manual_album_merged',
+          title: 'Manual album merged',
+          adminUserId,
+          data: {
+            manualAlbumId,
+            canonicalAlbumId,
+            canonicalArtist: canonicalAlbum.artist,
+            canonicalAlbum: canonicalAlbum.album,
+            syncMetadata,
+            updatedListItems: result.listItemsUpdated || 0,
+            affectedLists: impact.affectedLists.map((list) => list.listName),
+            affectedYears: impact.affectedYears,
+            mergeResult: result,
+          },
+        }),
     }
   );
-
   const updatedCount = mergeResult.listItemsUpdated || 0;
-
-  try {
-    await db.raw(
-      `
-      INSERT INTO admin_events (event_type, event_data, created_by)
-      VALUES ($1, $2, $3)
-    `,
-      [
-        'manual_album_merged',
-        JSON.stringify({
-          manualAlbumId,
-          canonicalAlbumId,
-          canonicalArtist: canonicalAlbum.artist,
-          canonicalAlbum: canonicalAlbum.album,
-          syncMetadata,
-          updatedListItems: updatedCount,
-          affectedLists: affectedLists.map((list) => list.list_name),
-          affectedYears,
-          mergeResult,
-        }),
-        adminUserId,
-      ]
-    );
-  } catch (error) {
-    log.warn('Manual merge completed but admin event insert failed', {
-      error: error.message,
-      manualAlbumId,
-      canonicalAlbumId,
-    });
-  }
-
-  log.info(
-    `Merged manual album: ${updatedCount} list_items updated, ` +
-      `${affectedLists.length} lists affected, years: ${affectedYears.join(', ')}`
-  );
+  log.info('Merged manual album', {
+    updatedCount,
+    affectedYears: impact.affectedYears,
+  });
 
   return {
     success: true,
     manualAlbumId,
     canonicalAlbumId,
     updatedListItems: updatedCount,
-    affectedLists: affectedLists.map((list) => ({
-      listId: list.list_id,
-      listName: list.list_name,
-      year: list.year,
-      username: list.username,
-    })),
-    affectedYears,
+    ...impact,
     syncedMetadata: syncMetadata
       ? {
           artist: canonicalAlbum.artist,
@@ -410,72 +401,46 @@ async function deleteOrphanedReferences(ctx, albumId, adminUserId) {
     throw new Error('albumId must be a manual album (manual-* prefix)');
   }
 
-  const albumCheck = await db.raw(
-    'SELECT album_id FROM albums WHERE album_id = $1',
-    [albumId]
-  );
-  if (albumCheck.rows.length > 0) {
-    throw new Error('Album exists in albums table - not orphaned');
-  }
+  const result = await db.withTransaction(async (client) => {
+    const albumCheck = await client.query(
+      'SELECT album_id FROM albums WHERE album_id = $1',
+      [albumId]
+    );
+    if (albumCheck.rows.length > 0) {
+      throw new Error('Album exists in albums table - not orphaned');
+    }
 
-  const affectedResult = await db.raw(
-    `
-    SELECT DISTINCT
-      l._id as list_id,
-      l.name as list_name,
-      l.year,
-      u.username
-    FROM list_items li
-    JOIN lists l ON li.list_id = l._id
-    JOIN users u ON l.user_id = u._id
-    WHERE li.album_id = $1
-  `,
-    [albumId]
-  );
-
-  const affectedLists = affectedResult.rows;
-  const affectedYears = [...new Set(affectedLists.map((list) => list.year))];
-
-  const deleteResult = await db.raw(
-    'DELETE FROM list_items WHERE album_id = $1',
-    [albumId]
-  );
-  const deletedCount = deleteResult.rowCount;
-
-  await db.raw(
-    `
-    INSERT INTO admin_events (event_type, event_data, created_by)
-    VALUES ($1, $2, $3)
-  `,
-    [
-      'orphaned_album_deleted',
-      JSON.stringify({
-        albumId,
-        deletedListItems: deletedCount,
-        affectedLists: affectedLists.map((list) => list.list_name),
-        affectedYears,
-      }),
+    const { rows } = await client.query(
+      `WITH removed AS (
+       DELETE FROM list_items WHERE album_id = $1
+         AND NOT EXISTS (SELECT 1 FROM albums WHERE album_id = $1)
+       RETURNING list_id
+     )
+     SELECT l._id AS list_id, l.name AS list_name, l.year, u.username
+     FROM removed JOIN lists l ON removed.list_id = l._id
+     JOIN users u ON l.user_id = u._id`,
+      [albumId]
+    );
+    const impact = summarizeImpact(rows);
+    const deletedListItems = rows.length;
+    await recordAuditEvent(client, {
+      type: 'orphaned_album_deleted',
+      title: 'Orphaned album references cleaned up',
       adminUserId,
-    ]
-  );
-
+      data: {
+        albumId,
+        deletedListItems,
+        affectedLists: impact.affectedLists.map((list) => list.listName),
+        affectedYears: impact.affectedYears,
+      },
+    });
+    return { albumId, deletedListItems, ...impact };
+  });
   log.info('Orphaned album references deleted', {
     albumId,
-    deletedCount,
-    affectedYears,
+    deletedCount: result.deletedListItems,
   });
-
-  return {
-    albumId,
-    deletedListItems: deletedCount,
-    affectedLists: affectedLists.map((list) => ({
-      listId: list.list_id,
-      listName: list.list_name,
-      year: list.year,
-      username: list.username,
-    })),
-    affectedYears,
-  };
+  return result;
 }
 
 function createManualReconciliationService(deps = {}) {

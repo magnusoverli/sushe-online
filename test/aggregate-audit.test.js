@@ -748,16 +748,6 @@ describe('aggregate-audit', () => {
             },
           ],
         },
-        // Query 3: Insert admin event
-        {
-          rows: [
-            {
-              id: 'event-123',
-              type: 'album_merge',
-              created_at: new Date().toISOString(),
-            },
-          ],
-        },
       ];
 
       const pool = createMockPool(queryResults);

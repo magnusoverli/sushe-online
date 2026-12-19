@@ -243,11 +243,9 @@ module.exports = (app, deps) => {
         );
 
         // Recompute aggregate lists for affected years
-        if (result.affectedYears && result.affectedYears.length > 0) {
-          result.recomputeResults = await recomputeAffectedYears(
-            result.affectedYears
-          );
-        }
+        const recomputeResults = result.affectedYears.length
+          ? await recomputeAffectedYears(result.affectedYears)
+          : undefined;
 
         logger.info('Manual album merged', {
           manualAlbumId,
@@ -257,7 +255,7 @@ module.exports = (app, deps) => {
           adminId: req.user._id,
         });
 
-        res.json(result);
+        res.json({ ...result, recomputeResults });
       } catch (error) {
         logger.error('Error merging manual album', {
           error: error.message,

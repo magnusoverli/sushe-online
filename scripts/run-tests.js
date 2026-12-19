@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 const integrationTests = [
   'test/integration/pg19-upgrade.test.js',
   'test/integration/pg19-release.test.js',
+  'test/integration/manual-audit.test.js',
   'test/integration/list-write-efficiency.test.js',
   'test/integration/listening-room-shares.test.js',
   'test/integration/oauth-refresh.test.js',
