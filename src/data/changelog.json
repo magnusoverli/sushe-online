@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-19",
+    "category": "perf",
+    "description": "Faster album edits, list saves, and duplicate checks.",
+    "hash": "7871766b674c9cd8c831e1ececedf5d9ec04c34a",
+    "commitMessage": "Speed up single-album edits, small list saves and duplicate checks (#472)\n\n* Speed up single-album edits, small list saves and duplicate checks\n\n- Keep acknowledged field edits through queued list writes and load saved tracks before external lookups.\n- Save both comments atomically, reuse single-item queries and skip redundant list writes and notifications.\n- Publish versioned album metadata after commit and resolve affected owners once.\n- Consolidate verified redundant indexes and refresh cached duplicate candidates using PostgreSQL snapshots while scoring every eligible album.\n- Cover migration safety, concurrency, revision conflicts, exports and browser interactions.\n\n* Preserve confirmed field edits in queued full-list saves\n\n- Reconcile the list before selecting PATCH or PUT and retain the original edit for conflict retries.\n- Test that a queued PUT keeps a confirmed country change, the requested comment and the revision guard."
+  },
+  {
     "date": "2026-12-18",
     "category": "perf",
     "description": "Faster list switching, album transfers, and bulk metadata updates.",
