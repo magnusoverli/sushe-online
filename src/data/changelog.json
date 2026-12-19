@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-19",
+    "category": "ui",
+    "description": "Removed decorative spine line from the sidebar panel.",
+    "hash": "f4a9fa2018976ed2dd5266ced26a014d2d1816cb",
+    "commitMessage": "Preview: sidebar without the spine line (#473)\n\n* Remove the sidebar's thorned spine and realign the sidebar\n\nThe sidebar's left padding drops from 20px to 12px, the logo centres\nacross the full sidebar width, and the footer buttons centre between\nboth sidebar edges.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ydzWFcnQQYopRJZAk\n\n* Narrow the sidebar by the 8px the spine used\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ydzWFcnQQYopRJZAk\n\n* Update sidebar width test to 16.5rem\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8ydzWFcnQQYopRJZAk\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-19",
     "category": "perf",
     "description": "Faster album edits, list saves, and duplicate checks.",
     "hash": "7871766b674c9cd8c831e1ececedf5d9ec04c34a",
