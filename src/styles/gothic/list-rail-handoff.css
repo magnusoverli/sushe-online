@@ -83,8 +83,11 @@
       transform-origin: right center;
     }
 
+    /* Hidden (not just transparent) once fully faded, so the buttons stop
+       taking clicks; visibility only flips at the very end. */
     @keyframes g-list-head-fade {
       to {
+        visibility: hidden;
         opacity: 0;
         scale: 0.8;
       }
