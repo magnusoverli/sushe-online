@@ -173,7 +173,7 @@ function createListFetchers(deps = {}) {
         name: row.name,
         year: row.year,
         isMain: row.is_main,
-        groupId: row.group_id,
+        groupInternalId: row.group_id,
         sortOrder: row.sort_order,
         createdAt: row.created_at,
         updatedAt: row.updated_at,

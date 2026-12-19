@@ -5,27 +5,14 @@ const { ensureDb } = require('../postgres');
  * findWithAlbumData(). Album-side columns are nullable because the join is a
  * LEFT JOIN (and because those columns are nullable in the schema).
  *
- * @typedef {Object} ListItemAlbumRow
- * @property {string} _id
- * @property {string} list_id
- * @property {number} position
- * @property {string|null} comments
- * @property {string|null} comments_2
- * @property {string|null} album_id
- * @property {string|null} primary_track
- * @property {string|null} secondary_track
- * @property {boolean} is_disqualified
- * @property {string|null} disqualification_reason
- * @property {string|null} artist
- * @property {string|null} album
- * @property {string|null} release_date
- * @property {string|null} country
- * @property {string|null} genre_1
- * @property {string|null} genre_2
- * @property {Object[]|null} tracks
- * @property {string|null} cover_image_format
- * @property {string|null} summary
- * @property {string|null} summary_source
+ * @typedef {Pick<import('../schema/database').ListItemsRow,
+ * '_id'|'list_id'|'position'|'comments'|'comments_2'|'album_id'|'primary_track'|
+ * 'secondary_track'|'is_disqualified'|'disqualification_reason'>} ItemColumns
+ * @typedef {Pick<import('../schema/database').AlbumsRow,
+ * 'artist'|'album'|'release_date'|'country'|'genre_1'|'genre_2'|
+ * 'cover_image_format'|'summary'|'summary_source'>} AlbumColumns
+ * @typedef {ItemColumns & {[K in keyof AlbumColumns]: AlbumColumns[K] | null}
+ *   & {tracks: Object[]|null}} ListItemAlbumRow
  */
 
 /**

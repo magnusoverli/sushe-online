@@ -115,8 +115,16 @@ function setupListWrite(t, failCommit = false) {
       year: 2026,
       is_main: false,
     }),
-    findOrCreateYearGroup: async () => ({ groupId: 1, year: 2026 }),
-    findOrCreateUncategorizedGroup: async () => 1,
+    findOrCreateYearGroup: async () => ({
+      groupInternalId: 1,
+      groupExternalId: 'year',
+      year: 2026,
+    }),
+    findOrCreateUncategorizedGroup: async () => ({
+      groupInternalId: 1,
+      groupExternalId: 'default',
+      year: null,
+    }),
     acquireYearLocks: async () => {},
     validateMainListNotLocked: async () => {},
   });

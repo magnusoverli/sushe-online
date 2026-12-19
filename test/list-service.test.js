@@ -839,7 +839,8 @@ describe('list-service write operations', () => {
     };
     const deps = createServiceDeps(pool);
     deps.helpers.findOrCreateYearGroup = mock.fn(async () => ({
-      groupId: 42,
+      groupInternalId: 42,
+      groupExternalId: 'year-group',
       year: 2018,
     }));
     const service = createListService(deps);
@@ -852,6 +853,8 @@ describe('list-service write operations', () => {
 
     assert.strictEqual(demotedPreviousMain, true);
     assert.strictEqual(insertParams[5], true);
+    assert.strictEqual(insertParams[4], 42);
+    assert.strictEqual(result.groupId, 'year-group');
     assert.strictEqual(result.isMain, true);
   });
 
@@ -887,7 +890,11 @@ describe('list-service write operations', () => {
     };
 
     const deps = createServiceDeps(pool);
-    deps.helpers.findOrCreateUncategorizedGroup = mock.fn(async () => 42);
+    deps.helpers.findOrCreateUncategorizedGroup = mock.fn(async () => ({
+      groupInternalId: 42,
+      groupExternalId: 'uncategorized',
+      year: null,
+    }));
 
     const service = createListService(deps);
     const result = await service.createList('user1', { name: 'New List' });
@@ -895,7 +902,7 @@ describe('list-service write operations', () => {
     assert.strictEqual(result.name, 'New List');
     assert.strictEqual(result.year, null);
     assert.strictEqual(result.count, 0);
-    assert.strictEqual(result.groupId, null);
+    assert.strictEqual(result.groupId, 'uncategorized');
     assert.strictEqual(
       deps.helpers.findOrCreateUncategorizedGroup.mock.calls.length,
       1

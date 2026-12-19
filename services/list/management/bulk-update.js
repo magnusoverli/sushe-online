@@ -144,15 +144,14 @@ async function bulkUpdate(ctx, userId, updates) {
       }
 
       if (year !== undefined && newYear !== oldYear) {
-        const groupId =
+        const { groupInternalId } =
           newYear === null
             ? await ctx.findOrCreateUncategorizedGroup(client, userId)
-            : (await ctx.findOrCreateYearGroup(client, userId, newYear))
-                .groupId;
+            : await ctx.findOrCreateYearGroup(client, userId, newYear);
         const duplicate = await client.query(
           `SELECT 1 FROM lists destination JOIN lists source ON source._id = $1
           WHERE destination.group_id = $2 AND destination.name = source.name AND destination._id <> source._id`,
-          [listId, groupId]
+          [listId, groupInternalId]
         );
         if (duplicate.rows.length)
           throw new ctx.TransactionAbort(409, {
@@ -162,7 +161,7 @@ async function bulkUpdate(ctx, userId, updates) {
           `UPDATE lists SET group_id = $1,
           sort_order = (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM lists WHERE group_id = $1)
           WHERE _id = $2`,
-          [groupId, listId]
+          [groupInternalId, listId]
         );
       }
 

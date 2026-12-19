@@ -5,96 +5,10 @@
  * Runtime no-op — this file only exists so that other modules can reference
  * its typedefs via `@typedef` imports for editor tooltips and `// @ts-check`.
  *
- * Shapes are derived from the migration files under db/migrations/migrations
- * and mirrored in the field maps in db/index.js.
+ * Raw PostgreSQL rows are generated in schema/database.d.ts. Mapped objects
+ * are defined by the repository or mapper that returns them.
  *
- * Keep in sync when columns are added or removed. The canonical source is the
- * migration-owned DB schema; this file is a reflection of it for editor tooling.
- */
-
-/**
- * @typedef {Object} User
- * @property {string} _id
- * @property {string} [email]
- * @property {string} [username]
- * @property {string} [hash]
- * @property {string} [accentColor]
- * @property {string} [timeFormat]
- * @property {string} [dateFormat]
- * @property {string} [lastSelectedList]
- * @property {string} [role]
- * @property {Date} [adminGrantedAt]
- * @property {Object} [spotifyAuth]
- * @property {Object} [tidalAuth]
- * @property {string} [tidalCountry]
- * @property {string} [musicService]
- * @property {string} [resetToken]
- * @property {string} [resetExpires] - Epoch ms. The column is BIGINT (migration
- *   066) and no int8 type parser is installed, so node-postgres hands this back
- *   as a string. Expiry is compared in SQL; do not do JS arithmetic on it
- *   without converting first.
- * @property {Date} [createdAt]
- * @property {Date} [updatedAt]
- * @property {Date} [lastActivity]
- * @property {Date} [listSetupDismissedUntil]
- * @property {string} [approvalStatus]
- * @property {Object} [columnVisibility]
- */
-
-/**
- * @typedef {Object} List
- * @property {string} _id
- * @property {string} userId
- * @property {string} name
- * @property {Object} [data]
- * @property {number} [year]
- * @property {boolean} [isMain]
- * @property {string} [groupId]
- * @property {number} [sortOrder]
- * @property {Date} [createdAt]
- * @property {Date} [updatedAt]
- */
-
-/**
- * @typedef {Object} ListItem
- * @property {string} _id
- * @property {string} listId
- * @property {number} position
- * @property {string} [albumId]
- * @property {string} [comments]
- * @property {string} [comments2]
- * @property {string} [primaryTrack]
- * @property {string} [secondaryTrack]
- * @property {Date} [createdAt]
- * @property {Date} [updatedAt]
- */
-
-/**
- * @typedef {Object} Album
- * @property {number} _id
- * @property {string} albumId
- * @property {string} [artist]
- * @property {string} [album]
- * @property {string} [releaseDate]
- * @property {string} [country]
- * @property {string} [genre1]
- * @property {string} [genre2]
- * @property {Object[]} [tracks]
- * @property {Buffer|string} [coverImage]
- * @property {string} [coverImageFormat]
- * @property {Date} [createdAt]
- * @property {Date} [updatedAt]
- */
-
-/**
- * @typedef {Object} ListGroup
- * @property {string} _id
- * @property {string} userId
- * @property {string} name
- * @property {number} [year]
- * @property {number} [sortOrder]
- * @property {Date} [createdAt]
- * @property {Date} [updatedAt]
+ * @typedef {NonNullable<ReturnType<typeof import('./schema/users').mapUserRow>>} User
  */
 
 /**

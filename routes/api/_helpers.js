@@ -427,7 +427,7 @@ function createHelpers(deps) {
    * @param {Object} queryable - Database client (transaction) or pool
    * @param {string} userId - The user's _id
    * @param {number|string} year - The year value to find/create a group for
-   * @returns {Promise<{groupId: number, year: number}>} The serial group id and validated year
+   * @returns {ReturnType<typeof findOrInsertAutoGroup>}
    * @throws {TransactionAbort} If year validation fails
    */
   async function findOrCreateYearGroup(queryable, userId, year) {
@@ -439,8 +439,7 @@ function createHelpers(deps) {
     }
     const validYear = yearValidation.value;
 
-    const groupId = await resolveAutoGroup(queryable, userId, validYear);
-    return { groupId, year: validYear };
+    return resolveAutoGroup(queryable, userId, validYear);
   }
 
   /**
@@ -448,7 +447,7 @@ function createHelpers(deps) {
    *
    * @param {Object} queryable - Database client (transaction) or pool
    * @param {string} userId - The user's _id
-   * @returns {Promise<number>} The serial group id
+   * @returns {ReturnType<typeof findOrInsertAutoGroup>}
    */
   async function findOrCreateUncategorizedGroup(queryable, userId) {
     assertTransactionalQueryable(queryable, 'findOrCreateUncategorizedGroup');
@@ -474,20 +473,20 @@ function createHelpers(deps) {
    * Custom (user-created) groups are left untouched.
    *
    * @param {Object} queryable - Database client (transaction) or pool
-   * @param {number} groupId - The serial group id to check
+   * @param {number} groupInternalId - The serial group id to check
    */
-  async function deleteGroupIfEmptyAutoGroup(queryable, groupId) {
-    if (!groupId) return;
+  async function deleteGroupIfEmptyAutoGroup(queryable, groupInternalId) {
+    if (!groupInternalId) return;
 
     const groupCount = await queryable.query(
       `SELECT COUNT(*) as count FROM lists WHERE group_id = $1`,
-      [groupId]
+      [groupInternalId]
     );
 
     if (parseInt(groupCount.rows[0].count, 10) === 0) {
       const groupResult = await queryable.query(
         `SELECT year, name FROM list_groups WHERE id = $1`,
-        [groupId]
+        [groupInternalId]
       );
 
       if (groupResult.rows.length > 0) {
@@ -498,7 +497,7 @@ function createHelpers(deps) {
 
         if (isYearGroup || isUncategorized) {
           await queryable.query(`DELETE FROM list_groups WHERE id = $1`, [
-            groupId,
+            groupInternalId,
           ]);
         }
       }

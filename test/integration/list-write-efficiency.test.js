@@ -51,7 +51,7 @@ async function withLibrary(run) {
     await client.query(
       `INSERT INTO lists(_id,user_id,name,group_id,year,sort_order) VALUES
       ($1,$3,'source',$4,2026,1),($2,$3,'target',$4,2026,2)`,
-      [source, target, user, group]
+      [source, target, user, group.groupInternalId]
     );
     await client.query(
       `INSERT INTO albums(album_id,artist,album,country,genre_2,summary,tracks)
@@ -543,9 +543,11 @@ test('auto-group conflicts reuse the id; reorders only version moved items', asy
       ).rows[0].ctid;
     for (const year of [null, 2026]) {
       const get = () => findOrInsertAutoGroup(client, randomUUID(), user, year);
-      const id = await get();
+      const group = await get();
+      const id = group.groupInternalId;
+      assert.equal(typeof group.groupExternalId, 'string');
       const before = await tuple(id);
-      assert.equal(await get(), id);
+      assert.deepEqual(await get(), group);
       assert.equal(await tuple(id), before);
     }
     await client.query(

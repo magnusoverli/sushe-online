@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { logSafeUrl } = require('../utils/log-url');
 
 test('request logging redacts reset links and encoded OAuth credentials without changing ordinary URLs', () => {
+  assert.equal(logSafeUrl(undefined), undefined);
   assert.equal(logSafeUrl('/api/lists?q=My%20List'), '/api/lists?q=My%20List');
   for (const url of [
     '/reset/private-token',

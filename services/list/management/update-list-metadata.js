@@ -1,13 +1,14 @@
 const { checkDuplicateListName } = require('./check-duplicate-list-name');
+const { findOwnedGroup } = require('../../../db/repositories/auto-list-groups');
 const { withListTransaction, recordAggregateYears } = require('../transaction');
 
 async function destinationFields(ctx, client, userId, list, target) {
-  const { groupId, year, name } = target;
+  const { groupInternalId, year, name } = target;
   const fields = [];
-  if (groupId !== list.group_id) {
+  if (groupInternalId !== list.group_id) {
     const order = await client.query(
       'SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_order FROM lists WHERE group_id = $1',
-      [groupId]
+      [groupInternalId]
     );
     fields.push({ column: 'sort_order', value: order.rows[0].next_order });
     await checkDuplicateListName(
@@ -15,7 +16,7 @@ async function destinationFields(ctx, client, userId, list, target) {
       ctx.TransactionAbort,
       userId,
       name,
-      groupId,
+      groupInternalId,
       list._id
     );
   }
@@ -69,17 +70,13 @@ async function updateListMetadata(ctx, listId, userId, updates) {
         });
       }
 
-      const groupResult = await client.query(
-        `SELECT id, year FROM list_groups WHERE _id = $1 AND user_id = $2`,
-        [newGroupId, userId]
-      );
-
-      if (groupResult.rows.length === 0) {
+      const group = await findOwnedGroup(client, userId, newGroupId);
+      if (!group) {
         throw new ctx.TransactionAbort(400, { error: 'Invalid group' });
       }
 
-      targetGroupId = groupResult.rows[0].id;
-      targetYear = groupResult.rows[0].year;
+      targetGroupId = group.groupInternalId;
+      targetYear = group.year;
       fields.push({ column: 'group_id', value: targetGroupId });
       fields.push({ column: 'year', value: targetYear });
     } else if (year !== undefined) {
@@ -89,11 +86,11 @@ async function updateListMetadata(ctx, listId, userId, updates) {
       }
       targetYear = year === null ? null : yearValidation.value;
       fields.push({ column: 'year', value: targetYear });
-      targetGroupId =
+      const group =
         targetYear === null
           ? await ctx.findOrCreateUncategorizedGroup(client, userId)
-          : (await ctx.findOrCreateYearGroup(client, userId, targetYear))
-              .groupId;
+          : await ctx.findOrCreateYearGroup(client, userId, targetYear);
+      targetGroupId = group.groupInternalId;
       fields.push({ column: 'group_id', value: targetGroupId });
     }
 
@@ -126,7 +123,7 @@ async function updateListMetadata(ctx, listId, userId, updates) {
 
     fields.push(
       ...(await destinationFields(ctx, client, userId, list, {
-        groupId: targetGroupId,
+        groupInternalId: targetGroupId,
         year: targetYear,
         name: newName?.trim() || list.name,
       }))

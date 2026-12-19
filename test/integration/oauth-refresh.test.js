@@ -2,12 +2,13 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { Pool } = require('pg');
+const { PgDatastore } = require('../../db/postgres');
 const { saveRefreshedToken } = require('../../db/repositories/oauth-refresh');
 
 test('rotated OAuth persistence cannot resurrect a disconnected or reconnected provider', async () => {
   assert.ok(process.env.DATABASE_URL);
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  const db = { raw: (sql, params) => pool.query(sql, params) };
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const db = new PgDatastore(pool);
   const id = randomUUID();
   const original = { access_token: 'old', refresh_token: 'original' };
   const rotated = { access_token: 'new', refresh_token: 'rotated' };
@@ -24,6 +25,15 @@ test('rotated OAuth persistence cannot resurrect a disconnected or reconnected p
     );
     assert.equal(
       await saveRefreshedToken(db, id, 'spotifyAuth', rotated, 'original'),
+      true
+    );
+    // Both prepared statements must be reusable on the same connection.
+    await pool.query('UPDATE users SET tidal_auth=$2 WHERE _id=$1', [
+      id,
+      original,
+    ]);
+    assert.equal(
+      await saveRefreshedToken(db, id, 'tidalAuth', rotated, 'original'),
       true
     );
     assert.equal(

@@ -8,7 +8,7 @@ function mapSingleListRowToList(listRow) {
     name: listRow.list_name,
     year: listRow.list_year,
     isMain: listRow.list_is_main,
-    groupId: listRow.list_group_id,
+    groupInternalId: listRow.list_group_id,
     groupExternalId: listRow.group_external_id,
     groupName: listRow.group_name,
     groupYear: listRow.group_year,

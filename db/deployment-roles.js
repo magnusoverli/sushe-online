@@ -11,13 +11,16 @@ function deploymentRoles(env = process.env) {
   /** @type {Record<string, string>} */
   const roles = {};
   for (const [name, key] of Object.entries(keys)) {
-    const config = databaseConfig(env[key]);
-    identifier(config.user);
-    if (config.user === 'postgres' || config.user.startsWith('pg_'))
+    const url = env[key];
+    if (!url) throw new Error(`${key} is required`);
+    const { user } = databaseConfig(url);
+    if (!user) throw new Error(`${key} must specify a database role`);
+    identifier(user);
+    if (user === 'postgres' || user.startsWith('pg_'))
       throw new Error(
         'Application identities must not use PostgreSQL administrator or reserved roles'
       );
-    roles[name] = config.user;
+    roles[name] = user;
   }
   if (new Set(Object.values(roles)).size !== 5)
     throw new Error(

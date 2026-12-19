@@ -1632,12 +1632,14 @@ function createDuplicateService(deps = {}) {
     }
 
     const result = await db.withTransaction(async (client) => {
-      return mergeAlbumsWithinTransaction(
+      const merged = await mergeAlbumsWithinTransaction(
         client,
         keepAlbumId,
         deleteAlbumId,
         options
       );
+      await options.beforeCommit?.(client, merged);
+      return merged;
     });
     invalidateAlbumCoverCache(keepAlbumId);
     invalidateAlbumCoverCache(deleteAlbumId);

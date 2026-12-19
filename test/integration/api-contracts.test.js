@@ -9,6 +9,51 @@ const {
   extensionTokenLookup,
 } = require('../../services/auth-utils-service');
 
+async function checkGroupIds(api, auth, created) {
+  const send = (request) => request.set('Authorization', auth);
+  const list = `/api/lists/${created._id}`;
+  async function verify(expected) {
+    assert.equal(typeof expected, 'string');
+    const metadata = await send(api.get('/api/lists')).expect(200);
+    assert.equal(metadata.body[created._id].groupId, expected);
+    const exported = await send(api.get(`${list}?export=true`)).expect(200);
+    assert.equal(exported.body._metadata.group_id, expected);
+    const groups = await send(api.get('/api/groups')).expect(200);
+    assert.ok(groups.body.some((group) => group._id === expected));
+    return groups.body;
+  }
+  await verify(created.groupId);
+  const moved = await send(api.post(`${list}/move`))
+    .send({ year: 2024 })
+    .expect(200);
+  const groups = await verify(moved.body.groupId);
+  assert.ok(!groups.some((group) => group._id === created.groupId));
+  const yearly = await send(api.post('/api/lists'))
+    .send({ name: 'Yearly', year: 2024 })
+    .expect(201);
+  assert.equal(yearly.body.groupId, moved.body.groupId);
+  const custom = await send(api.post('/api/groups'))
+    .send({ name: 'Collection' })
+    .expect(201);
+  const groupId = custom.body._id;
+  const customMove = await send(api.post(`${list}/move`))
+    .send({ groupId })
+    .expect(200);
+  assert.equal(customMove.body.groupId, groupId);
+  await verify(groupId);
+  const other = await send(api.post('/api/lists'))
+    .send({ name: 'Other', groupId })
+    .expect(201);
+  assert.equal(other.body.groupId, groupId);
+  await send(api.delete(`/api/groups/${groupId}`)).expect(409);
+  await send(api.delete(`/api/groups/${groupId}?force=true`)).expect(200);
+  const remaining = await send(api.get('/api/groups')).expect(200);
+  const fallback = remaining.body.find(
+    (group) => group.name === 'Uncategorized'
+  );
+  await verify(fallback._id);
+}
+
 async function checkComments(api, pool, id, auth, otherAuth) {
   const albumId = randomUUID();
   const path = `/api/lists/${id}/items/${albumId}`;
@@ -160,6 +205,7 @@ test(
       );
       assert.deepEqual(results.map((r) => r.status).sort(), [200, 412]);
       await checkComments(api, pool, id, auth, `Bearer ${tokens[1]}`);
+      await checkGroupIds(api, auth, created.body);
       await api
         .get('/admin/restore/missing/status')
         .set('Authorization', auth)

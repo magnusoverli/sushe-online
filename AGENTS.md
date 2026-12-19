@@ -68,6 +68,20 @@ Every change follows DRY, SoC and SOLID. Examples: `docs/agents/design-principle
 - Validate and sanitize input on client and server; parameterized queries;
   never commit secrets (use `.env`)
 
+## Database changes
+
+- Run `npm run validate:sql` for backend SQL changes. This and the type
+  commands below need a development/test PostgreSQL 19 `DATABASE_URL` with
+  `CREATEDB`; they migrate and drop their own temporary databases.
+- Exercise dynamic SQL variants in PostgreSQL integration tests. Every dynamic
+  query site needs representative scenarios in `scripts/database/sql-variants.js`
+  or its helpers. Only SQL forwarding adapters belong in `sql-coverage.js`.
+- After schema changes run `npm run db:generate-types`, commit the generated
+  declarations, and verify `npm run db:check-types` and `npm run typecheck`.
+- Keep internal numeric keys separate from external IDs. List API `groupId`
+  uses `list_groups._id`; `groupInternalId` is for database operations.
+- Include a PostgreSQL regression test for database bugs whenever feasible.
+
 ## Logging
 
 Backend code logs through `utils/logger.js` (Pino) with structured objects,
