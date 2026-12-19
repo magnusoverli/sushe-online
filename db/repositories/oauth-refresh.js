@@ -23,7 +23,7 @@ async function saveRefreshedToken(
     `UPDATE users SET ${column}=$1, updated_at=NOW()
     WHERE _id=$2 AND ${column}->>'refresh_token'=$3 RETURNING _id`,
     [JSON.stringify(token), userId, expectedRefreshToken],
-    { name: 'users-repo-save-refreshed-token' }
+    { name: `users-repo-save-refreshed-token-${column}` }
   );
   return result.rows.length > 0;
 }
