@@ -2,6 +2,13 @@
   {
     "date": "2026-12-19",
     "category": "ui",
+    "description": "List sidebar now sits flush against the header for a cleaner look.",
+    "hash": "a7cd79a0cacb788d230840d321cb5b6c438013c8",
+    "commitMessage": "Stick the list rail flush to the header and hand off the header line (#475)\n\n* Stick the list rail with its gem tips on the header's edge\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n* Widen the stuck list rail into the header's bottom edge\n\nAs the list title scrolls away, the rail under it widens to the full list\narea and the header's bottom line over that area fades out, so the stuck\nrail becomes the header's edge there. The sidebar keeps its line.\n\n- Scroll-driven (view timeline on the title row), reverses on scroll back\n- Falls back to the plain sticky rail without animation-timeline support\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-19",
+    "category": "ui",
     "description": "Column headers now stay visible while scrolling through your album list.",
     "hash": "950b3f08e7a352e995c5661b9e58fe91369f5d66",
     "commitMessage": "Stick the column header and rail to the top of the list (#474)\n\n* Stick the list rail and column header to the top of the list\n\nOn desktop, the column header row now scrolls up to the top of the list\nand stays there, with the list head's thorned rail fixed just above it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n* Keep the rail sticky above locked Recommendations; mask header top gap\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
