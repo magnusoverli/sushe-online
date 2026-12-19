@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-19",
+    "category": "feature",
+    "description": "Admins can schedule list locks with a live countdown shown to users.",
+    "hash": "dd90f92d0fe09b09ea07a41ae2518c1b772795e1",
+    "commitMessage": "Let admins schedule main-list locks and show a live countdown (#479)\n\n- Enforce deadlines using the PostgreSQL clock and retain manual overrides.\n- Sync schedule changes to open lists and show seconds during the final day.\n- Cover scheduling, cancellation and lock enforcement on desktop and mobile."
+  },
+  {
+    "date": "2026-12-19",
     "category": "ui",
     "description": "List header elements now smoothly shrink and fade when scrolling up.",
     "hash": "133a1d2a9e631c55b0ddbecff0d98dfe86aca97e",
