@@ -295,6 +295,8 @@ export function createSettingsDrawer(deps = {}) {
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
     handleToggleYearLock,
+    handleScheduleYearLock,
+    syncScheduledLocks,
     handleToggleRecommendationLock,
     handleRecomputeAggregateList,
     handleAuditAggregateList,
@@ -311,6 +313,8 @@ export function createSettingsDrawer(deps = {}) {
     refreshCommunityLists,
     refreshAotyYears,
   });
+
+  deps.onYearLocksLoaded?.(syncScheduledLocks);
 
   const { attachAdminHandlers } = createSettingsAdminHandlers({
     showConfirmation,
@@ -346,6 +350,7 @@ export function createSettingsDrawer(deps = {}) {
     handleAuditAggregateList,
     handleShowContributorManager,
     handleToggleYearLock,
+    handleScheduleYearLock,
     handleToggleRecommendationLock,
     handleShowRecommenderManager,
     handleFetchAlbumSummaries,

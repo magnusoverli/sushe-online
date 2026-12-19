@@ -75,8 +75,23 @@
     color: var(--g-edge);
   }
 
+  html[data-ui='gothic'] .g-list-head-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 20px;
+    min-width: 0;
+  }
+
+  html[data-ui='gothic'] .g-list-head-title-line [data-lock-countdown] {
+    font: 13px/1.5 var(--font-data);
+    color: var(--g-accent);
+    white-space: nowrap;
+  }
+
   html[data-ui='gothic'] .g-list-head-title {
     margin: 0;
+    overflow-wrap: anywhere;
     font-size: 40px;
     font-weight: 500;
     line-height: 1.05;

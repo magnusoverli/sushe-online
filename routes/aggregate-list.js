@@ -41,6 +41,7 @@ module.exports = (app, deps) => {
     logger,
     db,
     scheduleAggregateRecompute,
+    onYearLocksUpdated: () => app.locals.broadcast?.yearLocksUpdated?.(),
   });
 
   app.get(
@@ -66,7 +67,6 @@ module.exports = (app, deps) => {
     '/api/aggregate-list/:year/status',
     ensureAuthAPI,
     validateYearParam,
-    cacheConfigs.aggregate,
     asyncHandler(handlers.getStatus, 'fetching aggregate list status', {
       errorMessage: 'Database error',
     })
@@ -186,6 +186,17 @@ module.exports = (app, deps) => {
       {
         errorMessage: 'Database error',
       }
+    )
+  );
+
+  app.put(
+    '/api/aggregate-list/:year/lock-schedule',
+    ensureAuthAPI,
+    ensureAdmin,
+    validateYearParam,
+    asyncHandler(
+      withAggregateInvalidation(handlers.scheduleYearLock),
+      'scheduling year lock'
     )
   );
 

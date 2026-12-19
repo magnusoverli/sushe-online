@@ -4,6 +4,13 @@
  * Provides functions to check if a year is locked and validate mutations.
  */
 
+const {
+  YEAR_LOCKED,
+  setManualLock,
+  setLockSchedule,
+  readYearLocks,
+} = require('../db/year-locks');
+
 function createYearLock(deps = {}) {
   const logger = deps.logger || require('../utils/logger');
   const TransactionAbort =
@@ -29,7 +36,7 @@ function createYearLock(deps = {}) {
     try {
       const db = asQueryable(queryable);
       const result = await db.raw(
-        'SELECT locked FROM master_lists WHERE year = $1',
+        `SELECT ${YEAR_LOCKED} AS locked FROM master_lists WHERE year = $1`,
         [year],
         { name: 'year-lock-check', retryable: true }
       );
@@ -56,6 +63,39 @@ function createYearLock(deps = {}) {
 
   async function acquireYearLocks(client, years) {
     await acquireTransactionLocks(client, LOCK_NAMESPACES.YEAR, years);
+  }
+
+  /** @param {{locked: boolean} | {lockAt: string | null}} change */
+  async function updateYearLock(db, year, change) {
+    await db.withTransaction(async (client) => {
+      await acquireYearLocks(client, [year]);
+      if ('locked' in change) {
+        await setManualLock(client, year, change.locked);
+        return;
+      }
+      if (!(await setLockSchedule(client, year, change.lockAt))) {
+        await validateYearNotLocked(client, year, 'change the lock schedule');
+        throw new TransactionAbort(400, {
+          error: 'Choose a future date and time.',
+        });
+      }
+    });
+  }
+
+  async function getYearLocks(db) {
+    const rows = await readYearLocks(db);
+    const years = [];
+    const schedules = [];
+    let nextLockInMs = null;
+    for (const row of rows) {
+      if (row.locked) years.push(row.year);
+      else {
+        schedules.push({ year: row.year, lockAt: row.lock_at });
+        const delay = row.lock_at - row.checked_at;
+        nextLockInMs = Math.min(nextLockInMs ?? Infinity, delay);
+      }
+    }
+    return { years, schedules, nextLockInMs };
   }
 
   async function validateYearNotLocked(queryable, year, operation) {
@@ -93,6 +133,8 @@ function createYearLock(deps = {}) {
 
   return {
     acquireYearLocks,
+    updateYearLock,
+    getYearLocks,
     isYearLocked,
     validateYearNotLocked,
     isMainListLocked,

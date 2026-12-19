@@ -79,6 +79,7 @@ ${mobileNavButtons(activeSection)}
       <div class="g-mobile-title lg:hidden">
         <span class="g-mobile-logo" aria-hidden="true">S·U·S·H·E</span>
         <span id="mobileCurrentListName" class="lg:hidden absolute left-1/2 -translate-x-1/2 text-base text-gray-300 font-medium truncate max-w-[60%] hidden"></span>
+        ${activeSection === 'home' ? '<span data-lock-countdown role="timer" hidden></span>' : ''}
       </div>
 
 ${activeSection === 'home' ? mobileAlbumSearchBarTemplate() : ''}

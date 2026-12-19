@@ -1,10 +1,13 @@
 const logger = require('../utils/logger');
 const { ensureDb } = require('../db/postgres');
+const { YEAR_LOCKED } = require('../db/year-locks');
 const { normalizeAlbumKey } = require('../utils/fuzzy-match');
 const { POSITION_POINTS, getPositionPoints } = require('../utils/scoring');
 const { coverImageUrl } = require('./list/item-mapper');
 const {
   acquireYearLocks,
+  updateYearLock,
+  getYearLocks,
   validateYearNotLocked,
 } = require('./year-lock-service');
 
@@ -394,6 +397,7 @@ async function buildAggregateStatus(db, aggregateList, year) {
     revealedAt: aggregateList.revealed_at,
     computedAt: aggregateList.computed_at,
     locked: aggregateList.locked || false,
+    lockAt: aggregateList.lock_at ?? null,
     totalAlbums,
     rankDistribution,
     confirmations: confirmResult.rows.map((r) => ({
@@ -487,57 +491,12 @@ async function setContributorsTransaction(db, year, userIds, addedBy, log) {
   }
 }
 
-// ============================================
-// MAIN FACTORY
-// ============================================
-
-// ============================================
-// YEAR LOCKING OPERATIONS (extracted for function length compliance)
-// ============================================
-
-/** Lock a year to prevent list modifications */
-async function lockYearOp(db, year) {
-  await db.withTransaction(async (client) => {
-    await acquireYearLocks(client, [year]);
-    await client.query(
-      `INSERT INTO master_lists (year, locked, created_at, updated_at)
-       VALUES ($1, TRUE, NOW(), NOW())
-       ON CONFLICT (year) DO UPDATE SET
-         locked = TRUE,
-         updated_at = NOW()`,
-      [year]
-    );
-  });
-}
-
-/** Unlock a year to allow list modifications */
-async function unlockYearOp(db, year) {
-  await db.withTransaction(async (client) => {
-    await acquireYearLocks(client, [year]);
-    await client.query(
-      `INSERT INTO master_lists (year, locked, created_at, updated_at)
-       VALUES ($1, FALSE, NOW(), NOW())
-       ON CONFLICT (year) DO UPDATE SET
-         locked = FALSE,
-         updated_at = NOW()`,
-      [year]
-    );
-  });
-}
-
-/** Get all locked years (descending order) */
-async function getLockedYearsOp(db) {
-  const result = await db.raw(
-    `SELECT year FROM master_lists WHERE locked = TRUE ORDER BY year DESC`
-  );
-  return result.rows.map((r) => r.year);
-}
-
-/** Get years that have at least one main list (descending order) */
+/** Keep schedules manageable even if the last main list is demoted. */
 async function getYearsWithMainListsOp(db) {
   const result = await db.raw(
     `SELECT DISTINCT year FROM lists
      WHERE is_main = TRUE AND year IS NOT NULL
+     UNION SELECT year FROM master_lists WHERE lock_at IS NOT NULL OR locked IS TRUE
      ORDER BY year DESC`
   );
   return result.rows.map((r) => r.year);
@@ -622,7 +581,7 @@ function createAggregateList(deps = {}) {
     // Explicit column list so schema additions don't leak into responses.
     const result = await db.raw(
       `SELECT id, year, revealed, revealed_at, computed_at,
-              data, stats, locked, created_at, updated_at
+              data, stats, ${YEAR_LOCKED} AS locked, lock_at, created_at, updated_at
        FROM master_lists WHERE year = $1`,
       [year],
       { name: 'aggregate-list-get-by-year', retryable: true }
@@ -638,7 +597,7 @@ function createAggregateList(deps = {}) {
   async function getMeta(year) {
     const result = await db.raw(
       `SELECT id, year, revealed, revealed_at, computed_at,
-              stats, locked, created_at, updated_at
+              stats, ${YEAR_LOCKED} AS locked, lock_at, created_at, updated_at
        FROM master_lists WHERE year = $1`,
       [year],
       { name: 'aggregate-list-get-meta-by-year', retryable: true }
@@ -822,9 +781,10 @@ function createAggregateList(deps = {}) {
   }
 
   // Year locking (delegates to extracted functions)
-  const lockYear = (year) => lockYearOp(db, year);
-  const unlockYear = (year) => unlockYearOp(db, year);
-  const getLockedYears = () => getLockedYearsOp(db);
+  const lockYear = (year) => updateYearLock(db, year, { locked: true });
+  const unlockYear = (year) => updateYearLock(db, year, { locked: false });
+  const scheduleYearLock = (year, lockAt) =>
+    updateYearLock(db, year, { lockAt });
   const getYearsWithMainLists = () => getYearsWithMainListsOp(db);
 
   return {
@@ -848,7 +808,9 @@ function createAggregateList(deps = {}) {
     // Year locking
     lockYear,
     unlockYear,
-    getLockedYears,
+    scheduleYearLock,
+    getYearLocks: () => getYearLocks(db),
+    getLockedYears: async () => (await getYearLocks(db)).years,
     getYearsWithMainLists,
   };
 }

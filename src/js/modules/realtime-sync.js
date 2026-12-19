@@ -87,6 +87,7 @@ export function createRealtimeSync(deps = {}) {
     socket.on('shared-views:updated', () =>
       stateEvents.publish('shared-views')
     );
+    socket.on('year-locks:updated', () => stateEvents.publish('year-locks'));
     socket.on('session:invalidated', handleSessionInvalidated);
   }
 

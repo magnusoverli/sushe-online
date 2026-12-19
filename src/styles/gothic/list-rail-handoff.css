@@ -61,7 +61,7 @@
     html[data-ui='gothic']
       .g-list-head:has(~ .album-header)
       > .g-list-head-row
-      :is(.g-list-head-eyebrow, .g-list-head-title, .g-list-head-actions) {
+      :is(.g-list-head-eyebrow, .g-list-head-title-line, .g-list-head-actions) {
       --g-list-head-fade-end: 32px;
       animation: g-list-head-fade linear both;
       animation-timeline: scroll(nearest block);
@@ -75,7 +75,7 @@
       --g-list-head-fade-end: 10px;
     }
 
-    html[data-ui='gothic'] :is(.g-list-head-eyebrow, .g-list-head-title) {
+    html[data-ui='gothic'] :is(.g-list-head-eyebrow, .g-list-head-title-line) {
       transform-origin: left center;
     }
 

@@ -5,7 +5,11 @@ test.describe('Locked main lists', () => {
   const { id, signIn } = useTestAccount();
   const year = 2025;
 
-  async function openMainList(page, listYear = year) {
+  async function openMainList(
+    page,
+    listYear = year,
+    readLocks = () => ({ years: [year] })
+  ) {
     const api = await signIn(page);
     async function create(name) {
       const response = await api.post('/api/lists', {
@@ -26,7 +30,7 @@ test.describe('Locked main lists', () => {
     expect(response.ok()).toBe(true);
     // Don't change lock settings for other test accounts.
     await page.route('**/api/locked-years', (route) =>
-      route.fulfill({ json: { years: [year] } })
+      route.fulfill({ json: readLocks() })
     );
     await page.reload();
     const list = (listId) =>
@@ -37,6 +41,54 @@ test.describe('Locked main lists', () => {
     );
     return { main, other: list(other) };
   }
+
+  test('an open main list becomes read-only when its scheduled lock takes effect', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    let due = false;
+    const schedules = [{ year, lockAt: '2030-01-01T00:00:00Z' }];
+    const { other } = await openMainList(page, year, () =>
+      due ? { years: [year] } : { years: [], schedules, nextLockInMs: 60000 }
+    );
+    const add = page.locator('[data-g-add-album]');
+    const countdown = page.locator('.g-list-head [data-lock-countdown]');
+    await expect(countdown).toHaveText(/^Lockdown in: (01:00|00:5\d)$/);
+    await expect(add).toBeEnabled();
+    await page.clock.fastForward(10000);
+    await expect(countdown).toHaveText(/^Lockdown in: 00:(50|4\d)$/);
+    due = true;
+    await page.clock.fastForward(51000);
+    await expect(add).toBeDisabled();
+    await expect(countdown).toBeHidden();
+    await expect(page.locator('#listNav .sidebar-group-lock')).toBeVisible();
+    await other.click();
+    await expect(add).toBeEnabled();
+  });
+
+  test('the countdown follows the main list across views and ticks without reloading', async ({
+    page,
+  }, testInfo) => {
+    await page.clock.install();
+    const { main, other } = await openMainList(page, year, () => ({
+      years: [],
+      schedules: [{ year, lockAt: '2030-01-01T00:00:00Z' }],
+      nextLockInMs: ((3 * 24 + 7) * 60 + 9) * 60000,
+    }));
+    const timer = page.getByRole('timer');
+    await expect(timer).toHaveText('Lockdown in: 03 days, 07:09');
+    await expect(page.locator('.g-list-head-title')).toHaveText('Final');
+    await page.screenshot({ path: testInfo.outputPath('desktop.png') });
+    await other.click();
+    await expect(timer).toHaveCount(0);
+    await page.locator(`#listNav [data-list-id="${main}"]`).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.mobile-album-list')).toBeVisible();
+    await expect(timer).toHaveText('Lockdown in: 03 days, 07:09');
+    await page.clock.fastForward(61000);
+    await expect(timer).toHaveText('Lockdown in: 03 days, 07:08');
+    await page.screenshot({ path: testInfo.outputPath('mobile.png') });
+  });
 
   test('dims edits while keeping the sidebar lock, downloads and copying available', async ({
     page,

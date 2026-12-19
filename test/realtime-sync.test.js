@@ -42,6 +42,23 @@ describe('realtime-sync module', () => {
     createRealtimeSync = module.createRealtimeSync;
   });
 
+  it('notifies open lists to recheck lock schedules after an admin change', async () => {
+    const { stateEvents } = await import('../src/js/modules/state-events.js');
+    const socket = createFakeSocket();
+    let notifications = 0;
+    const unsubscribe = stateEvents.subscribe(
+      'year-locks',
+      () => notifications++
+    );
+    try {
+      createRealtimeSync({ ioFactory: () => socket }).connect();
+      await socket.trigger('year-locks:updated');
+      assert.strictEqual(notifications, 1);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it('refreshes current list on list:updated when listId matches', async () => {
     const fakeSocket = createFakeSocket();
     const refreshCalls = [];

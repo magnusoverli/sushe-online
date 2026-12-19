@@ -43,6 +43,7 @@ export function createSettingsAdminHandlers(deps = {}) {
     handleAuditAggregateList,
     handleShowContributorManager,
     handleToggleYearLock,
+    handleScheduleYearLock,
     handleToggleRecommendationLock,
     handleShowRecommenderManager,
     handleFetchAlbumSummaries,
@@ -281,6 +282,12 @@ export function createSettingsAdminHandlers(deps = {}) {
         const year = parseInt(btn.dataset.year, 10);
         await handleShowContributorManager(year);
       });
+    });
+
+    doc.querySelectorAll('.aggregate-schedule-lock').forEach((btn) => {
+      btn.addEventListener('click', () =>
+        handleScheduleYearLock(Number(btn.dataset.year))
+      );
     });
 
     doc.querySelectorAll('.aggregate-toggle-lock').forEach((btn) => {

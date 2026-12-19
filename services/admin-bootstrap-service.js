@@ -1,4 +1,5 @@
 const { ensureDb } = require('../db/postgres');
+const { YEAR_LOCKED } = require('../db/year-locks');
 
 function createDefaultAggregateStatus() {
   return {
@@ -21,7 +22,7 @@ function createAdminBootstrapService(deps = {}) {
 
     const [masterListsResult, confirmationsResult] = await Promise.all([
       db.raw(
-        `SELECT year, revealed, revealed_at, computed_at, COALESCE(locked, FALSE) AS locked, stats
+        `SELECT year, revealed, revealed_at, computed_at, ${YEAR_LOCKED} AS locked, lock_at, stats
          FROM master_lists
          WHERE year = ANY($1::int[])`,
         [years]
@@ -53,6 +54,7 @@ function createAdminBootstrapService(deps = {}) {
         revealedAt: row.revealed_at,
         computedAt: row.computed_at,
         locked: row.locked,
+        lockAt: row.lock_at ?? null,
         totalAlbums: rawStats?.totalAlbums || 0,
         rankDistribution: rawStats?.rankDistribution || {},
         confirmations,

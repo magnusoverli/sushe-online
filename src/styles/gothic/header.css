@@ -90,6 +90,19 @@ html[data-ui='gothic'] .g-header-actions {
     height: 56px;
   }
 
+  html[data-ui='gothic']
+    .g-header-row:has([data-lock-countdown]:not([hidden])) {
+    height: 72px;
+  }
+
+  html[data-ui='gothic'] .g-mobile-title [data-lock-countdown] {
+    white-space: nowrap;
+    color: var(--g-accent);
+    font-size: 11px;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
   html[data-ui='gothic'] .g-mobile-title {
     position: absolute;
     left: 50%;

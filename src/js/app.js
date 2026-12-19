@@ -29,6 +29,7 @@ import {
   isListLockedSync,
   isYearLockedSync,
   getLockedYears,
+  onYearLocksLoaded,
   showYearLockUI,
   clearYearLockUI,
 } from './modules/year-lock.js';
@@ -54,6 +55,8 @@ import { createAlbumContextMenu } from './modules/album-context-menu.js';
 import { createAppShellUi } from './modules/app-shell-ui.js';
 import { createListSelection } from './modules/list-selection.js';
 import { createYearLockStatusRefresh } from './modules/year-lock-status-refresh.js';
+import { createLockCountdown } from './modules/lock-countdown.js';
+import { stateEvents } from './modules/state-events.js';
 import { createAppStartupUi } from './modules/app-startup-ui.js';
 import { createAppBootstrap } from './modules/app-bootstrap.js';
 import { registerAppGlobalEvents } from './modules/app-global-events.js';
@@ -156,6 +159,11 @@ function setPendingImportFilenameValue(filename) {
 // The canonical shared state (lists, groups, currentListId, etc.) lives in app-state.js.
 
 const { showLoadingSpinner, updateHeaderTitle } = createAppShellUi();
+const lockCountdown = createLockCountdown({
+  doc: document,
+  getActiveList: () => getListMetadata(getCurrentListId()),
+});
+stateEvents.subscribe(['view', 'lists'], lockCountdown.refresh);
 
 const communityViewer = createCommunityViewer({
   apiCall,
@@ -517,6 +525,7 @@ function initializeAlbumContextMenu() {
  */
 const getAlbumDisplayModule = createLazyModule(() =>
   createAlbumDisplay({
+    refreshLockCountdown: lockCountdown.refresh,
     getLists,
     apiCall,
     getListData,
@@ -990,15 +999,22 @@ export function selectRecommendations(year) {
   return getRecommendationsModule().selectRecommendations(year);
 }
 
-const { refreshLockedYearStatus } = createYearLockStatusRefresh({
-  invalidateLockedYearsCache,
-  getListMetadata,
-  getCurrentListId,
-  isListLocked,
-  getSortingModule,
-  showYearLockUI,
-  clearYearLockUI,
-  onLocksChanged: () => getListNavModule().refreshYearLockMarks(),
+const { refreshLockedYearStatus, applyLockedYearStatus } =
+  createYearLockStatusRefresh({
+    invalidateLockedYearsCache,
+    getListMetadata,
+    getCurrentListId,
+    isListLocked,
+    getSortingModule,
+    showYearLockUI,
+    clearYearLockUI,
+    onLocksChanged: () => getListNavModule().refreshYearLockMarks(),
+  });
+
+onYearLocksLoaded((years, previous, schedules, nextLockInMs) => {
+  lockCountdown.setSchedules(schedules, nextLockInMs);
+  if (previous && years.join() !== previous.join())
+    void applyLockedYearStatus();
 });
 
 // Debounced save function (factory from utils/save-optimizer.js)
@@ -1053,6 +1069,7 @@ function initializeSettingsDrawer() {
         showConfirmation,
         apiCall,
         refreshLockedYearStatus,
+        onYearLocksLoaded,
         refreshCommunityLists,
         refreshAotyYears,
       });
