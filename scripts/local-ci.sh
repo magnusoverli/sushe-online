@@ -24,6 +24,7 @@ echo "=== Local CI: strict lint ==="
 npm run lint:strict
 
 echo "=== Local CI: PostgreSQL statement validation ==="
+run_in_app_container npm run validate:sql
 run_in_app_container npm run db:check-types
 
 echo "=== Local CI: unit + integration tests (Docker, CI=true) ==="

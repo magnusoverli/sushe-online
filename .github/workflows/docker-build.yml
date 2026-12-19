@@ -192,6 +192,7 @@ jobs:
             sleep 1
           done
 
+      - run: npm run validate:sql
       - run: npm run db:check-types
       - run: node scripts/run-tests.js
 
