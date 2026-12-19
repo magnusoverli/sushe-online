@@ -463,7 +463,7 @@ describe('list-selection module', () => {
     const renderCalls = [];
     let currentListId = null;
 
-    const { selectList } = createListSelection({
+    const { selectList, ensureListDetails } = createListSelection({
       doc: {
         getElementById() {
           return null;
@@ -518,8 +518,10 @@ describe('list-selection module', () => {
     assert.deepStrictEqual(scheduledTasks[0].options, { timeoutMs: 2500 });
     assert.strictEqual(apiCalls.length, 0);
 
+    const loading = ensureListDetails('list-1');
     scheduledTasks[0].task();
-    await new Promise((resolve) => setImmediate(resolve));
+    await loading;
+    assert.strictEqual(apiCalls.length, 1);
     assert.strictEqual(apiCalls[0][0], '/api/lists/list-1');
     assert.ok(apiCalls[0][1].signal);
     assert.deepStrictEqual(setListDataCalls[0], [

@@ -216,8 +216,20 @@ function prepareText(text) {
   return { normalized, tokens: tokensFromNormalized(normalized) };
 }
 
-function compareText({ normalized: normA, tokens: tokensA }, b) {
-  const normB = normalizeForComparison(b);
+const prepared = Symbol('prepared candidate');
+
+function prepareCandidate(candidate) {
+  return {
+    ...candidate,
+    [prepared]: {
+      artist: prepareText(candidate.artist),
+      title: null,
+    },
+  };
+}
+
+function compareText({ normalized: normA, tokens: tokensA }, b, cached) {
+  const normB = cached?.normalized ?? normalizeForComparison(b);
 
   if (!normA || !normB) {
     return { score: 0, reason: 'empty_input' };
@@ -232,7 +244,7 @@ function compareText({ normalized: normA, tokens: tokensA }, b) {
   const levenshteinScore = similarityRatio(normA, normB);
 
   // Token-based (Jaccard) similarity
-  const tokensB = tokensFromNormalized(normB);
+  const tokensB = cached?.tokens ?? tokensFromNormalized(normB);
   const jaccardScore = jaccardSimilarity(tokensA, tokensB);
 
   // Combined score (weighted average)
@@ -310,10 +322,17 @@ function prepareComparison(album, options) {
 function scorePair(input, candidate, matchesOnly = false) {
   const { threshold, autoMergeThreshold, artistMinScore, albumMinScore } =
     input;
-  const artistScore = compareText(input.artist, candidate.artist);
+  const cached = candidate[prepared];
+  const artistScore = compareText(
+    input.artist,
+    candidate.artist,
+    cached?.artist
+  );
   // Direct pair comparisons need both scores even when a match is impossible.
   if (matchesOnly && artistScore.score < artistMinScore) return null;
-  const albumScore = compareText(input.title, candidate.album);
+  // Most candidates never pass the artist threshold.
+  if (cached && !cached.title) cached.title = prepareText(candidate.album);
+  const albumScore = compareText(input.title, candidate.album, cached?.title);
 
   // Both artist and album must be similar
   // Artist similarity is weighted slightly less (bands can have similar names)
@@ -414,6 +433,7 @@ function normalizeAlbumKey(artist, album) {
 }
 
 module.exports = {
+  prepareCandidate,
   // Core functions
   levenshteinDistance,
   similarityRatio,

@@ -353,46 +353,17 @@ function createAlbumSummaryService(deps = {}) {
 
       // Invalidate caches for all users who have this album in their lists
       // Skip during batch processing (will be done at the end for efficiency)
-      if (!skipCacheInvalidation) {
-        await invalidateResponseCacheForAlbumUsers({
-          db,
-          responseCache,
-          logger: log,
-          albumIds: albumId,
-          operation: 'album-summary',
-        });
-      }
-
-      // Broadcast summary update to all users who have this album in their lists
-      // Skip during batch processing to avoid flooding WebSocket clients
-      if (summary && broadcast && !skipBroadcast) {
-        try {
-          const usersResult = await db.raw(
-            `SELECT DISTINCT l.user_id 
-             FROM lists l 
-             JOIN list_items li ON li.list_id = l._id 
-             WHERE li.album_id = $1`,
-            [albumId]
-          );
-
-          for (const row of usersResult.rows) {
-            broadcast.albumSummaryUpdated(row.user_id, albumId);
-          }
-
-          if (usersResult.rows.length > 0) {
-            log.debug('Broadcasted summary update to users', {
-              albumId,
-              userCount: usersResult.rows.length,
-            });
-          }
-        } catch (broadcastErr) {
-          // Don't fail summary storage if broadcast fails
-          log.warn('Failed to broadcast summary update', {
-            albumId,
-            error: broadcastErr.message,
-          });
-        }
-      }
+      await invalidateResponseCacheForAlbumUsers({
+        db,
+        responseCache: skipCacheInvalidation ? null : responseCache,
+        logger: log,
+        albumIds: albumId,
+        operation: 'album-summary',
+        onInvalidate:
+          summary && broadcast && !skipBroadcast
+            ? (owner) => broadcast.albumSummaryUpdated(owner, albumId)
+            : null,
+      });
 
       const duration = Date.now() - startTime;
       observeExternalApiCall(

@@ -283,8 +283,13 @@ function createListFetchers(deps = {}) {
     const queryParams = [listId, userId, AVAILABILITY_SERVICES];
     if (itemIds) queryParams.push(itemIds);
 
+    const prepareSingle = itemIds?.length === 1 && !isExport && includeDetails;
     const query = client
-      ? (sql, params) => client.query(sql, params)
+      ? (sql, params) =>
+          client.query(
+            prepareSingle ? { name: 'list-saved-item-full', text: sql } : sql,
+            params
+          )
       : db.raw.bind(db);
     const itemsResult = await query(
       `WITH target_list AS (

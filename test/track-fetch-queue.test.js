@@ -446,7 +446,7 @@ describe('TrackFetchQueue', () => {
       });
       const query = mock.fn(async (sql) =>
         sql.includes('SELECT DISTINCT l.user_id')
-          ? { rows: [{ user_id: 'user-1' }], rowCount: 1 }
+          ? { rows: [{ user_ids: ['user-1'] }], rowCount: 1 }
           : { rows: [{ album_id: 'test-id' }], rowCount: 1 }
       );
       const responseCache = { invalidate: mock.fn() };

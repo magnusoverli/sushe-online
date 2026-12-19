@@ -70,12 +70,55 @@ async function withLibrary(run) {
   }
 }
 
+test('prepared saved-item reads stay scoped to their owner and separate from exports', async () => {
+  await withLibrary(async ({ client, db, user, ids, source }) => {
+    const fetchers = createListFetchers({
+      db,
+      fetchRecommendationMaps: async () => new Map(),
+      findListById: () => {},
+      getPointsForPosition: () => 1,
+    });
+    await client.query('UPDATE albums SET cover_image=$2 WHERE album_id=$1', [
+      ids[0],
+      Buffer.from('image'),
+    ]);
+    const read = (owner, index, options = {}) =>
+      fetchers.getListByIdWithItems(source, owner, {
+        client,
+        itemIds: [ids[index]],
+        ...options,
+      });
+    for (let i = 0; i < 8; i++) {
+      const { items } = await read(user, i);
+      assert.deepEqual(
+        items.map((item) => item._id),
+        [ids[i]]
+      );
+      assert.ok(!Object.hasOwn(items[0], 'cover_image'));
+    }
+    assert.equal(await read(randomUUID(), 0), null);
+    const exported = await read(user, 0, { isExport: true });
+    assert.equal(
+      exported.items[0].cover_image,
+      Buffer.from('image').toString('base64')
+    );
+    assert.equal(exported.items[0].rank, 1);
+    const { rows } = await client.query(
+      "SELECT generic_plans + custom_plans AS uses FROM pg_prepared_statements WHERE name='list-saved-item-full'"
+    );
+    assert.equal(Number(rows[0].uses), 9);
+  });
+});
+
 test('incremental adds return only the new canonical item and title duplicates do not change the revision', async () => {
   const { createAlbumCanonical } = require('../../services/album-canonical');
   const { createListService } = require('../../services/list-service');
-  await withLibrary(async ({ db, user, source, ids }) => {
+  await withLibrary(async ({ client, db, user, source, ids, queries }) => {
     const canonical = createAlbumCanonical({ db });
     const noop = () => {};
+    const events = [],
+      jobs = [];
+    registerListMutationPublisher(db, (event) => events.push(event));
     const list = createListService({
       db,
       logger: createMockLogger(),
@@ -83,6 +126,7 @@ test('incremental adds return only the new canonical item and title duplicates d
       validateYear: noop,
       getPointsForPosition: noop,
       helpers: {
+        triggerAlbumBackgroundFetches: (items) => jobs.push(...items),
         upsertAlbumRecord: canonical.upsertCanonical,
         batchUpsertAlbumRecords: canonical.batchUpsertCanonical,
         findOrCreateYearGroup: noop,
@@ -90,17 +134,31 @@ test('incremental adds return only the new canonical item and title duplicates d
         deleteGroupIfEmptyAutoGroup: noop,
       },
     });
+    const current = async () =>
+      (await client.query('SELECT revision FROM lists WHERE _id=$1', [source]))
+        .rows[0].revision;
     const added = await list.incrementalUpdate(source, user, {
+      expectedRevision: await current(),
       added: [
         {
           artist: user,
           album: 'New',
           country: 'Sweden',
+          position: 51,
           album_id: randomUUID(),
         },
       ],
       returnItems: true,
     });
+    assert.ok(queries.some((q) => q.name === 'list-saved-item-full'));
+    assert.ok(
+      !queries.some((q) =>
+        /MAX\(position\)|SELECT revision FROM lists/.test(q.text || q)
+      )
+    );
+    assert.equal(added.list.revision, await current());
+    assert.equal(events.length, 1);
+    assert.equal(jobs.length, 1);
     const full = await list.getListById(source, user);
     assert.deepEqual(added.savedItems, [full.items.at(-1)]);
     assert.equal(full.items.length, 51);
@@ -117,6 +175,184 @@ test('incremental adds return only the new canonical item and title duplicates d
     assert.equal(result.duplicateAlbums[0].album_id, ids[0]);
     assert.equal(result.list.revision, added.list.revision);
     assert.equal(result.changeCount, 0);
+    const expectedRevision = added.list.revision;
+    const same = { artist: user, album: ids[0], album_id: ids[0] };
+    for (const patch of [
+      {},
+      { removed: ['missing'] },
+      { added: [same] },
+      { updated: [{ album_id: ids[0], position: 1 }] },
+    ]) {
+      const unchanged = await list.incrementalUpdate(source, user, {
+        ...patch,
+        expectedRevision,
+      });
+      assert.equal(unchanged.changeCount, 0);
+      assert.equal(await current(), expectedRevision);
+    }
+    await list.reorderItems(
+      source,
+      user,
+      full.items.map((row) => row.album_id),
+      expectedRevision
+    );
+    assert.equal(events.length, 1);
+    assert.equal(jobs.length, 1);
+    await list.incrementalUpdate(source, user, {
+      added: [{ ...same, country: 'Sweden' }],
+      expectedRevision,
+    });
+    assert.equal(await current(), expectedRevision);
+    assert.deepEqual(events.at(-1).albumIds, [ids[0]]);
+    assert.equal(jobs.length, 2);
+    queries.length = 0;
+    const both = await list.updateItemComments(
+      source,
+      user,
+      ids[0],
+      { comments: ' after ', comments_2: 'second' },
+      expectedRevision
+    );
+    assert.equal(
+      queries.filter((q) => q.includes('UPDATE list_items')).length,
+      1
+    );
+    assert.equal(both.revision, await current());
+    assert.equal(events.at(-1).changes[0].kind, 'private');
+    await assert.rejects(
+      list.updateItemComments(
+        source,
+        user,
+        ids[0],
+        { comments: 'stale' },
+        expectedRevision
+      ),
+      { statusCode: 412 }
+    );
+    await assert.rejects(
+      list.updateItemComments(
+        source,
+        user,
+        ids[0],
+        { comments: 7 },
+        both.revision
+      ),
+      { statusCode: 400 }
+    );
+    await assert.rejects(
+      list.updateItemComments(
+        source,
+        randomUUID(),
+        ids[0],
+        { comments: 'x' },
+        both.revision
+      ),
+      { statusCode: 404 }
+    );
+    await list.updateItemComments(
+      source,
+      user,
+      ids[0],
+      { comments_2: null },
+      both.revision
+    );
+    const item = await client.query(
+      'SELECT comments,comments_2 FROM list_items WHERE _id=$1',
+      [ids[0]]
+    );
+    assert.deepEqual(item.rows, [{ comments: 'after', comments_2: null }]);
+  });
+});
+
+test('direct summary, merge and taxonomy changes evict cached lists and publish only current, public album fields', async () => {
+  const { createHelpers } = require('../../routes/api/_helpers');
+  await withLibrary(async ({ db, user, source, ids, queries }) => {
+    const logger = createMockLogger();
+    const invalidated = [];
+    const coverCache = { invalidateAlbum: (id) => invalidated.push(id) };
+    const cached = new Set(),
+      events = [],
+      taxonomy = [];
+    const key = `GET:/api/lists/${source}:${user}`;
+    let passes = 0;
+    const responseCache = {
+      invalidateMatching: (fn) => {
+        passes++;
+        for (const entry of cached) if (fn(entry)) cached.delete(entry);
+      },
+    };
+    const { upsertAlbumRecord } = createHelpers({
+      db,
+      logger,
+      coverCache,
+      crypto: require('node:crypto'),
+      app: { locals: {} },
+    });
+    const service = createAlbumService({
+      db,
+      logger,
+      upsertAlbumRecord,
+      coverCache,
+      responseCache,
+      broadcast: {
+        albumMetadataUpdated: (...args) => events.push(args),
+        albumTaxonomyUpdated: (...args) => taxonomy.push(args),
+      },
+    });
+    const id = ids[0];
+    cached.add(key);
+    await service.updateSummary(id, 'new', 'manual');
+    assert.equal(cached.size, 0);
+    assert.deepEqual(events[0].slice(0, 3), [
+      user,
+      id,
+      { summary: 'new', summary_source: 'manual' },
+    ]);
+    cached.add(key);
+    const merge = {
+      album_id: id,
+      artist: user,
+      album: id,
+      tracks: [{ name: 'Intro' }],
+    };
+    assert.equal(await service.mergeMetadata(merge, user), id);
+    assert.equal(cached.size, 0);
+    assert.deepEqual(events[1][2], { tracks: merge.tracks });
+    await service.mergeMetadata(merge, user);
+    await service.updateSummary(id, 'new', 'manual');
+    assert.equal(events.length, 2);
+    queries.length = 0;
+    cached.add(key);
+    await service.updateGenres(id, { genre_1: 'Jazz' }, user);
+    assert.equal(cached.size, 0);
+    assert.equal(passes, 3);
+    assert.equal(
+      queries.filter((q) => q.includes('SELECT DISTINCT l.user_id')).length,
+      1
+    );
+    assert.equal(taxonomy[0][3].genre_1, 'Jazz');
+    assert.ok(taxonomy[0][3].metadataVersion);
+    assert.ok(BigInt(taxonomy[0][3].metadataVersion) > BigInt(events[1][3]));
+    assert.equal(queries.filter((q) => q.includes('FOR UPDATE')).length, 1);
+    assert.ok(!JSON.stringify(taxonomy[0][3]).includes('updated_by'));
+    const image = await require('sharp')({
+      create: { width: 1, height: 1, channels: 3, background: 'blue' },
+    })
+      .png()
+      .toBuffer();
+    await service.mergeMetadata(
+      { ...merge, cover_image: image.toString('base64') },
+      user
+    );
+    assert.deepEqual(invalidated, [id]);
+    assert.equal(events[2][2].cover_image_format, 'JPEG');
+    assert.match(events[2][2].cover_thumb_url, /size=thumb&v=\d+$/);
+    assert.ok(!('cover_image' in events[2][2]));
+    await assert.rejects(
+      service.mergeMetadata({ ...merge, cover_image: 'invalid' }, user),
+      { statusCode: 400 }
+    );
+    assert.equal(events.length, 3);
   });
 });
 

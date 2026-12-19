@@ -9,6 +9,66 @@ const {
   extensionTokenLookup,
 } = require('../../services/auth-utils-service');
 
+async function checkComments(api, pool, id, auth, otherAuth) {
+  const albumId = randomUUID();
+  const path = `/api/lists/${id}/items/${albumId}`;
+  const both = { comments: 'first', comments_2: 'second' };
+  try {
+    await pool.query(
+      'INSERT INTO albums(album_id,artist,album) VALUES ($1,$1,$1)',
+      [albumId]
+    );
+    await pool.query(
+      'INSERT INTO list_items(_id,list_id,album_id,position) VALUES ($1,$2,$1,1)',
+      [albumId, id]
+    );
+    const revision = (
+      await pool.query('SELECT revision FROM lists WHERE _id=$1', [id])
+    ).rows[0].revision;
+    const write = (body, rev = revision, route = 'comments', token = auth) =>
+      api
+        .patch(`${path}/${route}`)
+        .set('Authorization', token)
+        .set('If-Match', `"${rev}"`)
+        .send(body);
+    await api.patch(`${path}/comments`).send(both).expect(401);
+    await write(both, revision, 'comments', otherAuth).expect(404);
+    for (const invalid of [
+      {},
+      { ...both, comments_2: 42 },
+      { ...both, position: 2 },
+    ])
+      await write(invalid).expect(400);
+    const saved = await write(both).expect(200);
+    assert.equal(saved.body.listId, id);
+    assert.equal(BigInt(saved.body.revision), BigInt(revision) + 1n);
+    await write({ comments: 'stale' }).expect(412);
+    const cleared = await write({ comments: null }, saved.body.revision).expect(
+      200
+    );
+    const item = await api
+      .get(`/api/lists/${id}`)
+      .set('Authorization', auth)
+      .expect(200);
+    assert.equal(item.body[0].comments_2, 'second');
+    assert.ok(!item.body[0].comments);
+    const legacy = await write(
+      { comment: 'one' },
+      cleared.body.revision,
+      'comment'
+    ).expect(200);
+    await write({ comment: 'two' }, legacy.body.revision, 'comment2').expect(
+      200
+    );
+  } finally {
+    await pool.query(
+      'DELETE FROM list_items WHERE list_id=$1 AND album_id=$2',
+      [id, albumId]
+    );
+    await pool.query('DELETE FROM albums WHERE album_id=$1', [albumId]);
+  }
+}
+
 test(
   'authenticated API contracts enforce payloads, ownership, credentials, CSRF and concurrent revisions',
   { timeout: 30000 },
@@ -99,6 +159,7 @@ test(
         )
       );
       assert.deepEqual(results.map((r) => r.status).sort(), [200, 412]);
+      await checkComments(api, pool, id, auth, `Bearer ${tokens[1]}`);
       await api
         .get('/admin/restore/missing/status')
         .set('Authorization', auth)

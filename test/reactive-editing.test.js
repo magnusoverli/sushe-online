@@ -310,6 +310,84 @@ describe('reactive editing and persistence', () => {
     });
   }
 
+  it('acknowledges both comments atomically and keeps later membership changes incremental', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const calls = [];
+    const draft = editor(async (url, opts) =>
+      calls.push([url, JSON.parse(opts.body)])
+    );
+    const original = draft.findItem();
+    state.setListData('edit', [original]);
+    state.setListData('other-list', [{ ...original, _id: 'other-entry' }]);
+    const saved = () => state.getLastSavedSnapshots().get('edit');
+    const before = saved();
+    await draft.save({ comments: 'after', comments_2: 'two' });
+    assert.deepEqual(calls, [
+      [
+        '/api/lists/edit/items/canonical/comments',
+        { comments: 'after', comments_2: 'two' },
+      ],
+    ]);
+    assert.equal(JSON.parse(before.records.canonical).comments, 'before');
+    assert.equal(state.getListData('other-list')[0].comments, 'before');
+    state.patchAlbumCopies('canonical', { country: 'Norway' });
+    await createTrackPickService({
+      apiCall: async () => ({ listId: 'edit', primary_track: 'new' }),
+    }).setTrackPicks('edit-one', { primaryTrack: 'new' });
+    for (const id of ['edit', 'other-list']) {
+      const diff = computeListDiff(state.getLastSavedSnapshots().get(id), [
+        ...state.getListData(id),
+        { album_id: 'another' },
+      ]);
+      assert.equal(diff.totalChanges, 1);
+    }
+    state.setListData(
+      'edit',
+      [{ ...draft.findItem(), comments_2: 'pending' }],
+      false
+    );
+    state.patchListItem('edit', 'edit-one', { comments: 'acknowledged' });
+    assert.equal(JSON.parse(saved().records.canonical).comments_2, 'two');
+    assert.equal(computeListDiff(saved(), state.getListData('edit')), null);
+  });
+
+  it('does not acknowledge unpersisted tracks from an external lookup', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    t.mock.method(globalThis, 'fetch', async () => ({
+      ok: true,
+      json: async () => ({ tracks: [{ name: 'External' }] }),
+    }));
+    const { fetchTracksForAlbum } =
+      await import('../src/js/modules/track-loading.js');
+    const item = { _id: 'track-item', album_id: 'lookup', tracks: null };
+    state.setListData('track-test', [item]);
+    await fetchTracksForAlbum(item);
+    assert.equal(state.getListData('track-test')[0].tracks[0].name, 'External');
+    assert.equal(
+      JSON.parse(state.getLastSavedSnapshots().get('track-test').records.lookup)
+        .tracks,
+      null
+    );
+  });
+
+  it('retries both comments together and skips committed, trimmed values after later failure', async () => {
+    const calls = [];
+    const draft = editor(async (url) => {
+      calls.push(url.split('/').at(-1));
+      if (calls.length === 1 || calls.length === 3) throw new Error('failed');
+      return {};
+    });
+    const comments = { comments: ' edited ', comments_2: ' second ' };
+    const cover = { base64: 'image', format: 'JPEG' };
+    await assert.rejects(draft.save(comments, cover), /failed/);
+    assert.equal(draft.findItem().comments, 'before');
+    await assert.rejects(draft.save(comments, cover), /failed/);
+    assert.equal(draft.findItem().comments, 'edited');
+    assert.equal(draft.findItem().comments_2, 'second');
+    await draft.save(comments, cover);
+    assert.deepEqual(calls, ['comments', 'comments', 'cover', 'cover']);
+  });
+
   it('uses item identity and preserves a remote-cleared pick when saving comments', async () => {
     const calls = [];
     const draft = editor(async (url) => {

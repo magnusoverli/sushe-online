@@ -348,6 +348,7 @@ const getRecommendationsModule = createLazyModule(() =>
 const getTrackSelectionModule = createLazyModule(() =>
   createTrackSelection({
     apiCall,
+    ensureListDetails: (id) => getListSelectionModule().ensureListDetails(id),
     showToast,
     getListData,
     getCurrentListId: () => getCurrentListId(),

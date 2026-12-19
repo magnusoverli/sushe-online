@@ -152,8 +152,10 @@ async function insertListItems(
 
 async function applySourceObservations(ctx, client, entries, result) {
   for (const entry of entries) {
-    if (entry.upsertResult.metadataChanged || entry.album.cover_image)
+    if (entry.upsertResult.metadataChanged || entry.album.cover_image) {
+      entry.changed = true;
       recordChangedAlbum(client, entry.albumId);
+    }
     if (
       !ctx.sourceObservationService ||
       entry.album.sourceObservation === undefined
@@ -166,12 +168,14 @@ async function applySourceObservations(ctx, client, entries, result) {
       { index: entry.index }
     );
     result.sourceObservationResults.push(applied.result);
-    if (applied.result.status === 'applied')
+    if (applied.result.status === 'applied') {
+      entry.changed = true;
       recordChangedAlbum(
         client,
         entry.albumId,
         applied.result.taxonomyUpdatedAt
       );
+    }
     result.warnings.push(...applied.warnings);
   }
 }
@@ -261,17 +265,19 @@ async function processAdditions(ctx, client, list, added, timestamp) {
     return result;
   }
 
-  const maxPosResult = await client.query(
-    'SELECT COALESCE(MAX(position), 0) as max_pos FROM list_items WHERE list_id = $1',
-    [list._id]
-  );
-  const nextPositionRef = { value: maxPosResult.rows[0].max_pos + 1 };
-
   const validEntries = added
     .map((item, index) => ({ album: item, index }))
     .filter(({ album }) => album);
   const validItems = validEntries.map(({ album }) => album);
   if (validItems.length === 0) return result;
+  const nextPositionRef = { value: 1 };
+  if (validItems.some((item) => item.position == null)) {
+    const maxPosResult = await client.query(
+      'SELECT COALESCE(MAX(position), 0) as max_pos FROM list_items WHERE list_id = $1',
+      [list._id]
+    );
+    nextPositionRef.value = maxPosResult.rows[0].max_pos + 1;
+  }
 
   const upsertResults = await ctx.batchUpsertAlbumRecords(
     validItems,
@@ -280,7 +286,13 @@ async function processAdditions(ctx, client, list, added, timestamp) {
   );
   const canonicalEntries = validEntries.map(({ album, index }) => {
     const upsertResult = upsertResults.get(albumBatchKey(album));
-    return { album, index, albumId: upsertResult?.albumId, upsertResult };
+    return {
+      album,
+      index,
+      albumId: upsertResult?.albumId,
+      upsertResult,
+      changed: false,
+    };
   });
   await applySourceObservations(
     ctx,
@@ -300,7 +312,8 @@ async function processAdditions(ctx, client, list, added, timestamp) {
   const duplicateSet = new Set(duplicateCheck.rows.map((row) => row.album_id));
 
   const itemsToInsert = [];
-  for (const { album: item, upsertResult } of canonicalEntries) {
+  for (const entry of canonicalEntries) {
+    const { album: item, upsertResult } = entry;
     const mapped = mapItemToInsertRecord(
       ctx,
       duplicateSet,
@@ -310,16 +323,14 @@ async function processAdditions(ctx, client, list, added, timestamp) {
     );
 
     if (mapped.duplicate) result.duplicateAlbums.push(mapped.duplicate);
+    if (mapped.insertRecord || entry.changed)
+      result.backgroundItems.push(toBackgroundItem(entry));
     if (mapped.insertRecord) {
       itemsToInsert.push(mapped.insertRecord);
       duplicateSet.add(mapped.insertRecord.album_id);
     }
     if (mapped.addedItem) result.addedItems.push(mapped.addedItem);
   }
-
-  result.backgroundItems = canonicalEntries
-    .filter(({ albumId }) => albumId)
-    .map(toBackgroundItem);
 
   if (itemsToInsert.length === 0) return result;
 

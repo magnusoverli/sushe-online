@@ -17,11 +17,15 @@ function checkRevision(list, expected) {
   }
 }
 
-async function readRevision(client, list, kind) {
-  const { rows } = await client.query(
-    'SELECT revision FROM lists WHERE _id = $1',
-    [list._id]
-  );
+async function readRevision(client, list, kind, touchAt = null) {
+  const { rows } = touchAt
+    ? await client.query(
+        'UPDATE lists SET updated_at = $1 WHERE _id = $2 RETURNING revision',
+        [touchAt, list._id]
+      )
+    : await client.query('SELECT revision FROM lists WHERE _id = $1', [
+        list._id,
+      ]);
   list.revision = String(rows[0].revision);
   recordListContentChange(client, list, kind);
 }

@@ -398,14 +398,13 @@ function createListWriteOperations(deps = {}) {
         timestamp
       );
       const compacted = await validateAndCompactOrder(client, list._id);
-      if (list.isMain && (changeCount || compacted))
-        recordAggregateYears(client, list.year);
-
-      await client.query('UPDATE lists SET updated_at = $1 WHERE _id = $2', [
-        timestamp,
-        list._id,
-      ]);
-      await readRevision(client, list, 'membership');
+      if (!changeCount && !compacted) {
+        // A duplicate can still enrich canonical metadata or apply an observation.
+        if (!backgroundItems.length) return { status: 'unchanged' };
+        return;
+      }
+      if (list.isMain) recordAggregateYears(client, list.year);
+      await readRevision(client, list, 'membership', timestamp);
       if (returnItems && addedItems.length) {
         const result = await deps.getListByIdWithItems(listId, userId, {
           client,
@@ -426,7 +425,10 @@ function createListWriteOperations(deps = {}) {
       duplicates: duplicateAlbums?.length || 0,
     });
 
-    if (typeof triggerAlbumBackgroundFetches === 'function') {
+    if (
+      backgroundItems.length &&
+      typeof triggerAlbumBackgroundFetches === 'function'
+    ) {
       triggerAlbumBackgroundFetches(backgroundItems);
     }
 

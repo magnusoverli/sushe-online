@@ -185,6 +185,7 @@ module.exports = (app, deps) => {
     responseCache,
     coverCache,
     upsertAlbumRecord: helpers.upsertAlbumRecord,
+    triggerAlbumBackgroundFetches: helpers.triggerAlbumBackgroundFetches,
     albumTaxonomyService,
     sourceObservationService,
   });

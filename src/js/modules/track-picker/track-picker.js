@@ -42,6 +42,7 @@ export function createTrackPicker(deps = {}) {
     trackPickService,
     getListData,
     getCurrentListId,
+    ensureListDetails,
     fetchTracksForAlbum,
     formatTrackTime = () => '',
     getTrackLength = (track) => track?.length || null,
@@ -163,7 +164,10 @@ export function createTrackPicker(deps = {}) {
     current.status = 'loading';
     render();
     try {
-      await fetchTracksForAlbum(item);
+      await ensureListDetails?.(current.listId);
+      if (session !== current || getCurrentListId() !== current.listId) return;
+      const latest = findItem(current);
+      if (latest && !latest.tracks?.length) await fetchTracksForAlbum(latest);
       if (session !== current) return;
       current.status = findItem(current)?.tracks?.length ? 'ready' : 'failed';
     } catch (error) {

@@ -153,7 +153,7 @@ function createListService(deps = {}) {
     return list;
   }
 
-  const { updateItemCommentField } = createItemComments({
+  const { updateItemComments } = createItemComments({
     db,
     TransactionAbort,
     findListByIdOrThrow,
@@ -298,12 +298,11 @@ function createListService(deps = {}) {
     comment,
     expectedRevision
   ) {
-    return updateItemCommentField(
+    return updateItemComments(
       listId,
       userId,
       identifier,
-      comment,
-      'comments',
+      { comments: comment ?? null },
       expectedRevision
     );
   }
@@ -315,12 +314,11 @@ function createListService(deps = {}) {
     comment,
     expectedRevision
   ) {
-    return updateItemCommentField(
+    return updateItemComments(
       listId,
       userId,
       identifier,
-      comment,
-      'comments_2',
+      { comments_2: comment ?? null },
       expectedRevision
     );
   }
@@ -420,6 +418,7 @@ function createListService(deps = {}) {
     reorderItems,
     updateItemComment,
     updateItemComment2,
+    updateItemComments,
     updateItemDisqualification,
     incrementalUpdate: writeOperations.incrementalUpdate,
     transferItems: (userId, sourceId, request) =>

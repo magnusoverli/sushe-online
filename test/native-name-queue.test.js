@@ -7,7 +7,7 @@ describe('native-name-queue', () => {
     const db = {
       raw: mock.fn(async (sql) => {
         if (sql.includes('SELECT DISTINCT l.user_id')) {
-          return { rows: [{ user_id: 'user-1' }], rowCount: 1 };
+          return { rows: [{ user_ids: ['user-1'] }], rowCount: 1 };
         }
         return { rows: [], rowCount: 1 };
       }),

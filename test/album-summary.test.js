@@ -149,6 +149,36 @@ test('getBatchStatus should return null when no job running', () => {
   assert.strictEqual(status, null);
 });
 
+test('one owner lookup and cache pass serve both summary invalidation and publication', async () => {
+  let lookups = 0,
+    passes = 0;
+  const owners = [];
+  const service = createAlbumSummaryService({
+    logger: createMockLogger(),
+    db: {
+      raw: async (sql) => {
+        if (sql.includes('SELECT DISTINCT l.user_id')) {
+          lookups++;
+          return { rows: [{ user_id: 'owner' }, { user_id: 'second' }] };
+        }
+        return { rows: [{ album_id: 'a', artist: 'Artist', album: 'Album' }] };
+      },
+    },
+    responseCache: {
+      invalidateMatching: (matches) => {
+        passes++;
+        assert.equal(matches('GET:/api/lists:owner'), true);
+        assert.equal(matches('GET:/api/lists:owner2'), false);
+      },
+    },
+    broadcast: { albumSummaryUpdated: (owner) => owners.push(owner) },
+    summaryConfig: { getConfig: async () => ({}) },
+    fetchAlbumSummary: async () => ({ summary: 'new', source: 'claude' }),
+  });
+  await service.fetchAndStoreSummary('a');
+  assert.deepEqual([lookups, passes, owners], [1, 1, ['owner', 'second']]);
+});
+
 test('getStats should return album statistics', async () => {
   const mockPool = asMockDb({
     query: async () => ({

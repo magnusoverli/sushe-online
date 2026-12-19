@@ -372,7 +372,7 @@ describe('CoverFetchQueue', () => {
       const musicbrainzId = '12345678-1234-1234-1234-123456789abc';
       const query = mock.fn(async (sql) => {
         if (sql.includes('SELECT DISTINCT l.user_id')) {
-          return { rows: [{ user_id: 'user1' }], rowCount: 1 };
+          return { rows: [{ user_ids: ['user1'] }], rowCount: 1 };
         }
         return { rows: [{ album_id: musicbrainzId }], rowCount: 1 };
       });

@@ -5,6 +5,7 @@ import { createListImporter } from './app-list-import.js';
 import { createListWriteQueue } from './list-write-queue.js';
 import { createListReorder } from './list-reorder.js';
 import { getListRevision } from './list-revisions.js';
+import { carryAcknowledgedFields } from './list-snapshots.js';
 import { rebaseListChanges } from '../utils/rebase-list.js';
 import {
   buildListMetadataEntries,
@@ -325,13 +326,19 @@ export function createAppListOperations(deps = {}) {
           const previousCount = Array.isArray(oldSnapshot)
             ? oldSnapshot.length
             : getLists()[listId]?.count;
-          const diff = computeListDiff(oldSnapshot, cleanedData);
+          const reconciled = carryAcknowledgedFields(
+            cleanedData,
+            baseline,
+            oldSnapshot
+          );
+          const diff = computeListDiff(oldSnapshot, reconciled);
           const previousIds = new Set(oldSnapshot || []);
           addedIds = cleanedData
             .filter((album) => !previousIds.has(album.album_id))
             .map((album) => album.album_id);
 
           if (diff && diff.totalChanges > 0) {
+            cleanedData = reconciled;
             const result = await persist(
               `/api/lists/${encodeURIComponent(listId)}/items`,
               {
@@ -398,7 +405,13 @@ export function createAppListOperations(deps = {}) {
               (item) => saved.get(item._id) || item
             );
           }
-          const snapshot = createListSnapshot(cleanedData);
+          const snapshot = createListSnapshot(
+            carryAcknowledgedFields(
+              cleanedData,
+              oldSnapshot,
+              getLastSavedSnapshots().get(listId)
+            )
+          );
           getLastSavedSnapshots().set(listId, snapshot);
           saveSnapshotToStorage(listId, snapshot);
 
