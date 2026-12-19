@@ -2,23 +2,7 @@ const { initializeControl } = require('../../services/recovery/control-store');
 const { withFreshSchema } = require('./scratch');
 const { runtimeCalls } = require('./sql-calls');
 const { queryVariants } = require('./sql-variants');
-const dynamicBaseline = require('./dynamic-sql.json');
-
-function checkCoverage(dynamic, baseline = dynamicBaseline) {
-  const grouped = Object.groupBy(dynamic, (call) => call.file);
-  const issues = [];
-  for (const file of new Set([
-    ...Object.keys(grouped),
-    ...Object.keys(baseline),
-  ])) {
-    const lines = (grouped[file] ?? []).map((call) => call.line);
-    if (lines.length !== (baseline[file] ?? 0))
-      issues.push(
-        `${file}: expected ${baseline[file] ?? 0} dynamic calls, found ${lines.length} (lines ${lines.join(', ')}). Review variant tests and dynamic-sql.json.`
-      );
-  }
-  return issues;
-}
+const { classifyCalls, createRecorder } = require('./sql-coverage');
 
 async function prepare(client, { sql, count }, index) {
   // Extended mode rejects multi-statement input, including trailing commands.
@@ -81,9 +65,18 @@ async function validateStatements(client, calls) {
 async function validate(pool) {
   const calls = runtimeCalls();
   const dynamic = calls.filter((call) => call.sql === undefined);
-  const fixed = calls.filter((call) => call.sql !== undefined);
-  const variants = await queryVariants();
-  const errors = checkCoverage(dynamic);
+  const fixed = calls.filter(
+    (call) => call.sql !== undefined && call.count !== undefined
+  );
+  const { builders, issues: errors } = classifyCalls(dynamic);
+  // A fixed SQL string may still receive a dynamically assembled values array.
+  const dynamicBindings = calls.filter(
+    (call) => call.sql !== undefined && call.count === undefined
+  );
+  const recorder = createRecorder([...builders, ...dynamicBindings]);
+  await queryVariants(recorder.record);
+  const { issues, variants } = recorder.results();
+  errors.push(...issues);
   const client = await pool.connect();
   try {
     await client.query('CREATE SCHEMA control; SET search_path TO control');
@@ -96,14 +89,10 @@ async function validate(pool) {
   } finally {
     client.release(true);
   }
-  console.log(
-    `PostgreSQL checked ${fixed.length} static SQL calls and ${variants.length} generated variants; ${dynamic.length} dynamic calls and adapters tracked separately.`
-  );
-  console.log(
-    'Dynamic calls and adapters:',
-    dynamic.map((c) => `${c.file}:${c.line}`).join(', ')
-  );
   if (errors.length) throw new Error(errors.join('\n'));
+  console.log(
+    `PostgreSQL checked ${fixed.length} fixed calls and ${variants.length} variants from ${builders.length} dynamic SQL sites and ${dynamicBindings.length} sites with generated bindings; ${dynamic.length - builders.length} forwarding adapters.`
+  );
 }
 
 if (require.main === module)
@@ -111,4 +100,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { checkCoverage, validateStatements };
+module.exports = { validateStatements };

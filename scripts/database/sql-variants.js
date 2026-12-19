@@ -8,6 +8,29 @@ const {
 } = require('../../db/repositories/auto-list-groups');
 const { saveRefreshedToken } = require('../../db/repositories/oauth-refresh');
 const { findLinkedAdmin } = require('../../db/repositories/admin-event-actors');
+const { createAdminEventService } = require('../../services/admin-events');
+const { createUserService } = require('../../services/user-service');
+const {
+  createUserPreferences,
+} = require('../../services/user-preferences-service');
+const { createAggregateList } = require('../../services/aggregate-list');
+const {
+  createRecommendationService,
+} = require('../../services/recommendation-service');
+const { listWrites } = require('./list-variants');
+const { catalogVariants } = require('./catalog-variants');
+
+const noop = () => {};
+const logger = { info: noop, debug: noop, warn: noop, error: noop };
+
+function captureDb(record, respond = () => []) {
+  async function query(statement, params, options) {
+    record(statement, params, options);
+    const rows = respond(statement.text ?? statement, params);
+    return { rows, rowCount: rows.length };
+  }
+  return { raw: query, withTransaction: (fn) => fn({ query }) };
+}
 
 async function albumVariants(capture) {
   // Model an unchanged conflict to exercise both the upsert and follow-up read.
@@ -35,7 +58,6 @@ async function albumVariants(capture) {
 }
 
 async function listVariants(capture) {
-  const noop = () => {};
   const fetchers = createListFetchers({
     db: { raw: capture },
     findListById: noop,
@@ -54,35 +76,60 @@ async function listVariants(capture) {
     await fetchers.getListByIdWithItems('list', 'user', options);
 }
 
-// Run the production builders with a capture-only client, never sample writes.
-async function queryVariants() {
-  const calls = [];
-  const capture = (file) => async (query, params, options) => {
-    calls.push({
-      file,
-      line: `variant ${calls.length + 1}`,
-      sql: query.text ?? query,
-      count: params.length,
-      statementName: query.name ?? options?.name,
-    });
-    return { rows: [] };
-  };
-  await albumVariants(capture('services/album-canonical.js'));
-  await listVariants(capture('services/list/fetchers.js'));
-  const group = { query: capture('db/repositories/auto-list-groups.js') };
-  for (const year of [null, 2026])
-    await findOrInsertAutoGroup(group, 'group', 'user', year);
-  const names = {
-    query: capture('services/list/management/check-duplicate-list-name.js'),
-  };
-  for (const exclude of [null, 'list'])
-    await checkDuplicateListName(names, Error, 'user', 'name', 1, exclude);
-  const oauth = { raw: capture('db/repositories/oauth-refresh.js') };
+async function accountVariants(db) {
+  await createUserPreferences({ db, logger }).savePreferences('user', {});
+  const users = createUserService({ db, logger });
+  for (const setting of [
+    'accentColor',
+    'timeFormat',
+    'dateFormat',
+    'musicService',
+    'columnVisibility',
+  ])
+    await users.updateSetting('user', setting, 'example');
+  for (const field of ['username', 'email'])
+    await users.updateUniqueField('user', field, 'example');
+  for (const admin of [true, false]) await users.setAdminRole('user', admin);
   for (const provider of ['spotifyAuth', 'tidalAuth'])
-    await saveRefreshedToken(oauth, 'user', provider, {}, '');
-  const actors = { raw: capture('db/repositories/admin-event-actors.js') };
-  for (const chatId of [null, 1]) await findLinkedAdmin(actors, 1, chatId);
-  return calls;
+    await saveRefreshedToken(db, 'user', provider, {}, '');
+  for (const chatId of [null, 1]) await findLinkedAdmin(db, 1, chatId);
+  const aggregate = createAggregateList({ db, logger });
+  const recommendations = createRecommendationService({ db, logger });
+  for (const ids of [['a'], ['a', 'b', 'c']]) {
+    await aggregate.setContributors(2026, ids, 'admin');
+    await recommendations.setAccess(2026, ids, 'admin');
+  }
+}
+
+async function eventVariants(db) {
+  const events = createAdminEventService({ db, logger });
+  for (const type of [null, 'account_approval']) {
+    for (const priority of [null, 'urgent'])
+      await events.getPendingEvents({ type, priority });
+    await events.getEventHistory({ type });
+  }
+  await events.getEventById(1);
+  await events.getEventById(1, { query: db.raw }, { forUpdate: true });
+}
+
+// Run production builders against fake clients. The resulting SQL is prepared
+// separately on PostgreSQL; no example writes are executed.
+async function queryVariants(record) {
+  const database = (respond) => captureDb(record, respond);
+  const db = database();
+  const client = { query: db.raw };
+  await albumVariants(db.raw);
+  await listVariants(db.raw);
+  await listWrites(database, logger);
+  await accountVariants(db);
+  await eventVariants(
+    database((sql) => (sql.includes('COUNT(*)') ? [{ count: '0' }] : []))
+  );
+  await catalogVariants(database, logger);
+  for (const year of [null, 2026])
+    await findOrInsertAutoGroup(client, 'group', 'user', year);
+  for (const exclude of [null, 'list'])
+    await checkDuplicateListName(client, Error, 'user', 'name', 1, exclude);
 }
 
 module.exports = { queryVariants };

@@ -52,7 +52,9 @@ function describeCall(node, file, bindings) {
       ? values.elements.length
       : undefined;
   const statementName = literal(property(options, 'name'), bindings);
-  return { file, line: node.loc.start.line, sql, count, statementName };
+  // Node's call site points at the method name (or the bare function).
+  const { line, column } = (callee.property ?? callee).loc.start;
+  return { file, line, column: column + 1, sql, count, statementName };
 }
 
 function extractCalls(code, file) {
@@ -84,7 +86,13 @@ function extractCalls(code, file) {
     }
     if (node.type === 'CallExpression') {
       const call = describeCall(node, file, bindings);
-      if (call) calls.push(call);
+      if (call) {
+        if (call.sql === undefined || call.count === undefined)
+          call.expression = code
+            .slice(node.start, node.end)
+            .replace(/\s+/g, ' ');
+        calls.push(call);
+      }
     }
     for (const child of Object.values(node)) {
       if (Array.isArray(child))
