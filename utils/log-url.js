@@ -13,6 +13,21 @@ const SENSITIVE_QUERY_KEYS = new Set([
   'key',
 ]);
 
+/**
+ * @overload
+ * @param {string} value
+ * @returns {string}
+ */
+/**
+ * @overload
+ * @param {undefined} value
+ * @returns {undefined}
+ */
+/**
+ * @overload
+ * @param {string|undefined} value
+ * @returns {string|undefined}
+ */
 /** @param {string|undefined} value */
 function logSafeUrl(value) {
   if (typeof value !== 'string') return value;
