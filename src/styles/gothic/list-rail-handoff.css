@@ -53,20 +53,40 @@
       view-timeline: --g-list-head block;
     }
 
-    /* The title, its info line and the buttons fade as they scroll
-       away, on the same timeline as the rail. */
+    /* The title, its info line and the buttons fade and shrink from the
+       first pixel of scroll, each finishing just as its top edge reaches
+       the header's bottom edge: the info line sits 10px below it (the
+       list's top padding), the title and buttons 32px (plus the row's
+       22px top padding). */
     html[data-ui='gothic']
       .g-list-head:has(~ .album-header)
       > .g-list-head-row
       :is(.g-list-head-eyebrow, .g-list-head-title, .g-list-head-actions) {
+      --g-list-head-fade-end: 32px;
       animation: g-list-head-fade linear both;
-      animation-timeline: --g-list-head;
-      animation-range: exit 0% exit 80%;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0px var(--g-list-head-fade-end);
+    }
+
+    html[data-ui='gothic']
+      .g-list-head:has(~ .album-header)
+      > .g-list-head-row
+      .g-list-head-eyebrow {
+      --g-list-head-fade-end: 10px;
+    }
+
+    html[data-ui='gothic'] :is(.g-list-head-eyebrow, .g-list-head-title) {
+      transform-origin: left center;
+    }
+
+    html[data-ui='gothic'] .g-list-head-actions {
+      transform-origin: right center;
     }
 
     @keyframes g-list-head-fade {
       to {
         opacity: 0;
+        scale: 0.8;
       }
     }
 
