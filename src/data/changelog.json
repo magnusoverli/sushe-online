@@ -2,6 +2,13 @@
   {
     "date": "2026-12-19",
     "category": "ui",
+    "description": "Fixed alignment and fade effect on the list rail header.",
+    "hash": "12b9d55f7ebf340acbc2d4f9ab1d008776bde385",
+    "commitMessage": "Level the stuck list rail with the header line and fade the list head (#477)\n\n* Level the stuck rail with the header line; fade the list head out\n\n- The list area starts 7px under the header (padding grows to match), and\n  the header opens that strip over the list once the rail has stuck, so\n  the rail's line sits on the header line over the sidebar\n- A half-pixel nudge puts the stroke exactly on the header line\n- Title, info line and buttons fade out on the same scroll timeline\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n* Match the sidebar header line to the stuck rail, pixel for pixel\n\n- Over the sidebar, the header line takes the rail's colour on the same\n  scroll timeline\n- The stuck rail draws its line as a whole-pixel 1px band (thorns and\n  gems stay in the mask), so it lines up crisply with the header line at\n  1x and 2x instead of blurring across rows\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+  },
+  {
+    "date": "2026-12-19",
+    "category": "ui",
     "description": "List sidebar now sits flush against the header for a cleaner look.",
     "hash": "a7cd79a0cacb788d230840d321cb5b6c438013c8",
     "commitMessage": "Stick the list rail flush to the header and hand off the header line (#475)\n\n* Stick the list rail with its gem tips on the header's edge\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n* Widen the stuck list rail into the header's bottom edge\n\nAs the list title scrolls away, the rail under it widens to the full list\narea and the header's bottom line over that area fades out, so the stuck\nrail becomes the header's edge there. The sidebar keeps its line.\n\n- Scroll-driven (view timeline on the title row), reverses on scroll back\n- Falls back to the plain sticky rail without animation-timeline support\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01RZMu8xgbEx3jMDbADSk2aE\n\n---------\n\nCo-authored-by: Claude <noreply@anthropic.com>"
