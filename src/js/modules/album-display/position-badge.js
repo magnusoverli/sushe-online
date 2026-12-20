@@ -16,3 +16,24 @@ const POSITION_BADGE_COLORS = {
 export function getPositionBadgeColor(position) {
   return POSITION_BADGE_COLORS[position] || 'var(--text-ornament)';
 }
+
+const positionElements = new WeakMap();
+
+// Preview and drop share the same markup. Keep the model index unchanged
+// while dragging so playback and live updates still target the right album.
+export function displayPosition(row, position) {
+  let badge = positionElements.get(row);
+  if (!badge || !row.contains(badge)) {
+    badge = row.querySelector(
+      '[data-position-element="true"], .position-display'
+    );
+    if (!badge) return;
+    positionElements.set(row, badge);
+  }
+  const text = badge.querySelector('span') || badge;
+  if (text.textContent === String(position)) return;
+  text.textContent = String(position);
+  if (badge.classList.contains('mobile-position-badge')) {
+    badge.style.setProperty('--rank-ink', getPositionBadgeColor(position));
+  }
+}

@@ -63,6 +63,55 @@ test.describe('Album and sidebar actions', () => {
     await expect(page.locator('#regenerateSummaryOption')).toHaveCount(0);
   });
 
+  test('Edit details sends the original cover and loads full artwork on dense displays', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'devicePixelRatio', { value: 2 })
+    );
+    const created = await sessionApi(page).post('/api/lists', {
+      data: {
+        name: 'Cover quality',
+        data: [{ artist: 'Cover artist', album: randomUUID() }],
+      },
+    });
+    expect(created.status()).toBe(201);
+    const listId = (await created.json())._id;
+    const openList = async () => {
+      await page.reload();
+      await page.locator(`#listNav [data-list-id="${listId}"]`).click();
+    };
+    await openList();
+    const row = page.locator('.album-rows-container .album-row').first();
+    await row.click({ button: 'right' });
+    await page.locator('#editAlbumOption').click();
+    const buffer = await require('sharp')({
+      create: { width: 1024, height: 1024, channels: 3, background: 'blue' },
+    })
+      .png()
+      .toBuffer();
+    await page
+      .locator('#editCoverArt')
+      .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer });
+    await expect(page.locator('#editCoverBtn')).toContainText('Cover selected');
+    const saved = page.waitForResponse(
+      (res) =>
+        res.request().method() === 'PATCH' && res.url().endsWith('/cover')
+    );
+    await page.locator('#mobileEditSaveBtn').click();
+    const response = await saved;
+    expect(response.ok()).toBeTruthy();
+    expect(response.request().postDataJSON().cover_image).toBe(
+      buffer.toString('base64')
+    );
+    const cover = row.locator('[data-cover-media] img');
+    const verify = async () =>
+      expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBe(512);
+    await verify();
+    await openList();
+    await verify();
+  });
+
   test('release metadata stays literal and failed cover art keeps its placeholder', async ({
     page,
   }) => {
@@ -175,7 +224,7 @@ test.describe('Album and sidebar actions', () => {
       .filter({ hasText: 'Selection target' })
       .click();
     await expect(page.locator('#confirmationMessage')).toHaveText(
-      'Move 2 albums to "Selection target"?'
+      'Move 2 albums to "Selection target (2019)"?'
     );
     const requests = [];
     page.on('request', (req) => {

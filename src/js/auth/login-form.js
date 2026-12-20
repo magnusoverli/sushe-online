@@ -1,5 +1,5 @@
 /**
- * Login form behaviour: initial focus, password visibility toggle,
+ * Login form behaviour: initial focus,
  * client-side validation and the submitting state.
  */
 
@@ -36,25 +36,12 @@ export function initLoginForm(doc) {
   const loginButton = doc.getElementById('loginButton');
   const buttonText = doc.getElementById('buttonText');
   const buttonLoader = doc.getElementById('buttonLoader');
-  const togglePassword = doc.getElementById('togglePassword');
 
   if (emailInput.value) {
     passwordInput.focus();
   } else {
     emailInput.focus();
   }
-
-  togglePassword.addEventListener('click', () => {
-    const type = passwordInput.type === 'password' ? 'text' : 'password';
-    passwordInput.type = type;
-    togglePassword
-      .querySelector('[data-eye-slash]')
-      .classList.toggle('hidden', type === 'password');
-    togglePassword.setAttribute(
-      'aria-label',
-      type === 'password' ? 'Show password' : 'Hide password'
-    );
-  });
 
   emailInput.addEventListener('blur', () => {
     const email = emailInput.value.trim();

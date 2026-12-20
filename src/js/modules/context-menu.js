@@ -30,6 +30,10 @@ export function positionContextMenu(menu, x, y) {
     fab.dataset.hiddenByMenu = 'true';
   }
 
+  menu.style.maxHeight = '100dvh';
+  menu.style.maxWidth = '100vw';
+  menu.style.overflowY = 'auto';
+
   // Initial position
   menu.style.left = `${x}px`;
   menu.style.top = `${y}px`;
@@ -42,23 +46,15 @@ export function positionContextMenu(menu, x, y) {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
-    // Calculate phase - determine adjustments needed
-    let adjustedX = x;
-    let adjustedY = y;
-
-    if (rect.right > viewportWidth) {
-      adjustedX = x - rect.width;
-    }
-    if (rect.bottom > viewportHeight) {
-      adjustedY = y - rect.height;
-    }
-
-    // Write phase - apply adjustments if needed
-    if (adjustedX !== x || adjustedY !== y) {
-      menu.style.left = `${adjustedX}px`;
-      menu.style.top = `${adjustedY}px`;
-    }
+    menu.style.left = menuOffset(x, rect.width, viewportWidth);
+    menu.style.top = menuOffset(y, rect.height, viewportHeight);
   });
+}
+
+// Clamp to the viewport when the menu fits on neither side of its trigger.
+function menuOffset(origin, size, extent) {
+  const start = origin + size <= extent ? origin : origin - size;
+  return Math.max(0, Math.min(start, extent - size)) + 'px';
 }
 
 /**

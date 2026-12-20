@@ -67,6 +67,7 @@ function element() {
     focus() {},
     addEventListener() {},
     setCustomValidity() {},
+    elements: [],
     reset() {},
   };
 }
@@ -84,7 +85,7 @@ async function harness({ useListAdder = false } = {}) {
   const view = await import('../src/js/modules/add-album-modal-view.js');
   const { createAlbumRows } =
     await import('../src/js/modules/add-album-rows.js');
-  const { createManualCover } =
+  const { createManualCover, getUploadCover } =
     await import('../src/js/modules/manual-album-cover.js');
   const { isCompleteReleaseDate } = await import('../utils/release-date.mjs');
   const { createStateEvents } =
@@ -106,6 +107,7 @@ async function harness({ useListAdder = false } = {}) {
     ...view,
     createAlbumRows,
     createManualCover,
+    getUploadCover,
     isCompleteReleaseDate,
     stateEvents: createStateEvents(),
     providerFailureMessage: mbClient.providerFailureMessage,
@@ -1164,15 +1166,6 @@ describe('MusicBrainz manual-add context', () => {
             }
           },
         });
-        const createElement = h.context.document.createElement;
-        h.context.document.createElement = (tag) =>
-          tag === 'canvas'
-            ? {
-                getContext: () => ({ drawImage() {} }),
-                toDataURL: () => 'data:image/jpeg;base64,processed-cover',
-              }
-            : createElement(tag);
-
         await h.getElement('manualAlbumForm').onsubmit({ preventDefault() {} });
         assert.equal(readers.length, 1);
         assert.equal(h.attempts.length, 0);
@@ -1191,7 +1184,7 @@ describe('MusicBrainz manual-add context', () => {
         const attempt = h.attempts[0];
         assert.equal(attempt.album.artist, 'Original artist');
         assert.equal(attempt.album.album, 'Original album');
-        assert.equal(attempt.album.cover_image, 'processed-cover');
+        assert.equal(attempt.album.cover_image, 'original-cover');
         assert.equal(attempt.context.manual, true);
         assert.equal(attempt.context.listId, 'list-1');
         assert.equal(h.saves.length, action === 'unchanged' ? 1 : 0);

@@ -8,7 +8,7 @@ import { checkAndPromptSimilar } from './similar-album-modal.js';
 import { createAlbumListAdder } from './album-list-add.js';
 import { createArtistDiscography } from './artist-discography.js';
 import { createAlbumRows } from './add-album-rows.js';
-import { createManualCover } from './manual-album-cover.js';
+import { createManualCover, getUploadCover } from './manual-album-cover.js';
 import { stateEvents } from './state-events.js';
 import { isCompleteReleaseDate } from '../../../utils/release-date.mjs';
 import {
@@ -44,7 +44,7 @@ import {
   displayAlbums,
   selectRecommendations,
 } from './list-actions.js';
-import { showReasoningModal } from './modals.js';
+import { showReasoningModal, showConfirmation } from './modals.js';
 import { createArtistImageLoader } from './artist-image-loader.js';
 import {
   createMusicBrainzClient,
@@ -469,7 +469,10 @@ function persistAlbumAddition(album, context) {
     getListSaveState,
     apiCall,
     displayAlbums,
-    closeAddAlbumModal,
+    closeAddAlbumModal: () => {
+      setManualView(false);
+      closeAddAlbumModal();
+    },
     showToast,
   });
   return albumListAdder.add(album, context);
@@ -954,6 +957,7 @@ function initializeAddAlbumFeature() {
     backdrop: modal,
     label: 'Add album',
     initialFocus: '#artistSearchInput',
+    beforeClose: () => allowManualExit(closeAddAlbumModal),
     onClose: () => {
       albumRows.stop();
       resetModalState();
@@ -1126,7 +1130,28 @@ function showManualEntryForm() {
   modalElements.form.querySelector('#manualArtist')?.focus();
 }
 
+function allowManualExit(onDiscard) {
+  const { manualEntryForm, form } = modalElements;
+  if (!form || manualEntryForm.classList.contains('hidden')) return true;
+  if (!Array.from(form.elements).some((field) => field.value)) return true;
+
+  const session = albumModalSession;
+  showConfirmation(
+    'Discard album details?',
+    'Your unsaved details and cover will be lost.',
+    '',
+    'Discard'
+  ).then((discard) => {
+    if (discard && session === albumModalSession) {
+      form.reset();
+      onDiscard();
+    }
+  });
+  return false;
+}
+
 function hideManualEntryForm() {
+  if (!allowManualExit(hideManualEntryForm)) return;
   albumModalSession++;
   setManualView(false);
   setTrail();
@@ -1177,7 +1202,7 @@ function resetCoverPreview() {
   modalElements.coverPreview.innerHTML = `
     <span class="add-album-dropzone-empty">
       <i class="fas fa-image" aria-hidden="true"></i>
-      <span>${isMobileViewport() ? 'Add cover' : 'Drop image or choose file'}</span>
+      <span>Add cover</span>
     </span>`;
 }
 
@@ -1219,43 +1244,15 @@ async function handleManualSubmit(e) {
     showToast('Processing cover art...', 'info');
 
     try {
-      // Resize image to 512x512 using Canvas API
+      // Validate the image before submitting it
       const img = new Image();
       const reader = new FileReader();
 
       reader.onload = function (e) {
         img.onload = async function () {
-          // Create canvas for resizing
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-
-          // Calculate dimensions to maintain aspect ratio (fit inside 512x512)
-          let width = img.width;
-          let height = img.height;
-          const maxSize = 512;
-
-          if (width > height) {
-            if (width > maxSize) {
-              height = (height * maxSize) / width;
-              width = maxSize;
-            }
-          } else {
-            if (height > maxSize) {
-              width = (width * maxSize) / height;
-              height = maxSize;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-
-          // Draw resized image
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // Convert to base64 JPEG (quality 0.85)
-          const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          album.cover_image = resizedDataUrl.split(',')[1];
-          album.cover_image_format = 'JPEG';
+          const cover = getUploadCover(img, e.target.result);
+          album.cover_image = cover.base64;
+          album.cover_image_format = cover.format;
 
           // Add to list
           await finishManualAdd(album, context);

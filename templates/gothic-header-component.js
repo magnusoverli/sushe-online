@@ -25,7 +25,7 @@ const mobileNavButtons = (activeSection) =>
         `
     : `
         <a href="/" class="lg:hidden p-2 -m-2 text-gray-400 active:text-white touch-target">
-          <i class="fas fa-arrow-left text-lg"></i>
+          <i class="fas fa-arrow-left text-lg" aria-hidden="true"></i><span class="sr-only">Back to lists</span>
         </a>
         `;
 

@@ -688,7 +688,7 @@ describe('templates utilities', () => {
 
       assert.ok(typeof result === 'string');
       assert.ok(result.includes('expired or is invalid'));
-      assert.ok(result.includes('text-danger'));
+      assert.ok(result.includes('role="alert"'));
     });
 
     it('should include link to request new reset link', () => {
@@ -890,7 +890,7 @@ describe('templates utilities', () => {
 
       assert.ok(
         result.includes(
-          'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"'
+          'content="width=device-width, initial-scale=1.0, viewport-fit=cover"'
         )
       );
     });

@@ -106,7 +106,9 @@ export function createMobileAlbumActions(deps = {}) {
         isYearLockedSync
       );
 
+    indexOrElement?.focus?.({ preventScroll: true });
     const { sheet: actionSheet, close } = createActionSheet({
+      label: 'Album actions',
       contentHtml: buildAlbumActionMenuHtml({
         album,
         hasAnyService,

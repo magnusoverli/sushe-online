@@ -252,7 +252,7 @@ html[data-ui='gothic'] .sidebar-section-label {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: var(--g-tracking-label);
-  color: var(--g-ornament);
+  color: var(--g-ink-muted);
 }
 
 html[data-ui='gothic'] .sidebar-section-label .section-chevron {
@@ -411,7 +411,7 @@ html[data-ui='gothic'] .sidebar-leaf.active::before {
 html[data-ui='gothic'] .sidebar-count {
   font-family: var(--font-data);
   font-size: 11px;
-  color: var(--g-ornament);
+  color: var(--g-ink-muted);
 }
 
 html[data-ui='gothic'] .sidebar-leaf.active .sidebar-count {
@@ -529,7 +529,7 @@ html[data-ui='gothic'] .community-root > .sidebar-group-header .sidebar-label {
   font-weight: 600;
   letter-spacing: var(--g-tracking-label);
   text-transform: uppercase;
-  color: var(--g-ornament);
+  color: var(--g-ink-muted);
 }
 
 html[data-ui='gothic'] .aoty-root > .sidebar-group-header .fa-fw,

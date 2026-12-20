@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <%# Gothic Precision is not zoomable on phones (pinch and input-focus zoom). %>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0c0d0f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -45,13 +45,13 @@
     <!-- Main Content Area -->
     <div class="main-content">
     <!-- Sidebar (responsive) -->
-    <aside id="sidebar" class="sidebar chrome-panel border-r border-gray-800 flex flex-col transition-all duration-300">
+    <aside id="sidebar" class="invisible lg:visible sidebar chrome-panel border-r border-gray-800 flex flex-col transition-all duration-300">
       <%- gothicSidebarHead() %>
 
-      <nav class="flex-1 min-h-0 overflow-y-auto p-2">
-        <ul id="listNav" class="space-y-px pr-1">
+      <nav aria-label="Lists" class="flex-1 min-h-0 overflow-y-auto p-2">
+        <div id="listNav" class="space-y-px pr-1">
           <!-- Lists will be populated here -->
-        </ul>
+        </div>
       </nav>
       
       <%- gothicSidebarActions() %>
@@ -104,14 +104,14 @@
       <div id="mobileMenuBackdrop" class="absolute inset-0 mobile-sidebar-backdrop opacity-0 transition-opacity" style="transition-duration: var(--sidebar-transition-duration);" data-app-action="toggle-mobile-menu"></div>
       
       <!-- Drawer -->
-      <div id="mobileMenuDrawer" class="chrome-panel absolute left-0 top-0 bottom-0 w-72 max-w-[80vw] border-r border-gray-800 overflow-hidden flex flex-col transition-transform" style="transition-duration: var(--sidebar-transition-duration); transform: translateX(-100%);">
+      <div id="mobileMenuDrawer" role="dialog" aria-modal="true" aria-label="Lists" class="chrome-panel absolute left-0 top-0 bottom-0 w-72 max-w-[80vw] border-r border-gray-800 overflow-hidden flex flex-col transition-transform" style="transition-duration: var(--sidebar-transition-duration); transform: translateX(-100%);">
         <%- gothicDrawerHead() %>
 
         <!-- Lists -->
         <div class="flex-1 overflow-y-auto p-2">
-          <ul id="mobileListNav" class="space-y-px">
+          <div id="mobileListNav" class="space-y-px">
             <!-- Mobile list items will be populated here -->
-          </ul>
+          </div>
         </div>
         
         <%- gothicDrawerActions() %>

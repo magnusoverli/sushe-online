@@ -83,6 +83,66 @@ test.describe('Personal main list ranks', () => {
     };
   }
 
+  for (const mobile of [false, true]) {
+    test(`previews ranks before drop on ${mobile ? 'mobile' : 'desktop'}`, async ({
+      page,
+    }) => {
+      const { main, select, ranks } = await setup(page);
+      await select(main);
+      await expect(ranks).toHaveText(['1', '2', '3']);
+      if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+      const rows = page.locator(
+        mobile
+          ? '#albumContainer .album-card-wrapper'
+          : '#albumContainer .album-row'
+      );
+      const rank = '[data-position-element]';
+      await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
+      await page.waitForFunction(
+        () => document.getElementById('albumContainer')._sortable
+      );
+      const first = await rows.first().boundingBox();
+      const last = await rows.last().boundingBox();
+      const x = first.x + first.width * 0.35;
+      const writes = [];
+      page.on('request', (request) => {
+        if (request.url().endsWith('/reorder')) writes.push(request.url());
+      });
+      await page.mouse.move(x, first.y + first.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, first.y + first.height / 2 + 12, { steps: 3 });
+      const ghost = page.locator(
+        mobile ? '.sortable-ghost-layer .sortable-fallback' : '.album-rank-drag'
+      );
+      await expect(ghost).toBeVisible();
+      await page.mouse.move(x, last.y + last.height * 0.85, { steps: 8 });
+      await expect(ghost.locator(rank)).toHaveText('3');
+      await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
+      await expect(
+        rows.last().locator(mobile ? '.album-card' : ':scope')
+      ).toHaveAttribute('data-index', '0');
+      if (mobile)
+        await expect(ghost.locator(rank)).toHaveAttribute(
+          'style',
+          /medal-bronze/
+        );
+      // Reverse direction without releasing the pointer.
+      await page.mouse.move(x, first.y + first.height * 1.4, { steps: 8 });
+      await expect(ghost.locator(rank)).toHaveText('2');
+      await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
+      if (mobile)
+        await expect(ghost.locator(rank)).toHaveAttribute(
+          'style',
+          /medal-silver/
+        );
+      expect(writes).toHaveLength(0);
+      await page.mouse.up();
+      await expect(ghost).toHaveCount(0);
+      await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
+      await expect.poll(() => writes.length).toBe(1);
+    });
+  }
+
   async function reverse(page, api, listId) {
     const current = await page.request.get(`/api/lists/${listId}`);
     const order = (await current.json())

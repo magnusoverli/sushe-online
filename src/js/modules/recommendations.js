@@ -815,7 +815,7 @@ export function createRecommendations(deps = {}) {
               ? `
           <button data-action="play"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">
-            <i class="fas fa-play mr-3 text-green-400"></i>Play Album
+            <i class="fas fa-play mr-3 text-green-400"></i>Play album
           </button>
           `
               : ''

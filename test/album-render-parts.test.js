@@ -245,3 +245,11 @@ describe('album render parts', () => {
     assert.equal(summarySourceLabel(''), '');
   });
 });
+
+it('selects enough pixels for 80px list covers and keeps thumbnail-only artwork', async () => {
+  const { listCoverSource } =
+    await import('../src/js/modules/album-display/cover-source.js');
+  assert.equal(listCoverSource('thumb', 'full', 1), 'thumb');
+  assert.equal(listCoverSource('thumb', 'full', 2), 'full');
+  assert.equal(listCoverSource('thumb', '', 3), 'thumb');
+});

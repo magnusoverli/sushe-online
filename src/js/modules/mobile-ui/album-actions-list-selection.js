@@ -1,3 +1,4 @@
+import { transferListLabel } from '../album-transfer.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 
 export function createMobileListSelectionActions(deps = {}) {
@@ -27,7 +28,7 @@ export function createMobileListSelectionActions(deps = {}) {
       if (listId === currentListId) return;
 
       const meta = lists[listId];
-      const listName = meta?.name || 'Unknown';
+      const listName = transferListLabel(meta);
       const year = meta?.year;
 
       if (year) {
@@ -60,7 +61,7 @@ export function createMobileListSelectionActions(deps = {}) {
    * Show a mobile list selection sheet with year-based accordion grouping.
    * Shared by both move and copy flows.
    * @param {Object} options - Sheet options
-   * @param {string} options.title - Sheet title (e.g. "Move to List", "Copy to List")
+   * @param {string} options.title - Sheet title (e.g. "Move to list", "Copy to list")
    * @param {number} options.index - Album index
    * @param {string} options.albumId - Album identity string
    * @param {Function} options.onSelect - Callback when a target list is selected: (albumId, targetListId) => void
@@ -262,16 +263,18 @@ export function createMobileListSelectionActions(deps = {}) {
       });
 
     // Attach click handlers to list buttons
-    actionSheet.querySelectorAll('[data-target-list]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const targetList = btn.dataset.targetList;
-        close();
+    actionSheet
+      .querySelectorAll('[data-target-list]:not(:disabled)')
+      .forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const targetList = btn.dataset.targetList;
+          close();
 
-        onSelect(albumId, targetList);
+          onSelect(albumId, targetList);
+        });
       });
-    });
   }
 
   /**
@@ -281,7 +284,7 @@ export function createMobileListSelectionActions(deps = {}) {
    */
   function showMobileMoveToListSheet(index, albumId) {
     showMobileListSelectionSheet({
-      title: 'Move to List',
+      title: 'Move to list',
       index,
       albumId,
       onSelect: showMoveConfirmation,
@@ -295,7 +298,7 @@ export function createMobileListSelectionActions(deps = {}) {
    */
   function showMobileCopyToListSheet(index, albumId) {
     showMobileListSelectionSheet({
-      title: 'Copy to List',
+      title: 'Copy to list',
       index,
       albumId,
       onSelect: showCopyConfirmation,

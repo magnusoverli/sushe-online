@@ -6,6 +6,7 @@ import { mountSelection } from './selection.js';
 import { mountComment } from './comment.js';
 
 const TITLES = {
+  tracks: 'tracks',
   country: 'Country',
   genre_1: 'Genre 1',
   genre_2: 'Genre 2',

@@ -12,6 +12,10 @@ export function registerAppGlobalEvents(deps = {}) {
   }
 
   doc.addEventListener('click', hideAllContextMenus);
+  doc.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented)
+      hideAllContextMenus();
+  });
 
   doc.addEventListener('contextmenu', hideAllContextMenus);
 

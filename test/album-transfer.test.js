@@ -210,3 +210,21 @@ for (const duplicate of [false, true]) {
     assert.equal(f.deps.getListData(f.target).length, duplicate ? 0 : 2);
   });
 }
+
+test('a destination locked after confirmation opens blocks transfers without changing either list', async () => {
+  const f = await fixture();
+  Object.assign(f.lists[f.source], { year: 2025 });
+  Object.assign(f.lists[f.target], { year: 2026, isMain: true });
+  let locked = false;
+  f.deps.isYearLockedSync = (year) => locked && year === 2026;
+  f.helpers.showBulkTransferConfirmation('move', f.albums, f.target);
+  const [, message, detail, , confirm] =
+    f.deps.showConfirmation.mock.calls[0].arguments;
+  assert.match(message, /Target \(2026, main\)/);
+  assert.match(detail, /Source \(2025\)/);
+  locked = true;
+  await confirm();
+  await assert.rejects(f.single('copy'), { code: 'YEAR_LOCKED' });
+  assert.equal(f.deps.apiCall.mock.callCount(), 0);
+  assert.equal(f.deps.setListData.mock.callCount(), 0);
+});

@@ -100,3 +100,22 @@ describe('image-processing', () => {
     });
   });
 });
+
+it('keeps color detail and applies camera rotation to both uploaded cover sizes', async () => {
+  const sharp = require('sharp');
+  const original = await sharp({
+    create: { width: 1200, height: 600, channels: 3, background: 'red' },
+  })
+    .withMetadata({ orientation: 6 })
+    .jpeg()
+    .toBuffer();
+  const { buffer, thumbnailBuffer } = await processUploadedCoverImage(original);
+  for (const [encoded, size] of [
+    [buffer, 512],
+    [thumbnailBuffer, 128],
+  ]) {
+    const meta = await sharp(encoded).metadata();
+    assert.deepStrictEqual([meta.width, meta.height], [size / 2, size]);
+    assert.equal(meta.chromaSubsampling, '4:4:4');
+  }
+});

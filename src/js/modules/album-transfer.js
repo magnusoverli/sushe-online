@@ -13,6 +13,7 @@
 
 import { isSameListItem } from '../utils/album-list-utils.js';
 import { createAlbumIdentity } from '../utils/album-identity.js';
+import { isMainListLocked } from './list-lock-controls.js';
 import { requestTransfer } from './list-transfer-request.js';
 
 const TRANSFER_COPY = {
@@ -27,6 +28,13 @@ const TRANSFER_COPY = {
  */
 export function formatAlbumCount(count) {
   return `${count} album${count === 1 ? '' : 's'}`;
+}
+
+// List names can repeat across years, including the main list.
+export function transferListLabel(meta) {
+  const name = meta?.name || 'Unknown';
+  if (!meta?.year) return name;
+  return name + ' (' + meta.year + (meta.isMain ? ', main' : '') + ')';
 }
 
 function describeOutcome(mode, transferred, skippedCount, targetListName) {
@@ -87,7 +95,19 @@ export async function transferAlbumsToList(deps, options) {
   if (albums.length === 0 || albums.some((album) => !album))
     throw new Error('Album not found');
 
-  const targetListName = getListMetadata(targetListId)?.name || 'Unknown';
+  const destination = getListMetadata(targetListId);
+  // A year may lock while the confirmation is open. The server also checks
+  // inside the transfer transaction, including when this cache is stale.
+  if (
+    deps.isYearLockedSync &&
+    isMainListLocked(destination, deps.isYearLockedSync)
+  ) {
+    throw Object.assign(
+      new Error('Main list for ' + destination.year + ' is locked'),
+      { code: 'YEAR_LOCKED' }
+    );
+  }
+  const targetListName = transferListLabel(destination);
   const { transferred, skipped } = await requestTransfer(deps, {
     albums,
     sourceListId,
@@ -183,8 +203,8 @@ export function createTransferHelpers(transferDeps, uiDeps) {
 
   function getListNames(targetListId) {
     return {
-      currentListName: getListMetadata(getCurrentList())?.name || 'Unknown',
-      targetListName: getListMetadata(targetListId)?.name || 'Unknown',
+      currentListName: transferListLabel(getListMetadata(getCurrentList())),
+      targetListName: transferListLabel(getListMetadata(targetListId)),
     };
   }
 

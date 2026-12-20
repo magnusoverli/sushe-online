@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <title>Health Monitor</title>
     <meta charset="utf-8">
@@ -9,15 +9,16 @@
     <link href="<%= asset('/styles/health.css') %>" rel="stylesheet">
 </head>
 <body>
+  <main>
     <h1>System Health Monitor</h1>
     <p class="muted hint">Shows if your application is running properly. Updates every 5 seconds.</p>
     
     <div id="status"></div>
     
-    <h3>Database <small class="muted">(where your data is stored)</small></h3>
+    <h2>Database <small class="muted">(where your data is stored)</small></h2>
     <div id="database"></div>
     
-    <h3>System <small class="muted">(server resources)</small></h3>
+    <h2>System <small class="muted">(server resources)</small></h2>
     <div id="system"></div>
     
     <details>
@@ -32,6 +33,7 @@
     
     <p class="timestamp">Last updated: <span id="lastUpdate">-</span></p>
     
+  </main>
     <script>
         function updateHealth() {
             fetch('/api/health')

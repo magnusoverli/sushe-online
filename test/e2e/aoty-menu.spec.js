@@ -12,7 +12,7 @@ test.describe('Album of the Year list menu', () => {
       album: `Record ${i}`,
       rank: i === 1 ? 1 : i + 1,
       totalPoints: i < 2 ? 20 : 20 - i,
-      voters: [{ username: 'Listener', position: i + 1, points: 10 }],
+      voters: [{ username: 'Listener' + (i % 8), position: i + 1, points: 10 }],
       coverImage: i === 0 ? '/api/albums/0/cover?size=thumb' : '',
     }));
     await page.route('**/api/revealed-years', (route) =>
@@ -62,6 +62,52 @@ test.describe('Album of the Year list menu', () => {
     await page.reload();
     return listId;
   }
+
+  test('mobile contributor controls clear the header ornament', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 884, height: 800 });
+    await preparePersonalList(page);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page
+      .locator('#mobileListNav [data-aoty-year="2025"]')
+      .first()
+      .click();
+    const filter = page.locator('.aoty-view .agg-filter');
+    await expect(filter).toBeVisible();
+    for (const width of [884, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const gap = await filter.evaluate(
+        (el) =>
+          Math.min(
+            ...Array.from(
+              el.querySelectorAll('.agg-filter-label,.agg-chip'),
+              (item) => item.getBoundingClientRect().top
+            )
+          ) -
+          document
+            .querySelector('#mobileCurrentListName')
+            .closest('header')
+            .getBoundingClientRect().bottom
+      );
+      expect(gap).toBeGreaterThanOrEqual(12);
+      const clearance = await page
+        .locator('.g-header')
+        .evaluate(
+          (header) =>
+            header.getBoundingClientRect().bottom -
+            Math.max(
+              ...Array.from(
+                header.querySelectorAll(
+                  '.g-header-actions button,#mobileAlbumSearchBtn'
+                ),
+                (button) => button.getBoundingClientRect().bottom
+              )
+            )
+        );
+      expect(clearance).toBeGreaterThanOrEqual(12);
+    }
+  });
 
   test('right-click targets the chosen year, then restores all owned list actions', async ({
     page,

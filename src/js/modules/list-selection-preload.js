@@ -1,3 +1,4 @@
+import { listCoverSource } from './album-display/cover-source.js';
 import { isMobileViewport } from '../utils/viewport.js';
 const INITIAL_DESKTOP_COVER_PRELOAD_COUNT = 16;
 const INITIAL_MOBILE_COVER_PRELOAD_COUNT = 8;
@@ -25,7 +26,11 @@ export function createListSelectionPreloader(deps = {}) {
 
   function getCoverPreloadUrl(album) {
     if (!album || album.cover_image) return null;
-    return album.cover_thumb_url || album.cover_image_url || null;
+    return listCoverSource(
+      album.cover_thumb_url,
+      album.cover_image_url,
+      win?.devicePixelRatio
+    );
   }
 
   function preloadCoverImage(url) {

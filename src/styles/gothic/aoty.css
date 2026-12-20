@@ -382,3 +382,9 @@ html[data-ui='gothic'] .g-aoty #aggregateListContent > * {
     text-align: left;
   }
 }
+
+@media (max-width: 1023px) {
+  html[data-ui='gothic'] .aoty-view .agg-filter {
+    padding-top: 16px;
+  }
+}

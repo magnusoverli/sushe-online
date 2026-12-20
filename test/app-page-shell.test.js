@@ -133,7 +133,10 @@ describe('mobile-drawer', () => {
     const doc = {
       body: { style: {} },
       getElementById: (id) => els[id] || null,
+      addEventListener: mock.fn(),
+      removeEventListener: mock.fn(),
     };
+    els.mobileMenuDrawer.ownerDocument = doc;
     const timers = [];
     const collapse = mock.fn();
     return {

@@ -94,7 +94,10 @@ describe('gothic list head', () => {
     const cols = getAllColumns().filter((c) =>
       ['position', 'cover', 'track'].includes(c.id)
     );
-    assert.strictEqual(computeGridTemplate(cols), '24px 64px 1fr');
+    assert.strictEqual(
+      computeGridTemplate(cols),
+      '24px 64px minmax(86px, 1fr)'
+    );
   });
 
   it('marks mobile track rows on editable and read-only cards', async () => {

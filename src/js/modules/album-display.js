@@ -36,7 +36,7 @@ import {
   refreshRankDisplay,
 } from './album-display/rank-display.js';
 import { renderAvailabilityBadges } from './album-display/availability-badges.js';
-import { getPositionBadgeColor } from './album-display/position-badge.js';
+import { displayPosition } from './album-display/position-badge.js';
 import {
   renderTaxonomyContent,
   renderTaxonomyTrigger,
@@ -112,7 +112,6 @@ function matchesRenderSnapshot(previous, next) {
  */
 export function createAlbumDisplay(deps = {}) {
   let lastRenderedMutableState = null;
-  let positionElementCache = new WeakMap();
   let renderGeneration = 0;
   let progressiveRenderTarget = null;
   let pendingHydration = null;
@@ -367,6 +366,7 @@ export function createAlbumDisplay(deps = {}) {
 
     const trackCell = row.querySelector('.track-cell');
     if (trackCell) {
+      bindFieldTrigger(trackCell, 'tracks', initiallyLocked);
       trackCell.onclick = () => {
         if (locked()) return;
         const album = getListData(currentList)?.[Number(row.dataset.index)];
@@ -858,34 +858,7 @@ export function createAlbumDisplay(deps = {}) {
         innerCard.dataset.index = i;
       }
 
-      // Only update position display for main lists
-      if (!isMain) continue;
-
-      let positionEl = positionElementCache.get(row);
-      if (!positionEl) {
-        positionEl = row.querySelector('[data-position-element="true"]');
-
-        if (!positionEl) {
-          positionEl = row.querySelector('.position-display');
-        }
-
-        if (positionEl) {
-          positionElementCache.set(row, positionEl);
-        }
-      }
-
-      if (positionEl) {
-        const textEl = positionEl.querySelector('span') || positionEl;
-        if (textEl.textContent === String(position)) continue;
-        textEl.textContent = position;
-
-        if (positionEl.classList.contains('mobile-position-badge')) {
-          positionEl.style.setProperty(
-            '--rank-ink',
-            getPositionBadgeColor(position)
-          );
-        }
-      }
+      if (isMain) displayPosition(row, position);
     }
   }
 
@@ -1468,7 +1441,6 @@ export function createAlbumDisplay(deps = {}) {
     resetCoverQueue();
     cleanupColumnControls();
     const activeRenderGeneration = renderGeneration;
-    positionElementCache = new WeakMap();
     resetRowElementsCache();
 
     let albumContainer;
@@ -1785,7 +1757,6 @@ export function createAlbumDisplay(deps = {}) {
     pendingHydration = null;
     clearLastRenderedCache();
     resetRowElementsCache();
-    positionElementCache = new WeakMap();
     cleanupColumnControls();
     closeCoverPreview();
     hideAllContextMenus();

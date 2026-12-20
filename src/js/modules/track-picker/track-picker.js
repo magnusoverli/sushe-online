@@ -242,7 +242,7 @@ export function createTrackPicker(deps = {}) {
       pick(titles[dataset.tpClear], dataset.tpClear);
     } else if (target.hasAttribute('data-tp-swap')) swap();
     else if (dataset.tpPlay) play(dataset.tpPlay);
-    else if (target.hasAttribute('data-tp-close')) close();
+    else if (target.hasAttribute('data-tp-close')) close(true);
     else if (target.hasAttribute('data-tp-retry')) loadTracks();
   }
 
@@ -283,11 +283,7 @@ export function createTrackPicker(deps = {}) {
     },
     swap,
     play,
-    close: () => {
-      const anchor = session?.shell.anchorElement;
-      close();
-      anchor?.focus?.();
-    },
+    close: () => close(true),
   });
 
   /**
@@ -318,7 +314,13 @@ export function createTrackPicker(deps = {}) {
       session = null;
       return;
     }
-    const onClose = () => teardown(current);
+    const trigger =
+      variant === 'popover' && anchor?.setAttribute ? anchor : null;
+    trigger?.setAttribute('aria-expanded', 'true');
+    const onClose = () => {
+      trigger?.setAttribute('aria-expanded', 'false');
+      teardown(current);
+    };
     current.shell =
       variant === 'popover'
         ? createPopoverShell({ anchor, onClose })
@@ -349,8 +351,8 @@ export function createTrackPicker(deps = {}) {
     if (session === current) session = null;
   }
 
-  function close() {
-    session?.shell?.close();
+  function close(restoreFocus = false) {
+    session?.shell?.close(restoreFocus);
   }
 
   return {

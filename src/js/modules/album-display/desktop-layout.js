@@ -130,7 +130,7 @@ export function renderDesktopAlbumRow(
     </div>`,
     genre_1: renderDesktopGenreCell(data, 1, genreOptions),
     genre_2: renderDesktopGenreCell(data, 2, genreOptions),
-    track: `<div class="flex flex-col justify-start track-cell min-w-0${editable ? ' cursor-pointer' : ''} overflow-hidden">
+    track: `<div class="flex flex-col justify-center track-cell min-w-0${editable ? ' cursor-pointer' : ''} overflow-hidden">
       ${renderDesktopTracks(data, editable)}
     </div>`,
     comment: renderComment(data.comment, false, editable),

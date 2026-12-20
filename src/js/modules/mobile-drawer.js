@@ -5,6 +5,9 @@
  * sidebar groups down to the active list.
  */
 
+import { onViewportChange } from '../utils/viewport.js';
+import { createFocusManager, enterDialog } from './modal-a11y.js';
+
 const CLOSE_THRESHOLD_PX = 80; // swipe distance needed to close
 const HIDE_AFTER_CLOSE_MS = 200; // matches --sidebar-transition-duration
 
@@ -17,6 +20,29 @@ export function createMobileDrawer(deps = {}) {
   } = deps;
 
   const preventBackdropScroll = (e) => e.preventDefault();
+
+  let releaseDrawer;
+
+  function trapDrawerKeys(drawer) {
+    const focus = createFocusManager(drawer, { doc });
+    const layer = enterDialog(drawer, focus);
+    function handleKey(event) {
+      if (!layer.isTop() || event.defaultPrevented) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        toggle();
+      } else focus.handleTab(event);
+    }
+    doc.addEventListener('keydown', handleKey);
+    const unsubscribe = onViewportChange((mobile) => {
+      if (!mobile) close(elements());
+    });
+    return () => {
+      unsubscribe();
+      doc.removeEventListener('keydown', handleKey);
+      layer.leave();
+    };
+  }
 
   function elements() {
     return {
@@ -32,7 +58,9 @@ export function createMobileDrawer(deps = {}) {
     menu.dataset.open = 'false';
     backdrop.style.opacity = '0';
     drawer.style.transform = 'translateX(-100%)';
-    doc.body.style.overflow = '';
+    releaseDrawer?.();
+    releaseDrawer = null;
+    menu.inert = true;
     if (albumContainer) {
       albumContainer.style.overflow = '';
       albumContainer.style.touchAction = '';
@@ -54,7 +82,7 @@ export function createMobileDrawer(deps = {}) {
     menu.dataset.open = 'true';
     menu.style.visibility = 'visible';
     menu.classList.remove('pointer-events-none');
-    doc.body.style.overflow = 'hidden';
+    menu.inert = false;
     if (albumContainer) {
       albumContainer.style.overflow = 'hidden';
       albumContainer.style.touchAction = 'none';
@@ -63,6 +91,7 @@ export function createMobileDrawer(deps = {}) {
       passive: false,
     });
     collapseGroupsForActiveList();
+    releaseDrawer = trapDrawerKeys(drawer);
     void drawer.offsetWidth; // flush styles so the slide-in transitions
     backdrop.style.opacity = '1';
     drawer.style.transform = 'translateX(0)';
