@@ -82,6 +82,7 @@ export function createRecommendations(deps = {}) {
     setCurrentRecommendationsYear,
     getRealtimeSyncModuleInstance,
     hideAllContextMenus,
+    updateListNav = () => {},
     updateListNavActiveState,
     updateHeaderTitle,
     showLoadingSpinner,
@@ -1670,7 +1671,10 @@ export function createRecommendations(deps = {}) {
       ) {
         listMetadata._data = null;
         listMetadata._dataProfile = null;
-        if (result.changes) listMetadata.count += result.changes;
+        if (result.changes) {
+          listMetadata.count += result.changes;
+          updateListNav();
+        }
       }
       stateEvents.publish('list-membership');
     } catch (_err) {

@@ -338,6 +338,7 @@ const getRecommendationsModule = createLazyModule(() =>
     setCurrentRecommendationsYear,
     getRealtimeSyncModuleInstance,
     hideAllContextMenus,
+    updateListNav,
     updateListNavActiveState,
     updateHeaderTitle,
     showLoadingSpinner,
@@ -507,6 +508,7 @@ const getAlbumContextMenuModule = createLazyModule(() =>
     createContextSubmenuController,
     setListData,
     displayAlbums,
+    updateListNav,
     showDisqualificationReasonModal,
     refreshLockedYearStatus: () => refreshLockedYearStatus(),
   })

@@ -145,6 +145,7 @@ export function createMobileUI(deps = {}) {
       getListMetadata,
       isYearLockedSync: deps.isYearLockedSync,
       displayAlbums,
+      updateListNav,
       showToast,
       apiCall,
       findAlbumByIdentity,

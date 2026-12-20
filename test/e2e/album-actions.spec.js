@@ -236,10 +236,17 @@ test.describe('Album and sidebar actions', () => {
       )
         requests.push([req.method(), path]);
     });
+    const sourceCount = page.locator(
+      `#listNav [data-list-id="${sourceId}"] .sidebar-count`
+    );
+    await expect(sourceCount).toHaveText('4');
     await page.locator('#confirmationConfirmBtn').click();
 
     await expect(rows).toHaveCount(2);
     expect(requests).toEqual([['POST', `/api/lists/${sourceId}/transfer`]]);
+    // The server skips this tab's own realtime echo, so the move must update
+    // the sidebar count itself.
+    await expect(sourceCount).toHaveText('2');
     await expect(selectedRows).toHaveCount(0);
     await expect(rows.locator('.album-name')).toHaveText(['Two', 'Four']);
     const target = await (

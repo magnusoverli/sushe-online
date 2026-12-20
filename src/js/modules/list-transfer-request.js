@@ -13,6 +13,7 @@ export async function requestTransfer(
     setListData,
     getCurrentList,
     displayAlbums,
+    updateListNav = () => {},
   } = deps;
   if ([sourceListId, targetListId].some((id) => isListUnsaved(id, true))) {
     throw new Error('Save pending changes before transferring albums');
@@ -45,6 +46,10 @@ export async function requestTransfer(
   const transferred = albums.filter((item) => inserted.has(item._id));
   const skipped = albums.filter((item) => !inserted.has(item._id));
   if (!inserted.size) return { transferred, skipped };
+
+  const countsOf = () =>
+    [sourceListId, targetListId].map((id) => getLists()[id]?.count);
+  const previousCounts = countsOf();
 
   function apply(id, revision, items, profile = getLists()[id]?._dataProfile) {
     if (isListUnsaved(id, true) || getListRevision(id) !== revision) return;
@@ -83,6 +88,9 @@ export async function requestTransfer(
     getLists()[targetListId].count = result.targetCount;
     rememberListRevision(targetListId, result.revisions[targetListId]);
   }
+  // The server skips the echo to this tab, so refresh the sidebar counts here.
+  if (countsOf().some((count, i) => count !== previousCounts[i]))
+    updateListNav();
   stateEvents.publish('lists');
   stateEvents.publish('list-membership');
   return { transferred, skipped };
