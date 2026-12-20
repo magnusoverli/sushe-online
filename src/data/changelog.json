@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-20",
+    "category": "fix",
+    "description": "Sidebar counts now update after moving, copying, or recommending albums.",
+    "hash": "993af8fc2b07c32e2ebf031522d63af5c06d7714",
+    "commitMessage": "Refresh sidebar counts after moving, copying or recommending albums (#483)\n\nThe server skips the realtime echo to the tab that made the change, so these\npaths were the only chance to update the sidebar, and they never did.\n\n- Transfers call updateListNav() once when the source or target count changed\n- Adding a recommendation to a list does the same after bumping its count\n- Mirrors saveList/refreshList, which already re-render only on count changes\n- Unit tests for move/copy (loaded and cold targets, all-duplicate no-op)\n- E2E checks for the sidebar count after a bulk move and a recommendation add"
+  },
+  {
+    "date": "2026-12-20",
     "category": "ui",
     "description": "Desktop list header stays visible longer while scrolling.",
     "hash": "5e500b5d5489646f31fa021936429d7c6352e393",
