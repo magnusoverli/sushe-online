@@ -30,9 +30,11 @@ async function fixture({ cold = false, skip = [] } = {}) {
     getListData: (id) => lists[id]._data,
     setListData: mock.fn((id, items) => {
       lists[id]._data = items;
+      lists[id].count = items.length;
     }),
     showToast: mock.fn(),
     displayAlbums: mock.fn(),
+    updateListNav: mock.fn(),
     findAlbumByIdentity: mock.fn(),
     showConfirmation: mock.fn(),
     apiCall: mock.fn(async (_url, options) => {
@@ -152,6 +154,22 @@ for (const mode of ['move', 'copy']) {
     assert.equal(JSON.parse(options.body).targetRevision, undefined);
     assert.equal(f.lists[f.target].count, 3);
     assert.equal(f.deps.getListData(f.target), null);
+  });
+
+  for (const cold of [false, true]) {
+    test(`${mode} to a ${cold ? 'cold' : 'loaded'} destination refreshes the sidebar counts once`, async () => {
+      const f = await fixture({ cold });
+      await f.bulk(mode);
+      assert.equal(f.lists[f.target].count, 3);
+      assert.equal(f.lists[f.source].count, mode === 'move' ? 0 : 3);
+      assert.equal(f.deps.updateListNav.mock.callCount(), 1);
+    });
+  }
+
+  test(`${mode} leaves the sidebar alone when nothing was transferred`, async () => {
+    const f = await fixture({ skip: ['item-One'] });
+    await f.single(mode);
+    assert.equal(f.deps.updateListNav.mock.callCount(), 0);
   });
 }
 

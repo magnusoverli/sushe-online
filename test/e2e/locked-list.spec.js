@@ -233,7 +233,7 @@ test.describe('Locked main lists', () => {
         },
       })
     );
-    const { main } = await openMainList(page);
+    const { main, other } = await openMainList(page);
     await page
       .locator(`#listNav [data-recommendations-year="${year}"]`)
       .click();
@@ -245,9 +245,15 @@ test.describe('Locked main lists', () => {
     await expect(
       page.locator(`[data-add-target-list="${main}"]`)
     ).toBeDisabled();
-    await expect(
-      page.locator('[data-add-target-list]').filter({ hasText: 'Listening' })
-    ).toBeEnabled();
+    const listening = page
+      .locator('[data-add-target-list]')
+      .filter({ hasText: 'Listening' });
+    await expect(listening).toBeEnabled();
+    const listeningCount = other.locator('.sidebar-count');
+    await expect(listeningCount).toHaveText('1');
+    await listening.click();
+    // This tab gets no realtime echo of its own add; the sidebar updates locally.
+    await expect(listeningCount).toHaveText('2');
     await page.locator('.recommendations-header').click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('[data-rec-menu-btn]').click();
