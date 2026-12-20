@@ -191,7 +191,7 @@
     font-weight: 500;
     letter-spacing: var(--g-tracking-label);
     text-transform: uppercase;
-    color: var(--g-ornament);
+    color: var(--g-ink-muted);
   }
 
   html[data-ui='gothic'] .album-header > .album-cell {
@@ -280,7 +280,7 @@
   html[data-ui='gothic'] .album-row .release-date-display {
     font-family: var(--font-data);
     font-size: 11px;
-    color: var(--g-ornament);
+    color: var(--g-ink-muted);
   }
 
   html[data-ui='gothic'] .album-row .album-meta-row {
@@ -455,6 +455,26 @@
   html[data-ui='gothic'] .album-row [data-field$='-track-duration'] {
     font-family: var(--font-data);
     font-size: 11px;
-    color: var(--g-ornament);
+    color: var(--g-ink-muted);
+  }
+}
+
+/* At narrow desktop widths the scroller owns both the sticky labels and rows.
+   The minimum follows the visible tracks, including the album badge strip. */
+@media (min-width: 1024px) {
+  html[data-ui='gothic'] :is(#albumContainer .album-grid, .album-rank-drag) {
+    min-width: min-content;
+    column-gap: clamp(8px, 4vw - 36px, 16px);
+  }
+
+  html[data-ui='gothic'] #albumContainer:has(> .album-header.album-grid) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--g-ornament) var(--g-ground);
+  }
+
+  html[data-ui='gothic'] .album-row.album-rank-drag {
+    background: var(--g-panel);
+    border-block: 1px solid var(--g-edge);
+    pointer-events: none;
   }
 }

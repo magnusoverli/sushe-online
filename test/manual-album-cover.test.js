@@ -51,6 +51,6 @@ it('ignores a late cover decode after replacement or form reset', async () => {
   await pending;
   assert.equal(zone.preview, null);
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /5MB/);
+  assert.match(errors[0], /5 MB/);
   assert.equal(input.value, '');
 });

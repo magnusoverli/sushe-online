@@ -24,7 +24,7 @@ const THUMBNAIL_SIZE = 128;
  * producing markedly smaller files; raising it disables most JPEG compression.
  */
 const JPEG_QUALITY = 85;
-const THUMBNAIL_JPEG_QUALITY = 80;
+const THUMBNAIL_JPEG_QUALITY = 90;
 
 /** Maximum decoded bytes accepted for manual cover uploads (5 MB). */
 const MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -41,21 +41,23 @@ const ITUNES_IMAGE_SIZE = 600;
  */
 async function processImage(buffer) {
   return sharp(Buffer.from(buffer), { limitInputPixels: MAX_INPUT_PIXELS })
+    .autoOrient()
     .resize(TARGET_SIZE, TARGET_SIZE, {
       fit: 'inside',
       withoutEnlargement: true,
     })
-    .jpeg({ quality: JPEG_QUALITY })
+    .jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' })
     .toBuffer();
 }
 
 async function processThumbnailImage(buffer) {
   return sharp(Buffer.from(buffer), { limitInputPixels: MAX_INPUT_PIXELS })
+    .autoOrient()
     .resize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, {
       fit: 'inside',
       withoutEnlargement: true,
     })
-    .jpeg({ quality: THUMBNAIL_JPEG_QUALITY })
+    .jpeg({ quality: THUMBNAIL_JPEG_QUALITY, chromaSubsampling: '4:4:4' })
     .toBuffer();
 }
 

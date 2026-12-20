@@ -10,7 +10,7 @@ describe('app-global-events module', () => {
   });
 
   it('registers click/contextmenu handlers for context menu cleanup', () => {
-    const handlers = { click: [], contextmenu: [] };
+    const handlers = { click: [], contextmenu: [], keydown: [] };
     const doc = {
       addEventListener(eventName, handler) {
         handlers[eventName].push(handler);
@@ -25,11 +25,15 @@ describe('app-global-events module', () => {
 
     handlers.click[0]({});
     handlers.contextmenu[0]({ target: { closest: () => null } });
+    handlers.keydown[0]({ key: 'Escape', defaultPrevented: true });
+    handlers.keydown[0]({ key: 'Tab' });
     assert.strictEqual(hideAllContextMenus.mock.calls.length, 2);
+    handlers.keydown[0]({ key: 'Escape' });
+    assert.strictEqual(hideAllContextMenus.mock.calls.length, 3);
   });
 
   it('prevents native context menu for list buttons only', () => {
-    const handlers = { click: [], contextmenu: [] };
+    const handlers = { click: [], contextmenu: [], keydown: [] };
     const doc = {
       addEventListener(eventName, handler) {
         handlers[eventName].push(handler);

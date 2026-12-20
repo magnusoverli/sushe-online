@@ -1,3 +1,4 @@
+import { listCoverSource } from './cover-source.js';
 import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { PLACEHOLDER_GIF } from '../album-display-shared.js';
 
@@ -25,7 +26,7 @@ function getCoverSrc(data) {
     return `data:image/${data.imageFormat};base64,${data.coverImage}`;
   }
 
-  return data.coverThumbUrl || null;
+  return listCoverSource(data.coverThumbUrl, data.coverImageUrl);
 }
 
 export function getDisplayCoverSources(data) {

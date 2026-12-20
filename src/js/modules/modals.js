@@ -57,6 +57,7 @@ function setupConfirmationModal({
     backdrop: modal,
     closeButton: cancelBtn,
     labelledBy: 'confirmationTitle',
+    initialFocus: cancelBtn,
     onClose: () => {
       if (requiresCheckbox) {
         checkbox.checked = false;
@@ -81,7 +82,6 @@ function setupConfirmationModal({
   });
 
   modalController.open();
-  setTimeout(() => confirmBtn.focus(), 100);
 }
 
 /**

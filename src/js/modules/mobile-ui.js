@@ -28,6 +28,11 @@ import { createMobileListMenus } from './mobile-ui/list-menus.js';
 import { createAlbumEditSession } from './album-edit-session.js';
 import { stateEvents } from './state-events.js';
 import { getCurrentUser as getAppCurrentUser } from './app-state.js';
+import {
+  validateCover,
+  getUploadCover,
+  decodeCover,
+} from './manual-album-cover.js';
 import { markListUnsaved } from './unsaved-lists.js';
 
 /**
@@ -138,6 +143,7 @@ export function createMobileUI(deps = {}) {
       getListData,
       setListData,
       getListMetadata,
+      isYearLockedSync: deps.isYearLockedSync,
       displayAlbums,
       showToast,
       apiCall,
@@ -508,9 +514,9 @@ export function createMobileUI(deps = {}) {
                   id="editCoverBtn"
                   class="dialog-choice"
                 >
-                  <i class="fas fa-camera mr-2"></i>${album.cover_image ? 'Change Image' : 'Add Image'}
+                  <i class="fas fa-camera mr-2"></i>${album.cover_image ? 'Change cover' : 'Add cover'}
                 </button>
-                <p class="dialog-hint-text mt-2">Max 5MB</p>
+                <p class="dialog-hint-text mt-2">Image file, max 5 MB</p>
               </div>
             </div>
           </div>
@@ -689,90 +695,33 @@ export function createMobileUI(deps = {}) {
         editCoverInput.click();
       });
 
-      editCoverInput.addEventListener('change', (e) => {
+      editCoverInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        // Validate file size (5MB max)
-        if (file.size > 5 * 1024 * 1024) {
-          showToast('Image file size must be less than 5MB', 'error');
+        const error = validateCover(file);
+        if (error) {
+          showToast(error, 'error');
           e.target.value = '';
           return;
         }
 
-        // Validate file type
-        if (!file.type.startsWith('image/')) {
-          showToast('Please select a valid image file', 'error');
-          e.target.value = '';
-          return;
-        }
-
-        // Read and preview the file
-        const reader = new FileReader();
-        reader.onload = function (event) {
-          // Show preview immediately
+        const saveButton = editModal.querySelector('#mobileEditSaveBtn');
+        editCoverBtn.disabled = saveButton.disabled = true;
+        try {
+          const image = await decodeCover(file);
+          pendingCoverData = getUploadCover(image, image.src);
           if (editCoverPreview) {
-            showCoverImage(
-              editCoverPreview,
-              event.target.result,
-              'Cover preview',
-              'w-full h-full object-cover'
-            );
+            image.className = 'w-full h-full object-cover';
+            editCoverPreview.replaceChildren(image);
           }
-
-          // Process and resize to 512x512
-          const img = new Image();
-          img.onload = function () {
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-
-            // Calculate dimensions to maintain aspect ratio (fit inside 512x512)
-            let width = img.width;
-            let height = img.height;
-            const maxSize = 512;
-
-            if (width > height) {
-              if (width > maxSize) {
-                height = (height * maxSize) / width;
-                width = maxSize;
-              }
-            } else {
-              if (height > maxSize) {
-                width = (width * maxSize) / height;
-                height = maxSize;
-              }
-            }
-
-            canvas.width = width;
-            canvas.height = height;
-            ctx.drawImage(img, 0, 0, width, height);
-
-            // Convert to base64 JPEG
-            const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            pendingCoverData = {
-              base64: resizedDataUrl.split(',')[1],
-              format: 'JPEG',
-            };
-
-            // Update button text
-            if (editCoverBtn) {
-              editCoverBtn.innerHTML =
-                '<i class="fas fa-check mr-2"></i>Image Selected';
-            }
-          };
-
-          img.onerror = function () {
-            showToast('Error processing image', 'error');
-          };
-
-          img.src = event.target.result;
-        };
-
-        reader.onerror = function () {
-          showToast('Error reading image file', 'error');
-        };
-
-        reader.readAsDataURL(file);
+          editCoverBtn.innerHTML =
+            '<i class="fas fa-check mr-2"></i>Cover selected';
+        } catch {
+          showToast('Error processing image', 'error');
+        } finally {
+          editCoverBtn.disabled = saveButton.disabled = false;
+        }
       });
     }
 

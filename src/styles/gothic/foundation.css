@@ -27,13 +27,8 @@ html[data-ui='gothic'] {
   --g-badge-taxonomy: var(--palette-green-400);
   --g-badge-in-lists: var(--palette-green-400);
 
-  /* Empty fields ("Genre 1", "Comment"): a step dimmer than the shared
-     smoke, still readable as a placeholder. */
-  --text-empty-field: color-mix(
-    in srgb,
-    var(--palette-smoke) 80%,
-    var(--palette-obsidian)
-  );
+  /* Empty values keep their italic cue and the contrast of secondary text. */
+  --text-empty-field: var(--g-ink-muted);
 
   /* The user's accent, with the glacial default as the fallback. */
   --g-accent: var(--accent-color, var(--accent-default));

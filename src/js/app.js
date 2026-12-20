@@ -826,6 +826,7 @@ const getSortingModule = createLazyModule(() =>
     debouncedSaveReorder: appListOperations.debouncedSaveReorder,
     flushReorder: appListOperations.flushReorder,
     updatePositionNumbers,
+    getListMetadata,
     showToast,
     // Dragging moves one row; a multi-row selection does not carry along.
     onDragStart: () => albumSelection.clear(),

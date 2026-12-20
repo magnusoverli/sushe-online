@@ -1,13 +1,36 @@
 const MAX_BYTES = 5 * 1024 * 1024;
 
-function validateCover(file) {
-  if (file.size > MAX_BYTES) return 'Image file size must be at most 5MB';
+export function validateCover(file) {
+  if (file.size > MAX_BYTES) return 'Image file size must be at most 5 MB';
   if (!file.size || !file.type.startsWith('image/'))
     return 'Please select a valid image file';
   return null;
 }
 
-async function decodeCover(file) {
+const MAX_COVER_EDGE = 512;
+
+// Let the server generate both sizes from the original. Rasterize other
+// browser formats locally so they still work without a matching server codec.
+export function getUploadCover(image, dataUrl) {
+  const type = /^data:image\/(jpeg|png|webp);base64,/i.exec(dataUrl);
+  if (type) {
+    return {
+      base64: dataUrl.slice(type[0].length),
+      format: type[1].toUpperCase(),
+    };
+  }
+  const scale = Math.min(
+    1,
+    MAX_COVER_EDGE / Math.max(image.width, image.height)
+  );
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  return { base64: canvas.toDataURL('image/png').split(',')[1], format: 'PNG' };
+}
+
+export async function decodeCover(file) {
   const image = new Image();
   image.alt = 'Cover preview';
   image.src = await new Promise((resolve, reject) => {

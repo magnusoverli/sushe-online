@@ -50,12 +50,6 @@ html[data-ui='gothic'] .g-header-actions {
 }
 
 @media (max-width: 1023px) {
-  /* Not zoomable: iOS ignores user-scalable=no for pinches but honours
-     touch-action, which here allows panning and taps only. */
-  html[data-ui='gothic'] {
-    touch-action: pan-x pan-y;
-  }
-
   /* ---------- Header ---------- */
   /* The header owns the status-bar strip: Safari 26 blurs whatever sits
      under its top edge unless a solid sticky header touches the top, in
@@ -69,6 +63,7 @@ html[data-ui='gothic'] .g-header-actions {
     position: sticky;
     top: 0;
     padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: 8px;
     border-bottom: 0;
     background: var(--g-ground);
   }

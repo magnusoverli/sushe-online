@@ -111,7 +111,8 @@ test.describe('Locked main lists', () => {
     await expect(row.locator('textarea')).toHaveCount(0);
     await expect(page.locator('#albumFieldEditor')).toHaveCount(0);
     await expect(row.locator('.track-cell .text-empty-field')).toBeHidden();
-    await row.locator('.track-cell').click();
+    await expect(row.locator('.track-cell')).toBeDisabled();
+    await row.locator('.track-cell').click({ force: true });
     await expect(page.locator('#trackPicker')).toHaveCount(0);
 
     const openAlbumMenu = () =>
@@ -139,11 +140,15 @@ test.describe('Locked main lists', () => {
     await expect(row.locator('.country-cell')).toHaveAttribute('tabindex', '0');
     await openAlbumMenu();
     await expect(page.locator('#editAlbumOption')).toBeEnabled();
-    await page.locator('#copyAlbumOption').hover();
-    await page.locator(`#albumCopySubmenu [data-year="${year}"]`).hover();
-    await expect(
-      page.locator(`#albumCopyListsSubmenu [data-target-list="${main}"]`)
-    ).toBeDisabled();
+    for (const mode of ['Move', 'Copy']) {
+      await page.locator('#' + mode.toLowerCase() + 'AlbumOption').hover();
+      await page.locator(`#album${mode}Submenu [data-year="${year}"]`).hover();
+      const destination = page.locator(
+        `#album${mode}ListsSubmenu [data-target-list="${main}"]`
+      );
+      await expect(destination).toBeDisabled();
+      await expect(destination).toContainText('Final (2025, main)');
+    }
   });
 
   test('disables the mobile add button and write actions in both sheets', async ({

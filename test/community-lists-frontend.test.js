@@ -584,7 +584,7 @@ describe('community list frontend', () => {
       assert.ok(html.includes(part.outerHTML));
     assert.strictEqual(
       header.gridTemplate,
-      '24px 64px 0.95fr 0.6fr 0.45fr 0.55fr 0.55fr'
+      '24px 64px minmax(130px, 0.95fr) minmax(90px, 0.6fr) minmax(74px, 0.45fr) minmax(66px, 0.55fr) minmax(66px, 0.55fr)'
     );
     assert.strictEqual(row.gridTemplate, header.gridTemplate);
     assert.strictEqual(card.wrapperClassName, 'album-card-wrapper h-[120px]');
@@ -684,7 +684,7 @@ describe('community list frontend', () => {
     assert.match(first.html, /genre-2-cell column-hidden/);
     assert.match(
       first.html,
-      /grid-template-columns: 24px 64px 0.95fr 0.6fr 0.55fr[";]/
+      /grid-template-columns: 24px 64px minmax\(130px, 0.95fr\) minmax\(90px, 0.6fr\) minmax\(66px, 0.55fr\)[";]/
     );
     assert.strictEqual(columns.getVisibilityPrefs(), prefs);
 

@@ -10,6 +10,7 @@
 import { loadSortable as defaultLoadSortable } from './sortable-loader.js';
 import { stateEvents } from './state-events.js';
 import { createDragGhostLayer } from './drag-ghost-layer.js';
+import { displayPosition } from './album-display/position-badge.js';
 import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 
 /**
@@ -21,6 +22,7 @@ import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
  * @param {Function} deps.debouncedSaveList - Debounced save function (full data)
  * @param {Function} deps.debouncedSaveReorder - Queue a lightweight reorder save
  * @param {Function} deps.flushReorder - Dispatch pending intent when its view closes
+ * @param {Function} deps.getListMetadata - Identify locally ranked lists
  * @param {Function} deps.updatePositionNumbers - Update position numbers in UI
  * @param {Function} deps.showToast - Show toast notification
  * @param {Function} deps.loadSortable - Load the SortableJS constructor
@@ -35,6 +37,7 @@ export function createSorting(deps = {}) {
     debouncedSaveReorder,
     flushReorder,
     updatePositionNumbers,
+    getListMetadata = () => null,
     showToast,
     loadSortable = defaultLoadSortable,
     onDragStart = () => {},
@@ -100,6 +103,8 @@ export function createSorting(deps = {}) {
     const scrollElement =
       sortableContainer.closest('.overflow-y-auto') || sortableContainer;
 
+    const ranked = Boolean(getListMetadata(listId)?.isMain);
+    let previewIndex;
     let draggedItem = null;
     let cleanupTouch = () => {};
     const ghostLayer = createDragGhostLayer();
@@ -118,6 +123,16 @@ export function createSorting(deps = {}) {
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
+
+      // Native desktop drag images are frozen snapshots. A DOM clone can
+      // follow each new rank without displacing the rows in the scroller.
+      ...(ranked &&
+        !isMobile && {
+          forceFallback: true,
+          fallbackOnBody: true,
+          fallbackTolerance: MOBILE_DRAG_OPTIONS.fallbackTolerance,
+          fallbackClass: 'album-rank-drag',
+        }),
 
       // Touch-and-hold configuration for mobile
       ...(isMobile && {
@@ -141,6 +156,7 @@ export function createSorting(deps = {}) {
       onStart: function (evt) {
         if (!isCurrent()) return;
         draggedItem = evt.item;
+        previewIndex = evt.oldIndex;
         onDragStart();
         // Visual feedback
         if (!isMobile) {
@@ -155,6 +171,16 @@ export function createSorting(deps = {}) {
             navigator.vibrate(50);
           }
         }
+      },
+      onChange({ newIndex }) {
+        if (!ranked || !draggedItem || !isCurrent()) return;
+        const first = Math.min(previewIndex, newIndex);
+        const last = Math.max(previewIndex, newIndex);
+        for (let i = first; i <= last; i++) {
+          displayPosition(sortableContainer.children[i], i + 1);
+        }
+        if (Sortable.ghost) displayPosition(Sortable.ghost, newIndex + 1);
+        previewIndex = newIndex;
       },
       onEnd: async function (evt) {
         if (!isCurrent()) return;

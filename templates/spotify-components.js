@@ -66,40 +66,40 @@ function createSpotifyComponents(deps) {
   <div id="albumContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     <!-- Shown when the menu acts on several selected albums -->
     <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-faint border-b border-gray-700 whitespace-nowrap select-none"></div>
-    ${menuItem({ id: 'editAlbumOption', action: 'edit', icon: 'fa-edit', label: 'Edit Details' })}
-    ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play Album', hasSubmenu: true })}
-    ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to List', hasSubmenu: true })}
-    ${menuItem({ id: 'copyAlbumOption', icon: 'fa-copy', label: 'Copy to List', hasSubmenu: true })}
+    ${menuItem({ id: 'editAlbumOption', action: 'edit', icon: 'fa-edit', label: 'Edit details' })}
+    ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play album', hasSubmenu: true })}
+    ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to list', hasSubmenu: true })}
+    ${menuItem({ id: 'copyAlbumOption', icon: 'fa-copy', label: 'Copy to list', hasSubmenu: true })}
     ${menuItem({ id: 'disqualifyAlbumOption', action: 'disqualification', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-danger', hidden: true, iconColor: 'text-danger' })}
     ${menuItem({ id: 'recommendAlbumOption', action: 'recommend', icon: 'fa-thumbs-up', label: 'Recommend', hoverColor: 'hover:text-blue-400', hidden: true, iconColor: 'text-blue-400' })}
     <!-- Admin-only option to re-identify album from MusicBrainz -->
     <div id="adminMenuDivider" class="hidden context-menu-divider"></div>
-    ${menuItem({ id: 'reidentifyAlbumOption', action: 'reidentify', icon: 'fa-sync-alt', label: 'Re-identify Album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
+    ${menuItem({ id: 'reidentifyAlbumOption', action: 'reidentify', icon: 'fa-sync-alt', label: 'Re-identify album', hoverColor: 'hover:text-yellow-400', hidden: true, iconColor: 'text-yellow-400' })}
     <div class="context-menu-divider"></div>
-    ${menuItem({ id: 'removeAlbumOption', action: 'remove', icon: 'fa-times', label: 'Remove from List', hoverColor: 'hover:text-danger' })}
+    ${menuItem({ id: 'removeAlbumOption', action: 'remove', icon: 'fa-times', label: 'Remove from list', hoverColor: 'hover:text-danger' })}
   </div>
   
-  <!-- Submenu for Move to List - Years -->
+  <!-- Submenu for Move to list - Years -->
   <div id="albumMoveSubmenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50 max-h-64 overflow-y-auto min-w-36">
     <!-- Populated dynamically with years -->
   </div>
   
-  <!-- Submenu for Move to List - Lists within a year -->
+  <!-- Submenu for Move to list - Lists within a year -->
   <div id="albumMoveListsSubmenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50 max-h-64 overflow-y-auto min-w-36">
     <!-- Populated dynamically with lists for selected year -->
   </div>
   
-  <!-- Submenu for Copy to List - Years -->
+  <!-- Submenu for Copy to list - Years -->
   <div id="albumCopySubmenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50 max-h-64 overflow-y-auto min-w-36">
     <!-- Populated dynamically with years -->
   </div>
 
-  <!-- Submenu for Copy to List - Lists within a year -->
+  <!-- Submenu for Copy to list - Lists within a year -->
   <div id="albumCopyListsSubmenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50 max-h-64 overflow-y-auto min-w-36">
     <!-- Populated dynamically with lists for selected year -->
   </div>
   
-  <!-- Submenu for Play Album (Spotify Connect devices) -->
+  <!-- Submenu for Play album (Spotify Connect devices) -->
   <div id="playAlbumSubmenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50 max-h-64 overflow-y-auto min-w-44">
     <!-- Populated dynamically with devices -->
   </div>
@@ -117,7 +117,7 @@ function createSpotifyComponents(deps) {
   <!-- Context Menu for Recommendation Albums -->
   <div id="recommendationContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
     <button id="playRecommendationOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap relative">
-      <span><i class="fas fa-play mr-2 w-4 text-center"></i>Play Album</span>
+      <span><i class="fas fa-play mr-2 w-4 text-center"></i>Play album</span>
       <i class="fas fa-chevron-right text-xs text-ornament ml-4"></i>
     </button>
     <button id="addToListOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap relative">
@@ -312,7 +312,7 @@ function createSpotifyComponents(deps) {
               <span class="add-album-label">Cover art</span>
               <label for="manualCoverArt" id="coverPreview" class="add-album-dropzone"></label>
               <input type="file" id="manualCoverArt" name="cover_art" accept="image/*" class="sr-only">
-              <span class="add-album-hint">JPG or PNG, max 5 MB</span>
+              <span class="add-album-hint">Image file, max 5 MB</span>
             </div>
             <div class="add-album-manual-fields">
               <label class="add-album-span-2">

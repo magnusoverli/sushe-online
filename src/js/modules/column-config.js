@@ -41,56 +41,56 @@ const COLUMN_DEFINITIONS = [
   {
     id: 'album',
     label: 'Album',
-    width: '0.95fr',
+    width: 'minmax(130px, 0.95fr)',
     cellClass: 'album-cell',
     alwaysVisible: true,
   },
   {
     id: 'artist',
     label: 'Artist',
-    width: '0.6fr',
+    width: 'minmax(90px, 0.6fr)',
     cellClass: 'artist-cell',
     alwaysVisible: true,
   },
   {
     id: 'country',
     label: 'Country',
-    width: '0.45fr',
+    width: 'minmax(74px, 0.45fr)',
     cellClass: 'country-cell',
     alwaysVisible: false,
   },
   {
     id: 'genre_1',
     label: 'Genre 1',
-    width: '0.55fr',
+    width: 'minmax(66px, 0.55fr)',
     cellClass: 'genre-1-cell',
     alwaysVisible: false,
   },
   {
     id: 'genre_2',
     label: 'Genre 2',
-    width: '0.55fr',
+    width: 'minmax(66px, 0.55fr)',
     cellClass: 'genre-2-cell',
     alwaysVisible: false,
   },
   {
     id: 'track',
     label: 'Track',
-    width: '1fr',
+    width: 'minmax(86px, 1fr)',
     cellClass: 'track-cell',
     alwaysVisible: false,
   },
   {
     id: 'comment',
     label: 'Comment',
-    width: '0.75fr',
+    width: 'minmax(94px, 0.75fr)',
     cellClass: 'comment-cell',
     alwaysVisible: false,
   },
   {
     id: 'comment_2',
     label: 'Comment 2',
-    width: '0.65fr',
+    width: 'minmax(94px, 0.65fr)',
     cellClass: 'comment-2-cell',
     alwaysVisible: false,
   },
@@ -167,7 +167,7 @@ function getToggleableColumns() {
  * Compute the CSS grid-template-columns string for currently visible columns.
  *
  * @param {Array<Object>} [visibleCols] - Optional override; defaults to getVisibleColumns()
- * @returns {string} e.g. "24px 64px 0.95fr 0.6fr 1fr 0.75fr"
+ * @returns {string} Grid tracks in display order
  */
 function computeGridTemplate(visibleCols) {
   const cols = visibleCols || getVisibleColumns();

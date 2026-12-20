@@ -33,7 +33,11 @@ import {
   hideAllContextMenus as hideAllMenusBase,
   positionContextMenu,
 } from './context-menu.js';
-import { createTransferHelpers, formatAlbumCount } from './album-transfer.js';
+import {
+  createTransferHelpers,
+  formatAlbumCount,
+  transferListLabel,
+} from './album-transfer.js';
 import {
   canManageListItemDisqualification,
   updateListItemDisqualification,
@@ -116,6 +120,7 @@ export function createAlbumContextMenu(deps = {}) {
       getListData,
       setListData,
       getListMetadata,
+      isYearLockedSync,
       displayAlbums,
       showToast,
       apiCall,
@@ -828,7 +833,7 @@ export function createAlbumContextMenu(deps = {}) {
     return yearLists
       .map((listId) => {
         const meta = getLists()[listId];
-        const name = escapeHtml(meta?.name || listId);
+        const name = escapeHtml(transferListLabel(meta));
         const id = escapeHtml(listId);
         if (yearLocked && meta?.isMain === true) {
           return `
@@ -997,20 +1002,22 @@ export function createAlbumContextMenu(deps = {}) {
       isYearLockedSync(Number(year))
     );
 
-    listsSubmenu.querySelectorAll('[data-target-list]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+    listsSubmenu
+      .querySelectorAll('[data-target-list]:not(:disabled)')
+      .forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
 
-        // Hide all menus and remove highlights
-        document.getElementById('albumContextMenu')?.classList.add('hidden');
-        yearSubmenu.classList.add('hidden');
-        listsSubmenu.classList.add('hidden');
-        option?.classList.remove('bg-gray-700', 'text-white');
+          // Hide all menus and remove highlights
+          document.getElementById('albumContextMenu')?.classList.add('hidden');
+          yearSubmenu.classList.add('hidden');
+          listsSubmenu.classList.add('hidden');
+          option?.classList.remove('bg-gray-700', 'text-white');
 
-        startTransfer(mode, btn.dataset.targetList);
+          startTransfer(mode, btn.dataset.targetList);
+        });
       });
-    });
 
     // Handle mouse leaving the lists submenu
     listsSubmenu.onmouseenter = () => {

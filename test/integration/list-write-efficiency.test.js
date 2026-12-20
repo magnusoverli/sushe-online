@@ -476,7 +476,17 @@ test('transfers preserve owner, ordering, private fields, revision and year lock
       await client.query('UPDATE lists SET is_main=true WHERE _id=$1', [
         target,
       ]);
-      await assert.rejects(move(), { statusCode: 403 });
+      const beforeLock = await read(target);
+      for (const mode of ['move', 'copy']) {
+        await assert.rejects(move({ mode }), { statusCode: 403 });
+        await assert.rejects(
+          move({ mode, targetRevision: beforeLock.list.revision }),
+          { statusCode: 403 }
+        );
+      }
+      assert.deepEqual(await read(source), original);
+      assert.deepEqual(await read(target), beforeLock);
+      assert.equal(events.length, 0);
       await client.query('UPDATE master_lists SET locked=false');
       const failedDb = {
         ...db,
