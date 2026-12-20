@@ -108,6 +108,42 @@ test.describe('Gothic Precision', () => {
     return { nav, button, listId };
   }
 
+  test('desktop list details fade gradually and return when scrolling back', async ({
+    page,
+  }) => {
+    await openList(page);
+    await page.locator('.album-rows-container').evaluate((rows) => {
+      rows.style.minHeight = '150vh';
+    });
+    const scroll = (top) =>
+      page.locator('#albumContainer').evaluate((el, y) => {
+        el.scrollTop = y;
+      }, top);
+    const details = page.locator('.g-list-head-eyebrow');
+    const controls = page.locator(
+      '.g-list-head-title-line, .g-list-head-actions'
+    );
+    const opacity = (locator) =>
+      locator.evaluateAll((els) =>
+        els.map((el) => Number(window.getComputedStyle(el).opacity))
+      );
+    await scroll(12);
+    await expect
+      .poll(() => opacity(details))
+      .toEqual([expect.closeTo(0.71, 1)]);
+    await scroll(32);
+    await expect(details).toBeHidden();
+    await expect
+      .poll(() => opacity(controls))
+      .toEqual([expect.closeTo(0.61, 1), expect.closeTo(0.61, 1)]);
+    await scroll(60);
+    await expect(controls.first()).toBeHidden();
+    await expect(controls.last()).toBeHidden();
+    await scroll(0);
+    await expect(details).toHaveCSS('opacity', '1');
+    await expect.poll(() => opacity(controls)).toEqual([1, 1]);
+  });
+
   test('switching list header actions closes the previous menu and its submenu', async ({
     page,
   }) => {

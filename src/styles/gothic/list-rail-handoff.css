@@ -53,16 +53,16 @@
       view-timeline: --g-list-head block;
     }
 
-    /* The title, its info line and the buttons fade and shrink from the
-       first pixel of scroll, each finishing just as its top edge reaches
-       the header's bottom edge: the info line sits 10px below it (the
-       list's top padding), the title and buttons 32px (plus the row's
-       22px top padding). */
+    /* Let the controls travel more slowly than the rail. Offset the extra
+       scroll distance so each line still clears the header before clipping.
+       The info line starts 10px below the header and the title starts 32px
+       below it, including the row's 22px top padding. */
     html[data-ui='gothic']
       .g-list-head:has(~ .album-header)
       > .g-list-head-row
       :is(.g-list-head-eyebrow, .g-list-head-title-line, .g-list-head-actions) {
-      --g-list-head-fade-end: 32px;
+      --g-list-head-offset: 32px;
+      --g-list-head-fade-end: 56px;
       animation: g-list-head-fade linear both;
       animation-timeline: scroll(nearest block);
       animation-range: 0px var(--g-list-head-fade-end);
@@ -72,7 +72,8 @@
       .g-list-head:has(~ .album-header)
       > .g-list-head-row
       .g-list-head-eyebrow {
-      --g-list-head-fade-end: 10px;
+      --g-list-head-offset: 10px;
+      --g-list-head-fade-end: 24px;
     }
 
     html[data-ui='gothic'] :is(.g-list-head-eyebrow, .g-list-head-title-line) {
@@ -86,7 +87,14 @@
     /* Hidden (not just transparent) once fully faded, so the buttons stop
        taking clicks; visibility only flips at the very end. */
     @keyframes g-list-head-fade {
+      30% {
+        opacity: 1;
+        scale: 1;
+      }
+
       to {
+        translate: 0
+          calc(var(--g-list-head-fade-end) - var(--g-list-head-offset));
         visibility: hidden;
         opacity: 0;
         scale: 0.8;
