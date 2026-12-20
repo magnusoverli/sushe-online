@@ -27,14 +27,20 @@ docs only when asked.
 
 ### Before committing
 
-Run `docker compose -f docker-compose.local.yml exec app npm run format` in the
-bind-mounted development container. Run `npm run lint:strict` on the host, even
-if tests fail because of infrastructure. Run the unit, integration and browser
-tests as described in the README.
+Stage the intended changes and run `npm run check:commit` on the host. This
+checks whitespace, formatting, strict JS lint and focused unit tests. The
+optional hook installed by `npm run changelog:setup` runs the same command.
+Avoid running it twice when the hook is active. Keep regression tests for
+every fix and run those directly during development.
 
-Optional git hooks (`npm run changelog:setup`) run format and lint checks on
-staged files before each commit; skip with `--no-verify` only in emergencies.
-Details: `docs/agents/testing.md`.
+### Before opening or updating a PR
+
+Fetch `origin/main`, inspect `npm run check:plan`, then run `npm run check:pr`.
+Use a disposable test database and matching app for integration and app browser
+tests (see [Testing](README.md#testing)). The selector combines affected
+areas and falls back to full checks for shared or unknown code. Add tests for
+cross-cutting effects the plan misses. Keep the full GitHub Actions checks.
+Report any unverified checks explicitly. Database rules below still apply.
 
 ## Design principles (required)
 

@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const request = require('supertest');
+const testServer = require('./helpers/test-server');
 const { Pool } = require('pg');
 
 describe('GET /api/lists/presence', () => {
@@ -54,7 +55,7 @@ describe('GET /api/lists/presence', () => {
   });
 
   it('joins a list group by its numeric primary key', async () => {
-    const agent = request.agent('http://localhost:3000');
+    const agent = request.agent(testServer);
     const loginPage = await agent.get('/login');
     const csrfToken = loginPage.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
     await agent.post('/login').send({

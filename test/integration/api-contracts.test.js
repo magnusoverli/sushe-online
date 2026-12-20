@@ -4,6 +4,7 @@ const { randomUUID, randomBytes } = require('node:crypto');
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const request = require('supertest');
+const testServer = require('../helpers/test-server');
 const {
   hashExtensionToken,
   extensionTokenLookup,
@@ -125,7 +126,7 @@ test(
       randomBytes(32).toString('base64url'),
       randomBytes(32).toString('base64url'),
     ];
-    const api = request('http://localhost:3000');
+    const api = request(testServer);
     try {
       for (let i = 0; i < ids.length; i++) {
         await pool.query(
@@ -193,9 +194,7 @@ test(
       const results = await Promise.all(
         [0, 1].map((index) =>
           request(
-            index === 0
-              ? 'http://localhost:3000'
-              : process.env.SECOND_APP_URL || 'http://localhost:3000'
+            index === 0 ? testServer : process.env.SECOND_APP_URL || testServer
           )
             .put(`/api/lists/${id}`)
             .set('Authorization', auth)
@@ -210,7 +209,7 @@ test(
         .get('/admin/restore/missing/status')
         .set('Authorization', auth)
         .expect(403);
-      const agent = request.agent('http://localhost:3000');
+      const agent = request.agent(testServer);
       const page = await agent.get('/login');
       await agent
         .post('/login')
