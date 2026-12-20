@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-20",
+    "category": "ui",
+    "description": "Desktop list header stays visible longer while scrolling.",
+    "hash": "5e500b5d5489646f31fa021936429d7c6352e393",
+    "commitMessage": "Keep the desktop list header visible longer while scrolling (#481)\n\n- Give the list details, title and actions more room to fade and shrink\n- Slow their upward movement so they clear the header without clipping\n- Test the fade and its reversal when scrolling back to the top"
+  },
+  {
     "date": "2026-12-19",
     "category": "feature",
     "description": "Admins can schedule list locks with a live countdown shown to users.",
