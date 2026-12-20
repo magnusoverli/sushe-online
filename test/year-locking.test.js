@@ -1,14 +1,14 @@
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
+const testServer = require('./helpers/test-server');
 const { Pool } = require('pg');
 
 /**
  * Year Locking Feature Tests
  *
  * Integration tests that require the full app running with database.
- * These tests connect to http://localhost:3000 and require the Docker
- * containers to be running. They are skipped when the server is not available.
+ * Use the same test server as Playwright.
  *
  * The year lock system works as follows:
  * - When a year is locked, ONLY main lists are protected
@@ -26,7 +26,7 @@ describe('Year Locking Feature', () => {
 
     // Connect to the running app server instead of requiring index.js
     // (requiring index.js starts a server as a side effect and hangs the process)
-    app = 'http://localhost:3000';
+    app = testServer;
 
     testYear = 2024;
 

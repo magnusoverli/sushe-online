@@ -200,7 +200,7 @@ bash scripts/setup-git-hooks.sh
 
 This installs:
 
-- **pre-commit**: Runs `format:check` + `eslint --max-warnings 0` on staged JavaScript files only (catches formatting and linting issues before CI)
+- **pre-commit** runs `npm run check:commit` for staged whitespace, formatting, strict JavaScript lint and focused unit tests.
 - **post-commit**: Prompts to update changelog for user-facing changes
 
 **Benefits:**

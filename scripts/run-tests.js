@@ -48,15 +48,19 @@ async function databaseAvailable() {
   }
 }
 
-async function main(options = {}) {
-  const env = options.env || process.env;
-  const execute = options.run || run;
-  const hasDatabase = options.databaseAvailable || databaseAvailable;
-  const unitTests = readdirSync(path.join(root, 'test'))
+function listUnitTests() {
+  return readdirSync(path.join(root, 'test'))
     .filter((name) => name.endsWith('.test.js'))
     .map((name) => `test/${name}`)
     .filter((file) => !integrationTests.includes(file))
     .sort();
+}
+
+async function main(options = {}) {
+  const env = options.env || process.env;
+  const execute = options.run || run;
+  const hasDatabase = options.databaseAvailable || databaseAvailable;
+  const unitTests = listUnitTests();
   console.log('=== Phase 1: Unit tests (parallel) ===');
   let exitCode = execute(['--test', ...unitTests], env);
   if (exitCode) return exitCode;
@@ -105,4 +109,4 @@ if (require.main === module)
       process.exitCode = 1;
     });
 
-module.exports = { main, databaseAvailable };
+module.exports = { main, databaseAvailable, integrationTests, listUnitTests };

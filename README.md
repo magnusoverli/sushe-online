@@ -416,6 +416,17 @@ sushe-online/
 
 ### Testing
 
+Use Node and npm versions from `package.json` on the host.
+
+- `npm run check:commit` checks staged whitespace, formatting, JS lint and relevant unit tests without starting Docker. Separate overlapping staged and unstaged edits to the same file first. Run `npm run check:plan -- --staged` to preview it.
+- `git fetch origin main` then `npm run check:plan` shows the PR selection without running tests. It includes local changes and untracked files since the merge base with `origin/main`.
+- `npm run check:pr` runs that plan. Known areas combine their tests. Shared code, dependencies, unknown paths and non-documentation deletions trigger full validation. Add area rules in `scripts/check-plan.js` together with tests.
+- `npm test` and GitHub Actions retain the full suites. The optional hooks installed by `npm run changelog:setup` use `check:commit`. Rerun setup to replace older hooks.
+
+For app browser or database checks, export `DATABASE_URL` for a **disposable, migrated test database** and start the matching test app. Set `E2E_BASE_URL` when it runs elsewhere than `http://localhost:3000`. Use a separate test instance from any restored data. Install Chromium as described below. Extension-only checks use their own test server.
+
+#### Full local suite
+
 ```bash
 # From the host, start the local app and database
 docker compose -f docker-compose.local.yml up -d
