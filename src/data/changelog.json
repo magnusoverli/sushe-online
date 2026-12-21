@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-21",
+    "category": "feature",
+    "description": "Restored native drag-and-drop reordering for album lists on desktop.",
+    "hash": "41d033f9a522f7a7fc447187ec32ca5d2cbc7376",
+    "commitMessage": "Restore native desktop dragging for main lists (#484)\n\n- Show the live rank in the destination slot so dragging no longer needs a JavaScript clone.\n- Check native dragging and rank updates when reversing direction before drop."
+  },
+  {
     "date": "2026-12-20",
     "category": "fix",
     "description": "Sidebar counts now update after moving, copying, or recommending albums.",
