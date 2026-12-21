@@ -41,6 +41,17 @@
   }
 }
 
+/* Native drag feedback keeps the changing rank visible only in the list. */
+.album-rank-snapshot > .position-cell,
+.album-rank-slot > :not(.position-cell) {
+  opacity: 0;
+}
+
+.album-rank-slot > .position-cell {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+
 /* Disable transitions during sorting for better performance */
 .sortable-chosen,
 .sortable-ghost,

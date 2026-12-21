@@ -462,7 +462,7 @@
 /* At narrow desktop widths the scroller owns both the sticky labels and rows.
    The minimum follows the visible tracks, including the album badge strip. */
 @media (min-width: 1024px) {
-  html[data-ui='gothic'] :is(#albumContainer .album-grid, .album-rank-drag) {
+  html[data-ui='gothic'] #albumContainer .album-grid {
     min-width: min-content;
     column-gap: clamp(8px, 4vw - 36px, 16px);
   }
@@ -470,11 +470,5 @@
   html[data-ui='gothic'] #albumContainer:has(> .album-header.album-grid) {
     scrollbar-width: thin;
     scrollbar-color: var(--g-ornament) var(--g-ground);
-  }
-
-  html[data-ui='gothic'] .album-row.album-rank-drag {
-    background: var(--g-panel);
-    border-block: 1px solid var(--g-edge);
-    pointer-events: none;
   }
 }
