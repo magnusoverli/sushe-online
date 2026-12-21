@@ -42,6 +42,26 @@ test.describe('List interactions', () => {
     await expect(page.locator('.album-row')).toBeVisible();
   });
 
+  test('empty album fields share the dim Gothic placeholder color', async ({
+    page,
+  }) => {
+    const fields = page.locator('.album-row .text-empty-field:visible');
+    const expected = await page.evaluate(() => {
+      const sample = document.createElement('span');
+      sample.style.color =
+        'color-mix(in srgb, var(--palette-smoke) 80%, var(--palette-obsidian))';
+      document.body.append(sample);
+      const color = window.getComputedStyle(sample).color;
+      sample.remove();
+      return color;
+    });
+    await expect(fields).toContainText(['Genre 2', 'Pick track', 'Comment']);
+    const colors = await fields.evaluateAll((nodes) =>
+      nodes.map((node) => window.getComputedStyle(node).color)
+    );
+    expect([...new Set(colors)]).toEqual([expected]);
+  });
+
   test('Pick track shares the vertical centre of the other album fields', async ({
     page,
   }) => {
