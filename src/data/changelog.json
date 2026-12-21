@@ -2,6 +2,13 @@
   {
     "date": "2026-12-21",
     "category": "ui",
+    "description": "Settings appearance updated to match the app's visual style.",
+    "hash": "609aebbe6e71eb4efe387c4634e44ced8b9c6efc",
+    "commitMessage": "Bring Settings in line with Gothic Precision (#489)\n\n- Share the navigation and ruled layout across desktop and phone views\n- Keep edits and focus in place and make save failures recoverable\n- Combine listening reports in Insights and organize Admin into expandable groups\n- Make album review safer on phones and with a keyboard\n- Cover responsive layouts, permissions, retries and review flows in browser tests"
+  },
+  {
+    "date": "2026-12-21",
+    "category": "ui",
     "description": "Ranked album rows now appear slightly transparent while dragging on desktop.",
     "hash": "8f452074ae46b8683f179dfcd7b0a7fbc3baf531",
     "commitMessage": "Make ranked album rows slightly transparent during desktop drags (#488)\n\n- Set the moving row to 90% opacity so the list remains visible underneath.\n- Verify full opacity returns after dropping the album or pressing Escape."
