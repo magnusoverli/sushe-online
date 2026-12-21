@@ -122,7 +122,7 @@ test.describe('Personal main list ranks', () => {
       if (!mobile) {
         const dragged = page.locator('.album-rank-dragging');
         await expect(dragged).toHaveAttribute('data-index', '0');
-        await expect(dragged).toHaveCSS('opacity', '1');
+        await expect(dragged).toHaveCSS('opacity', '0.9');
         await page.mouse.move(x, dragY + 12);
         await expect
           .poll(async () => {
@@ -172,6 +172,7 @@ test.describe('Personal main list ranks', () => {
       expect(writes).toHaveLength(0);
       await page.mouse.up();
       await expect(preview).toHaveCount(0);
+      if (!mobile) await expect(rows.nth(1)).toHaveCSS('opacity', '1');
       await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
       await expect.poll(() => writes.length).toBe(1);
     });
@@ -228,6 +229,7 @@ test.describe('Personal main list ranks', () => {
     await page.keyboard.press('Escape');
     await page.mouse.up();
     await expect(dragged).toHaveCount(0);
+    await expect(rows.first()).toHaveCSS('opacity', '1');
     await expect(rows.first()).toHaveAttribute('data-index', '0');
     await expect(ranks).toHaveText(names.map((_, i) => String(i + 1)));
     expect(writes).toHaveLength(0);
