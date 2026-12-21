@@ -11,6 +11,10 @@ import { loadSortable as defaultLoadSortable } from './sortable-loader.js';
 import { stateEvents } from './state-events.js';
 import { createDragGhostLayer } from './drag-ghost-layer.js';
 import { displayPosition } from './album-display/position-badge.js';
+import {
+  createDesktopRankPreview,
+  setRankDragImage,
+} from './desktop-rank-preview.js';
 import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 
 /**
@@ -104,12 +108,15 @@ export function createSorting(deps = {}) {
       sortableContainer.closest('.overflow-y-auto') || sortableContainer;
 
     const ranked = Boolean(getListMetadata(listId)?.isMain);
+    const desktopRanked = ranked && !isMobile;
+    let rankPreview;
     let previewIndex;
     let draggedItem = null;
     let cleanupTouch = () => {};
     const ghostLayer = createDragGhostLayer();
     token.cleanup = () => {
       cleanupTouch();
+      rankPreview?.remove();
       ghostLayer.drop();
       if (!draggedItem) return;
       if (isMobile) draggedItem.classList.remove('dragging-mobile');
@@ -124,13 +131,7 @@ export function createSorting(deps = {}) {
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
 
-      // Native drag images are frozen. Show the live rank in the destination
-      // slot and omit the original number from the browser's snapshot.
-      ...(ranked &&
-        !isMobile && {
-          ghostClass: 'album-rank-slot',
-          dragClass: 'album-rank-snapshot',
-        }),
+      ...(desktopRanked && { setData: setRankDragImage }),
 
       // Touch-and-hold configuration for mobile
       ...(isMobile && {
@@ -159,6 +160,9 @@ export function createSorting(deps = {}) {
         // Visual feedback
         if (!isMobile) {
           document.body.classList.add('desktop-dragging');
+          if (desktopRanked && evt.originalEvent?.dataTransfer) {
+            rankPreview = createDesktopRankPreview(evt.item, evt.originalEvent);
+          }
         } else {
           // Mobile-specific feedback
           evt.item.classList.add('dragging-mobile');
@@ -177,12 +181,15 @@ export function createSorting(deps = {}) {
         for (let i = first; i <= last; i++) {
           displayPosition(sortableContainer.children[i], i + 1);
         }
+        rankPreview?.update(newIndex + 1);
         if (Sortable.ghost) displayPosition(Sortable.ghost, newIndex + 1);
         previewIndex = newIndex;
       },
       onEnd: async function (evt) {
         if (!isCurrent()) return;
         draggedItem = null;
+        rankPreview?.remove();
+        rankPreview = null;
         // Clean up visual feedback
         if (!isMobile) {
           document.body.classList.remove('desktop-dragging');

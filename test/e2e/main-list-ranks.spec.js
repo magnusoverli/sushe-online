@@ -108,18 +108,37 @@ test.describe('Personal main list ranks', () => {
       page.on('request', (request) => {
         if (request.url().endsWith('/reorder')) writes.push(request.url());
       });
-      await page.mouse.move(x, first.y + first.height / 2);
+      const startY = first.y + first.height / 2;
+      const dragY = startY + 12;
+      await page.mouse.move(x, startY);
       await page.mouse.down();
-      await page.mouse.move(x, first.y + first.height / 2 + 12, { steps: 3 });
+      await page.mouse.move(x, dragY, { steps: 3 });
       const ghost = page.locator(
-        mobile ? '.sortable-ghost-layer .sortable-fallback' : '.album-rank-slot'
+        mobile
+          ? '.sortable-ghost-layer .sortable-fallback'
+          : '.album-rank-preview'
       );
       await expect(ghost).toBeVisible();
       if (!mobile) {
         await expect(ghost.locator(rank)).toHaveCSS('opacity', '1');
-        await expect(
-          ghost.locator(':scope > :not(.position-cell)').first()
-        ).toHaveCSS('opacity', '0');
+        await expect(ghost.locator(rank)).toHaveCSS('outline-style', 'none');
+        await expect(ghost.locator('.cover-cell')).toHaveCSS('opacity', '1');
+        await expect(rows.first()).toHaveCSS('opacity', '0');
+        const before = await ghost.locator(rank).boundingBox();
+        const distance = 12;
+        await page.mouse.move(x, dragY + distance);
+        await expect
+          .poll(async () => {
+            const number = await ghost.locator(rank).boundingBox();
+            return Math.round(number.y - before.y);
+          })
+          .toBeGreaterThanOrEqual(distance);
+        const cover = await ghost.locator('.cover-cell').boundingBox();
+        const number = await ghost.locator(rank).boundingBox();
+        expect(number.x).toBeLessThan(cover.x);
+        expect(
+          Math.abs(number.y + number.height / 2 - cover.y - cover.height / 2)
+        ).toBeLessThan(1);
         expect(
           await page.evaluate(
             () =>
