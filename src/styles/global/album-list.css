@@ -41,12 +41,20 @@
   }
 }
 
-.album-row.album-rank-preview {
-  position: fixed;
+.album-row.album-rank-dragging {
   pointer-events: none;
   z-index: var(--z-drag);
   will-change: transform;
-  transition: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .album-row.album-rank-shifting {
+    transition: translate 150ms ease-out;
+  }
+}
+
+body.desktop-dragging #albumContainer {
+  overflow-anchor: none;
 }
 
 /* Disable transitions during sorting for better performance */

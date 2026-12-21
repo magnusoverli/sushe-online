@@ -31,8 +31,19 @@ export function displayPosition(row, position) {
     positionElements.set(row, badge);
   }
   const text = badge.querySelector('span') || badge;
-  if (text.textContent === String(position)) return;
-  text.textContent = String(position);
+  const value = String(position);
+  if (text.textContent === value) return;
+  // Replacing the text node on every crossing causes frame drops in long lists.
+  const numeral = text.firstChild;
+  if (
+    numeral &&
+    numeral.nodeType === numeral.TEXT_NODE &&
+    !numeral.nextSibling
+  ) {
+    numeral.nodeValue = value;
+  } else {
+    text.textContent = value;
+  }
   if (badge.classList.contains('mobile-position-badge')) {
     badge.style.setProperty('--rank-ink', getPositionBadgeColor(position));
   }
