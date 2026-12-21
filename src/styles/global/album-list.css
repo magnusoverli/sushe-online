@@ -42,6 +42,7 @@
 }
 
 .album-row.album-rank-dragging {
+  opacity: 0.9;
   pointer-events: none;
   z-index: var(--z-drag);
   will-change: transform;
