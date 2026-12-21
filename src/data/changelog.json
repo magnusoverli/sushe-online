@@ -2,6 +2,13 @@
   {
     "date": "2026-12-21",
     "category": "ui",
+    "description": "Live rank number stays visible next to album while dragging.",
+    "hash": "19ecae6c7e643614af2c3ab33081f15cf6db3665",
+    "commitMessage": "Keep the live rank beside the dragged album cover (#486)\n\n- Replace the boxed destination rank with a moving row preview while keeping native desktop dragging.\n- Update the preview position at most once per frame and verify alignment and rank changes in Chromium."
+  },
+  {
+    "date": "2026-12-21",
+    "category": "ui",
     "description": "Restored dimmed placeholders for empty album fields.",
     "hash": "ada4f687e5cc212fd4634e9b46c74501fdd7b7c7",
     "commitMessage": "Restore dim placeholders for unset album fields (#485)\n\n- Bring back the previous Gothic color so empty fields stand apart from saved values.\n- Check the rendered placeholder colors in Chromium."
