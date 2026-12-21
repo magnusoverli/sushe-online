@@ -37,12 +37,12 @@ export function defineAppAction(name, handler) {
 /** Load a panel on first use. Share setup across clicks and allow retry on failure. */
 export function definePanelAction(name, loadPanel, onError) {
   let pending;
-  defineAppAction(name, async () => {
+  defineAppAction(name, async (...args) => {
     const isCurrent = beginPanelRequest();
     try {
       pending ??= loadPanel();
       const open = await pending;
-      if (isCurrent()) open();
+      if (isCurrent()) open(...args);
     } catch (error) {
       pending = null;
       if (isCurrent()) onError(error);
@@ -53,14 +53,17 @@ export function definePanelAction(name, loadPanel, onError) {
 const HEADER_PANELS = new Map([
   ['#about', APP_ACTIONS.OPEN_ABOUT],
   ['#settings', APP_ACTIONS.OPEN_SETTINGS],
+  ['#music-services', APP_ACTIONS.OPEN_SETTINGS],
 ]);
 
 export function openLinkedPanel(win) {
-  const action = HEADER_PANELS.get(win.location.hash);
+  const { hash } = win.location;
+  const action = HEADER_PANELS.get(hash);
   if (!action) return;
   const { pathname, search } = win.location;
   win.history.replaceState(win.history.state, '', pathname + search);
-  runAppAction(action);
+  if (hash === '#music-services') runAppAction(action, 'integrations');
+  else runAppAction(action);
 }
 
 /** True once something has registered a handler for the action. */

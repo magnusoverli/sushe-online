@@ -34,6 +34,9 @@ function createElement(overrides = {}) {
     querySelectorAll() {
       return [];
     },
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
     getAttribute(name) {
       return this.attributes?.[name] || null;
     },
@@ -156,20 +159,56 @@ describe('settings preference actions', () => {
     await handleSyncPreferences();
 
     assert.strictEqual(syncBtn.disabled, false);
-    assert.strictEqual(syncText.textContent, 'Sync Now');
+    assert.strictEqual(syncText.textContent, 'Sync now');
     assert.strictEqual(syncIcon.classList.has('fa-spin'), false);
-    assert.strictEqual(categoryData.preferences, null);
+    assert.strictEqual(categoryData.preferences.hasData, true);
     assert.deepStrictEqual(loadCalls, ['preferences']);
+  });
+
+  it('reports partial sync and refreshes both cached reports', async () => {
+    const loaded = [];
+    const toasts = [];
+    const categoryData = { preferences: {}, stats: {} };
+    const actions = createSettingsPreferenceActions({
+      doc: createDocument({ ids: { syncPreferencesBtn: createElement() } }),
+      categoryData,
+      apiCall: async () => ({
+        success: false,
+        data: { errors: [{ source: 'spotify' }] },
+      }),
+      loadCategoryData: async (id) => loaded.push(id),
+      showToast: (...args) => toasts.push(args),
+    });
+    await Promise.all([
+      actions.handleSyncPreferences(),
+      actions.handleSyncPreferences(),
+    ]);
+    assert.deepStrictEqual(loaded, ['preferences', 'stats']);
+    assert.match(categoryData.preferences.syncError, /Spotify/);
+    assert.deepStrictEqual(
+      toasts.map(([, type]) => type),
+      ['error']
+    );
+  });
+
+  it('restores the persisted service when saving a new choice fails', async () => {
+    const select = createElement({ value: 'qobuz' });
+    const actions = createSettingsPreferenceActions({
+      doc: createDocument({ ids: { musicServiceSelect: select } }),
+      categoryData: { integrations: { musicService: 'spotify' } },
+      apiCall: async () => ({ success: false }),
+      showToast: () => {},
+    });
+    await actions.handleMusicServiceChange('qobuz');
+    assert.strictEqual(select.value, 'spotify');
   });
 
   it('toggles active range button and section visibility', () => {
     const spotifyShortBtn = createElement({
       attributes: { 'data-range': 'short_term' },
-      classList: createClassList(['bg-green-600', 'text-white']),
     });
     const spotifyMediumBtn = createElement({
       attributes: { 'data-range': 'medium_term' },
-      classList: createClassList(['bg-gray-700', 'text-gray-300']),
     });
     const spotifyRangeButtons = createElement({
       querySelectorAll() {
@@ -201,8 +240,8 @@ describe('settings preference actions', () => {
 
     handleSetTimeRange('spotify', 'medium_term');
 
-    assert.strictEqual(spotifyMediumBtn.classList.has('bg-green-600'), true);
-    assert.strictEqual(spotifyShortBtn.classList.has('bg-gray-700'), true);
+    assert.strictEqual(spotifyMediumBtn.attributes['aria-pressed'], 'true');
+    assert.strictEqual(spotifyShortBtn.attributes['aria-pressed'], 'false');
     assert.strictEqual(mediumSection.classList.has('hidden'), false);
     assert.strictEqual(shortSection.classList.has('hidden'), true);
   });

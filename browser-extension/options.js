@@ -67,10 +67,7 @@ async function onSave(event) {
     // Ask during the click; signing in asks again if this is declined.
     void requestServerAccess(normalizeApiUrl(byId('apiUrl').value));
     const apiUrl = await saveSettings();
-    showStatus(
-      `Settings saved successfully! The extension will now use: ${apiUrl}`,
-      'success'
-    );
+    showStatus(`Settings saved successfully for ${apiUrl}.`, 'success');
     await updateAuthStatus();
   } catch (error) {
     showStatus(error.message, 'error');
@@ -79,8 +76,6 @@ async function onSave(event) {
 
 async function signIn(button) {
   button.disabled = true;
-  const opening =
-    'Opening login page. Authorize the extension there, then return here.';
   try {
     // Uses the visible URL so login cannot silently use an old server.
     const input = byId('apiUrl');
@@ -95,7 +90,10 @@ async function signIn(button) {
       if (!(await result.granted))
         return showStatus(accessDeniedMessage(apiUrl), 'error');
     }
-    showStatus(opening, 'info');
+    showStatus(
+      `Opening sign-in for ${new URL(apiUrl).host}. Authorize the extension there, then return here.`,
+      'info'
+    );
   } catch (error) {
     showStatus(error.message, 'error');
   } finally {
@@ -108,7 +106,7 @@ async function onLogoutConfirmed() {
   try {
     await sendCheckedMessage(ACTIONS.LOGOUT);
     await updateAuthStatus();
-    showStatus('Logged out successfully', 'success');
+    showStatus('Signed out', 'success');
   } catch (error) {
     showStatus(error.message, 'error');
   }
@@ -165,10 +163,11 @@ async function updateAuthStatus() {
     setStatusLine(
       status,
       loggedIn
-        ? `Logged in · ${count} list${count === 1 ? '' : 's'}`
-        : 'Not logged in',
+        ? `Signed in · ${count} list${count === 1 ? '' : 's'}`
+        : 'Signed out',
       loggedIn ? 'success' : 'warning'
     );
+    for (const id of ['urlExamples', 'setupHelp']) byId(id).open = !loggedIn;
     byId('loginBtn').hidden = loggedIn;
     byId('logoutBtn').hidden = !loggedIn;
     if (!loggedIn) showLogoutConfirm(false);
@@ -220,7 +219,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   ) {
     updateAuthStatus();
     if (changes[STORAGE_KEYS.AUTH_TOKEN]?.newValue) {
-      showStatus('Successfully logged in!', 'success');
+      showStatus('Signed in', 'success');
     }
   }
 });

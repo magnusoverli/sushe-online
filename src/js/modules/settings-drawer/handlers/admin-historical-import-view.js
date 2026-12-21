@@ -76,6 +76,13 @@ function renderRecordStatus(record) {
 
 function renderRecord(record, users) {
   const result = record.previewResult;
+  if (record.errors.length && !record.payload?.list) {
+    return `<div data-import-row data-client-id="${escapeHtmlAttr(record.clientId)}" class="py-3">
+      <div class="settings-label">${escapeHtml(record.fileName)}</div>
+      ${renderRecordStatus(record)}
+      <p class="settings-description">Choose a valid list export and try again.</p>
+    </div>`;
+  }
   const listName =
     result?.listName ?? record.payload?.list?.name ?? 'Unavailable';
   const year = result?.year ?? record.payload?.list?.year ?? 'Unavailable';
@@ -91,7 +98,7 @@ function renderRecord(record, users) {
         <div class="min-w-0 flex-1">
           <div class="font-medium text-white wrap-break-word">${escapeHtml(record.fileName)}</div>
           <div class="mt-1 text-xs text-gray-400 wrap-break-word">
-            ${escapeHtml(listName)} · ${escapeHtml(year)} · ${escapeHtml(albumCount)} albums
+            ${escapeHtml(listName)} · ${escapeHtml(year)} · ${escapeHtml(String(albumCount))} albums
           </div>
         </div>
         <div class="lg:w-56">

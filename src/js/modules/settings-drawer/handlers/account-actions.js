@@ -23,22 +23,34 @@ export function createSettingsAccountActions(deps = {}) {
     createSettingsModalBase,
   } = deps;
 
-  function handleEditEmail() {
-    if (!categoryData.account) {
-      categoryData.account = {};
-    }
-    categoryData.account.editingEmail = true;
-    categoryData.account.tempEmail =
-      categoryData.account.email || getUser()?.email || '';
-    renderCategoryContent('account');
+  function invalid(input, message) {
+    const error = doc.getElementById(input.id + 'Error');
+    if (!error) return showToast(message, 'error');
+    error.textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  }
 
-    setTimeoutFn(() => {
-      const input = doc.getElementById('emailInput');
-      if (input) {
-        input.focus();
-        input.select();
-      }
-    }, 100);
+  function finishEditing(name) {
+    const account = categoryData.account;
+    if (account) {
+      account['editing' + name] = false;
+      delete account['temp' + name];
+    }
+    renderCategoryContent('account');
+    const trigger = name === 'Email' ? 'changeEmailBtn' : 'editUsernameBtn';
+    doc.getElementById(trigger)?.focus();
+  }
+
+  function startEditing(name) {
+    const key = name.toLowerCase();
+    const account = (categoryData.account ??= {});
+    account['editing' + name] = true;
+    account['temp' + name] = account[key] || getUser()?.[key] || '';
+    renderCategoryContent('account');
+    const input = doc.getElementById(key + 'Input');
+    input?.focus();
+    input?.select();
   }
 
   async function handleSaveEmail() {
@@ -48,13 +60,13 @@ export function createSettingsAccountActions(deps = {}) {
     const newEmail = input.value.trim();
 
     if (!newEmail) {
-      showToast('Email cannot be empty', 'error');
+      invalid(input, 'Email cannot be empty');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(newEmail)) {
-      showToast('Please enter a valid email address', 'error');
+      invalid(input, 'Please enter a valid email address');
       return;
     }
 
@@ -65,15 +77,14 @@ export function createSettingsAccountActions(deps = {}) {
 
     const confirmed = await showConfirmation(
       'Change Email',
-      'Are you sure you want to change your email address?',
-      'You will need to verify your new email address.',
-      'Change Email'
+      `Change your email address to ${newEmail}?`,
+      'Use this address the next time you sign in.',
+      'Change Email',
+      null,
+      { destructive: false, eyebrow: 'Account' }
     );
 
-    if (!confirmed) {
-      handleCancelEmail();
-      return;
-    }
+    if (!confirmed) return;
 
     try {
       const response = await apiCall('/settings/update-email', {
@@ -84,30 +95,22 @@ export function createSettingsAccountActions(deps = {}) {
       if (response.success) {
         showToast('Email updated successfully', 'success');
 
-        if (categoryData.account) {
-          categoryData.account.email = newEmail;
-          categoryData.account.editingEmail = false;
-          delete categoryData.account.tempEmail;
-        }
-
+        categoryData.account.email = newEmail;
         updateUser({ email: newEmail });
-
-        renderCategoryContent('account');
+        finishEditing('Email');
+      } else {
+        invalid(input, response.error || 'Could not save email');
       }
     } catch (error) {
       console.error('Error updating email:', error);
       const errorMsg =
         error.data?.error || error.message || 'Failed to update email';
-      showToast(errorMsg, 'error');
+      invalid(input, errorMsg);
     }
   }
 
   function handleCancelEmail() {
-    if (categoryData.account) {
-      categoryData.account.editingEmail = false;
-      delete categoryData.account.tempEmail;
-    }
-    renderCategoryContent('account');
+    finishEditing('Email');
   }
 
   async function handleChangePassword() {
@@ -122,24 +125,6 @@ export function createSettingsAccountActions(deps = {}) {
     }, 100);
   }
 
-  function handleEditUsername() {
-    if (!categoryData.account) {
-      categoryData.account = {};
-    }
-    categoryData.account.editingUsername = true;
-    categoryData.account.tempUsername =
-      categoryData.account.username || getUser()?.username || '';
-    renderCategoryContent('account');
-
-    setTimeoutFn(() => {
-      const input = doc.getElementById('usernameInput');
-      if (input) {
-        input.focus();
-        input.select();
-      }
-    }, 100);
-  }
-
   async function handleSaveUsername() {
     const input = doc.getElementById('usernameInput');
     if (!input) return;
@@ -147,19 +132,19 @@ export function createSettingsAccountActions(deps = {}) {
     const newUsername = input.value.trim();
 
     if (!newUsername) {
-      showToast('Username cannot be empty', 'error');
+      invalid(input, 'Username cannot be empty');
       return;
     }
 
     if (newUsername.length < 3 || newUsername.length > 30) {
-      showToast('Username must be 3-30 characters', 'error');
+      invalid(input, 'Username must be 3-30 characters');
       return;
     }
 
     if (!/^[a-zA-Z0-9_]+$/.test(newUsername)) {
-      showToast(
-        'Username can only contain letters, numbers, and underscores',
-        'error'
+      invalid(
+        input,
+        'Username can only contain letters, numbers, and underscores'
       );
       return;
     }
@@ -180,30 +165,22 @@ export function createSettingsAccountActions(deps = {}) {
       if (response.success) {
         showToast('Username updated successfully', 'success');
 
-        if (categoryData.account) {
-          categoryData.account.username = newUsername;
-          categoryData.account.editingUsername = false;
-          delete categoryData.account.tempUsername;
-        }
-
+        categoryData.account.username = newUsername;
         updateUser({ username: newUsername });
-
-        renderCategoryContent('account');
+        finishEditing('Username');
+      } else {
+        invalid(input, response.error || 'Could not save username');
       }
     } catch (error) {
       console.error('Error updating username:', error);
       const errorMsg =
         error.data?.error || error.message || 'Failed to update username';
-      showToast(errorMsg, 'error');
+      invalid(input, errorMsg);
     }
   }
 
   function handleCancelUsername() {
-    if (categoryData.account) {
-      categoryData.account.editingUsername = false;
-      delete categoryData.account.tempUsername;
-    }
-    renderCategoryContent('account');
+    finishEditing('Username');
   }
 
   function createPasswordModal() {
@@ -217,36 +194,31 @@ export function createSettingsAccountActions(deps = {}) {
           <form id="passwordChangeForm">
             <div class="settings-form-group">
               <label class="settings-label" for="currentPasswordInput">Current Password</label>
-              <input type="password" id="currentPasswordInput" class="settings-input" required />
+              <input type="password" id="currentPasswordInput" autocomplete="current-password" aria-describedby="passwordError" class="settings-input" required />
             </div>
             <div class="settings-form-group">
               <label class="settings-label" for="newPasswordInput">New Password</label>
-              <input type="password" id="newPasswordInput" class="settings-input" required minlength="8" />
+              <input type="password" id="newPasswordInput" autocomplete="new-password" aria-describedby="passwordError" class="settings-input" required minlength="8" />
               <p class="settings-description">Must be at least 8 characters</p>
             </div>
             <div class="settings-form-group">
               <label class="settings-label" for="confirmPasswordInput">Confirm New Password</label>
-              <input type="password" id="confirmPasswordInput" class="settings-input" required minlength="8" />
+              <input type="password" id="confirmPasswordInput" autocomplete="new-password" aria-describedby="passwordError" class="settings-input" required minlength="8" />
             </div>
-            <div id="passwordError" class="text-danger text-sm mt-2 hidden"></div>
+            <div id="passwordError" role="alert" class="settings-error text-sm mt-2 hidden"></div>
           </form>`,
       footerHtml: `
           <button id="cancelPasswordBtn" class="btn-modal-cancel">Cancel</button>
-          <button id="savePasswordBtn" class="btn-primary">Change password</button>`,
+          <button id="savePasswordBtn" type="submit" form="passwordChangeForm" class="btn-primary">Change password</button>`,
     });
 
     const cancelBtn = modal.querySelector('#cancelPasswordBtn');
-    const saveBtn = modal.querySelector('#savePasswordBtn');
     const form = modal.querySelector('#passwordChangeForm');
 
     cancelBtn?.addEventListener('click', close);
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      await handleSavePassword(modal, close);
-    });
-
-    saveBtn?.addEventListener('click', async () => {
       await handleSavePassword(modal, close);
     });
 
@@ -260,6 +232,7 @@ export function createSettingsAccountActions(deps = {}) {
     const errorEl = modal.querySelector('#passwordError');
     const saveBtn = modal.querySelector('#savePasswordBtn');
 
+    if (saveBtn.disabled) return;
     errorEl.classList.add('hidden');
     errorEl.textContent = '';
 
@@ -316,7 +289,7 @@ export function createSettingsAccountActions(deps = {}) {
     const code = input.value.trim().toUpperCase();
 
     if (!code) {
-      showToast('Please enter an admin code', 'error');
+      invalid(input, 'Please enter an admin code');
       return;
     }
 
@@ -336,6 +309,7 @@ export function createSettingsAccountActions(deps = {}) {
         showToast('Admin access granted!', 'success');
 
         updateUser({ role: 'admin' });
+        deps.onAdminGranted?.();
 
         categoryData.account = null;
         await loadCategoryData('account');
@@ -344,18 +318,18 @@ export function createSettingsAccountActions(deps = {}) {
       console.error('Error requesting admin:', error);
       const errorMsg =
         error.data?.error || error.message || 'Failed to request admin access';
-      showToast(errorMsg, 'error');
+      invalid(input, errorMsg);
       btn.disabled = false;
       btn.textContent = 'Submit';
     }
   }
 
   return {
-    handleEditEmail,
+    handleEditEmail: () => startEditing('Email'),
     handleSaveEmail,
     handleCancelEmail,
     handleChangePassword,
-    handleEditUsername,
+    handleEditUsername: () => startEditing('Username'),
     handleSaveUsername,
     handleCancelUsername,
     handleRequestAdmin,

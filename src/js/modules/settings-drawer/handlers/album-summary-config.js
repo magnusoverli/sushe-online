@@ -115,16 +115,26 @@ export function createSummaryConfigActions(deps = {}) {
   }
 
   async function loadSummaryConfig() {
-    if (!el('summaryModelSelect')) return;
+    const select = el('summaryModelSelect');
+    if (!select) return;
 
     try {
       const response = await apiCall(MODELS_URL);
+      if (select !== el('summaryModelSelect')) return;
       models = response?.models || [];
       config = response?.config || null;
       if (response?.error) {
         showToast?.(`Could not list models: ${response.error}`, 'error');
       }
       applyConfig();
+      if (select.dataset?.draft) {
+        select.value = select.dataset.draft;
+        syncEffortControl();
+      }
+      for (const id of ['summaryMaxTokensInput', 'summaryEffortSelect']) {
+        const control = el(id);
+        if (control?.dataset?.draft) control.value = control.dataset.draft;
+      }
     } catch (error) {
       showToast?.(error?.message || 'Failed to load summary settings', 'error');
     }
@@ -168,6 +178,16 @@ export function createSummaryConfigActions(deps = {}) {
         }),
       });
 
+      for (const id of [
+        'summaryModelSelect',
+        'summaryEffortSelect',
+        'summaryMaxTokensInput',
+      ]) {
+        const input = el(id);
+        if (!input?.dataset) continue;
+        delete input.dataset.edited;
+        delete input.dataset.draft;
+      }
       config = response?.config || config;
       if (categoryData?.admin) categoryData.admin.summaryConfig = config;
       applyConfig();

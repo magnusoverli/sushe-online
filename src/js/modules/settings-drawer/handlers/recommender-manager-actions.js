@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../utils/html-utils.js';
 /**
  * Settings drawer recommender manager flows.
  *
@@ -39,9 +40,6 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
 
     cancelBtn?.addEventListener('click', close);
 
-    const originalState = new Map();
-    const currentState = new Map();
-
     try {
       const response = await apiCall(
         `/api/recommendations/${year}/eligible-users`
@@ -56,33 +54,24 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
       }
 
       const users = response.users;
-      const initialSelectedCount = users.filter(
-        (user) => user.has_access
-      ).length;
-
-      users.forEach((user) => {
-        originalState.set(user.user_id, user.has_access);
-        currentState.set(user.user_id, user.has_access);
-      });
-
+      const original = new Set(
+        users
+          .filter((user) => user.has_access)
+          .map((user) => String(user.user_id))
+      );
+      const restricted = original.size > 0;
       let html = `
-        <div class="mb-3 p-3 bg-blue-900/30 border border-blue-700/50 rounded-sm">
-          <p class="text-sm text-blue-300">
-            <i class="fas fa-info-circle mr-1"></i>
-            By default, all users can recommend albums. Select specific users below to restrict recommendations to only those users.
-          </p>
-        </div>
-        <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
-          <span class="text-sm text-gray-400">
-            <i class="fas fa-user-check mr-1"></i>
-            <span id="recommender-count-${year}">${initialSelectedCount}</span> of ${users.length} users selected
-            ${initialSelectedCount === 0 ? '<span class="text-green-400 ml-1">(all users can recommend)</span>' : '<span class="text-yellow-400 ml-1">(restricted)</span>'}
-          </span>
-          <div class="flex gap-2">
-            <button id="selectAllRecsBtn-${year}" class="settings-button" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">Select All</button>
-            <button id="deselectAllRecsBtn-${year}" class="settings-button" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">Clear All</button>
+        <fieldset class="settings-access">
+          <legend class="settings-label">Who can recommend albums?</legend>
+          <label><input type="radio" name="access" value="everyone" ${restricted ? '' : 'checked'}> Everyone</label>
+          <label><input type="radio" name="access" value="selected" ${restricted ? 'checked' : ''}> Selected members</label>
+        </fieldset>
+        <div id="recommender-members" ${restricted ? '' : 'hidden'}>
+          <div class="settings-row-control">
+            <button id="selectAllRecsBtn-${year}" class="settings-button">Select all</button>
+            <button id="deselectAllRecsBtn-${year}" class="settings-button">Clear all</button>
           </div>
-        </div>
+          <p class="settings-description" role="status" id="recommender-count-${year}"></p>
         <div class="space-y-2 max-h-96 overflow-y-auto" id="recommender-list-${year}">
       `;
 
@@ -90,82 +79,65 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
         const isChecked = user.has_access ? 'checked' : '';
         html += `
           <label class="flex items-center gap-3 p-2 bg-gray-900/50 rounded-sm cursor-pointer hover:bg-gray-800/50 transition border border-gray-700/50">
-            <input type="checkbox" 
+            <input type="checkbox"
                    class="recommender-checkbox w-5 h-5 rounded-sm border-gray-600 bg-gray-800 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-900"
-                   data-user-id="${user.user_id}" 
+                   data-user-id="${escapeHtml(user.user_id)}"
                    ${isChecked}>
             <div class="flex-1 min-w-0">
-              <span class="text-white font-medium">${user.username || 'Unknown'}</span>
+              <span class="text-white font-medium">${escapeHtml(user.username || 'Unknown')}</span>
             </div>
-            <span class="text-xs text-faint truncate max-w-[150px]">${user.email || ''}</span>
+            <span class="text-xs text-faint wrap-anywhere max-w-[150px]">${escapeHtml(user.email || '')}</span>
           </label>
         `;
       });
 
-      html += '</div>';
+      html += '</div></div>';
       body.innerHTML = html;
 
-      const updateCountAndStatus = () => {
-        const checkedCount = Array.from(currentState.values()).filter(
-          (value) => value
-        ).length;
-        const countEl = doc.getElementById(`recommender-count-${year}`);
-        if (countEl) {
-          const statusText =
-            checkedCount === 0
-              ? '<span class="text-green-400 ml-1">(all users can recommend)</span>'
-              : '<span class="text-yellow-400 ml-1">(restricted)</span>';
-          countEl.parentElement.innerHTML = `
-            <i class="fas fa-user-check mr-1"></i>
-            <span id="recommender-count-${year}">${checkedCount}</span> of ${users.length} users selected
-            ${statusText}
-          `;
-        }
+      const selected = modal.querySelector('input[value="selected"]');
+      const members = modal.querySelector('#recommender-members');
+      const count = modal.querySelector(`#recommender-count-${year}`);
+      const boxes = [...modal.querySelectorAll('.recommender-checkbox')];
+      const selection = () =>
+        selected.checked
+          ? boxes.filter((box) => box.checked).map((box) => box.dataset.userId)
+          : [];
 
-        const hasChanges = Array.from(originalState.entries()).some(
-          ([userId, originalValue]) =>
-            currentState.get(userId) !== originalValue
-        );
-        saveBtn.disabled = !hasChanges;
-        saveBtn.textContent = hasChanges ? 'Save changes' : 'No changes';
-      };
-
-      modal.querySelectorAll('.recommender-checkbox').forEach((checkbox) => {
-        checkbox.addEventListener('change', () => {
-          const userId = checkbox.dataset.userId;
-          currentState.set(userId, checkbox.checked);
-          updateCountAndStatus();
+      function update() {
+        members.hidden = !selected.checked;
+        const ids = selection();
+        const invalid = selected.checked && ids.length === 0;
+        count.textContent = invalid
+          ? 'Choose at least one member.'
+          : `${ids.length} of ${users.length} selected`;
+        const unchanged =
+          original.size === ids.length && ids.every((id) => original.has(id));
+        saveBtn.disabled = invalid || unchanged;
+      }
+      modal
+        .querySelectorAll('input')
+        .forEach((input) => input.addEventListener('change', update));
+      function selectAll(checked) {
+        boxes.forEach((box) => {
+          box.checked = checked;
         });
-      });
-
-      const selectAllBtn = modal.querySelector(`#selectAllRecsBtn-${year}`);
-      const deselectAllBtn = modal.querySelector(`#deselectAllRecsBtn-${year}`);
-
-      selectAllBtn.addEventListener('click', () => {
-        modal.querySelectorAll('.recommender-checkbox').forEach((checkbox) => {
-          checkbox.checked = true;
-          currentState.set(checkbox.dataset.userId, true);
-        });
-        updateCountAndStatus();
-      });
-
-      deselectAllBtn.addEventListener('click', () => {
-        modal.querySelectorAll('.recommender-checkbox').forEach((checkbox) => {
-          checkbox.checked = false;
-          currentState.set(checkbox.dataset.userId, false);
-        });
-        updateCountAndStatus();
-      });
+        update();
+      }
+      modal
+        .querySelector(`#selectAllRecsBtn-${year}`)
+        .addEventListener('click', () => selectAll(true));
+      modal
+        .querySelector(`#deselectAllRecsBtn-${year}`)
+        .addEventListener('click', () => selectAll(false));
+      update();
 
       saveBtn.addEventListener('click', async () => {
+        if (saveBtn.disabled) return;
+        const selectedUserIds = selection();
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving...';
 
         try {
-          const selectedUserIds = Array.from(currentState.entries())
-            .filter(([, isSelected]) => isSelected)
-            .map(([userId]) => userId);
-
           const saveResponse = await apiCall(
             `/api/recommendations/${year}/access`,
             {

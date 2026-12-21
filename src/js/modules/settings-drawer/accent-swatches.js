@@ -43,3 +43,10 @@ export function syncAccentSwatches(root, color) {
     );
   });
 }
+
+export function accentName(color) {
+  return (
+    ACCENT_SWATCHES.find((s) => s.color.toLowerCase() === color?.toLowerCase())
+      ?.name || 'Custom accent'
+  );
+}

@@ -75,6 +75,8 @@ describe('settings admin actions', () => {
 
     assert.match(confirmations[0][0], /Approve User Registration/);
     assert.match(confirmations[0][1], /alice/);
+    assert.doesNotMatch(confirmations[0][1], /<[a-z]/);
+    assert.strictEqual(confirmations[0][5].destructive, false);
     assert.deepStrictEqual(apiCalls[0], [
       '/api/admin/events/evt1/action/approve',
       { method: 'POST' },

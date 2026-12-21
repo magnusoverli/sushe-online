@@ -33,14 +33,14 @@ describe('getSectionSummaries', () => {
     );
     assert.strictEqual(s.account, 'magnus · Administrator');
     assert.strictEqual(s.integrations, 'Spotify connected · Tidal off');
-    assert.strictEqual(s.visual, 'Gothic Precision · Frost');
+    assert.strictEqual(s.visual, 'Frost · 24-hour clock');
   });
 
   it('copes with an empty user', async () => {
     const { getSectionSummaries } = await loadNav();
     const s = getSectionSummaries();
     assert.strictEqual(s.account, 'Member');
-    assert.strictEqual(s.visual, 'Gothic Precision');
+    assert.strictEqual(s.visual, 'Glacial silver · 24-hour clock');
   });
 });
 

@@ -1,38 +1,14 @@
-/**
- * Drill-down settings for Gothic Precision on phones.
- *
- * Instead of the sideways tab strip, the drawer opens on a list of
- * sections, each with a one-line summary of what is set. Tapping a section
- * shows that section's usual content (rendered by the shared renderers) with
- * a back button in the header. Desktop keeps the
- * tabbed drawer: this controller does nothing unless `isActive()` is true.
- *
- * @module settings-drawer/phone-nav
- */
-
+import { gothicIcon } from '../../../../templates/gothic-icons.js';
+import {
+  settingsSections,
+  signOut,
+  sectionId,
+} from '../../../../templates/settings-navigation.mjs';
 import { escapeHtml } from '../../utils/html-utils.js';
-import { ACCENT_SWATCHES } from './accent-swatches.js';
-import { accountLogoutLink } from './renderers/core-renderers.js';
+import { accentName } from './accent-swatches.js';
+import { DEFAULT_ACCENT } from '../../utils/color-utils.js';
 
-const SECTION_GLYPHS = {
-  account: '◎',
-  integrations: '♪',
-  visual: '◇',
-  preferences: '≡',
-  stats: '▥',
-  admin: '⛨',
-};
-
-/**
- * Name of an accent colour when it is one of the suggested swatches.
- * @param {string} color - #rrggbb
- * @returns {string}
- */
-export function accentName(color) {
-  const hex = String(color || '').toLowerCase();
-  const swatch = ACCENT_SWATCHES.find((s) => s.color.toLowerCase() === hex);
-  return swatch ? swatch.name : 'Custom accent';
-}
+export { accentName };
 
 /**
  * One-line summaries for the section list, from what the page already
@@ -45,19 +21,16 @@ export function accentName(color) {
 export function getSectionSummaries(user = {}, extra = {}) {
   const onOff = (name, on) => `${name} ${on ? 'connected' : 'off'}`;
   const role = user.role === 'admin' ? 'Administrator' : 'Member';
-  const accent = extra.accent || user.accentColor || '';
+  const accent = extra.accent || user.accentColor || DEFAULT_ACCENT;
   return {
     account: [user.username, role].filter(Boolean).join(' · '),
     integrations: [
       onOff('Spotify', Boolean(user.spotifyAuth)),
       onOff('Tidal', Boolean(user.tidalAuth)),
     ].join(' · '),
-    visual: ['Gothic Precision', accent ? accentName(accent) : '']
-      .filter(Boolean)
-      .join(' · '),
-    preferences: 'Music taste analysis',
-    stats: 'Your albums and lists in numbers',
-    admin: 'Users, summaries, locks',
+    visual: `${accentName(accent)} · ${user.timeFormat === '12h' ? '12' : '24'}-hour clock`,
+    preferences: 'Listening profile and statistics',
+    admin: 'Years, access and catalog tools',
   };
 }
 
@@ -69,20 +42,22 @@ export function getSectionSummaries(user = {}, extra = {}) {
  */
 export function renderSectionListHtml(sections, summaries) {
   const rows = sections
-    .map(
-      ({ id, label }) => `
+    .map(({ id, label }) => {
+      const section = settingsSections.find((item) => item.id === id);
+      return `
+      ${section?.group ? `<h3 class="settings-group-title">${section.group}</h3>` : ''}
       <button type="button" class="g-settings-section" data-settings-section="${escapeHtml(id)}">
-        <span class="g-settings-section-glyph" aria-hidden="true">${SECTION_GLYPHS[id] || '·'}</span>
+        <span class="g-settings-section-glyph" aria-hidden="true">${gothicIcon(section?.icon || 'settings', { size: 23 })}</span>
         <span class="g-settings-section-text">
           <span class="g-settings-section-name">${escapeHtml(label)}</span>
           <span class="g-settings-section-summary">${escapeHtml(summaries[id] || '')}</span>
         </span>
-        <span class="g-settings-section-chevron" aria-hidden="true">›</span>
-      </button>`
-    )
+        <span class="g-settings-section-chevron" aria-hidden="true">${gothicIcon('right')}</span>
+      </button>`;
+    })
     .join('');
   return `<div class="g-settings-sections">${rows}</div>
-    <div class="g-settings-home-foot">${accountLogoutLink}</div>`;
+    <div class="g-settings-home-foot">${signOut}</div>`;
 }
 
 /**
@@ -96,6 +71,7 @@ export function createSettingsPhoneNav(deps) {
   const doc = deps.doc || globalThis.document;
   const { isActive, getCurrentUser, openCategory } = deps;
 
+  let previousSection;
   const drawer = () => doc.getElementById('settingsDrawer');
 
   function sections() {
@@ -129,8 +105,13 @@ export function createSettingsPhoneNav(deps) {
       back.type = 'button';
       back.className = 'g-settings-back';
       back.setAttribute('aria-label', 'All settings');
-      back.innerHTML = '<span aria-hidden="true">‹</span>';
-      back.addEventListener('click', showHome);
+      back.innerHTML = gothicIcon('back', { size: 22 });
+      back.addEventListener('click', () => {
+        showHome();
+        home
+          .querySelector(`[data-settings-section="${previousSection}"]`)
+          ?.focus();
+      });
       header?.prepend(back);
     }
     return root;
@@ -141,7 +122,7 @@ export function createSettingsPhoneNav(deps) {
     if (title) title.textContent = text;
   }
 
-  /** Back to the plain tabbed drawer (desktop, or a widened phone). */
+  /** Restore the desktop heading when the viewport widens. */
   function clearDrillDown() {
     const root = drawer();
     if (!root?.classList.contains('g-settings-in-section')) {
@@ -176,14 +157,26 @@ export function createSettingsPhoneNav(deps) {
     if (!section) return;
     root.classList.remove('g-settings-at-home');
     root.classList.add('g-settings-in-section');
+    previousSection = id;
     setTitle(section.label);
+    root.querySelector('.settings-drawer-title')?.focus?.();
     openCategory(id);
   }
 
   /** Crossing the phone breakpoint: drop or set up the drill-down. */
   function syncToViewport() {
     if (!isActive()) clearDrillDown();
-    else if (drawer()?.classList.contains('open')) showHome();
+    else if (drawer()?.classList.contains('open')) {
+      const current = deps.getCurrentCategory?.();
+      if (current) {
+        ensureChrome();
+        previousSection = sectionId(current);
+        setTitle(
+          sections().find((s) => s.id === previousSection)?.label || 'Settings'
+        );
+        drawer().classList.add('g-settings-in-section');
+      } else showHome();
+    }
   }
 
   return {

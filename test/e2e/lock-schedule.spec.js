@@ -36,6 +36,7 @@ test.describe('Scheduled main list locks', () => {
           '[data-category="admin"]:visible, [data-settings-section="admin"]:visible'
         )
         .click();
+      await page.locator('#settings-years > summary').click();
       await page.locator('.aggregate-year-toggle').click();
       const schedule = page.locator('.aggregate-schedule-lock');
       await schedule.click();

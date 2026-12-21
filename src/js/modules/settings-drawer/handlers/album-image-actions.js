@@ -1,3 +1,4 @@
+import { renderImageStats } from '../renderers/admin-metrics.js';
 /**
  * Settings drawer album image refetch actions.
  *
@@ -15,28 +16,6 @@ export function createSettingsAlbumImageActions(deps = {}) {
   let imageRefetchPollInterval = null;
   let imageRefetchPollCount = 0;
   const STATS_REFRESH_INTERVAL = 10;
-
-  function renderImageStats(stats) {
-    return `
-      <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-white text-lg">${stats.totalAlbums || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">Total Albums</div>
-        </div>
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-green-400 text-lg">${stats.withImage || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">With Image</div>
-        </div>
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-yellow-400 text-lg">${stats.withoutImage || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">Without Image</div>
-        </div>
-      </div>
-      <div class="text-xs text-faint mt-2">
-        Avg size: ${stats.avgSizeKb || 0} KB | Min: ${stats.minSizeKb || 0} KB | Max: ${stats.maxSizeKb || 0} KB
-      </div>
-    `;
-  }
 
   function applyImageStatsPayload(payload = {}) {
     const statsEl = doc.getElementById('albumImageStats');
@@ -113,7 +92,7 @@ export function createSettingsAlbumImageActions(deps = {}) {
 
       if (progress && progressBar) {
         const percent = progress.percentComplete || 0;
-        progressBar.style.width = `${percent}%`;
+        progressBar.value = percent;
         if (progressPercent) {
           progressPercent.textContent = `${percent}%`;
         }

@@ -57,12 +57,22 @@ describe('settings core renderers', () => {
     );
   });
 
-  it('includes the logout link in Account for users and administrators', () => {
+  it('shows sign out in navigation and limits Admin to administrators', async () => {
+    const { renderSettingsNavigation } =
+      await import('../templates/settings-navigation.mjs');
     const { renderAccountCategory } = createSettingsCoreRenderers();
     for (const role of ['user', 'admin']) {
-      assert.match(
+      const html = renderSettingsNavigation(role);
+      assert.match(html, /href="\/logout"/);
+      assert.strictEqual(
+        html.includes('data-category="admin"'),
+        role === 'admin'
+      );
+      assert.match(html, /Insights/);
+      assert.doesNotMatch(html, /data-category="stats"/);
+      assert.doesNotMatch(
         renderAccountCategory({ role }),
-        /<a href="\/logout"[^>]*>.*Log Out<\/a>/
+        /logout|Never|Unknown/
       );
     }
   });
@@ -102,7 +112,7 @@ describe('settings core renderers', () => {
     assert.doesNotMatch(yearSegment, /checked/);
   });
 
-  it('renders stats with optional sections based on data presence', () => {
+  it('keeps personal counts and offers retry when community counts are missing', () => {
     const { renderStatsCategory } = createSettingsCoreRenderers();
 
     const withStats = renderStatsCategory({
@@ -123,8 +133,11 @@ describe('settings core renderers', () => {
       systemStats: null,
     });
 
-    assert.match(withStats, /System statistics/);
+    assert.match(withStats, /Members who updated a list in the past 7 days/);
+    assert.match(withStats, /Refresh/);
 
-    assert.doesNotMatch(withoutSystemStats, /System statistics/);
+    assert.match(withoutSystemStats, /Some statistics are unavailable/);
+    assert.match(withoutSystemStats, />10</);
+    assert.match(withoutSystemStats, /Retry/);
   });
 });

@@ -67,6 +67,8 @@ export function createSettingsAdminHandlers(deps = {}) {
   }
 
   function updateCatalogCleanupPreview(preview) {
+    const eligible = doc.getElementById('catalogCleanupEligible');
+    if (eligible) eligible.textContent = String(preview?.orphanAlbums ?? 0);
     const totalAlbumsEl = doc.getElementById('catalogCleanupTotalAlbums');
     const orphanTotalEl = doc.getElementById('catalogCleanupOrphanTotal');
     const orphanYoungEl = doc.getElementById('catalogCleanupOrphanYoungCount');
@@ -202,50 +204,24 @@ export function createSettingsAdminHandlers(deps = {}) {
       });
     });
 
-    doc.querySelectorAll('.aggregate-year-toggle').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const year = btn.dataset.year;
-        const content = doc.getElementById(`aggregate-year-content-${year}`);
-        const chevron = btn.querySelector('.aggregate-year-chevron');
-        const isExpanded = btn.getAttribute('aria-expanded') === 'true';
-
-        if (isExpanded) {
-          content.style.maxHeight = `${content.scrollHeight}px`;
-          content.style.opacity = '1';
-          void content.offsetHeight;
-          content.style.maxHeight = '0';
-          content.style.opacity = '0';
-          setTimeout(() => {
-            content.classList.add('hidden');
-          }, 300);
-          chevron.style.transform = 'rotate(0deg)';
-          btn.setAttribute('aria-expanded', 'false');
-        } else {
-          content.classList.remove('hidden');
-          content.style.maxHeight = 'none';
-          content.style.opacity = '0';
-          const height = content.scrollHeight;
-          content.style.maxHeight = '0';
-          void content.offsetHeight;
-          const raf =
-            typeof requestAnimationFrame === 'function'
-              ? requestAnimationFrame
-              : (callback) => setTimeout(callback, 0);
-          raf(() => {
-            content.style.maxHeight = `${height}px`;
-            content.style.opacity = '1';
-          });
-          chevron.style.transform = 'rotate(90deg)';
-          btn.setAttribute('aria-expanded', 'true');
-        }
+    const search = doc.getElementById('settingsMemberSearch');
+    search?.addEventListener('input', () => {
+      let matches = 0;
+      doc.querySelectorAll('[data-member]').forEach((member) => {
+        member.hidden = !member.dataset.member
+          .toLowerCase()
+          .includes(search.value.trim().toLowerCase());
+        if (!member.hidden) matches++;
       });
+      doc.getElementById('noMatchingMembers').hidden = matches > 0;
+    });
 
-      btn.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          btn.click();
-        }
+    doc.querySelectorAll('.aggregate-year-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        const panel = doc.getElementById(button.getAttribute('aria-controls'));
+        const expanded = button.getAttribute('aria-expanded') !== 'true';
+        panel.classList.toggle('hidden', !expanded);
+        button.setAttribute('aria-expanded', String(expanded));
       });
     });
 
@@ -394,7 +370,16 @@ export function createSettingsAdminHandlers(deps = {}) {
         summaryConfigActions.handleSaveSummaryConfig
       );
     }
-    summaryConfigActions.loadSummaryConfig();
+    const disclosure = doc.getElementById('settings-summary-model');
+    if (disclosure) {
+      disclosure.addEventListener(
+        'toggle',
+        () => {
+          if (disclosure.open) summaryConfigActions.loadSummaryConfig();
+        },
+        { once: true }
+      );
+    } else summaryConfigActions.loadSummaryConfig();
 
     const initialSummaryPayload = categoryData?.admin?.summaryStats;
     if (initialSummaryPayload?.stats && applySummaryStatsPayload) {

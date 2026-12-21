@@ -1,0 +1,268 @@
+.settings-task + .settings-task,
+[data-member] + [data-member],
+[data-event-data] + [data-event-data],
+.aggregate-year-item + .aggregate-year-item {
+  border-top: 1px solid var(--hairline);
+}
+.settings-task > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 16px;
+  min-height: 70px;
+}
+.settings-task > summary > span {
+  display: grid;
+  min-width: 0;
+}
+.settings-task > summary .settings-label {
+  font-size: 17px;
+}
+.settings-task > summary:hover,
+.settings-task[open] > summary {
+  color: var(--g-ink-strong);
+}
+.settings-task[open] > summary .g-icon,
+.aggregate-year-toggle[aria-expanded='true'] .aggregate-year-chevron {
+  transform: rotate(90deg);
+}
+.settings-task-body {
+  padding: 10px 0 24px;
+}
+.settings-task-body .settings-group-content {
+  margin-top: 12px;
+}
+.settings-task-body
+  :is(.settings-row > .flex, .flex.items-center, .flex.justify-between) {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+.settings-task-body .settings-button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+.settings-metrics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.settings-metrics > div {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.settings-metrics dd {
+  order: -1;
+  color: var(--g-ink-strong);
+  font: 400 17px/1.6 var(--font-data);
+}
+.settings-metrics dt {
+  color: var(--g-ink-muted);
+  font-size: 13px;
+  text-transform: none;
+}
+.settings-task-body .settings-description {
+  max-width: 62ch;
+}
+.settings-task-body .settings-select {
+  text-overflow: ellipsis;
+}
+#settings-summary-model {
+  border-top: 1px solid var(--hairline);
+  padding-block: 4px;
+}
+#settings-summary-model .settings-row-control {
+  flex: 1 1 165px;
+}
+#settings-summary-model .settings-select {
+  width: 100%;
+}
+#summaryMaxTokensInput {
+  width: 10ch;
+}
+#settingsMemberSearch {
+  margin-block: 10px;
+}
+.aggregate-year-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 8px;
+  padding: 12px 2px;
+}
+.aggregate-year-content > div {
+  padding-inline: 0;
+}
+.settings-task .settings-button i {
+  display: none;
+}
+.settings-task :is(.settings-button, .aggregate-year-toggle) {
+  font-variant-numeric: tabular-nums;
+}
+.settings-task summary:focus-visible {
+  outline-offset: -2px;
+}
+.settings-task[open] > summary .settings-description {
+  display: none;
+}
+#settings-jobs:has(
+    :is(
+      #albumSummaryProgress,
+      #imageRefetchProgress,
+      #availabilityProgress
+    ):not(.hidden)
+  )
+  > summary
+  .settings-description::after {
+  content: ' · Running';
+  color: var(--palette-green-400);
+}
+.settings-modal .settings-modal-body {
+  overflow-wrap: anywhere;
+}
+
+.settings-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.settings-access label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.settings-access input {
+  accent-color: var(--g-accent);
+}
+.settings-task-body .settings-row-label {
+  flex-basis: 190px;
+}
+.settings-task-body .settings-metrics:has(> div:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.settings-task-body {
+  container-type: inline-size;
+}
+@container (min-width:460px) {
+  .settings-task-body .settings-metrics:has(> div:nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.aggregate-year-toggle .settings-label {
+  font-family: var(--font-data);
+  font-size: 16px;
+}
+.aggregate-year-toggle :is(.settings-datum, .settings-connection) {
+  margin-left: auto;
+  font-size: 13px;
+}
+.aggregate-year-toggle:focus-visible {
+  outline-offset: -2px;
+}
+.settings-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 12px;
+}
+.settings-reveal p {
+  flex-basis: 100%;
+}
+.settings-task-body .settings-metrics {
+  border: 0;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+/* Album review opens in an elevated dialog outside the drawer. */
+.review-comparison,
+.duplicate-variant-choice {
+  overflow-wrap: anywhere;
+}
+.review-cover {
+  flex: none;
+  width: 3rem;
+  aspect-ratio: 1;
+}
+.review-comparison .review-cover {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.duplicate-variant-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--hairline);
+}
+.duplicate-variant-row:has([aria-pressed='true']) {
+  border-color: var(--g-accent);
+  background: color-mix(in srgb, var(--g-accent) 6%, transparent);
+}
+.duplicate-variant-choice {
+  min-width: 0;
+  cursor: pointer;
+}
+.duplicate-variant-choice:is(:hover, :focus-visible) {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: 5px;
+}
+.duplicate-variant-choice:focus-visible {
+  outline-color: var(--g-accent);
+}
+.merge-target-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--g-accent);
+}
+@media (max-width: 639.98px) {
+  .review-comparison .review-cover {
+    float: left;
+    width: 4rem;
+    margin: 0 12px 4px 0;
+  }
+  .duplicate-variant-row {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .duplicate-variant-choice {
+    grid-column: 1 / -1;
+  }
+  .duplicate-variant-row :is(.merge-target-control, .settings-button) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  :is(#duplicateReviewModal, #auditFooter, #historicalListImportModal)
+    .dialog-actions {
+    gap: 4px;
+    min-width: 0;
+  }
+  :is(#duplicateReviewModal, #auditFooter, #historicalListImportModal)
+    .dialog-actions
+    > button {
+    padding-inline: 12px;
+    min-height: 48px;
+    height: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+  :is(#duplicateReviewModal, #auditFooter, #historicalListImportModal)
+    .btn-modal-cancel {
+    flex-grow: 0.6;
+    padding-inline: 4px;
+  }
+}

@@ -35,7 +35,12 @@ export function createSettingsDataLoaders(deps = {}) {
         tidal: {
           connected: !!user.tidalAuth,
         },
-        musicService: user.musicService || '',
+        musicService:
+          user.musicService === 'qobuz' ||
+          (user.musicService === 'spotify' && user.spotifyAuth) ||
+          (user.musicService === 'tidal' && user.tidalAuth)
+            ? user.musicService
+            : '',
         spotifyAuth: !!user.spotifyAuth,
         tidalAuth: !!user.tidalAuth,
       };
@@ -74,41 +79,27 @@ export function createSettingsDataLoaders(deps = {}) {
   async function loadPreferencesData() {
     try {
       const prefs = await apiCall('/api/preferences');
+      if (prefs?.success === false) return { hasData: false, failed: true };
       if (!prefs || !prefs.data) {
         return { hasData: false };
       }
 
       const data = prefs.data;
-      let spotifyArtistsByRange = {};
-      let spotifyTracksByRange = {};
-
-      if (data.spotify?.syncedAt) {
-        try {
-          const [spotifyArtistsRes, spotifyTracksRes] = await Promise.all([
-            apiCall('/api/preferences/spotify/artists'),
-            apiCall('/api/preferences/spotify/tracks'),
-          ]);
-
-          if (
-            spotifyArtistsRes?.data &&
-            typeof spotifyArtistsRes.data === 'object' &&
-            !Array.isArray(spotifyArtistsRes.data)
-          ) {
-            spotifyArtistsByRange = spotifyArtistsRes.data;
-          }
-
-          if (
-            spotifyTracksRes?.data &&
-            typeof spotifyTracksRes.data === 'object' &&
-            !Array.isArray(spotifyTracksRes.data)
-          ) {
-            spotifyTracksByRange = spotifyTracksRes.data;
-          }
-        } catch (error) {
-          console.warn('Error loading Spotify time range data:', error);
-        }
-      }
-
+      const [artists, tracks] = data.spotify?.syncedAt
+        ? await Promise.all([
+            optionalStats(
+              '/api/preferences/spotify/artists',
+              'Spotify artists'
+            ),
+            optionalStats('/api/preferences/spotify/tracks', 'Spotify tracks'),
+          ])
+        : [];
+      const byRange = (response) =>
+        response?.data &&
+        typeof response.data === 'object' &&
+        !Array.isArray(response.data)
+          ? response.data
+          : {};
       return {
         hasData: true,
         totalAlbums: data.totalAlbums || 0,
@@ -119,14 +110,15 @@ export function createSettingsDataLoaders(deps = {}) {
         artistAffinity: data.affinity?.artists || [],
         spotify: {
           ...data.spotify,
-          topArtistsByRange: spotifyArtistsByRange,
-          topTracksByRange: spotifyTracksByRange,
+          topArtistsByRange: byRange(artists),
+          topTracksByRange: byRange(tracks),
+          partial: Boolean(data.spotify?.syncedAt && (!artists || !tracks)),
         },
         updatedAt: data.updatedAt,
       };
     } catch (error) {
       console.error('Error loading preferences data:', error);
-      return { hasData: false };
+      return { hasData: false, failed: true };
     }
   }
 
@@ -146,9 +138,9 @@ export function createSettingsDataLoaders(deps = {}) {
       optionalStats('/api/stats', 'system stats'),
     ]);
     return {
-      totalAlbums: prefs?.data?.totalAlbums || 0,
+      totalAlbums: prefs ? (prefs.data?.totalAlbums ?? 0) : null,
       hasSpotify: prefs?.data?.hasSpotify || false,
-      listCount: Array.isArray(summary?.lists) ? summary.lists.length : 0,
+      listCount: Array.isArray(summary?.lists) ? summary.lists.length : null,
       systemStats,
     };
   }

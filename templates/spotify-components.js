@@ -6,6 +6,10 @@ const {
   dialogSubject,
 } = require('../utils/dialog-shell.mjs');
 
+const { gothicRule } = require('../utils/gothic-ornaments.mjs');
+const { gothicIcon } = require('./gothic-icons');
+const { renderSettingsNavigation } = require('./settings-navigation.mjs');
+
 function createSpotifyComponents(deps) {
   const { modalShell, menuItem } = deps;
 
@@ -474,40 +478,22 @@ function createSpotifyComponents(deps) {
   const settingsDrawerComponent = (user) => `
   <!-- Settings Drawer -->
   <div id="settingsDrawer" class="settings-drawer" hidden aria-hidden="true">
-    <!-- Backdrop -->
     <div class="settings-drawer-backdrop"></div>
-    
-    <!-- Drawer Panel -->
     <div class="settings-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="settingsDrawerTitle">
-      <!-- Header -->
       <div class="settings-drawer-header">
-        <h2 id="settingsDrawerTitle" class="settings-drawer-title display-title">Settings</h2>
-        <button class="settings-drawer-close" aria-label="Close settings">
-          <i class="fas fa-times"></i>
+        <h2 id="settingsDrawerTitle" class="settings-drawer-title" tabindex="-1">Settings</h2>
+        <button type="button" class="settings-drawer-close" aria-label="Close settings">
+          ${gothicIcon('x', { size: 22 })}
         </button>
       </div>
-      
-      <!-- Content Area -->
+      ${gothicRule({ className: 'settings-rule' })}
       <div class="settings-drawer-content">
-        <!-- Category Navigation (Left) -->
-        <nav class="settings-drawer-nav">
-          <button data-category="account" class="settings-nav-item active">Account</button>
-          <button data-category="integrations" class="settings-nav-item">Integrations</button>
-          <button data-category="visual" class="settings-nav-item">Visual</button>
-          <button data-category="preferences" class="settings-nav-item">Preferences</button>
-          <button data-category="stats" class="settings-nav-item">Stats</button>
-          ${user?.role === 'admin' ? '<button data-category="admin" class="settings-nav-item">Admin</button>' : ''}
+        <nav class="settings-drawer-nav" aria-label="Settings sections">
+          ${renderSettingsNavigation(user?.role)}
         </nav>
-        
-        <!-- Category Content (Right) -->
         <div class="settings-drawer-main">
-          <div id="settingsCategoryContent">
-            <!-- Content loaded dynamically -->
-          </div>
+          <div id="settingsCategoryContent"></div>
         </div>
-        
-        <!-- Bottom Action Bar (mobile only) -->
-        <div id="settingsActionBar" class="settings-action-bar lg:hidden"></div>
       </div>
     </div>
   </div>

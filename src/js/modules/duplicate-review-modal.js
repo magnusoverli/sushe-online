@@ -6,7 +6,8 @@
  * variant pairs as distinct.
  */
 
-import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
+import { duplicateVariant } from './album-review-rows.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { showToast } from './toast.js';
 import { apiCall } from './api-client.js';
 import { createModal, destroyModalForElement } from './modal-factory.js';
@@ -139,7 +140,7 @@ function createModalDOM() {
     bodyId: 'duplicateReviewContent',
     bodyClass: 'duplicate-review-modal-body',
     body: '',
-    hint: 'S to skip · Enter to merge',
+    hint: 'S to skip',
     footer: `
       <button id="skipClusterBtn" class="btn-modal-cancel" type="button">Skip cluster</button>
       <button id="previewClusterBtn" class="btn-secondary" type="button">Preview</button>
@@ -155,16 +156,14 @@ function setupModalController() {
     element: modalElement,
     backdrop: modalElement,
     dialog: modalElement.querySelector('.dialog'),
-    closeOnEscape: false,
-    // Accessible dialog: focus trap + restore. Tab is not among the remapped
-    // keys (Escape/s/Enter), so the trap does not conflict.
+    closeOnEscape: true,
     labelledBy: 'duplicateReviewModalTitle',
     onClose: () => {
       if (onComplete) onComplete();
     },
   });
 
-  modalController.addListener(document, 'keydown', handleKeyboard);
+  modalController.addListener(modalElement, 'keydown', handleKeyboard);
   modalController.addListener(
     modalElement.querySelector('#previewClusterBtn'),
     'click',
@@ -204,13 +203,6 @@ function currentCluster() {
   return currentClusters[currentClusterIndex] || null;
 }
 
-function formatGenres(member) {
-  const genres = [member.genre_1, member.genre_2].filter((value) => {
-    return Boolean(value && String(value).trim());
-  });
-  return genres.length > 0 ? genres.join(', ') : 'None';
-}
-
 function renderCurrentCluster() {
   if (currentClusterIndex >= currentClusters.length) {
     renderComplete();
@@ -220,7 +212,6 @@ function renderCurrentCluster() {
   const cluster = currentCluster();
   const progress = modalElement.querySelector('#duplicateProgress');
   const content = modalElement.querySelector('#duplicateReviewContent');
-  const placeholderSvg = getPlaceholderSvg(80);
 
   if (progress) {
     progress.textContent = `${currentClusterIndex + 1} / ${currentClusters.length}`;
@@ -228,83 +219,18 @@ function renderCurrentCluster() {
 
   const confidenceLabel =
     cluster.maxConfidence > 0
-      ? `${cluster.maxConfidence}% top match`
+      ? `${cluster.memberCount} variants · ${cluster.maxConfidence}% top match`
       : `${cluster.memberCount} variants`;
 
   const variantRows = cluster.members
-    .map((member) => {
-      const isCanonical = member.album_id === cluster.selectedCanonicalId;
-      const isSelected = cluster.mergeTargets.has(member.album_id);
-      const coverUrl = member.hasCover
-        ? `/api/albums/${encodeURIComponent(member.album_id)}/cover`
-        : placeholderSvg;
-
-      const rowClasses = isCanonical
-        ? 'border-green-600 bg-green-900/15'
-        : 'border-gray-700 bg-gray-800/40 hover:border-gray-500 hover:bg-gray-800/60';
-
-      return `
-        <div
-          class="duplicate-variant-row flex items-center gap-3 p-3 rounded border transition-colors cursor-pointer ${rowClasses}"
-          data-variant-id="${escapeHtml(member.album_id)}"
-          data-variant-row
-          tabindex="0"
-          role="button"
-          aria-label="Set ${escapeHtml(member.artist)} - ${escapeHtml(member.album)} as canonical"
-        >
-          <div class="w-16 shrink-0 text-xs">
-            ${
-              isCanonical
-                ? '<span class="text-green-400 font-medium">Keep</span>'
-                : `<label class="merge-target-control inline-flex items-center gap-2 text-gray-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="merge-target-checkbox"
-                      data-album-id="${escapeHtml(member.album_id)}"
-                      aria-label="Merge ${escapeHtml(member.artist)} - ${escapeHtml(member.album)} into the kept album"
-                      ${isSelected ? 'checked' : ''}
-                    />
-                    <span>Merge</span>
-                  </label>`
-            }
-          </div>
-          <img
-            src="${coverUrl}"
-            alt="${escapeHtml(member.album)}"
-            class="w-12 h-12 rounded object-cover bg-gray-900"
-            onerror="this.src='${placeholderSvg}'"
-          />
-          <div class="min-w-0 flex-1">
-            <div class="text-sm text-white truncate">${escapeHtml(member.album)}</div>
-            <div class="text-xs text-gray-400 truncate">${escapeHtml(member.artist)}</div>
-            <div class="text-xs text-faint mt-1">
-              ${member.trackCount ? `${member.trackCount} tracks` : 'Tracks unknown'}
-              • ${member.release_date ? escapeHtml(member.release_date) : 'Date unknown'}
-              • ${escapeHtml(formatGenres(member))}
-              • ${member.listRefs || 0} list refs
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              class="settings-button mark-distinct-btn"
-              type="button"
-              data-album-id="${escapeHtml(member.album_id)}"
-              ${isCanonical ? 'disabled' : ''}
-            >
-              Distinct
-            </button>
-          </div>
-        </div>
-      `;
-    })
+    .map((member) => duplicateVariant(member, cluster))
     .join('');
 
   content.innerHTML = `
     <div class="space-y-4">
       <div class="p-3 rounded border border-gray-700 bg-gray-900/50">
-        <div class="text-sm text-gray-200">${cluster.memberCount} variants in this cluster</div>
-        <div class="text-xs text-gray-400 mt-1">${confidenceLabel}</div>
-        <div class="text-xs text-faint mt-2">Click a row to choose the album to keep. Checked Merge rows will be retired into it.</div>
+        <div class="text-sm text-gray-200">${confidenceLabel}</div>
+        <div class="text-xs text-faint mt-2">Choose the album to keep. Only checked entries will merge into it.</div>
       </div>
 
       <div id="clusterPreviewPanel" class="hidden p-3 rounded border border-gray-700 bg-gray-900/50 text-sm text-gray-300"></div>
@@ -315,19 +241,14 @@ function renderCurrentCluster() {
     </div>
   `;
 
-  content.querySelectorAll('[data-variant-row]').forEach((row) => {
-    row.addEventListener('click', (event) => {
-      const interactiveTarget = event.target.closest(
-        '.merge-target-control, .merge-target-checkbox, .mark-distinct-btn'
-      );
-      if (interactiveTarget) return;
-      applyCanonicalSelection(row.dataset.variantId);
-    });
+  bindVariantActions(content);
+  setButtonsLoading(loading);
+}
 
-    row.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      applyCanonicalSelection(row.dataset.variantId);
+function bindVariantActions(content) {
+  content.querySelectorAll('[data-variant-id]').forEach((choice) => {
+    choice.addEventListener('click', () => {
+      applyCanonicalSelection(choice.dataset.variantId);
     });
   });
 
@@ -342,27 +263,17 @@ function renderCurrentCluster() {
       handleMarkDistinct(button.dataset.albumId);
     });
   });
-
-  setButtonsLoading(loading);
 }
 
 function applyCanonicalSelection(canonicalId) {
   const cluster = currentCluster();
-  if (!cluster) return;
+  if (!cluster || cluster.selectedCanonicalId === canonicalId) return;
 
-  cluster.selectedCanonicalId = canonicalId;
+  cluster.mergeTargets.add(cluster.selectedCanonicalId);
   cluster.mergeTargets.delete(canonicalId);
-
-  for (const member of cluster.members) {
-    if (
-      member.album_id !== canonicalId &&
-      !cluster.mergeTargets.has(member.album_id)
-    ) {
-      cluster.mergeTargets.add(member.album_id);
-    }
-  }
-
+  cluster.selectedCanonicalId = canonicalId;
   renderCurrentCluster();
+  modalElement.querySelector('[data-variant-id][aria-pressed="true"]').focus();
 }
 
 function applyMergeSelection(albumId, isSelected) {
@@ -370,6 +281,7 @@ function applyMergeSelection(albumId, isSelected) {
   if (!cluster) return;
   if (albumId === cluster.selectedCanonicalId) return;
 
+  modalElement.querySelector('#clusterPreviewPanel').classList.add('hidden');
   if (isSelected) {
     cluster.mergeTargets.add(albumId);
   } else {
@@ -613,38 +525,31 @@ function setButtonsLoading(isLoading) {
 
   modalElement
     .querySelectorAll(
-      '#previewClusterBtn, #mergeClusterBtn, #skipClusterBtn, .mark-distinct-btn, .merge-target-checkbox'
+      '.dialog-actions button, [data-variant-id], .merge-target-checkbox'
     )
     .forEach((element) => {
       element.disabled = isLoading;
     });
 
-  modalElement.querySelectorAll('[data-variant-row]').forEach((row) => {
-    row.setAttribute('aria-disabled', isLoading ? 'true' : 'false');
-    if (isLoading) {
-      row.classList.add('pointer-events-none', 'opacity-70');
-    } else {
-      row.classList.remove('pointer-events-none', 'opacity-70');
-    }
+  modalElement.querySelectorAll('.mark-distinct-btn').forEach((button) => {
+    button.disabled =
+      isLoading ||
+      button.dataset.albumId === currentCluster()?.selectedCanonicalId;
   });
 }
 
 function handleKeyboard(event) {
-  if (!modalController || !modalController.isOpen()) return;
-
-  if (event.key === 'Escape') {
-    hideModal();
+  if (!modalController?.isOpen() || loading || !currentCluster()) return;
+  if (
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.repeat
+  )
     return;
-  }
-
   if (event.key === 's' || event.key === 'S') {
     event.preventDefault();
     handleSkip();
-    return;
-  }
-
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    handleMergeCluster();
   }
 }

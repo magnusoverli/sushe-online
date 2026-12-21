@@ -719,3 +719,22 @@ body.options {
     animation: none;
   }
 }
+
+.options summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+@media (max-width: 520px) {
+  .options .field-row {
+    flex-direction: column;
+  }
+  .field-row .g-input {
+    flex: auto;
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .field-row .g-btn {
+    height: 44px;
+  }
+}

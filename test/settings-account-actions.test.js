@@ -270,6 +270,11 @@ describe('settings account actions', () => {
       apiCall: async () => ({ success: true }),
       loadCategoryData: async () => {},
       createSettingsModalBase: (opts) => {
+        assert.match(
+          opts.footerHtml,
+          /type="submit" form="passwordChangeForm"/
+        );
+        assert.match(opts.bodyHtml, /autocomplete="current-password"/);
         if (opts.appendToBody) doc.body.appendChild(modal);
         modal.classList.remove('hidden');
         return { modal, open() {}, close() {} };
@@ -283,7 +288,7 @@ describe('settings account actions', () => {
     assert.deepStrictEqual(modal.classList.removed, ['hidden']);
     assert.strictEqual(currentPasswordInput.focusCalls, 1);
     assert.ok(typeof cancelBtn.listeners.click === 'function');
-    assert.ok(typeof saveBtn.listeners.click === 'function');
+    assert.strictEqual(saveBtn.listeners.click, undefined);
     assert.ok(typeof form.listeners.submit === 'function');
   });
 });

@@ -95,6 +95,7 @@ function setupConfirmationModal({
  * @param {Function|null} [onConfirm=null] - Callback for confirmation (if null, returns Promise)
  * @param {Object} [options] - Additional options
  * @param {string} [options.checkboxLabel] - If provided, shows a checkbox that must be checked to confirm
+ * @param {boolean} [options.destructive=true] - Use the destructive confirmation style
  * @param {string} [options.eyebrow] - Small label over the title
  * @returns {Promise<boolean>|void} Promise resolving to true/false if no callback provided
  */
@@ -124,6 +125,8 @@ export function showConfirmation(
   messageEl.textContent = message;
   subMessageEl.textContent = subMessage || '';
   confirmBtn.textContent = confirmText;
+  confirmBtn.classList.toggle('btn-primary', options.destructive === false);
+  confirmBtn.classList.toggle('btn-danger', options.destructive !== false);
 
   // Handle optional checkbox requirement
   const requiresCheckbox = !!options.checkboxLabel;

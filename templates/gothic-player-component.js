@@ -9,7 +9,7 @@ const gothicPlayerComponent = () => `
     <div class="g-player-rail" aria-hidden="true"><span class="g-player-rail-line"></span><span class="g-player-rail-gem-fill"></span><span class="g-player-rail-gems"></span></div>
     <div id="miniplayerNotConnected" class="g-player-state">
       <span class="g-player-note">Control Spotify playback from here.</span>
-      <a href="#" data-app-action="open-settings" class="g-btn g-btn-outline g-btn-hex-wide">Connect Spotify</a>
+      <a href="#" data-app-action="open-settings" data-settings-target="integrations" class="g-btn g-btn-outline g-btn-hex-wide">Connect Spotify</a>
     </div>
 
     <div id="miniplayerPremiumRequired" class="g-player-state hidden">

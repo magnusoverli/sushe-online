@@ -1,3 +1,5 @@
+import { isFinalVote } from '../renderers/admin-years.js';
+import { renderYearStats } from '../renderers/admin-metrics.js';
 /**
  * Settings drawer aggregate list action flows.
  *
@@ -16,8 +18,6 @@ export function createSettingsAggregateActions(deps = {}) {
     showToast,
     categoryData,
     loadCategoryData,
-    handleShowContributorManager,
-    handleShowRecommenderManager,
     createSettingsModalBase,
     refreshLockedYearStatus,
     refreshCommunityLists,
@@ -25,10 +25,14 @@ export function createSettingsAggregateActions(deps = {}) {
   } = deps;
 
   async function handleConfirmAggregateReveal(year) {
+    const status = findYear(year)?.status;
+    const finalVote = isFinalVote(status);
     const confirmed = await showConfirmation(
       'Confirm Reveal',
       `Confirm reveal of Aggregate List ${year}?`,
-      'This action contributes to revealing the list to everyone.',
+      finalVote
+        ? 'This confirmation will publish the list to everyone.'
+        : 'Another confirmation will be needed to publish the list.',
       'Confirm Reveal'
     );
 
@@ -177,55 +181,16 @@ export function createSettingsAggregateActions(deps = {}) {
           'success'
         );
 
-        const lockButton = doc.querySelector(
-          `.recommendation-toggle-lock[data-year="${year}"]`
+        const item = findYear(year);
+        const locked = !isCurrentlyLocked;
+        if (item) item.recStatus = { ...item.recStatus, locked };
+        updateLockControls(
+          year,
+          locked,
+          'recommendation-toggle-lock',
+          'recommendation-manage-access',
+          'Recommendations'
         );
-        const newLockStatus = !isCurrentlyLocked;
-        if (lockButton) {
-          const buttonText = newLockStatus
-            ? 'Unlock Recommendations'
-            : 'Lock Recommendations';
-          const iconClass = newLockStatus ? 'unlock' : 'lock';
-          lockButton.innerHTML = `<i class="fas fa-thumbs-up mr-2 text-blue-400"></i><i class="fas fa-${iconClass} mr-1"></i>${buttonText}`;
-          lockButton.dataset.locked = newLockStatus;
-        }
-
-        const recommenderButton = doc.querySelector(
-          `.recommendation-manage-access[data-year="${year}"]`
-        );
-        const disabledRecommenderButton = doc.querySelector(
-          `button[disabled][data-year="${year}"][title*="Unlock recommendations"]`
-        );
-
-        if (newLockStatus) {
-          if (recommenderButton) {
-            const newButton = doc.createElement('button');
-            newButton.className =
-              'settings-button opacity-50 cursor-not-allowed';
-            newButton.disabled = true;
-            newButton.dataset.year = year;
-            newButton.title = 'Unlock recommendations to manage recommenders';
-            newButton.innerHTML = `
-              <i class="fas fa-thumbs-up mr-2 text-blue-400"></i><i class="fas fa-user-check mr-1"></i>Manage Recommenders
-              <i class="fas fa-lock text-yellow-500 ml-2 text-xs"></i>
-            `;
-            recommenderButton.replaceWith(newButton);
-          }
-        } else {
-          if (disabledRecommenderButton) {
-            const newButton = doc.createElement('button');
-            newButton.className =
-              'settings-button recommendation-manage-access';
-            newButton.dataset.year = year;
-            newButton.innerHTML = `
-              <i class="fas fa-thumbs-up mr-2 text-blue-400"></i><i class="fas fa-user-check mr-1"></i>Manage Recommenders
-            `;
-            newButton.addEventListener('click', async () => {
-              await handleShowRecommenderManager(year);
-            });
-            disabledRecommenderButton.replaceWith(newButton);
-          }
-        }
       }
     } catch (error) {
       console.error(`Error ${action}ing recommendations:`, error);
@@ -237,19 +202,26 @@ export function createSettingsAggregateActions(deps = {}) {
     }
   }
 
+  function updateLockControls(year, locked, lockClass, manageClass, label) {
+    const button = doc.querySelector(`.${lockClass}[data-year="${year}"]`);
+    if (button) {
+      button.textContent = `${locked ? 'Unlock' : 'Lock'} ${label}`;
+      button.dataset.locked = locked;
+    }
+    const manage = doc.querySelector(`.${manageClass}[data-year="${year}"]`);
+    if (manage) manage.disabled = locked;
+  }
+
   function updateSingleYearLockStatus(year, newLockStatus) {
     const item = findYear(year);
     if (item) syncLockSchedule(doc, item, newLockStatus, null);
-    const lockButton = doc.querySelector(
-      `.aggregate-toggle-lock[data-year="${year}"]`
+    updateLockControls(
+      year,
+      newLockStatus,
+      'aggregate-toggle-lock',
+      'aggregate-manage-contributors',
+      'Year'
     );
-    if (!lockButton) return;
-
-    const buttonText = newLockStatus ? 'Unlock Year' : 'Lock Year';
-    const iconClass = newLockStatus ? 'unlock' : 'lock';
-    lockButton.innerHTML = `<i class="fas fa-${iconClass} mr-2"></i>${buttonText}`;
-    lockButton.dataset.locked = newLockStatus;
-
     const yearHeader = doc.querySelector(
       `.aggregate-year-toggle[data-year="${year}"]`
     );
@@ -257,45 +229,11 @@ export function createSettingsAggregateActions(deps = {}) {
       const existingLockIcon = yearHeader.querySelector('.fa-lock');
       if (newLockStatus && !existingLockIcon) {
         const lockIcon = doc.createElement('i');
-        lockIcon.className = 'fas fa-lock text-yellow-500 ml-2';
+        lockIcon.className = 'fas fa-lock';
+        lockIcon.title = 'Year locked';
         yearHeader.appendChild(lockIcon);
       } else if (!newLockStatus && existingLockIcon) {
         existingLockIcon.remove();
-      }
-    }
-
-    const contributorsButton = doc.querySelector(
-      `.aggregate-manage-contributors[data-year="${year}"]`
-    );
-    const disabledContributorsButton = doc.querySelector(
-      `button[disabled][data-year="${year}"][title*="manage contributors"]`
-    );
-
-    if (newLockStatus) {
-      if (contributorsButton) {
-        const newButton = doc.createElement('button');
-        newButton.className = 'settings-button opacity-50 cursor-not-allowed';
-        newButton.disabled = true;
-        newButton.dataset.year = year;
-        newButton.title = 'Unlock the year to manage contributors';
-        newButton.innerHTML = `
-          <i class="fas fa-users mr-2"></i>Manage Contributors
-          <i class="fas fa-lock text-yellow-500 ml-2 text-xs"></i>
-        `;
-        contributorsButton.replaceWith(newButton);
-      }
-    } else {
-      if (disabledContributorsButton) {
-        const newButton = doc.createElement('button');
-        newButton.className = 'settings-button aggregate-manage-contributors';
-        newButton.dataset.year = year;
-        newButton.innerHTML = `
-          <i class="fas fa-users mr-2"></i>Manage Contributors
-        `;
-        newButton.addEventListener('click', async () => {
-          await handleShowContributorManager(year);
-        });
-        disabledContributorsButton.replaceWith(newButton);
       }
     }
   }
@@ -305,7 +243,9 @@ export function createSettingsAggregateActions(deps = {}) {
       'Recompute Aggregate List',
       `Recompute aggregate list for ${year}?`,
       'This will recalculate the aggregate list based on current contributor data.',
-      'Recompute'
+      'Recompute',
+      null,
+      { destructive: false, eyebrow: 'Admin · Yearly lists' }
     );
 
     if (!confirmed) return;
@@ -334,28 +274,10 @@ export function createSettingsAggregateActions(deps = {}) {
           if (yearContent) {
             const stats = response.status.stats;
             const statsGrid = yearContent.querySelector(
-              '.grid.grid-cols-2.sm\\:grid-cols-4'
+              `#aggregate-year-stats-${year}`
             );
-            if (statsGrid && stats) {
-              statsGrid.innerHTML = `
-                <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-                  <div class="font-bold text-white text-lg">${stats.participantCount || 0}</div>
-                  <div class="text-xs text-gray-400 uppercase">Contributors</div>
-                </div>
-                <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-                  <div class="font-bold text-white text-lg">${stats.totalAlbums || 0}</div>
-                  <div class="text-xs text-gray-400 uppercase">Albums</div>
-                </div>
-                <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-                  <div class="font-bold text-white text-lg">${stats.albumsWith3PlusVoters || 0}</div>
-                  <div class="text-xs text-gray-400 uppercase">3+ Votes</div>
-                </div>
-                <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-                  <div class="font-bold text-white text-lg">${stats.albumsWith2Voters || 0}</div>
-                  <div class="text-xs text-gray-400 uppercase">2 Votes</div>
-                </div>
-              `;
-            }
+            if (statsGrid && stats)
+              statsGrid.innerHTML = renderYearStats(stats);
           }
         }
       }

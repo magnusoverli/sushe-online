@@ -35,7 +35,11 @@ describe('settings admin user actions', () => {
     const apiCalls = [];
     const toasts = [];
     const loads = [];
-    const categoryData = { admin: { stale: true } };
+    const categoryData = {
+      admin: {
+        users: [{ _id: 'u1', username: 'Ada', email: 'ada@example.com' }],
+      },
+    };
 
     const actions = createSettingsAdminUserActions({
       showConfirmation: async (...args) => {
@@ -60,6 +64,7 @@ describe('settings admin user actions', () => {
     await actions.handleGrantAdmin('u1');
 
     assert.match(confirmations[0][0], /Grant Admin Access/);
+    assert.match(confirmations[0][1], /Ada · ada@example.com/);
     assert.deepStrictEqual(apiCalls[0], [
       '/admin/make-admin',
       { method: 'POST', body: JSON.stringify({ userId: 'u1' }) },

@@ -5,6 +5,17 @@
  */
 
 const ICON_PATHS = {
+  more: '<path d="M12 2l2 2-2 2-2-2zM12 10l2 2-2 2-2-2zM12 18l2 2-2 2-2-2z"/>',
+  pen: '<path d="M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"/>',
+  right: '<path d="M9 5l7 7-7 7"/>',
+  out: '<path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/>',
+  admin:
+    '<path d="M12 2.5l8 3v5.5c0 4-3 7.8-8 10.5C7 18.8 4 15 4 11V5.5zM9 11l3-3 3 3-3 3z"/>',
+  listening: '<path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8M21 10v4"/>',
+  services:
+    '<path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5.25" cy="17.5" rx="2.9" ry="2.5"/><ellipse cx="17" cy="14.5" rx="3" ry="2.5"/>',
+  account:
+    '<circle cx="12" cy="7.5" r="3.75"/><path d="M4.5 20v-1a6 5 0 0 1 6-5h3a6 5 0 0 1 6 5v1"/>',
   sliders:
     '<path d="M3 6H21M3 12H21M3 18H21"/>' +
     '<path class="g-icon-cutout" d="M8 4L10 6L8 8L6 6Z M16 10L18 12L16 14L14 12Z M10 16L12 18L10 20L8 18Z"/>',

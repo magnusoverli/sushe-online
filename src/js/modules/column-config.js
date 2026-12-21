@@ -12,7 +12,7 @@
  */
 
 import { apiCall } from './api-client.js';
-import { updateUserPreferences } from './state-events.js';
+import { stateEvents, updateUserPreferences } from './state-events.js';
 import { createKeyedTaskQueue } from '../utils/keyed-task-queue.js';
 import { showToast } from './toast.js';
 
@@ -262,6 +262,13 @@ function getVisibilityPrefs() {
 let saveTimer = null;
 const enqueueSave = createKeyedTaskQueue();
 let saveVersion = 0;
+let saveStatus = '';
+export const getColumnSaveStatus = () => saveStatus;
+
+function publishSaveStatus(value) {
+  saveStatus = value;
+  stateEvents.publish('columns:save');
+}
 
 /**
  * Persist the current column visibility to the server.
@@ -269,6 +276,7 @@ let saveVersion = 0;
  */
 function saveColumnVisibility() {
   const version = ++saveVersion;
+  publishSaveStatus('Saving…');
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
@@ -279,12 +287,15 @@ function saveColumnVisibility() {
           body: JSON.stringify({ columnVisibility: prefs }),
         })
       );
+      if (version === saveVersion) publishSaveStatus('Saved');
     } catch {
-      if (version === saveVersion)
+      if (version === saveVersion) {
+        publishSaveStatus('Unsaved changes');
         showToast(
           'Column preferences could not be saved. Change a column to retry.',
           'error'
         );
+      }
     }
   }, 500);
 }
@@ -315,4 +326,5 @@ export {
   toggleColumn,
   setAllColumns,
   getVisibilityPrefs,
+  saveColumnVisibility,
 };

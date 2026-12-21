@@ -7,7 +7,8 @@
 
 import { showToast } from './toast.js';
 import { apiCall } from './api-client.js';
-import { escapeHtml, getPlaceholderSvg } from '../utils/html-utils.js';
+import { comparisonAlbum } from './album-review-rows.js';
+import { escapeHtml } from '../utils/html-utils.js';
 import { createModal } from './modal-factory.js';
 import { buildDialog } from './dialog-mount.js';
 import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
@@ -104,11 +105,13 @@ function createModalDOM() {
         <p class="dialog-text"><strong>All clear</strong></p>
         <p class="dialog-text-quiet">No manual albums found that match existing albums.</p>
       </div>
-      <div id="auditComparison" class="hidden"></div>
+      <div id="auditComparison" class="hidden wrap-anywhere"></div>
     `,
     footerId: 'auditFooter',
     footerClass: 'hidden',
     footer: `
+      <button type="button" id="auditCloseIntegrityBtn" class="btn-modal-cancel hidden">Close</button>
+      <button type="button" id="auditProceedBtn" class="btn-primary hidden">Review matches</button>
       <button type="button" id="auditSkipBtn" class="btn-modal-cancel">Skip</button>
       <button type="button" id="auditDistinctBtn" class="btn-secondary">Different albums</button>
       <button type="button" id="auditMergeBtn" class="btn-primary">Merge albums</button>
@@ -133,22 +136,35 @@ function setupModalController() {
     },
   });
 
-  // Button handlers - tracked for automatic cleanup
-  modalController.addListener(
-    modalElement.querySelector('#auditMergeBtn'),
-    'click',
-    handleMerge
-  );
-  modalController.addListener(
-    modalElement.querySelector('#auditDistinctBtn'),
-    'click',
-    handleMarkDistinct
-  );
-  modalController.addListener(
-    modalElement.querySelector('#auditSkipBtn'),
-    'click',
-    handleSkip
-  );
+  const actions = {
+    auditMergeBtn: handleMerge,
+    auditDistinctBtn: handleMarkDistinct,
+    auditSkipBtn: handleSkip,
+    auditCloseIntegrityBtn: closeModal,
+    auditProceedBtn: showCurrentItem,
+  };
+  for (const [id, action] of Object.entries(actions)) {
+    modalController.addListener(
+      modalElement.querySelector(`#${id}`),
+      'click',
+      action
+    );
+  }
+}
+
+function showAuditActions(reviewIssues) {
+  const footer = modalElement.querySelector('#auditFooter');
+  footer.classList.remove('hidden');
+  for (const button of footer.querySelectorAll('button')) {
+    const issueAction =
+      button.id === 'auditProceedBtn' || button.id === 'auditCloseIntegrityBtn';
+    const noMatches =
+      button.id === 'auditProceedBtn' && !currentData.totalWithMatches;
+    button.classList.toggle(
+      'hidden',
+      issueAction !== reviewIssues || noMatches
+    );
+  }
 }
 
 function showModal() {
@@ -202,12 +218,11 @@ function showEmptyState() {
 function showIntegrityIssues() {
   const emptyEl = modalElement.querySelector('#auditEmpty');
   const comparisonEl = modalElement.querySelector('#auditComparison');
-  const footerEl = modalElement.querySelector('#auditFooter');
   const progressEl = modalElement.querySelector('#auditProgress');
 
   emptyEl.classList.add('hidden');
   comparisonEl.classList.remove('hidden');
-  footerEl.classList.remove('hidden');
+  showAuditActions(true);
 
   const issues = currentData.integrityIssues || [];
   progressEl.textContent = `${issues.length} data integrity issue${issues.length !== 1 ? 's' : ''} found`;
@@ -261,7 +276,7 @@ function showIntegrityIssues() {
         <div class="p-4 border rounded-lg ${getSeverityColor(issue.severity)}" data-issue-index="${index}">
           <div class="flex items-start justify-between mb-2">
             <div>
-              <span class="text-xs uppercase tracking-wide font-semibold">${issue.severity} severity</span>
+              <span class="text-xs uppercase tracking-wide font-semibold">${escapeHtml(issue.severity)} severity</span>
               <h4 class="font-semibold mt-1">${escapeHtml(issue.description)}</h4>
             </div>
           </div>
@@ -271,8 +286,8 @@ function showIntegrityIssues() {
                 (dup) => `
               <div class="bg-gray-800/50 p-3 rounded">
                 <div class="text-white font-medium">${escapeHtml(dup.artist)} - ${escapeHtml(dup.album)}</div>
-                <div class="text-xs text-gray-400 mt-1">ID: ${dup.manualId}</div>
-                <div class="text-xs text-faint mt-1">Used in: ${dup.usedIn.map((u) => `${u.username}'s ${u.listName}`).join(', ')}</div>
+                <div class="text-xs text-gray-400 mt-1">ID: ${escapeHtml(dup.manualId)}</div>
+                <div class="text-xs text-faint mt-1">Used in: ${escapeHtml(dup.usedIn.map((u) => `${u.username}'s ${u.listName}`).join(', '))}</div>
               </div>
             `
               )
@@ -289,15 +304,15 @@ function showIntegrityIssues() {
       <div class="p-4 border rounded-lg ${getSeverityColor(issue.severity)}" data-issue-index="${index}">
         <div class="flex items-start justify-between mb-2">
           <div>
-            <span class="text-xs uppercase tracking-wide font-semibold">${issue.severity} severity</span>
+            <span class="text-xs uppercase tracking-wide font-semibold">${escapeHtml(issue.severity)} severity</span>
             <h4 class="font-semibold mt-1">${escapeHtml(issue.description)}</h4>
           </div>
         </div>
         <div class="mt-3 space-y-1">
-          <div class="text-sm"><strong>Album ID:</strong> ${issue.manualId}</div>
+          <div class="text-sm"><strong>Album ID:</strong> ${escapeHtml(issue.manualId)}</div>
           ${issue.artist ? `<div class="text-sm"><strong>Artist:</strong> ${escapeHtml(issue.artist)}</div>` : ''}
           ${issue.album ? `<div class="text-sm"><strong>Album:</strong> ${escapeHtml(issue.album)}</div>` : ''}
-          <div class="text-sm"><strong>Used in:</strong> ${usageInfo}</div>
+          <div class="text-sm"><strong>Used in:</strong> ${escapeHtml(usageInfo)}</div>
         </div>
         <div class="mt-3">
           ${actionButtons}
@@ -341,50 +356,6 @@ function showIntegrityIssues() {
         )
       );
     });
-
-  footerEl.classList.remove('hidden');
-  footerEl.querySelector('.dialog-actions').innerHTML = `
-    <button type="button" id="auditCloseIntegrityBtn" class="btn-modal-cancel">Close</button>
-    ${
-      currentData.totalWithMatches > 0
-        ? `
-      <button type="button" id="auditProceedBtn" class="btn-primary">Proceed to reconciliation</button>
-    `
-        : ''
-    }
-  `;
-
-  if (modalController) {
-    modalController.addListener(
-      modalElement.querySelector('#auditCloseIntegrityBtn'),
-      'click',
-      closeModal
-    );
-
-    if (currentData.totalWithMatches > 0) {
-      modalController.addListener(
-        modalElement.querySelector('#auditProceedBtn'),
-        'click',
-        () => {
-          currentData.integrityIssues = []; // Clear issues to proceed
-          showCurrentItem();
-        }
-      );
-    }
-  } else {
-    modalElement
-      .querySelector('#auditCloseIntegrityBtn')
-      .addEventListener('click', closeModal);
-
-    if (currentData.totalWithMatches > 0) {
-      modalElement
-        .querySelector('#auditProceedBtn')
-        .addEventListener('click', () => {
-          currentData.integrityIssues = []; // Clear issues to proceed
-          showCurrentItem();
-        });
-    }
-  }
 }
 
 async function deleteOrphanedReferences(albumId, issueIndex) {
@@ -444,20 +415,9 @@ function showCurrentItem() {
   const bestMatch = album.matches[0];
 
   const comparisonEl = modalElement.querySelector('#auditComparison');
-  const footerEl = modalElement.querySelector('#auditFooter');
   const progressEl = modalElement.querySelector('#auditProgress');
 
-  progressEl.textContent = `Reviewing ${currentIndex + 1} of ${albumsWithMatches.length} (${currentData.totalManual} total manual)`;
-
-  // Build cover URLs
-  const manualCoverUrl = album.hasCover
-    ? `/api/albums/${encodeURIComponent(album.manualId)}/cover`
-    : null;
-  const canonicalCoverUrl = bestMatch.hasCover
-    ? `/api/albums/${encodeURIComponent(bestMatch.albumId)}/cover`
-    : null;
-
-  const placeholderSvg = getPlaceholderSvg(120);
+  progressEl.textContent = `${currentIndex + 1} / ${albumsWithMatches.length} · ${currentData.totalManual} manual`;
 
   // Build usage info
   const usageInfo = album.usedIn
@@ -465,58 +425,11 @@ function showCurrentItem() {
     .join(', ');
 
   comparisonEl.innerHTML = `
-    <div class="grid grid-cols-2 gap-4 mb-4">
-      <!-- Manual Album (left) -->
-      <div class="bg-gray-800 rounded-lg p-4">
-        <div class="text-xs text-orange-500 uppercase tracking-wide mb-2 flex items-center gap-1">
-          <i class="fas fa-hand-paper"></i>
-          Manual Entry
-        </div>
-        <div class="aspect-square mb-3 bg-gray-900 rounded overflow-hidden">
-          <img 
-            src="${manualCoverUrl || placeholderSvg}" 
-            alt="${escapeHtml(album.album)}"
-            class="w-full h-full object-cover"
-            onerror="this.src='${placeholderSvg}'"
-          />
-        </div>
-        <div class="text-white font-semibold truncate" title="${escapeHtml(album.album)}">
-          ${escapeHtml(album.album)}
-        </div>
-        <div class="text-gray-400 text-sm truncate" title="${escapeHtml(album.artist)}">
-          ${escapeHtml(album.artist)}
-        </div>
-        <div class="text-xs text-faint mt-2 truncate" title="${album.manualId}">
-          ID: ${album.manualId.substring(0, 20)}...
-        </div>
-      </div>
-      
-      <!-- Canonical Album (right) -->
-      <div class="bg-gray-800 rounded-lg p-4 border-2 border-green-600/50">
-        <div class="text-xs text-green-500 uppercase tracking-wide mb-2 flex items-center gap-1">
-          <i class="fas fa-database"></i>
-          Canonical (${bestMatch.confidence}% match)
-        </div>
-        <div class="aspect-square mb-3 bg-gray-900 rounded overflow-hidden">
-          <img 
-            src="${canonicalCoverUrl || placeholderSvg}" 
-            alt="${escapeHtml(bestMatch.album)}"
-            class="w-full h-full object-cover"
-            onerror="this.src='${placeholderSvg}'"
-          />
-        </div>
-        <div class="text-white font-semibold truncate" title="${escapeHtml(bestMatch.album)}">
-          ${escapeHtml(bestMatch.album)}
-        </div>
-        <div class="text-gray-400 text-sm truncate" title="${escapeHtml(bestMatch.artist)}">
-          ${escapeHtml(bestMatch.artist)}
-        </div>
-        <div class="text-xs text-faint mt-2 truncate" title="${bestMatch.albumId}">
-          ID: ${bestMatch.albumId.substring(0, 20)}...
-        </div>
-      </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      ${comparisonAlbum(album, true)}
+      ${comparisonAlbum(bestMatch, false)}
     </div>
-    
+
     <!-- Usage info -->
     <div class="p-3 bg-gray-800/50 rounded text-sm mb-3">
       <div class="text-gray-400">
@@ -535,7 +448,7 @@ function showCurrentItem() {
             .slice(1)
             .map(
               (m) =>
-                `${escapeHtml(m.artist)} - ${escapeHtml(m.album)} (${m.confidence}%)`
+                `${escapeHtml(m.artist)} - ${escapeHtml(m.album)} (${Number(m.confidence)}%)`
             )
             .join('<br>')}
         </div>
@@ -546,8 +459,8 @@ function showCurrentItem() {
     
     <!-- Action explanation -->
     <div class="mt-4 p-3 bg-gray-800/50 rounded text-sm text-gray-400">
-      <strong class="text-gray-300">Merge:</strong> Update all lists using the manual entry to use the canonical album (metadata will sync).<br>
-      <strong class="text-gray-300">Different:</strong> Mark these as distinct albums (won't be suggested again).
+      <strong class="text-gray-300">Merge albums</strong> replaces the manual entry in every list and syncs its metadata.<br>
+      <strong class="text-gray-300">Different albums</strong> stops future suggestions for this pair.
     </div>
   `;
 
@@ -555,8 +468,9 @@ function showCurrentItem() {
   comparisonEl.dataset.manualId = album.manualId;
   comparisonEl.dataset.canonicalId = bestMatch.albumId;
 
+  modalElement.querySelector('#auditEmpty').classList.add('hidden');
   comparisonEl.classList.remove('hidden');
-  footerEl.classList.remove('hidden');
+  showAuditActions(false);
 }
 
 async function handleMerge() {

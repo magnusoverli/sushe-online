@@ -1,3 +1,5 @@
+import { escapeHtml } from '../../../utils/html-utils.js';
+import { timestamp } from '../renderers/settings-elements.js';
 /**
  * Settings drawer admin user-management actions.
  *
@@ -14,12 +16,26 @@ export function createSettingsAdminUserActions(deps = {}) {
     createSettingsModalBase,
   } = deps;
 
+  function memberDetails(userId) {
+    const user = categoryData.admin?.users?.find(
+      (member) => String(member._id) === String(userId)
+    );
+    return {
+      name:
+        [user?.username, user?.email].filter(Boolean).join(' · ') ||
+        'this user',
+      lists: user ? ` and ${Number(user.listCount || 0)} lists` : '',
+    };
+  }
+
   async function handleGrantAdmin(userId) {
     const confirmed = await showConfirmation(
       'Grant Admin Access',
-      'Are you sure you want to grant admin access to this user?',
+      `Grant admin access to ${memberDetails(userId).name}?`,
       'This user will have full administrative privileges.',
-      'Grant Admin'
+      'Grant Admin',
+      null,
+      { destructive: false, eyebrow: 'Admin · People and access' }
     );
 
     if (!confirmed) return;
@@ -46,7 +62,7 @@ export function createSettingsAdminUserActions(deps = {}) {
   async function handleRevokeAdmin(userId) {
     const confirmed = await showConfirmation(
       'Revoke Admin Access',
-      'Are you sure you want to revoke admin access from this user?',
+      `Revoke admin access from ${memberDetails(userId).name}?`,
       'This user will lose all administrative privileges.',
       'Revoke Admin'
     );
@@ -78,7 +94,7 @@ export function createSettingsAdminUserActions(deps = {}) {
 
       if (response.lists) {
         // createUserListsModal appends the modal and opens it via the controller.
-        createUserListsModal(response.lists);
+        createUserListsModal(response.lists, memberDetails(userId).name);
       }
     } catch (error) {
       console.error('Error fetching user lists:', error);
@@ -88,13 +104,13 @@ export function createSettingsAdminUserActions(deps = {}) {
     }
   }
 
-  function createUserListsModal(lists) {
+  function createUserListsModal(lists, owner) {
     const { modal, close } = createSettingsModalBase({
       id: 'userListsModal',
       appendToBody: true,
       eyebrow: 'Admin · Users',
       title: 'User lists',
-      bodyHtml: `
+      bodyHtml: `<p class="settings-description">${escapeHtml(owner)}</p>
           ${
             lists.length === 0
               ? `
@@ -107,10 +123,10 @@ export function createSettingsAdminUserActions(deps = {}) {
                   (list) => `
                 <div class="flex items-center justify-between py-2 px-3 bg-gray-800/50 rounded-sm border border-gray-700/50">
                   <div>
-                    <div class="text-white font-medium">${list.name || 'Unnamed List'}</div>
+                    <div class="text-white font-medium">${escapeHtml(list.name || 'Unnamed List')}</div>
                     <div class="text-xs text-gray-400 mt-1">
                       ${list.albumCount || 0} albums
-                      ${list.createdAt ? ` • Created ${new Date(list.createdAt).toLocaleDateString()}` : ''}
+                      ${list.createdAt ? ` • Created ${timestamp(list.createdAt)}` : ''}
                     </div>
                   </div>
                 </div>
@@ -134,7 +150,7 @@ export function createSettingsAdminUserActions(deps = {}) {
   async function handleDeleteUser(userId) {
     const confirmed = await showConfirmation(
       'Delete User',
-      'Are you sure you want to delete this user?',
+      `Permanently delete ${memberDetails(userId).name}${memberDetails(userId).lists}?`,
       'This will permanently delete the user and all their data. This action cannot be undone.',
       'Delete User'
     );

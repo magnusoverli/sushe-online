@@ -1,253 +1,180 @@
-/**
- * Settings drawer preference/integration/visual actions.
- *
- * Owns integration disconnects, preference sync/range selection,
- * and visual formatting updates.
- */
-
 import { accentCssVarMap } from '../../../utils/color-utils.js';
-import { syncAccentSwatches } from '../accent-swatches.js';
+import { accentName, syncAccentSwatches } from '../accent-swatches.js';
+import { formatExample, serviceDetails } from '../renderers/core-renderers.js';
 import { updateUserPreferences } from '../../state-events.js';
 import { updateCurrentUser } from '../../app-state.js';
 import { createKeyedTaskQueue } from '../../../utils/keyed-task-queue.js';
 
-export function createSettingsPreferenceActions(deps = {}) {
-  const doc =
-    deps.doc || (typeof document !== 'undefined' ? document : undefined);
-  const updateUser = deps.updateCurrentUser || updateCurrentUser;
+const preferences = {
+  musicService: ['music-service', 'music service'],
+  accentColor: ['accent-color', 'accent color'],
+  timeFormat: ['time-format', 'time format'],
+  dateFormat: ['date-format', 'date format'],
+};
 
+function syncProblem(response) {
+  const failed = response?.data?.errors?.map((error) => error.source) || [];
+  if (failed.length === 1 && failed[0] === 'spotify')
+    return 'Your lists synced, but Spotify could not sync. Try again.';
+  if (!response?.success || failed.length)
+    return 'Could not sync all listening data. Try again.';
+  return '';
+}
+
+export function createSettingsPreferenceActions(deps = {}) {
+  const doc = deps.doc || globalThis.document;
+  const updateUser = deps.updateCurrentUser || updateCurrentUser;
   const {
     categoryData,
     showConfirmation,
-    apiCall: request,
+    apiCall,
     showToast,
     loadCategoryData,
   } = deps;
   const enqueue = createKeyedTaskQueue();
-  const apiCall = (url, options) => enqueue(url, () => request(url, options));
+  const latest = new Map();
+  const el = (id) => doc.getElementById(id);
+  let syncing = false;
+
+  function text(id, value) {
+    const node = el(id);
+    if (node) node.textContent = value;
+  }
 
   async function handleDisconnect(service) {
-    const serviceName = service.charAt(0).toUpperCase() + service.slice(1);
+    const name = service === 'spotify' ? 'Spotify' : 'Tidal';
     const confirmed = await showConfirmation(
-      `Disconnect ${serviceName}`,
-      `Are you sure you want to disconnect ${serviceName}?`,
-      'Your listening data will no longer sync from this service.',
+      `Disconnect ${name}`,
+      `Disconnect ${name} from your account?`,
+      'This removes access to playback and playlist export through this service.',
       'Disconnect'
     );
-
     if (!confirmed) return;
-
     try {
       await apiCall(`/auth/${service}/disconnect`, { method: 'POST' });
       updateUserPreferences({ [`${service}Auth`]: false }, { updateUser });
-      showToast(`${serviceName} disconnected successfully`, 'success');
+      if (categoryData.integrations?.musicService === service)
+        await save('musicService', '');
+      showToast(`${name} disconnected successfully`, 'success');
       await loadCategoryData('integrations');
-    } catch (error) {
-      console.error('Error disconnecting service:', error);
-      showToast(`Failed to disconnect ${serviceName}`, 'error');
+    } catch {
+      showToast(`Failed to disconnect ${name}`, 'error');
     }
   }
 
-  async function handleMusicServiceChange(service) {
-    try {
-      const result = await apiCall('/settings/update-music-service', {
-        method: 'POST',
-        body: JSON.stringify({ musicService: service || null }),
-      });
+  function updateDisplay(key, value) {
+    const input = el(key === 'accentColor' ? key : key + 'Select');
+    if (input) input.value = value;
+    if (key === 'accentColor') {
+      syncAccentSwatches(el('accentSwatches'), value);
+      text('accentName', accentName(value));
+      text('accentHex', value.toUpperCase());
+    } else if (key === 'musicService') {
+      const details = serviceDetails(categoryData.integrations);
+      text('playbackHint', details.playback);
+      text('playlistService', details.playlists);
+    } else text(key + 'Example', formatExample(key, value));
+  }
 
-      if (result.success) {
-        showToast('Music service updated!');
-        if (categoryData.integrations) {
-          categoryData.integrations.musicService = service || '';
+  function saveError(key, value, message) {
+    const status = el(key + 'Status');
+    showToast(message, 'error');
+    if (!status) return;
+    status.textContent = message + '. ';
+    const retry = doc.createElement('button');
+    retry.className = 'settings-button';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', () => save(key, value));
+    status.append(retry);
+  }
+
+  function save(key, value) {
+    const [path, label] = preferences[key];
+    const category = key === 'musicService' ? 'integrations' : 'visual';
+    const change = { [key]: value || null };
+    const status = key + 'Status';
+    latest.set(key, change);
+    text(status, 'Saving…');
+    return enqueue(key, async () => {
+      try {
+        const result = await apiCall('/settings/update-' + path, {
+          method: 'POST',
+          body: JSON.stringify(change),
+        });
+        if (result?.success === false) throw new Error(result.error);
+        categoryData[category][key] = value;
+        if (key === 'accentColor') {
+          for (const [name, hex] of Object.entries(accentCssVarMap(value)))
+            doc.documentElement.style.setProperty(name, hex);
         }
-        updateUserPreferences(
-          { musicService: service || null },
-          { updateUser }
-        );
-      } else {
-        showToast(result.error || 'Error updating music service', 'error');
-      }
-    } catch (error) {
-      console.error('Error updating music service:', error);
-      showToast('Error updating music service', 'error');
-    }
-  }
-
-  async function handleSyncPreferences() {
-    const syncBtn = doc.getElementById('syncPreferencesBtn');
-    const syncIcon = doc.getElementById('syncIcon');
-    const syncText = doc.getElementById('syncText');
-
-    if (!syncBtn) return;
-
-    syncBtn.disabled = true;
-    if (syncIcon) {
-      syncIcon.classList.add('fa-spin');
-    }
-    if (syncText) {
-      syncText.textContent = 'Syncing...';
-    }
-
-    try {
-      await apiCall('/api/preferences/sync', {
-        method: 'POST',
-      });
-
-      showToast('Preferences synced successfully', 'success');
-      categoryData.preferences = null;
-      await loadCategoryData('preferences');
-    } catch (error) {
-      console.error('Error syncing preferences:', error);
-      showToast('Failed to sync preferences', 'error');
-    } finally {
-      syncBtn.disabled = false;
-      if (syncIcon) {
-        syncIcon.classList.remove('fa-spin');
-      }
-      if (syncText) {
-        syncText.textContent = 'Sync Now';
-      }
-    }
-  }
-
-  function handleSetTimeRange(service, range) {
-    const buttonContainer = doc.getElementById(`${service}RangeButtons`);
-    if (buttonContainer) {
-      const buttons = buttonContainer.querySelectorAll('button');
-      const activeClass =
-        service === 'spotify'
-          ? 'bg-green-600 text-white'
-          : 'bg-red-600 text-white';
-      const inactiveClass = 'bg-gray-700 text-gray-300 hover:bg-gray-600';
-
-      buttons.forEach((btn) => {
-        const btnRange = btn.getAttribute('data-range');
-        const isActive = btnRange === range;
-
-        btn.classList.remove(
-          'bg-green-600',
-          'bg-red-600',
-          'bg-gray-700',
-          'text-white',
-          'text-gray-300',
-          'hover:bg-gray-600'
-        );
-
-        if (isActive) {
-          activeClass.split(' ').forEach((c) => btn.classList.add(c));
-        } else {
-          inactiveClass.split(' ').forEach((c) => btn.classList.add(c));
-        }
-      });
-    }
-
-    const allSections = doc.querySelectorAll(
-      `[data-service="${service}"][data-content]`
-    );
-    allSections.forEach((section) => {
-      const sectionRange = section.getAttribute('data-range');
-      if (sectionRange === range) {
-        section.classList.remove('hidden');
-      } else {
-        section.classList.add('hidden');
+        updateUserPreferences(change, { updateUser });
+        if (latest.get(key) !== change) return;
+        updateDisplay(key, value);
+        text(status, 'Saved');
+        if (!el(status))
+          showToast(`${label[0].toUpperCase() + label.slice(1)} updated!`);
+      } catch {
+        if (latest.get(key) !== change) return;
+        updateDisplay(key, categoryData[category][key]);
+        saveError(key, value, `Failed to update ${label}`);
       }
     });
   }
 
-  async function handleAccentColorChange(color) {
+  async function handleSyncPreferences() {
+    const button = el('syncPreferencesBtn');
+    if (!button || syncing) return;
+    syncing = true;
+    button.disabled = true;
+    text('syncText', 'Syncing…');
+    text('profileSyncStatus', '');
     try {
-      await apiCall('/settings/update-accent-color', {
-        method: 'POST',
-        body: JSON.stringify({ accentColor: color }),
-      });
+      const result = await apiCall('/api/preferences/sync', { method: 'POST' });
+      const problem = syncProblem(result);
+      categoryData.preferences.syncError = problem;
+      if (problem) showToast(problem, 'error');
+      else showToast('Listening profile synced', 'success');
+      const reloads = [loadCategoryData('preferences')];
+      if (categoryData.stats) reloads.push(loadCategoryData('stats'));
+      await Promise.all(reloads);
+    } catch {
+      const message = 'Could not sync your listening profile. Try again.';
+      categoryData.preferences.syncError = message;
+      text('profileSyncStatus', message);
+      showToast(message, 'error');
+    } finally {
+      syncing = false;
+      button.disabled = false;
+      text('syncText', 'Sync now');
+    }
+  }
 
-      // Refresh the full derived accent set with the server's formulas
-      // (shared accentCssVarMap), so accent-derived styles update live.
-      const rootStyle = doc.documentElement.style;
-      for (const [name, value] of Object.entries(accentCssVarMap(color))) {
-        rootStyle.setProperty(name, value);
-      }
-      syncAccentSwatches(doc.getElementById('accentSwatches'), color);
-
-      showToast('Accent color updated', 'success');
-
-      if (categoryData.visual) {
-        categoryData.visual.accentColor = color;
-      }
-
-      updateUserPreferences({ accentColor: color }, { updateUser });
-    } catch (error) {
-      console.error('Error updating accent color:', error);
-      showToast('Failed to update accent color', 'error');
-
-      const input = doc.getElementById('accentColor');
-      if (input && categoryData.visual) {
-        input.value = categoryData.visual.accentColor;
-        syncAccentSwatches(
-          doc.getElementById('accentSwatches'),
-          categoryData.visual.accentColor
+  function handleSetTimeRange(service, range) {
+    if (categoryData.preferences) categoryData.preferences.period = range;
+    el(service + 'RangeButtons')
+      ?.querySelectorAll('button')
+      .forEach((button) => {
+        button.setAttribute(
+          'aria-pressed',
+          String(button.getAttribute('data-range') === range)
         );
-      }
-    }
-  }
-
-  async function handleTimeFormatChange(timeFormat) {
-    try {
-      await apiCall('/settings/update-time-format', {
-        method: 'POST',
-        body: JSON.stringify({ timeFormat }),
       });
-
-      showToast('Time format updated', 'success');
-
-      if (categoryData.visual) {
-        categoryData.visual.timeFormat = timeFormat;
-      }
-
-      updateUserPreferences({ timeFormat }, { updateUser });
-    } catch (error) {
-      console.error('Error updating time format:', error);
-      showToast('Failed to update time format', 'error');
-
-      const select = doc.getElementById('timeFormatSelect');
-      if (select && categoryData.visual) {
-        select.value = categoryData.visual.timeFormat;
-      }
-    }
-  }
-
-  async function handleDateFormatChange(dateFormat) {
-    try {
-      await apiCall('/settings/update-date-format', {
-        method: 'POST',
-        body: JSON.stringify({ dateFormat }),
+    doc
+      .querySelectorAll(`[data-service="${service}"][data-content]`)
+      .forEach((section) => {
+        if (section.getAttribute('data-range') === range)
+          section.classList.remove('hidden');
+        else section.classList.add('hidden');
       });
-
-      showToast('Date format updated', 'success');
-
-      if (categoryData.visual) {
-        categoryData.visual.dateFormat = dateFormat;
-      }
-
-      updateUserPreferences({ dateFormat }, { updateUser });
-    } catch (error) {
-      console.error('Error updating date format:', error);
-      showToast('Failed to update date format', 'error');
-
-      const select = doc.getElementById('dateFormatSelect');
-      if (select && categoryData.visual) {
-        select.value = categoryData.visual.dateFormat;
-      }
-    }
   }
 
   return {
     handleDisconnect,
-    handleMusicServiceChange,
     handleSyncPreferences,
     handleSetTimeRange,
-    handleAccentColorChange,
-    handleTimeFormatChange,
-    handleDateFormatChange,
+    handleMusicServiceChange: (value) => save('musicService', value),
+    handleAccentColorChange: (value) => save('accentColor', value),
+    handleTimeFormatChange: (value) => save('timeFormat', value),
+    handleDateFormatChange: (value) => save('dateFormat', value),
   };
 }

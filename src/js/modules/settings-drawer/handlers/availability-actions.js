@@ -98,7 +98,7 @@ export function createSettingsAvailabilityActions(deps = {}) {
 
       if (progress && progressBar) {
         const percent = progress.percentComplete || 0;
-        progressBar.style.width = `${percent}%`;
+        progressBar.value = percent;
         if (progressPercent) {
           progressPercent.textContent = `${percent}%`;
         }

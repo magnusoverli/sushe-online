@@ -117,7 +117,7 @@ export async function updatePlaylist(listId, listName, listData = []) {
       );
 
       if (shouldRedirect) {
-        runAppAction(APP_ACTIONS.OPEN_SETTINGS);
+        runAppAction(APP_ACTIONS.OPEN_SETTINGS, 'integrations');
       }
       return;
     }
@@ -136,7 +136,7 @@ export async function updatePlaylist(listId, listName, listData = []) {
       );
 
       if (shouldRedirect) {
-        runAppAction(APP_ACTIONS.OPEN_SETTINGS);
+        runAppAction(APP_ACTIONS.OPEN_SETTINGS, 'integrations');
       }
       return;
     }

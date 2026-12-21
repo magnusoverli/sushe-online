@@ -1,248 +1,348 @@
-/* ===========================================
-   Mobile Content Enhancements
-   Mobile styling for settings content
-   =========================================== */
-
-/* 1. Buttons */
-@media (max-width: 1023px) {
-  /* Mobile buttons already carry a 1px border: recolour it as the
-     control edge instead of adding the inset one, so sizes stay put. */
-  .settings-button {
-    background: transparent;
-    border: 1px solid var(--control-edge);
-    box-shadow: none;
-    border-radius: var(--radius-card);
-  }
-
-  .settings-button:hover {
-    background: var(--surface-raised);
-    border-color: var(--control-edge-hover);
-    box-shadow: none;
-  }
-
-  .settings-button-danger {
-    background: var(--danger);
-    border-color: var(--danger);
-  }
-
-  .settings-button-danger:hover {
-    background: var(--danger-hover);
-    border-color: var(--danger-hover);
-  }
+.settings-group-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
 }
-
-/* 2. Refined Input Fields and Selects */
+.settings-group-content {
+  margin-top: 10px;
+}
+.settings-group + .settings-group,
+.settings-switch + .settings-group,
+.settings-row + .settings-group,
+.settings-save + .settings-group,
+.settings-error + .settings-group {
+  margin-top: 26px;
+}
+.settings-row,
+.settings-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding-block: 13px;
+}
+.settings-editor {
+  flex-direction: column;
+  align-items: stretch;
+}
+.settings-group-content
+  > :is(.settings-row, .settings-editor, .settings-disclosure):not(
+    :first-child
+  ) {
+  border-top: 1px solid var(--hairline);
+}
+.settings-row-label {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.settings-row-control,
+.settings-quiet {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-row-control {
+  margin-left: auto;
+  justify-content: end;
+}
+.settings-label {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--g-ink-strong);
+}
+.settings-description,
+.settings-save,
+.settings-error {
+  color: var(--g-ink-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.settings-description {
+  margin-top: 4px;
+}
+.settings-datum,
+.settings-ranks li::before {
+  font: 400 13px/1.5 var(--font-data);
+  font-variant-numeric: tabular-nums;
+  color: var(--g-ink);
+}
+.settings-save:not(:empty),
+.settings-error:not(:empty) {
+  padding-block: 6px;
+}
+.settings-save {
+  text-align: right;
+}
+.settings-error,
+.settings-modal [role='alert'],
+.settings-drawer .text-danger {
+  color: var(--palette-red-400);
+}
+.settings-input,
+.settings-select {
+  min-height: 40px;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  border: 1px solid var(--control-edge);
+  padding: 7px 11px;
+  background: var(--g-ground);
+  color: var(--g-ink-strong);
+  color-scheme: dark;
+}
+.settings-drawer
+  :is(.settings-input, .settings-select, .settings-button):not(
+    .settings-button-danger
+  ),
+.settings-modal .settings-input {
+  border-color: var(--control-edge);
+}
+.settings-quiet,
+.settings-button,
+.settings-select,
+.settings-drawer :is(summary, button) {
+  cursor: pointer;
+}
+.settings-drawer :disabled,
+.duplicate-variant-row :disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+.settings-quiet {
+  font-size: 13px;
+  min-height: 40px;
+  padding: 0 8px;
+}
+.settings-quiet:hover,
+.settings-sign-out:hover,
+.settings-drawer-close:hover,
+.g-settings-back:hover {
+  color: var(--g-ink-bright);
+}
+.settings-drawer :focus-visible,
+.settings-input:focus-visible,
+.settings-select:focus-visible,
+.settings-custom:focus-within {
+  outline: 2px solid var(--g-ink-strong);
+  outline-offset: 2px;
+}
+.settings-drawer :is(.settings-section-title, .settings-drawer-title):focus {
+  outline: none;
+}
+.settings-disclosure > summary {
+  padding-block: 12px;
+  font-size: 14px;
+}
+.settings-options {
+  position: relative;
+}
+.settings-options summary,
+.settings-task > summary {
+  list-style: none;
+}
+.settings-options summary::-webkit-details-marker,
+.settings-task > summary::-webkit-details-marker {
+  display: none;
+}
+.settings-options summary {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+}
+.settings-options > button {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 100%;
+  width: max-content;
+}
+html[data-ui='gothic'] .settings-options > button.settings-button {
+  background: var(--g-panel);
+}
+#adminCodeInput {
+  width: 10ch;
+  text-transform: uppercase;
+}
+.settings-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--g-ink);
+}
+.settings-connection::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--g-ink-muted);
+  transform: rotate(45deg);
+}
+.settings-connection.connected::before {
+  background: var(--palette-green-400);
+  border-color: var(--palette-green-400);
+}
+.settings-accent-control,
+.settings-accent-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.settings-accent-control {
+  margin-top: 8px;
+}
+.settings-accent-swatches {
+  display: contents;
+}
+.settings-accent-swatch,
+.settings-custom {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  position: relative;
+  cursor: pointer;
+}
+.settings-accent-swatch::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  background: var(--swatch);
+}
+.settings-accent-swatch[aria-pressed='true']::before {
+  outline: 1px solid var(--g-ink-strong);
+  outline-offset: 3px;
+}
+.settings-accent-swatch[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 13px;
+  border: solid var(--g-ground);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.settings-custom input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+#columnVisibilityToggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+#columnVisibilityToggles label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+#columnVisibilityToggles input {
+  height: 16px;
+  width: 16px;
+  accent-color: var(--g-accent);
+}
+.settings-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 6px 0 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+.settings-switch button {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--g-ink-muted);
+  border-bottom: 2px solid transparent;
+}
+.settings-switch [aria-pressed='true'] {
+  color: var(--g-ink-strong);
+  border-color: var(--g-accent);
+}
+.settings-ranks {
+  counter-reset: rank;
+  margin-bottom: 18px;
+}
+.settings-ranks li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  font-size: 14px;
+  counter-increment: rank;
+}
+.settings-ranks li + li {
+  border-top: 1px solid var(--hairline);
+}
+.settings-ranks li::before {
+  content: counter(rank, decimal-leading-zero);
+  color: var(--g-ink-muted);
+}
+.settings-ranks li > div {
+  flex: 1;
+  min-width: 0;
+}
+.settings-ranks .settings-description {
+  margin: 0;
+  font-size: 13px;
+}
+.settings-measure {
+  width: 22%;
+  height: 3px;
+  background: var(--hairline-strong);
+}
+.settings-measure span {
+  display: block;
+  height: 100%;
+  background: var(--g-accent);
+}
+.settings-ranks .settings-datum {
+  min-width: 3ch;
+  text-align: right;
+}
 @media (max-width: 1023px) {
   .settings-input,
   .settings-select {
-    background: color-mix(in srgb, var(--palette-gray-900) 60%, transparent);
-    border: 1px solid var(--control-edge);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-inset);
-    padding: 0.75rem 1rem;
+    font-size: 16px;
   }
-
-  .settings-input:focus,
-  .settings-select:focus {
-    border-color: var(--accent-color, var(--accent-default));
-    box-shadow: var(--shadow-inset);
+  .settings-drawer
+    :is(
+      .settings-button,
+      .settings-input,
+      .settings-select,
+      .g-btn,
+      .settings-quiet
+    ),
+  .settings-modal :is(button, .settings-input, .settings-select) {
+    min-height: 44px;
   }
-}
-
-/* 3. Polished Badges with Glass Effect */
-@media (max-width: 1023px) {
-  .settings-badge {
-    border: 1px solid var(--hairline);
-    padding: 0.375rem 0.875rem;
+  .settings-row-label {
+    flex-basis: 110px;
   }
-
-  .settings-badge.connected {
-    background: color-mix(in srgb, var(--palette-green-500) 15%, transparent);
-    border-color: color-mix(in srgb, var(--palette-green-500) 25%, transparent);
+  .settings-select {
+    max-width: 100%;
   }
 }
-
-/* 4. Modern Color Picker */
-@media (max-width: 1023px) {
-  .settings-color-input {
-    border-radius: var(--radius-card);
-    border: 1px solid var(--hairline-strong);
-    box-shadow: var(--shadow-medium);
-    width: 52px;
-    height: 44px;
+@media (max-width: 370px) {
+  .settings-accent-control {
+    gap: 0;
   }
-
-  .settings-color-input::-webkit-color-swatch {
-    border-radius: var(--radius-card);
-  }
-
-  .settings-color-input::-moz-color-swatch {
-    border-radius: var(--radius-card);
+  .settings-row-label {
+    flex-basis: 100px;
   }
 }
-
-/* 5. Settings Row Visual Separation */
-@media (max-width: 1023px) {
-  .settings-group-content > .settings-row:not(:last-child) {
-    border-bottom: 1px solid var(--hairline);
-    padding-bottom: 1.25rem;
-    margin-bottom: 0.25rem;
-  }
-}
-
-/* 6. Glassmorphism Stat Cards (Preferences) */
-@media (max-width: 1023px) {
-  .settings-group-content .bg-gray-800\/50 {
-    background: var(--tint);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-panel);
-  }
-}
-
-/* Category transition animation */
-#settingsCategoryContent {
-  animation: settings-fade-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes settings-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Color input */
-.settings-color-input {
-  width: 60px;
-  height: 40px;
-  border: 2px solid var(--hairline-strong);
-  border-radius: var(--radius-input);
-  cursor: pointer;
-  background: none;
-  padding: 0;
-}
-
-.settings-color-input::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.settings-color-input::-webkit-color-swatch {
-  border: none;
-  border-radius: var(--radius-control);
-}
-
-.settings-color-input::-moz-color-swatch {
-  border: none;
-  border-radius: var(--radius-control);
-}
-
-/* Stat values */
-.settings-stat-value {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text-strong);
-}
-
-/* Settings input fields */
-.settings-input {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  background: var(--surface-2);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius-input);
-  color: var(--text-strong);
-  font-size: var(--text-sm);
-  transition: border-color 0.2s ease;
-}
-
-.settings-input:focus {
-  outline: none;
-  border-color: var(--accent-color);
-}
-
-/* Settings select dropdowns */
-.settings-select {
-  padding: 0.5rem 0.75rem;
-  background: var(--surface-2);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius-input);
-  color: var(--text-strong);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-  min-width: 150px;
-}
-
-.settings-select:focus {
-  outline: none;
-  border-color: var(--accent-color);
-}
-
-.settings-select option {
-  background: var(--surface-2);
-  color: var(--text-strong);
-}
-
-/* Preferences stat cards */
-.preferences-stat-card {
-  background: color-mix(
-    in srgb,
-    var(--palette-gray-800) 50%,
-    transparent
-  ); /* bg-gray-800/50 */
-  border: 1px solid color-mix(in srgb, var(--palette-gray-700) 50%, transparent); /* border-gray-700/50 */
-  border-radius: var(--radius-card);
-  padding: 1rem;
-  text-align: center;
-}
-
-/* Ranked list items */
-.preferences-ranked-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  border-radius: var(--radius-card);
-  transition: background-color 0.2s ease;
-}
-
-.preferences-ranked-item:hover {
-  background: var(--tint);
-}
-
-.preferences-rank {
-  width: 1.5rem;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.preferences-item-name {
-  flex: 1;
-  font-size: var(--text-sm);
-  color: var(--text);
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.preferences-source-icons {
-  display: flex;
-  gap: 0.375rem;
-  opacity: 0.6;
-  transition: opacity 0.2s ease;
-}
-
-.preferences-ranked-item:hover .preferences-source-icons {
-  opacity: 1;
-}
-
 /* Backup transfer progress uses the user's existing accent color. */
 .backup-transfer-progress {
   width: 100%;
@@ -268,80 +368,27 @@
   background-color: var(--accent-color, var(--accent-default));
 }
 
-/* Country progress bars */
-.preferences-country-progress {
-  flex: 1;
-  height: 0.625rem;
-  background: var(--surface-2);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-.preferences-country-progress-fill {
-  height: 100%;
-  background: linear-gradient(
-    to right,
-    var(--palette-blue-500),
-    var(--palette-blue-400)
-  ); /* blue-500 to blue-400 */
-  border-radius: var(--radius-pill);
-  transition: width 0.5s ease-out;
-}
-
-/* Mobile responsive adjustments */
-@media (max-width: 1023px) {
-  .settings-row {
-    flex-direction: column;
-    align-items: flex-start;
+@media (max-width: 371px) {
+  .settings-accent {
+    position: relative;
   }
-
-  .settings-row-control {
-    width: 100%;
-    margin-top: 0.5rem;
+  .settings-accent-control {
+    justify-content: space-between;
+    gap: 0;
   }
-
-  .settings-select {
-    width: 100%;
-  }
-
-  .preferences-stat-card {
-    padding: 0.75rem;
-  }
-
-  /* Ensure inputs have proper touch targets on mobile */
-  .settings-input,
-  .settings-select,
-  .settings-textarea {
-    min-height: 44px; /* Touch target size */
-    font-size: 16px; /* Prevent zoom on iOS when focusing */
+  .settings-custom {
+    position: absolute;
+    inset: 0 0 auto auto;
   }
 }
-
-/* Suggested accent colours next to the custom colour picker */
-.settings-accent-control {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+@media (min-width: 372px) and (max-width: 1023px) {
+  .settings-accent-control {
+    max-width: 372px;
+    justify-content: space-between;
+    gap: 0;
+  }
 }
-
-.settings-accent-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-.settings-accent-swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--hairline-strong);
-  background: var(--swatch);
-  cursor: pointer;
-}
-
-/* Selection is marked inside the swatch, so the outline stays free for
-   the keyboard focus ring. */
-.settings-accent-swatch[aria-pressed='true'] {
-  border-color: var(--text-strong);
-  box-shadow: inset 0 0 0 2px var(--surface-1);
+#timeFormatSelect,
+#dateFormatSelect {
+  width: 152px;
 }

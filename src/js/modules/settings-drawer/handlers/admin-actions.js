@@ -269,43 +269,23 @@ export function createSettingsAdminActions(deps = {}) {
 
   async function handleAdminEventAction(eventId, action, eventData) {
     try {
-      let title = 'Confirm Action';
-      let message = 'Are you sure you want to proceed with this action?';
-      let confirmText = 'Confirm';
-
-      if (
-        action === 'approve' &&
-        eventData?.event_type === 'account_approval'
-      ) {
-        title = 'Approve User Registration';
-        const username = eventData.data?.username || 'this user';
-        const email = eventData.data?.email || '';
-        message = `Are you sure you want to approve the registration for <strong>${username}</strong>?`;
-        if (email) {
-          message += `<br><span class="text-sm text-gray-400">${email}</span>`;
-        }
-        confirmText = 'Approve User';
-      } else if (
-        action === 'reject' &&
-        eventData?.event_type === 'account_approval'
-      ) {
-        title = 'Reject User Registration';
-        const username = eventData.data?.username || 'this user';
-        const email = eventData.data?.email || '';
-        message = `Are you sure you want to reject the registration for <strong>${username}</strong>?`;
-        if (email) {
-          message += `<br><span class="text-sm text-gray-400">${email}</span>`;
-        }
-        message +=
-          '<br><br><span class="text-yellow-400">This user will not be able to access the application.</span>';
-        confirmText = 'Reject User';
-      }
-
+      const registration = eventData?.event_type === 'account_approval';
+      const approve = action === 'approve';
+      const verb = approve ? 'Approve' : 'Reject';
+      const member = [eventData?.data?.username, eventData?.data?.email]
+        .filter(Boolean)
+        .join(' · ');
       const confirmed = await showConfirmation(
-        title,
-        message,
+        registration ? `${verb} User Registration` : 'Confirm action',
+        registration
+          ? `${verb} registration for ${member || 'this user'}?`
+          : 'Proceed with this action?',
+        registration && !approve
+          ? 'This member will be unable to sign in.'
+          : null,
+        registration ? `${verb} User` : 'Confirm',
         null,
-        confirmText
+        { destructive: !approve, eyebrow: 'Admin · People and access' }
       );
 
       if (!confirmed) {
@@ -470,7 +450,7 @@ export function createSettingsAdminActions(deps = {}) {
       title: 'Restore database',
       bodyHtml: `
           <div class="bg-red-900/20 border border-red-800/50 rounded-lg p-4 mb-4">
-            <p class="text-danger text-sm font-semibold mb-2">⚠️ Warning</p>
+            <p class="settings-error">Replace the database</p>
             <p class="text-gray-300 text-sm">The app will return to the backup's data and sign everyone out. The current database is retained for rollback. Restart and health checks run automatically.</p>
           </div>
           <form id="restoreDatabaseForm">
@@ -479,7 +459,8 @@ export function createSettingsAdminActions(deps = {}) {
               <input type="file" id="backupFileInput" class="settings-input" accept=".dump" required />
               <p class="settings-description">Select a trusted PostgreSQL backup (up to 256 MiB). Changes since this backup remain only in the retained original database.</p>
             </div>
-            <div id="restoreError" class="text-danger text-sm mt-2 hidden"></div>
+            <p id="restoreTarget" class="settings-description" role="status"></p>
+            <div id="restoreError" role="alert" class="settings-error text-sm mt-2 hidden"></div>
             <div id="restoreProgress" class="hidden mt-4">
               <div class="flex items-center gap-2 text-sm text-gray-400">
                 <i class="fas fa-spinner fa-spin"></i>
@@ -505,6 +486,11 @@ export function createSettingsAdminActions(deps = {}) {
 
     fileInput.addEventListener('change', () => {
       const hasFile = fileInput.files && fileInput.files.length > 0;
+      const target = modal.querySelector('#restoreTarget');
+      if (target)
+        target.textContent = hasFile
+          ? `Restore ${fileInput.files[0].name} on ${win.location.host}. Closing this dialog will not cancel a running restore.`
+          : '';
       confirmBtn.disabled = !hasFile;
       errorEl.classList.add('hidden');
     });
@@ -537,6 +523,12 @@ export function createSettingsAdminActions(deps = {}) {
     }
 
     const file = fileInput.files[0];
+    const maxBackupBytes = 256 * 1024 * 1024;
+    if (file.size > maxBackupBytes) {
+      errorEl.textContent = 'Choose a backup up to 256 MiB.';
+      errorEl.classList.remove('hidden');
+      return;
+    }
     if (!file.name.endsWith('.dump')) {
       errorEl.textContent = 'Please select a valid .dump file';
       errorEl.classList.remove('hidden');
