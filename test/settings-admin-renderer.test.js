@@ -18,13 +18,13 @@ describe('settings admin renderer', () => {
     global.window = originalWindow;
   });
 
-  it('renders loading state when admin data is unavailable', () => {
+  it('offers retry when admin data is unavailable', () => {
     const { renderAdminCategory } = createSettingsAdminRenderer();
 
     const html = renderAdminCategory({ hasData: false });
 
-    assert.match(html, /Loading admin data/);
-    assert.match(html, /Admin panel/);
+    assert.doesNotMatch(html, /Loading/);
+    assert.match(html, /data-retry-settings/);
   });
 
   it('renders baseline admin sections with empty data', () => {
@@ -103,9 +103,9 @@ describe('settings admin renderer', () => {
     assert.match(html, /Manage Contributors/);
     assert.doesNotMatch(html, /community-list-visibility|Reveal user lists/);
     assert.match(html, /User management/);
-    assert.ok(
-      html.indexOf('Historical List Import') < html.indexOf('User Management')
-    );
+    assert.strictEqual(html.match(/class="settings-task"/g).length, 6);
+    assert.ok(html.indexOf('Pending events') < html.indexOf('User management'));
+    assert.match(html, /<summary>.*Catalog jobs/);
     assert.match(html, /\(You\)/);
     assert.match(html, /Grant Admin/);
     assert.match(html, /Connected to Test Group/);

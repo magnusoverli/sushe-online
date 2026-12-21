@@ -163,7 +163,7 @@ async function startExtension(
         'Extension authorized!'
       );
       await closed;
-      await expect(options.locator('#authStatus')).toContainText('Logged in');
+      await expect(options.locator('#authStatus')).toContainText('Signed in');
       await expect
         .poll(() =>
           worker.evaluate(async (token) => {
@@ -280,7 +280,13 @@ test('extension saves and enriches using its token with any website session', as
     // an anonymous reachability probe from token authentication.
     const page = await fixture.context.newPage();
     await page.goto(new URL('options.html', fixture.worker.url()).href);
-    await expect(page.locator('#authStatus')).toContainText('Logged in');
+    await expect(page.locator('#authStatus')).toContainText('Signed in');
+    await expect(page.locator('#setupHelp')).not.toHaveAttribute('open', '');
+    await expect(page.locator('#urlExamples')).not.toHaveAttribute('open', '');
+    await page.setViewportSize({ width: 320, height: 760 });
+    const address = await page.locator('#apiUrl').boundingBox();
+    const save = await page.locator('#saveBtn').boundingBox();
+    expect(save.y).toBeGreaterThanOrEqual(address.y + address.height);
     await page.locator('#testBtn').click();
     await expect(page.locator('#testResult')).toContainText(
       'SuShe Online is reachable'
@@ -387,14 +393,14 @@ test('settings saves survive reload, invalid URLs preserve auth, and later error
   try {
     const page = await fixture.context.newPage();
     await page.goto(new URL('options.html', fixture.worker.url()).href);
-    await expect(page.locator('#authStatus')).toContainText('Logged in');
+    await expect(page.locator('#authStatus')).toContainText('Signed in');
     await page.locator('#settingsForm button[type=submit]').click();
     await expect(page.locator('#status')).toContainText(
       'Settings saved successfully'
     );
     await page.reload();
     await expect(page.locator('#apiUrl')).toHaveValue(fixture.apiBase);
-    await expect(page.locator('#authStatus')).toContainText('Logged in');
+    await expect(page.locator('#authStatus')).toContainText('Signed in');
     await page.clock.install();
     await page.locator('#settingsForm button[type=submit]').click();
     await expect(page.locator('#status')).toContainText(
@@ -412,7 +418,7 @@ test('settings saves survive reload, invalid URLs preserve auth, and later error
     const otherBase = fixture.apiBase.replace('127.0.0.1', 'localhost');
     await page.locator('#apiUrl').fill(otherBase);
     await page.locator('#settingsForm button[type=submit]').click();
-    await expect(page.locator('#authStatus')).toContainText('Not logged in');
+    await expect(page.locator('#authStatus')).toContainText('Signed out');
     const switched = await fixture.worker.evaluate(() =>
       chrome.storage.local.get(null)
     );
@@ -622,7 +628,7 @@ test('expiry of the previous token does not cancel a replacement authorization i
   try {
     const options = await fixture.context.newPage();
     await options.goto(new URL('options.html', fixture.worker.url()).href);
-    await expect(options.locator('#authStatus')).toContainText('Logged in');
+    await expect(options.locator('#authStatus')).toContainText('Signed in');
     const release = await holdTokenCreation(fixture.context, fixture.apiBase);
     const authPagePromise = fixture.context.waitForEvent('page');
     expect(
@@ -642,7 +648,7 @@ test('expiry of the previous token does not cancel a replacement authorization i
     await expect(authPage.locator('#status')).toContainText(
       'Extension authorized!'
     );
-    await expect(options.locator('#authStatus')).toContainText('Logged in');
+    await expect(options.locator('#authStatus')).toContainText('Signed in');
   } finally {
     await fixture.close();
   }
@@ -1088,7 +1094,7 @@ test('a new install opens Settings, where saving the server continues into sign-
     await options.locator('#saveBtn').click();
     const authPage = await authPagePromise;
     await authPage.waitForURL(`${apiBase}/extension/auth`);
-    await expect(options.locator('#authStatus')).toContainText('Logged in');
+    await expect(options.locator('#authStatus')).toContainText('Signed in');
     await expect(options.locator('#saveBtn')).toHaveText('Save');
   } finally {
     await fixture.close();

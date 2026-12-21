@@ -51,9 +51,30 @@ describe('settings preferences renderer', () => {
     assert.doesNotMatch(html, /Last\.fm/);
     assert.match(html, /id="spotifyRangeButtons"/);
     assert.doesNotMatch(html, /id="lastfmRangeButtons"/);
-    assert.match(html, /fab fa-spotify/);
+    assert.match(html, /Spotify · Lists/);
     assert.doesNotMatch(html, /fab fa-lastfm/);
     assert.doesNotMatch(html, /Total Scrobbles/);
+  });
+
+  it('escapes imported names, remembers the selected range and flags partial data', () => {
+    const { renderPreferencesCategory } = createSettingsPreferencesRenderer();
+    const html = renderPreferencesCategory({
+      hasData: true,
+      period: 'short_term',
+      topArtists: [{ name: '<img src=x>' }],
+      spotify: {
+        syncedAt: '2026-02-10',
+        partial: true,
+        topTracksByRange: {
+          short_term: [{ name: '<script>', artist: 'A & B' }],
+          medium_term: [{ name: 'B' }],
+        },
+      },
+    });
+    assert.doesNotMatch(html, /<img|<script/);
+    assert.match(html, /&lt;script&gt;/);
+    assert.match(html, /data-range="short_term" aria-pressed="true"/);
+    assert.match(html, /data-retry-settings/);
   });
 
   it('omits Spotify range sections when ranged data is absent', () => {

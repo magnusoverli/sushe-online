@@ -105,7 +105,7 @@ describe('settings album summary actions', () => {
     assert.strictEqual(fetchBtn.classList.has('hidden'), true);
     assert.strictEqual(stopBtn.classList.has('hidden'), false);
     assert.strictEqual(progressEl.classList.has('hidden'), false);
-    assert.strictEqual(progressBar.style.width, '33%');
+    assert.strictEqual(progressBar.value, 33);
     assert.match(progressText.textContent, /Processing: 1\/3/);
     assert.deepStrictEqual(intervalCalls, [2000]);
     assert.strictEqual(pollRef, 42);

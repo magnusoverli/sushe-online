@@ -9,6 +9,7 @@
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
+  'details > summary',
   'button:not([disabled])',
   'textarea:not([disabled])',
   'input:not([disabled])',
@@ -28,7 +29,9 @@ export function getFocusable(scopeEl) {
     // display:none. In non-DOM envs (tests) getClientRects is absent, so treat
     // the element as focusable.
     (el) =>
-      typeof el.getClientRects !== 'function' || el.getClientRects().length > 0
+      !el.closest?.('[inert]') &&
+      (typeof el.getClientRects !== 'function' ||
+        el.getClientRects().length > 0)
   );
 }
 

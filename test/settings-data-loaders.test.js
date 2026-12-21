@@ -120,6 +120,7 @@ describe('settings data loaders', () => {
     });
     const stats = await loadStatsData();
     assert.strictEqual(stats.listCount, 1);
+    assert.strictEqual(stats.totalAlbums, null);
     assert.strictEqual(stats.systemStats.uptimeSeconds, 123);
   });
 });

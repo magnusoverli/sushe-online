@@ -1,3 +1,4 @@
+import { timestamp } from './renderers/settings-elements.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 
 export function localMinute(date) {
@@ -20,14 +21,7 @@ export function parseLockTime(value, now = Date.now()) {
 
 function scheduleLabel(lockAt) {
   if (!lockAt) return 'Schedule lock';
-  const date = new Date(lockAt).toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  });
+  const date = timestamp(lockAt, undefined, true);
   return `Edit lock · ${date}`;
 }
 
@@ -62,10 +56,11 @@ export function openLockSchedule(item, deps) {
   const { modal, close } = createSettingsModalBase({
     id: 'yearLockSchedule',
     title: `Lock ${year} main lists`,
+    eyebrow: 'Admin · Yearly lists',
     appendToBody: true,
     size: 'sm',
     bodyHtml: `
-      <p class="settings-description">Everyone’s ${year} main list becomes read-only at the deadline. Other lists stay editable.</p>
+      <p class="settings-description">Everyone’s ${year} main list becomes read-only at the deadline. Other lists stay editable. ${status.lockAt ? 'Saving replaces the current deadline. Cancel the schedule to keep lists editable.' : ''}</p>
       <div>
         <label class="settings-label" for="yearLockTime">Date and time (${escapeHtml(zone)})</label>
         <input class="settings-input block w-full min-w-0 mt-2 scheme-dark" type="datetime-local" id="yearLockTime" required>

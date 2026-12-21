@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../../utils/html-utils.js';
 /**
  * Settings drawer contributor manager flows.
  *
@@ -83,15 +84,15 @@ export function createSettingsContributorManagerActions(deps = {}) {
         const isChecked = user.is_contributor ? 'checked' : '';
         html += `
           <label class="flex items-center gap-3 p-2 bg-gray-900/50 rounded-sm cursor-pointer hover:bg-gray-800/50 transition border border-gray-700/50">
-            <input type="checkbox" 
+            <input type="checkbox"
                    class="contributor-checkbox w-5 h-5 rounded-sm border-gray-600 bg-gray-800 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
-                   data-user-id="${user.user_id}" 
+                   data-user-id="${escapeHtml(user.user_id)}"
                    ${isChecked}>
             <div class="flex-1 min-w-0">
-              <span class="text-white font-medium">${user.username || 'Unknown'}</span>
+              <span class="text-white font-medium">${escapeHtml(user.username || 'Unknown')}</span>
               <span class="text-faint text-sm ml-2">(${user.album_count || 0} albums)</span>
             </div>
-            <span class="text-xs text-faint truncate max-w-[150px]">${user.list_name || ''}</span>
+            <span class="text-xs text-faint wrap-anywhere max-w-[150px]">${escapeHtml(user.list_name || '')}</span>
           </label>
         `;
       });

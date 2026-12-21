@@ -1,9 +1,6 @@
 /**
  * Album summary model controls.
  *
- * Kept out of admin-renderer.js deliberately: that file is within ~20 lines of
- * the CI file-size ceiling, and this block would not fit.
- *
  * Rendered empty and populated after the model list arrives, so the panel never
  * shows a hardcoded model list that could disagree with the API.
  */

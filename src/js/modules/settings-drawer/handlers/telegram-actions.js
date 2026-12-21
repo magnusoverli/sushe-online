@@ -51,7 +51,7 @@ export function createSettingsTelegramActions(deps = {}) {
     const { modal, close } = createSettingsModalBase({
       id: 'telegramSetupModal',
       appendToBody: true,
-      eyebrow: 'Integrations · Telegram',
+      eyebrow: 'Admin · Telegram',
       title: 'Configure Telegram',
       maxWidth: '32rem',
       bodyHtml: `
@@ -66,10 +66,11 @@ export function createSettingsTelegramActions(deps = {}) {
               <li>Send <code class="bg-gray-800 px-1.5 py-0.5 rounded-sm text-xs">/newbot</code> and follow the prompts</li>
               <li>Copy the bot token and paste it below</li>
             </ol>
-            <div class="flex gap-2">
+            <label class="settings-label" for="telegramBotToken">Bot token</label>
+            <div class="flex flex-wrap gap-2">
               <input
                 type="password"
-                id="telegramBotToken"
+                id="telegramBotToken" autocomplete="off"
                 placeholder="Paste your bot token here..."
                 class="settings-input flex-1"
               >
@@ -77,11 +78,11 @@ export function createSettingsTelegramActions(deps = {}) {
                 <i class="fas fa-check mr-2"></i>Validate
               </button>
             </div>
-            <div id="telegramTokenFeedback" class="telegram-feedback mt-2 hidden"></div>
+            <div id="telegramTokenFeedback" role="status" class="telegram-feedback mt-2 hidden"></div>
           </div>
 
           <!-- Step 2: Group Selection -->
-          <div id="telegramStep2" class="telegram-step disabled" data-step="2">
+          <div id="telegramStep2" inert class="telegram-step disabled" data-step="2">
             <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
               <span class="telegram-step-indicator">2</span>
               Connect to Admin Group
@@ -94,14 +95,14 @@ export function createSettingsTelegramActions(deps = {}) {
                 <i class="fas fa-search mr-2"></i>Detect Groups
               </button>
             </div>
-            <select id="telegramGroupSelect" class="settings-select w-full hidden">
+            <select aria-label="Admin group" id="telegramGroupSelect" class="settings-select w-full hidden">
               <option value="">Select a group...</option>
             </select>
-            <div id="telegramGroupFeedback" class="telegram-feedback mt-2 hidden"></div>
+            <div id="telegramGroupFeedback" role="status" class="telegram-feedback mt-2 hidden"></div>
           </div>
 
           <!-- Step 3: Topic Selection (for forum groups) -->
-          <div id="telegramStep3" class="telegram-step disabled hidden" data-step="3">
+          <div id="telegramStep3" inert class="telegram-step disabled hidden" data-step="3">
             <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
               <span class="telegram-step-indicator">3</span>
               Select Topic (Optional)
@@ -109,18 +110,18 @@ export function createSettingsTelegramActions(deps = {}) {
             <p class="text-sm text-gray-400 mb-4">
               This group has Topics enabled. Select a topic for notifications or use General.
             </p>
-            <select id="telegramTopicSelect" class="settings-select w-full">
+            <select aria-label="Topic" id="telegramTopicSelect" class="settings-select w-full">
               <option value="">General (default)</option>
             </select>
           </div>
 
           <!-- Step 4: Test & Save -->
-          <div id="telegramStep4" class="telegram-step disabled" data-step="4">
+          <div id="telegramStep4" inert class="telegram-step disabled" data-step="4">
             <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
-              <span class="telegram-step-indicator">4</span>
+              <span class="telegram-step-indicator">3</span>
               Test & Activate
             </h4>
-            <div id="telegramSaveFeedback" class="telegram-feedback mb-3 hidden"></div>
+            <div id="telegramSaveFeedback" role="status" class="telegram-feedback mb-3 hidden"></div>
             <div class="flex flex-wrap gap-2">
               <button id="sendTelegramTestBtn" class="settings-button">
                 <i class="fas fa-paper-plane mr-2"></i>Send Test
@@ -165,6 +166,13 @@ export function createSettingsTelegramActions(deps = {}) {
     );
 
     const tokenInput = modal.querySelector('#telegramBotToken');
+    tokenInput?.addEventListener('input', () => {
+      if (!telegramModalState?.botToken) return;
+      telegramModalState.botToken = null;
+      telegramModalState.selectedGroup = null;
+      groupSelect?.classList.add('hidden');
+      updateTelegramModalStep(1);
+    });
     tokenInput?.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') {
         handleValidateTelegramToken(modal);
@@ -183,6 +191,7 @@ export function createSettingsTelegramActions(deps = {}) {
       const stepEl = doc.querySelector(`#telegramStep${i}`);
       if (!stepEl) continue;
 
+      stepEl.inert = i > step;
       stepEl.classList.remove('active', 'completed', 'disabled');
 
       if (i < step) {
@@ -192,30 +201,6 @@ export function createSettingsTelegramActions(deps = {}) {
       } else {
         stepEl.classList.add('disabled');
       }
-    }
-  }
-
-  function enableTelegramStep(step) {
-    for (let i = 1; i < step; i++) {
-      const prevStepEl = doc.querySelector(`#telegramStep${i}`);
-      if (prevStepEl) {
-        prevStepEl.classList.remove('active', 'disabled');
-        prevStepEl.classList.add('completed');
-      }
-    }
-
-    const stepEl = doc.querySelector(`#telegramStep${step}`);
-    if (stepEl) {
-      stepEl.classList.remove('disabled', 'completed');
-      stepEl.classList.add('active');
-    }
-  }
-
-  function _disableTelegramStep(step) {
-    const stepEl = doc.querySelector(`#telegramStep${step}`);
-    if (stepEl) {
-      stepEl.classList.add('disabled');
-      stepEl.classList.remove('active', 'completed');
     }
   }
 
@@ -268,8 +253,8 @@ export function createSettingsTelegramActions(deps = {}) {
         feedbackEl.innerHTML = `<i class="fas fa-check-circle"></i>Token validated! Bot: @${escapeHtmlAttr(response.botInfo.username || 'unknown')}`;
         feedbackEl.classList.remove('hidden');
 
-        enableTelegramStep(2);
         updateTelegramModalStep(2);
+        modal.querySelector('#detectTelegramGroupsBtn')?.focus();
       } else {
         throw new Error(response.error || 'Invalid token');
       }
@@ -325,6 +310,7 @@ export function createSettingsTelegramActions(deps = {}) {
         });
 
         groupSelect.classList.remove('hidden');
+        groupSelect.focus();
         feedbackEl.className = 'telegram-feedback success mt-2';
         feedbackEl.innerHTML = `<i class="fas fa-check-circle"></i>Found ${response.groups.length} group(s). Select one below.`;
         feedbackEl.classList.remove('hidden');
@@ -348,7 +334,11 @@ export function createSettingsTelegramActions(deps = {}) {
   }
 
   async function handleSelectTelegramGroup(modal, chatId) {
-    if (!telegramModalState || !chatId || !telegramModalState.botToken) return;
+    if (!telegramModalState || !telegramModalState.botToken) return;
+    telegramModalState.selectedGroup = null;
+    telegramModalState.selectedTopic = null;
+    updateTelegramModalStep(2);
+    if (!chatId) return;
 
     const feedbackEl = modal.querySelector('#telegramGroupFeedback');
     const step3El = modal.querySelector('#telegramStep3');
@@ -396,9 +386,13 @@ export function createSettingsTelegramActions(deps = {}) {
 
         if (step3El) {
           step3El.classList.remove('hidden');
-          enableTelegramStep(3);
+          modal.querySelector(
+            '#telegramStep4 .telegram-step-indicator'
+          ).textContent = '4';
         }
-        updateTelegramModalStep(3);
+        // The general topic is valid without requiring a selection change.
+        updateTelegramModalStep(4);
+        topicSelect?.focus();
 
         feedbackEl.className = 'telegram-feedback success mt-2';
         feedbackEl.innerHTML = `<i class="fas fa-check-circle"></i>Group selected: ${escapeHtmlAttr(response.title)}. This is a forum group - select a topic below.`;
@@ -406,9 +400,13 @@ export function createSettingsTelegramActions(deps = {}) {
       } else {
         if (step3El) {
           step3El.classList.add('hidden');
+          modal.querySelector(
+            '#telegramStep4 .telegram-step-indicator'
+          ).textContent = '3';
         }
-        enableTelegramStep(4);
+
         updateTelegramModalStep(4);
+        modal.querySelector('#sendTelegramTestBtn')?.focus();
 
         feedbackEl.className = 'telegram-feedback success mt-2';
         feedbackEl.innerHTML = `<i class="fas fa-check-circle"></i>Group selected: ${escapeHtmlAttr(response.title)}. You can now test and save.`;
@@ -437,7 +435,6 @@ export function createSettingsTelegramActions(deps = {}) {
       ? { threadId: parseInt(threadId, 10), topicName }
       : null;
 
-    enableTelegramStep(4);
     updateTelegramModalStep(4);
   }
 
@@ -456,6 +453,13 @@ export function createSettingsTelegramActions(deps = {}) {
 
     if (!testBtn || !feedbackEl) return;
 
+    const destination = [
+      telegramModalState.selectedGroup.title,
+      telegramModalState.selectedTopic?.topicName,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (!(await confirmTest(destination))) return;
     testBtn.disabled = true;
     testBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';
     feedbackEl.className = 'telegram-feedback loading mb-3';
@@ -622,7 +626,25 @@ export function createSettingsTelegramActions(deps = {}) {
     }
   }
 
+  function confirmTest(destination) {
+    return showConfirmation(
+      'Send a Telegram test?',
+      `Send a test message to ${destination || 'the configured group'}?`,
+      'Members of the group will see this message.',
+      'Send test',
+      null,
+      { destructive: false, eyebrow: 'Admin · Telegram' }
+    );
+  }
+
   async function handleTestTelegramRecommendations() {
+    const telegram = categoryData.admin?.telegram;
+    if (
+      !(await confirmTest(
+        [telegram?.chatTitle, telegram?.topicName].filter(Boolean).join(' · ')
+      ))
+    )
+      return;
     try {
       const response = await apiCall(
         '/api/admin/telegram/recommendations/test',

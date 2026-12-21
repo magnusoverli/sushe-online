@@ -175,7 +175,6 @@ describe('settings aggregate actions', () => {
 
     const contributorsButton = createElement();
 
-    const createdNodes = [];
     const doc = {
       querySelector(selector) {
         if (selector === '.aggregate-toggle-lock[data-year="2024"]') {
@@ -198,9 +197,7 @@ describe('settings aggregate actions', () => {
         return null;
       },
       createElement() {
-        const el = createElement();
-        createdNodes.push(el);
-        return el;
+        return createElement();
       },
       addEventListener() {},
       removeEventListener() {},
@@ -235,23 +232,22 @@ describe('settings aggregate actions', () => {
       '/api/aggregate-list/2024/lock',
       { method: 'POST' },
     ]);
-    assert.match(lockButton.innerHTML, /Unlock Year/);
+    assert.match(lockButton.textContent, /Unlock Year/);
     assert.strictEqual(lockButton.dataset.locked, true);
     assert.ok(yearHeader.lockIcon);
     assert.strictEqual(yearHeader.lockIcon.className.includes('fa-lock'), true);
-    assert.strictEqual(contributorsButton.replacedWith?.disabled, true);
+    assert.strictEqual(contributorsButton.disabled, true);
     assert.deepStrictEqual(categoryData.admin.aggregateLists[0].status, {
       locked: true,
       lockAt: null,
     });
     assert.deepStrictEqual(refreshCalls, [2024]);
-    assert.strictEqual(createdNodes.length >= 2, true);
+    assert.strictEqual(contributorsButton.replacedWith, null);
   });
 
   it('unlocks recommendations and re-enables manage button', async () => {
     const apiCalls = [];
     const toasts = [];
-    const managerCalls = [];
 
     const lockButton = createElement({
       dataset: { year: '2023', locked: true },
@@ -267,12 +263,6 @@ describe('settings aggregate actions', () => {
           return lockButton;
         }
         if (selector === '.recommendation-manage-access[data-year="2023"]') {
-          return null;
-        }
-        if (
-          selector ===
-          'button[disabled][data-year="2023"][title*="Unlock recommendations"]'
-        ) {
           return disabledManageButton;
         }
         return null;
@@ -297,7 +287,7 @@ describe('settings aggregate actions', () => {
       categoryData: {},
       loadCategoryData: async () => {},
       handleShowContributorManager: async () => {},
-      handleShowRecommenderManager: async (year) => managerCalls.push(year),
+
       createSettingsModalBase: () => ({
         modal: createElement(),
         open() {},
@@ -312,19 +302,14 @@ describe('settings aggregate actions', () => {
       '/api/recommendations/2023/unlock',
       { method: 'POST' },
     ]);
-    assert.match(lockButton.innerHTML, /Lock Recommendations/);
+    assert.match(lockButton.textContent, /Lock Recommendations/);
     assert.strictEqual(lockButton.dataset.locked, false);
     assert.deepStrictEqual(toasts[0], [
       'Recommendations for 2023 have been unlocked successfully',
       'success',
     ]);
-    assert.ok(disabledManageButton.replacedWith);
-    assert.strictEqual(
-      disabledManageButton.replacedWith.className,
-      'settings-button recommendation-manage-access'
-    );
-    await disabledManageButton.replacedWith.listeners.click();
-    assert.deepStrictEqual(managerCalls, [2023]);
+    assert.strictEqual(disabledManageButton.disabled, false);
+    assert.strictEqual(disabledManageButton.replacedWith, null);
   });
 
   it('refreshes community lists and AOTY years when aggregate confirmation reveals the year', async () => {
@@ -375,7 +360,7 @@ describe('settings aggregate actions', () => {
     const statsGrid = createElement();
     const yearContent = createElement({
       querySelector(selector) {
-        if (selector === '.grid.grid-cols-2.sm\\:grid-cols-4') {
+        if (selector === '#aggregate-year-stats-2022') {
           return statsGrid;
         }
         return null;

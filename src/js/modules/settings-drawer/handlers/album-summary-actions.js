@@ -1,3 +1,4 @@
+import { renderSummaryStats } from '../renderers/admin-metrics.js';
 /**
  * Settings drawer album summary batch actions.
  *
@@ -19,29 +20,6 @@ export function createSettingsAlbumSummaryActions(deps = {}) {
   } = deps;
   const STATS_REFRESH_INTERVAL = 10;
   let statusPollCount = 0;
-
-  function renderSummaryStats(stats) {
-    return `
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3">
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-white text-lg">${stats.totalAlbums || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">Total Albums</div>
-        </div>
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-green-400 text-lg">${stats.withSummary || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">With Summary</div>
-        </div>
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-yellow-400 text-lg">${stats.attemptedNoSummary || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">No Summary Found</div>
-        </div>
-        <div class="bg-gray-800/50 rounded-sm p-2 text-center border border-gray-700/50">
-          <div class="font-bold text-blue-400 text-lg">${stats.neverAttempted || 0}</div>
-          <div class="text-xs text-gray-400 uppercase">Never Attempted</div>
-        </div>
-      </div>
-    `;
-  }
 
   function applySummaryStatsPayload(payload = {}) {
     const statsEl = doc.getElementById('albumSummaryStats');
@@ -98,7 +76,7 @@ export function createSettingsAlbumSummaryActions(deps = {}) {
       progressEl.classList.remove('hidden');
 
       const progress = status.progress || 0;
-      progressBar.style.width = `${progress}%`;
+      progressBar.value = progress;
       progressText.textContent = `Processing: ${status.processed || 0}/${status.total || 0} (${status.found || 0} found, ${status.notFound || 0} not found, ${status.errors || 0} errors)`;
 
       if (!getAlbumSummaryPollInterval()) {

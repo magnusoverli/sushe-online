@@ -1077,7 +1077,8 @@ function initializeSettingsDrawer() {
         refreshAotyYears,
       });
       drawer.initialize();
-      return drawer.openDrawer;
+      return (target, element) =>
+        drawer.openDrawer(element?.dataset.settingsTarget ?? target);
     },
     panelLoadError('settings')
   );

@@ -1,3 +1,9 @@
+import { stateEvents } from './state-events.js';
+import {
+  renderSettingsNavigation,
+  sectionId,
+} from '../../../templates/settings-navigation.mjs';
+import { createSectionView } from './settings-drawer/section-view.js';
 /**
  * Settings Drawer Module
  *
@@ -14,14 +20,13 @@ import { openManualAlbumAudit } from './manual-album-audit-modal.js';
 import { createSettingsModal as createSettingsModalBase } from './ui-factories.js';
 import {
   getToggleableColumns,
+  getColumnSaveStatus,
+  saveColumnVisibility,
   isColumnVisible,
   toggleColumn as toggleColumnVisibility,
 } from './column-config.js';
 import { createSettingsDataLoaders } from './settings-drawer/data-loaders.js';
-import {
-  accountLogoutLink,
-  createSettingsCoreRenderers,
-} from './settings-drawer/renderers/core-renderers.js';
+import { createSettingsCoreRenderers } from './settings-drawer/renderers/core-renderers.js';
 import { createSettingsPreferencesRenderer } from './settings-drawer/renderers/preferences-renderer.js';
 import { createSettingsAdminRenderer } from './settings-drawer/renderers/admin-renderer.js';
 import { createSettingsAccountActions } from './settings-drawer/handlers/account-actions.js';
@@ -68,7 +73,7 @@ export function createSettingsDrawer(deps = {}) {
   const categoryData = {};
   const categoryLoadPromises = {};
   const categoryVersions = new Map();
-  const categoryScrollPositions = {};
+  const view = createSectionView({ navigate, refresh: loadCategoryData });
   let isOpen = false;
   let closeTimer = null;
   let focusManager;
@@ -120,6 +125,10 @@ export function createSettingsDrawer(deps = {}) {
   } = createSettingsAccountActions({
     categoryData,
     renderCategoryContent,
+    onAdminGranted() {
+      document.querySelector('.settings-drawer-nav').innerHTML =
+        renderSettingsNavigation('admin');
+    },
     showToast,
     showConfirmation,
     apiCall,
@@ -144,15 +153,15 @@ export function createSettingsDrawer(deps = {}) {
   });
 
   const {
-    attachActionBarHandlers,
+    showColumnSaveStatus,
     attachAccountHandlers,
     attachIntegrationsHandlers,
     attachVisualHandlers,
     attachPreferencesHandlers,
     attachStatsHandlers,
   } = createSettingsCoreHandlers({
-    apiCall,
-    showToast,
+    getColumnSaveStatus,
+    saveColumnVisibility,
     categoryData,
     loadCategoryData,
     handleEditEmail,
@@ -306,8 +315,6 @@ export function createSettingsDrawer(deps = {}) {
     showToast,
     categoryData,
     loadCategoryData,
-    handleShowContributorManager,
-    handleShowRecommenderManager,
     createSettingsModalBase,
     refreshLockedYearStatus,
     refreshCommunityLists,
@@ -367,8 +374,11 @@ export function createSettingsDrawer(deps = {}) {
   // Gothic Precision on phones: a list of sections that drills into each one.
   const phoneNav = createSettingsPhoneNav({
     isActive: isMobileViewport,
+    getCurrentCategory: () => currentCategory,
     getCurrentUser,
     openCategory: async (categoryId) => {
+      if (categoryId === 'admin' && currentCategory === 'admin')
+        return loadCategoryData('admin');
       if (categoryId !== currentCategory) {
         await switchCategory(categoryId);
         return;
@@ -378,12 +388,16 @@ export function createSettingsDrawer(deps = {}) {
       else await ensureCategoryDataLoaded(categoryId);
     },
   });
-  onViewportChange(() => phoneNav.syncToViewport());
+  onViewportChange((mobile) => {
+    phoneNav.syncToViewport();
+    if (!mobile && isOpen && !categoryData[currentCategory])
+      void ensureCategoryDataLoaded(currentCategory);
+  });
 
   /**
    * Open the settings drawer
    */
-  function openDrawer() {
+  function openDrawer(target) {
     const drawer = document.getElementById('settingsDrawer');
     if (!drawer || isOpen) return;
 
@@ -408,18 +422,17 @@ export function createSettingsDrawer(deps = {}) {
       fab.style.pointerEvents = 'none';
     }
 
-    // Load initial category if not loaded
-    if (!categoryData[currentCategory]) {
+    if (target === 'integrations') navigate(target, true);
+    else if (!isMobileViewport() && currentCategory === 'admin')
+      void loadCategoryData('admin');
+    else if (!isMobileViewport() && !categoryData[currentCategory])
       void ensureCategoryDataLoaded(currentCategory);
-    }
+  }
 
-    if (
-      getCurrentUser()?.role === 'admin' &&
-      !categoryData.admin &&
-      !categoryLoadPromises.admin
-    ) {
-      void ensureCategoryDataLoaded('admin');
-    }
+  function navigate(id, focus = false) {
+    if (focus && isMobileViewport()) return phoneNav.openSection(id);
+    void switchCategory(id);
+    if (focus) document.querySelector('.settings-section-title')?.focus();
   }
 
   async function ensureCategoryDataLoaded(categoryId) {
@@ -472,61 +485,33 @@ export function createSettingsDrawer(deps = {}) {
     }
   }
 
-  /**
-   * Switch to a different category
-   * @param {string} categoryId - Category ID (account, integrations, visual, stats)
-   */
   async function switchCategory(categoryId) {
-    if (categoryId === currentCategory) return;
-
-    const mainContent = document.querySelector('.settings-drawer-main');
-    if (mainContent) {
-      categoryScrollPositions[currentCategory] = mainContent.scrollTop;
-    }
-
-    // Update active nav item
+    if (categoryId === 'admin' && getCurrentUser()?.role !== 'admin') return;
+    if (categoryId === currentCategory && categoryData[categoryId]) return;
     document.querySelectorAll('.settings-nav-item').forEach((btn) => {
-      btn.classList.remove('active');
-      if (btn.dataset.category === categoryId) {
-        btn.classList.add('active');
-      }
+      const active = btn.dataset.category === sectionId(categoryId);
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
-
-    const activeNavItem = document.querySelector('.settings-nav-item.active');
-    if (activeNavItem && isMobileViewport() && !phoneNav.isInSection()) {
-      activeNavItem.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-    }
-
     currentCategory = categoryId;
-
-    // The loader renders once if this category is still selected.
+    if (categoryId === 'admin' && categoryData.admin)
+      return loadCategoryData('admin');
     if (!categoryData[categoryId]) {
-      if (categoryLoadPromises[categoryId]) showLoading();
+      if (categoryLoadPromises[categoryId]) view.loading(categoryId);
       return ensureCategoryDataLoaded(categoryId);
     }
-
-    renderCategoryContent(categoryId, {
-      skipAnimation: categoryId === 'admin',
-    });
+    renderCategoryContent(categoryId);
   }
 
-  function showLoading() {
-    const contentEl = document.getElementById('settingsCategoryContent');
-    if (!contentEl) return;
-    document.getElementById('settingsActionBar')?.replaceChildren();
-    contentEl.innerHTML = `
-      <div class="flex items-center justify-center py-12">
-        <div class="text-center">
-          <i class="fas fa-spinner fa-spin text-2xl text-gray-400 mb-2"></i>
-          <p class="text-faint">Loading...</p>
-        </div>
-      </div>
-    `;
-  }
+  const loaders = {
+    account: loadAccountData,
+    integrations: loadIntegrationsData,
+    visual: loadVisualData,
+    preferences: loadPreferencesData,
+    stats: loadStatsData,
+    admin: loadAdminData,
+  };
 
   async function loadCategoryData(categoryId) {
     const version = (categoryVersions.get(categoryId) || 0) + 1;
@@ -534,47 +519,19 @@ export function createSettingsDrawer(deps = {}) {
     const contentEl = document.getElementById('settingsCategoryContent');
     if (!contentEl) return;
 
-    if (
-      currentCategory === categoryId &&
-      (categoryId !== 'admin' || !categoryData.admin)
-    )
-      showLoading();
-
+    if (currentCategory === categoryId) view.loading(categoryId);
     try {
-      let data = {};
-
-      switch (categoryId) {
-        case 'account':
-          data = await loadAccountData();
-          break;
-        case 'integrations':
-          data = await loadIntegrationsData();
-          break;
-        case 'visual':
-          data = await loadVisualData();
-          break;
-        case 'preferences':
-          data = await loadPreferencesData();
-          break;
-        case 'stats':
-          data = await loadStatsData();
-          break;
-        case 'admin':
-          data = await loadAdminData();
-          break;
-        default:
-          console.error('Unknown category:', categoryId);
-          return;
-      }
-
+      const data = await loaders[categoryId]();
       if (categoryVersions.get(categoryId) !== version) return;
-      categoryData[categoryId] = data;
-
-      if (currentCategory === categoryId) {
-        renderCategoryContent(categoryId, {
-          skipAnimation: categoryId === 'admin',
-        });
+      const previous = categoryData[categoryId];
+      if (categoryId === 'preferences' && previous) {
+        if (data.failed && previous.hasData)
+          Object.assign(data, previous, { failed: true });
+        for (const key of ['period', 'breakdown', 'syncError'])
+          data[key] = previous[key];
       }
+      categoryData[categoryId] = data;
+      renderCategoryContent(categoryId);
     } catch (error) {
       if (
         categoryVersions.get(categoryId) !== version ||
@@ -582,99 +539,25 @@ export function createSettingsDrawer(deps = {}) {
       )
         return;
       console.error('Error loading category data:', error);
-      contentEl.innerHTML = `
-        <div class="flex items-center justify-center py-12">
-          <div class="text-center">
-            <i class="fas fa-exclamation-circle text-2xl text-danger mb-2"></i>
-            <p class="text-faint">Failed to load settings</p>
-          </div>
-        </div>
-      `;
+      view.error(categoryId);
     }
   }
 
-  /**
-   * Render category content
-   * @param {string} categoryId - Category ID
-   */
-  function renderCategoryContent(categoryId, options = {}) {
+  const renderers = {
+    account: [renderAccountCategory, attachAccountHandlers],
+    integrations: [renderIntegrationsCategory, attachIntegrationsHandlers],
+    visual: [renderVisualCategory, attachVisualHandlers],
+    preferences: [renderPreferencesCategory, attachPreferencesHandlers],
+    stats: [renderStatsCategory, attachStatsHandlers],
+    admin: [renderAdminCategory, attachAdminHandlers],
+  };
+
+  function renderCategoryContent(categoryId) {
     if (currentCategory !== categoryId) return;
-    const skipAnimation = options.skipAnimation === true;
-    const contentEl = document.getElementById('settingsCategoryContent');
-    if (!contentEl) return;
-
-    if (!skipAnimation) {
-      // Re-trigger fade-in animation by removing and adding animation
-      contentEl.style.animation = 'none';
-      // Force reflow to ensure animation restart
-      void contentEl.offsetHeight;
-      contentEl.style.animation = '';
-    }
-
     const data = categoryData[categoryId] || {};
-
-    switch (categoryId) {
-      case 'account':
-        contentEl.innerHTML = renderAccountCategory(data);
-        attachAccountHandlers();
-        break;
-      case 'integrations':
-        contentEl.innerHTML = renderIntegrationsCategory(data);
-        attachIntegrationsHandlers();
-        break;
-      case 'visual':
-        contentEl.innerHTML = renderVisualCategory(data);
-        attachVisualHandlers();
-        break;
-      case 'preferences':
-        contentEl.innerHTML = renderPreferencesCategory(data);
-        attachPreferencesHandlers();
-        break;
-      case 'stats':
-        contentEl.innerHTML = renderStatsCategory(data);
-        attachStatsHandlers();
-        break;
-      case 'admin':
-        contentEl.innerHTML = renderAdminCategory(data);
-        attachAdminHandlers();
-        break;
-    }
-
-    const mainContent = document.querySelector('.settings-drawer-main');
-    if (mainContent) {
-      const savedPosition = categoryScrollPositions[categoryId];
-      mainContent.scrollTop =
-        typeof savedPosition === 'number' ? savedPosition : 0;
-    }
-
-    // Update bottom action bar for mobile
-    updateActionBar(categoryId);
-  }
-
-  /**
-   * Update the bottom action bar with context-appropriate actions
-   * @param {string} categoryId - Current category ID
-   */
-  function updateActionBar(categoryId) {
-    const actionBar = document.getElementById('settingsActionBar');
-    if (!actionBar) return;
-
-    const actions = {
-      account: accountLogoutLink,
-      integrations:
-        '<button class="settings-button" id="actionBarSync"><i class="fas fa-sync-alt mr-2"></i>Sync Services</button>',
-      preferences:
-        '<button class="settings-button" id="actionBarSyncPrefs"><i class="fas fa-sync-alt mr-2"></i>Sync Now</button>',
-      stats:
-        '<button class="settings-button" id="actionBarRefresh"><i class="fas fa-redo mr-2"></i>Refresh</button>',
-      visual: '', // No primary action needed
-      admin: '', // Admin has inline actions
-    };
-
-    actionBar.innerHTML = actions[categoryId] || '';
-
-    // Attach handlers for action bar buttons
-    attachActionBarHandlers(categoryId);
+    const [render, attach] = renderers[categoryId];
+    const unavailable = categoryId === 'admin' && !data.hasData;
+    view.show(categoryId, render(data), unavailable ? null : attach);
   }
 
   /**
@@ -684,17 +567,13 @@ export function createSettingsDrawer(deps = {}) {
     const drawer = document.getElementById('settingsDrawer');
     if (!drawer) return;
 
-    // Attach nav item click handlers
-    document.querySelectorAll('.settings-nav-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const category = btn.dataset.category;
-        // Only allow admin category if user is admin
-        if (category === 'admin' && getCurrentUser()?.role !== 'admin') {
-          return;
-        }
-        switchCategory(category);
+    stateEvents.subscribe('columns:save', showColumnSaveStatus);
+    drawer
+      .querySelector('.settings-drawer-nav')
+      ?.addEventListener('click', (event) => {
+        const item = event.target.closest('[data-category]');
+        if (item) navigate(item.dataset.category);
       });
-    });
 
     // Attach backdrop click handler
     const backdrop = drawer.querySelector('.settings-drawer-backdrop');

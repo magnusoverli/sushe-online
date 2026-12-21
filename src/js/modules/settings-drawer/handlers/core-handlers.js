@@ -11,8 +11,6 @@ export function createSettingsCoreHandlers(deps = {}) {
     deps.win || (typeof window !== 'undefined' ? window : { location: {} });
 
   const {
-    apiCall,
-    showToast,
     categoryData,
     loadCategoryData,
     handleEditEmail,
@@ -33,71 +31,25 @@ export function createSettingsCoreHandlers(deps = {}) {
     handleSetTimeRange,
   } = deps;
 
-  function attachActionBarHandlers(_categoryId) {
-    const syncBtn = doc.getElementById('actionBarSync');
-    const syncPrefsBtn = doc.getElementById('actionBarSyncPrefs');
-    const refreshBtn = doc.getElementById('actionBarRefresh');
-
-    if (syncBtn) {
-      syncBtn.addEventListener('click', async () => {
-        syncBtn.disabled = true;
-        syncBtn.innerHTML =
-          '<i class="fas fa-spinner fa-spin mr-2"></i>Syncing...';
-        try {
-          await apiCall('/api/preferences/sync', { method: 'POST' });
-          showToast('Services synced successfully');
-          delete categoryData.integrations;
-          loadCategoryData('integrations');
-        } catch (_error) {
-          showToast('Failed to sync services', 'error');
-        } finally {
-          syncBtn.disabled = false;
-          syncBtn.innerHTML =
-            '<i class="fas fa-sync-alt mr-2"></i>Sync Services';
-        }
-      });
-    }
-
-    if (syncPrefsBtn) {
-      syncPrefsBtn.addEventListener('click', async () => {
-        syncPrefsBtn.disabled = true;
-        syncPrefsBtn.innerHTML =
-          '<i class="fas fa-spinner fa-spin mr-2"></i>Syncing...';
-        try {
-          await apiCall('/api/preferences/sync', { method: 'POST' });
-          showToast('Preferences synced successfully');
-          delete categoryData.preferences;
-          loadCategoryData('preferences');
-        } catch (_error) {
-          showToast('Failed to sync preferences', 'error');
-        } finally {
-          syncPrefsBtn.disabled = false;
-          syncPrefsBtn.innerHTML =
-            '<i class="fas fa-sync-alt mr-2"></i>Sync Now';
-        }
-      });
-    }
-
-    if (refreshBtn) {
-      refreshBtn.addEventListener('click', async () => {
-        refreshBtn.disabled = true;
-        refreshBtn.innerHTML =
-          '<i class="fas fa-spinner fa-spin mr-2"></i>Refreshing...';
-        try {
-          delete categoryData.stats;
-          await loadCategoryData('stats');
-          showToast('Stats refreshed');
-        } catch (_error) {
-          showToast('Failed to refresh stats', 'error');
-        } finally {
-          refreshBtn.disabled = false;
-          refreshBtn.innerHTML = '<i class="fas fa-redo mr-2"></i>Refresh';
-        }
-      });
-    }
+  function bindEditor(name, save, cancel) {
+    const input = doc.getElementById(name.toLowerCase() + 'Input');
+    if (!input) return;
+    input.addEventListener('input', () => {
+      categoryData.account['temp' + name] = input.value;
+      input.removeAttribute('aria-invalid');
+      doc.getElementById(input.id + 'Error').textContent = '';
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === 'Enter') save();
+      else cancel();
+    });
   }
 
   function attachAccountHandlers() {
+    bindEditor('Email', handleSaveEmail, handleCancelEmail);
+    bindEditor('Username', handleSaveUsername, handleCancelUsername);
     const changeEmailBtn = doc.getElementById('changeEmailBtn');
     const saveEmailBtn = doc.getElementById('saveEmailBtn');
     const cancelEmailBtn = doc.getElementById('cancelEmailBtn');
@@ -141,6 +93,11 @@ export function createSettingsCoreHandlers(deps = {}) {
   }
 
   function attachIntegrationsHandlers() {
+    const connect = (service, force = false) => {
+      const query = new URLSearchParams({ returnTo: '/#music-services' });
+      if (force) query.set('force', 'true');
+      win.location.href = `/auth/${service}?${query}`;
+    };
     const connectSpotifyBtn = doc.getElementById('connectSpotifyBtn');
     const reauthorizeSpotifyBtn = doc.getElementById('reauthorizeSpotifyBtn');
     const disconnectSpotifyBtn = doc.getElementById('disconnectSpotifyBtn');
@@ -149,13 +106,13 @@ export function createSettingsCoreHandlers(deps = {}) {
 
     if (connectSpotifyBtn) {
       connectSpotifyBtn.addEventListener('click', () => {
-        win.location.href = '/auth/spotify';
+        connect('spotify');
       });
     }
 
     if (reauthorizeSpotifyBtn) {
       reauthorizeSpotifyBtn.addEventListener('click', () => {
-        win.location.href = '/auth/spotify?force=true';
+        connect('spotify', true);
       });
     }
 
@@ -167,7 +124,7 @@ export function createSettingsCoreHandlers(deps = {}) {
 
     if (connectTidalBtn) {
       connectTidalBtn.addEventListener('click', () => {
-        win.location.href = '/auth/tidal';
+        connect('tidal');
       });
     }
 
@@ -177,6 +134,21 @@ export function createSettingsCoreHandlers(deps = {}) {
       );
     }
 
+    doc
+      .getElementById('settingsCategoryContent')
+      ?.querySelectorAll('.settings-options')
+      .forEach((options) => {
+        options.addEventListener('focusout', (event) => {
+          if (!options.contains(event.relatedTarget)) options.open = false;
+        });
+        options.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape' || !options.open) return;
+          event.preventDefault();
+          options.open = false;
+          options.querySelector('summary').focus();
+        });
+      });
+
     const musicServiceSelect = doc.getElementById('musicServiceSelect');
     if (musicServiceSelect) {
       musicServiceSelect.addEventListener('change', (e) => {
@@ -185,7 +157,22 @@ export function createSettingsCoreHandlers(deps = {}) {
     }
   }
 
+  function showColumnSaveStatus() {
+    const status = doc.getElementById('columnsStatus');
+    if (!status) return;
+    const message = deps.getColumnSaveStatus();
+    status.textContent = message;
+    if (message === 'Unsaved changes') {
+      const retry = doc.createElement('button');
+      retry.className = 'settings-button ml-2';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', deps.saveColumnVisibility);
+      status.append(retry);
+    }
+  }
+
   function attachVisualHandlers() {
+    showColumnSaveStatus();
     const accentColorInput = doc.getElementById('accentColor');
     if (accentColorInput) {
       accentColorInput.addEventListener('change', (e) => {
@@ -231,6 +218,19 @@ export function createSettingsCoreHandlers(deps = {}) {
   }
 
   function attachPreferencesHandlers() {
+    const root = doc.getElementById('settingsCategoryContent');
+    const breakdowns = root?.querySelectorAll('[data-breakdown]');
+    breakdowns?.forEach((button) =>
+      button.addEventListener('click', () => {
+        categoryData.preferences.breakdown = button.dataset.breakdown;
+        breakdowns.forEach((item) =>
+          item.setAttribute('aria-pressed', String(item === button))
+        );
+        root.querySelectorAll('[data-ranking]').forEach((panel) => {
+          panel.hidden = panel.dataset.ranking !== button.dataset.breakdown;
+        });
+      })
+    );
     const syncBtn = doc.getElementById('syncPreferencesBtn');
     if (syncBtn) {
       syncBtn.addEventListener('click', handleSyncPreferences);
@@ -249,11 +249,16 @@ export function createSettingsCoreHandlers(deps = {}) {
   }
 
   function attachStatsHandlers() {
-    // Stats category is read-only.
+    const button = doc.getElementById('refreshStatsBtn');
+    button?.addEventListener('click', async () => {
+      button.disabled = true;
+      button.textContent = 'Refreshing…';
+      await loadCategoryData('stats');
+    });
   }
 
   return {
-    attachActionBarHandlers,
+    showColumnSaveStatus,
     attachAccountHandlers,
     attachIntegrationsHandlers,
     attachVisualHandlers,

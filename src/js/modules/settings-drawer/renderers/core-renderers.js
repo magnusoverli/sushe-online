@@ -1,363 +1,247 @@
-import { getCurrentUser } from '../../app-state.js';
-import { DEFAULT_ACCENT } from '../../../utils/color-utils.js';
+import { gothicIcon } from '../../../../../templates/gothic-icons.js';
 import { escapeHtml } from '../../../utils/html-utils.js';
-import { renderAccentSwatches } from '../accent-swatches.js';
-/**
- * Core settings drawer renderers.
- *
- * Includes account, integrations, visual, and stats category renderers.
- */
+import { DEFAULT_ACCENT } from '../../../utils/color-utils.js';
+import { accentName, renderAccentSwatches } from '../accent-swatches.js';
+import { action, group, metric, row, timestamp } from './settings-elements.js';
 
-export const accountLogoutLink = `<a href="/logout" class="settings-button inline-flex items-center"><i class="fas fa-sign-out-alt mr-2" aria-hidden="true"></i>Log Out</a>`;
-
-export function createSettingsCoreRenderers(deps = {}) {
-  const categoryData = deps.categoryData || {};
-  const getToggleableColumns = deps.getToggleableColumns || (() => []);
-  const isColumnVisible = deps.isColumnVisible || (() => true);
-
-  function renderAccountCategory(data) {
-    const accountState = categoryData.account || {};
-    const isEditingUsername = accountState.editingUsername || false;
-    const isEditingEmail = accountState.editingEmail || false;
-    const usernameValue = escapeHtml(
-      accountState.tempUsername ?? data.username
+function editRow(name, value, draft) {
+  const email = name === 'Email';
+  const id = email ? 'emailInput' : 'usernameInput';
+  if (!draft[`editing${name}`]) {
+    const edit = action(
+      email ? 'changeEmailBtn' : 'editUsernameBtn',
+      'Edit',
+      false,
+      `Edit ${name.toLowerCase()}`
     );
-    const emailValue = escapeHtml(accountState.tempEmail ?? data.email);
-
-    let memberSince = 'Unknown';
-    if (data.createdAt) {
-      try {
-        const date = new Date(data.createdAt);
-        const dateFormat = getCurrentUser()?.dateFormat || 'MM/DD/YYYY';
-        if (dateFormat === 'DD/MM/YYYY') {
-          memberSince = date.toLocaleDateString('en-GB');
-        } else {
-          memberSince = date.toLocaleDateString('en-US');
-        }
-      } catch (_e) {
-        memberSince = 'Unknown';
-      }
-    }
-
-    const roleDisplay =
-      data.role === 'admin'
-        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-yellow-900/50 text-yellow-400 text-xs rounded-sm border border-yellow-600/30"><i class="fas fa-shield-alt"></i>Administrator</span>'
-        : 'User';
-
-    const isAdmin = data.role === 'admin';
-
-    return `
-      <div class="space-y-6">
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Account information</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Email</label>
-                ${
-                  isEditingEmail
-                    ? `<input type="email" id="emailInput" value="${emailValue}" class="settings-input" />`
-                    : `<p class="settings-description">${escapeHtml(data.email) || 'Not set'}</p>`
-                }
-              </div>
-              <div class="settings-row-control">
-                ${
-                  isEditingEmail
-                    ? `<button id="saveEmailBtn" class="settings-button">Save</button>
-                     <button id="cancelEmailBtn" class="settings-button ml-2">Cancel</button>`
-                    : `<button id="changeEmailBtn" class="settings-button">Change</button>`
-                }
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Username</label>
-                ${
-                  isEditingUsername
-                    ? `<input type="text" id="usernameInput" value="${usernameValue}" class="settings-input" maxlength="30" />`
-                    : `<p class="settings-description">${escapeHtml(data.username) || 'Not set'}</p>`
-                }
-              </div>
-              <div class="settings-row-control">
-                ${
-                  isEditingUsername
-                    ? `<button id="saveUsernameBtn" class="settings-button">Save</button>
-                     <button id="cancelUsernameBtn" class="settings-button ml-2">Cancel</button>`
-                    : `<button id="editUsernameBtn" class="settings-button">Edit</button>`
-                }
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Role</label>
-                <p class="settings-description">${roleDisplay}</p>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Member Since</label>
-                <p class="settings-description">${memberSince}</p>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Password</label>
-                <p class="settings-description">Last changed: Never</p>
-              </div>
-              <button id="changePasswordBtn" class="settings-button">
-                Change Password
-              </button>
-            </div>
-            <div class="hidden lg:block">${accountLogoutLink}</div>
-          </div>
-        </div>
-        ${
-          !isAdmin
-            ? `
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Admin access</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Request Admin Access</label>
-                <p class="settings-description">Enter the admin code to request administrator privileges</p>
-              </div>
-              <div class="settings-row-control">
-                <input type="text" id="adminCodeInput" class="settings-input" placeholder="Admin code" maxlength="8" style="text-transform: uppercase; width: 150px;" />
-                <button id="requestAdminBtn" class="settings-button ml-2">Submit</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        `
-            : ''
-        }
-      </div>
-    `;
+    return row(name, escapeHtml(value), edit);
   }
+  return `<div class="settings-editor">
+    <label for="${id}" class="settings-label">${name}</label>
+    <input type="${email ? 'email' : 'text'}" id="${id}" value="${escapeHtml(draft[`temp${name}`] ?? value)}"
+      autocomplete="${name.toLowerCase()}" class="settings-input" ${email ? '' : 'maxlength="30"'} aria-describedby="${id}Error">
+    <div class="settings-error" role="alert" id="${id}Error"></div>
+    <div class="settings-row-control">
+      <button type="button" id="cancel${name}Btn" class="settings-quiet">Cancel</button>
+      ${action(`save${name}Btn`, 'Save', true, `Save ${name.toLowerCase()}`)}
+    </div>
+  </div>`;
+}
 
-  function renderIntegrationsCategory(data) {
-    return `
-      <div class="space-y-6">
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Music services</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Spotify</label>
-                <p class="settings-description">Connect to sync your listening data</p>
-              </div>
-              <div class="settings-row-control">
-                ${
-                  data.spotify?.connected
-                    ? `<span class="settings-badge connected">Connected</span>
-                     <button id="reauthorizeSpotifyBtn" class="settings-button ml-3" title="Re-login to update permissions">
-                       Reauthorize
-                     </button>
-                     <button id="disconnectSpotifyBtn" class="settings-button settings-button-danger ml-2">
-                       Disconnect
-                     </button>`
-                    : `<button id="connectSpotifyBtn" class="settings-button">
-                       Connect
-                     </button>`
-                }
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Tidal</label>
-                <p class="settings-description">Connect to sync your listening data</p>
-              </div>
-              <div class="settings-row-control">
-                ${
-                  data.tidal?.connected
-                    ? `<span class="settings-badge connected">Connected</span>
-                     <button id="disconnectTidalBtn" class="settings-button settings-button-danger ml-3">
-                       Disconnect
-                     </button>`
-                    : `<button id="connectTidalBtn" class="settings-button">
-                       Connect
-                     </button>`
-                }
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Preferred service</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label" for="musicServiceSelect">Default Music Service</label>
-                <p class="settings-description">Choose your default music service for playback and playlist creation</p>
-              </div>
-              <div class="settings-row-control">
-                <select id="musicServiceSelect" class="settings-select">
-                  <option value="" ${!data.musicService ? 'selected' : ''}>Ask each time</option>
-                  <option value="spotify" ${data.musicService === 'spotify' ? 'selected' : ''} ${!data.spotifyAuth ? 'disabled' : ''}>Spotify</option>
-                  <option value="tidal" ${data.musicService === 'tidal' ? 'selected' : ''} ${!data.tidalAuth ? 'disabled' : ''}>Tidal</option>
-                  <option value="qobuz" ${data.musicService === 'qobuz' ? 'selected' : ''}>Qobuz</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+function adminRequest() {
+  return `<details class="settings-disclosure">
+    <summary>Use an admin code</summary>
+    ${row(
+      'Admin code',
+      '',
+      `<input type="text" id="adminCodeInput" class="settings-input" autocapitalize="characters" maxlength="8" aria-describedby="adminCodeInputError">
+      ${action('requestAdminBtn', 'Submit', true)}`,
+      'adminCodeInput'
+    )}
+    <div class="settings-error" role="alert" id="adminCodeInputError"></div>
+  </details>`;
+}
+
+function connection(service, connected) {
+  const status = `<span class="settings-connection${connected ? ' connected' : ''}">${connected ? 'Connected' : 'Not connected'}</span>`;
+  if (!connected)
+    return row(
+      service,
+      status,
+      action(`connect${service}Btn`, `Connect ${service}`, true)
+    );
+  const reauthorize =
+    service === 'Spotify' ? action('reauthorizeSpotifyBtn', 'Reauthorize') : '';
+  return row(
+    service,
+    status,
+    `${reauthorize}
+    <details class="settings-options">
+      <summary aria-label="${service} options" title="${service} options">${gothicIcon('more')}</summary>
+      <button type="button" class="settings-button settings-button-danger" id="disconnect${service}Btn">Disconnect ${service}</button>
+    </details>`
+  );
+}
+
+function select(id, value, options) {
+  return `<select class="settings-select" id="${id}">${options
+    .map(
+      ([key, label, disabled]) =>
+        `<option value="${key}" ${key === value ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${label}</option>`
+    )
+    .join('')}</select>`;
+}
+
+export function serviceDetails({ musicService, spotifyAuth, tidalAuth }) {
+  const available = [spotifyAuth && 'Spotify', tidalAuth && 'Tidal'].filter(
+    Boolean
+  );
+  const selected = available.find(
+    (name) => name.toLowerCase() === musicService
+  );
+  const fallback = available[0];
+  return {
+    playback:
+      musicService === 'qobuz'
+        ? 'Qobuz opens album links only.'
+        : available.length
+          ? `Automatic playback uses ${fallback}.`
+          : 'Connect Spotify or Tidal to enable playback.',
+    playlists:
+      selected ||
+      (available.length === 2
+        ? 'Ask each time'
+        : available[0] || 'Connect a service'),
+  };
+}
+
+function renderIntegrationsCategory(data) {
+  const { playback, playlists } = serviceDetails(data);
+  const options = [
+    ['', 'Automatic'],
+    ['spotify', 'Spotify', !data.spotifyAuth],
+    ['tidal', 'Tidal', !data.tidalAuth],
+    ['qobuz', 'Qobuz'],
+  ];
+  return (
+    group(
+      'Connections',
+      connection('Spotify', data.spotifyAuth) +
+        connection('Tidal', data.tidalAuth)
+    ) +
+    group(
+      'Defaults',
+      row(
+        'Open albums in',
+        `<span id="playbackHint">${playback}</span>`,
+        select('musicServiceSelect', data.musicService, options),
+        'musicServiceSelect'
+      ) +
+        saveStatus('musicService') +
+        row(
+          'Playlist export',
+          'Available on Spotify and Tidal',
+          `<span class="settings-datum" id="playlistService">${playlists}</span>`
+        )
+    ) +
+    group(
+      'Listening data',
+      row(
+        data.spotifyAuth ? 'Spotify and your lists' : 'Your lists',
+        '',
+        `<button class="settings-quiet" data-open-profile>View profile ${gothicIcon('right')}</button>`
+      )
+    )
+  );
+}
+
+function saveStatus(id) {
+  return `<div class="settings-save" role="status" id="${id}Status"></div>`;
+}
+
+function renderAccent(color) {
+  return `<div class="settings-accent"><div class="settings-label" id="accentName">${accentName(color)}</div>
+    <div class="settings-description settings-datum" id="accentHex">${escapeHtml(color.toUpperCase())}</div>
+    <div class="settings-accent-control">${renderAccentSwatches(color)}
+      <label class="settings-custom" title="Custom accent">${gothicIcon('pen')}
+        <input type="color" id="accentColor" value="${escapeHtml(color)}" aria-label="Custom accent">
+      </label>
+    </div></div>${saveStatus('accentColor')}`;
+}
+
+export function formatExample(field, format) {
+  if (field === 'timeFormat') return format === '12h' ? '9:45 PM' : '21:45';
+  return format === 'DD/MM/YYYY' ? '21/12/2026' : '12/21/2026';
+}
+
+function formatRow(label, field, value, options) {
+  const id = field + 'Select';
+  const sample = `<span class="settings-datum" id="${field}Example">${formatExample(field, value)}</span>`;
+  return row(label, sample, select(id, value, options), id) + saveStatus(field);
+}
+
+function renderStatsCategory({ listCount, totalAlbums, systemStats: stats }) {
+  const incomplete = listCount == null || totalAlbums == null || !stats;
+  const community = stats
+    ? metric('Members', stats.totalUsers) +
+      metric(
+        'Members who updated a list in the past 7 days',
+        stats.activeUsers
+      ) +
+      metric('Administrators', stats.adminUsers) +
+      metric('Lists', stats.totalLists) +
+      metric('Unique albums', stats.totalAlbums)
+    : '';
+  return (
+    group(
+      'Your library',
+      metric('Lists', listCount) + metric('Albums', totalAlbums)
+    ) +
+    group('Community', community) +
+    row(
+      incomplete
+        ? '<span role="alert" class="settings-error">Some statistics are unavailable.</span>'
+        : 'Statistics',
+      '',
+      action('refreshStatsBtn', incomplete ? 'Retry' : 'Refresh')
+    )
+  );
+}
+
+export function createSettingsCoreRenderers({
+  categoryData = {},
+  getToggleableColumns,
+  isColumnVisible,
+} = {}) {
+  function renderAccountCategory(data) {
+    const draft = categoryData.account || {};
+    const memberSince = timestamp(data.createdAt);
+    return (
+      group(
+        'Profile',
+        editRow('Email', data.email, draft) +
+          editRow('Username', data.username, draft) +
+          (memberSince ? row('Member since', memberSince) : '')
+      ) +
+      group(
+        'Security',
+        row('Password', '', action('changePasswordBtn', 'Change password'))
+      ) +
+      group(
+        'Access',
+        row('Role', '', data.role === 'admin' ? 'Administrator' : 'Member') +
+          (data.role === 'admin' ? '' : adminRequest())
+      )
+    );
   }
 
   function renderVisualCategory(data) {
-    return `
-      <div class="space-y-6">
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Appearance</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label" for="accentColor">Accent Color</label>
-                <p class="settings-description">Choose your preferred accent color</p>
-              </div>
-              <div class="settings-row-control settings-accent-control">
-                ${renderAccentSwatches(data.accentColor || DEFAULT_ACCENT)}
-                <input
-                  type="color"
-                  id="accentColor"
-                  value="${data.accentColor || DEFAULT_ACCENT}"
-                  class="settings-color-input"
-                  aria-label="Custom accent color"
-                />
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label" for="timeFormatSelect">Time Format</label>
-                <p class="settings-description">Choose how times are displayed</p>
-              </div>
-              <div class="settings-row-control">
-                <select id="timeFormatSelect" class="settings-select">
-                  <option value="24h" ${data.timeFormat === '12h' ? '' : 'selected'}>24-hour</option>
-                  <option value="12h" ${data.timeFormat === '12h' ? 'selected' : ''}>12-hour</option>
-                </select>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label" for="dateFormatSelect">Date Format</label>
-                <p class="settings-description">Choose how dates are displayed</p>
-              </div>
-              <div class="settings-row-control">
-                <select id="dateFormatSelect" class="settings-select">
-                  <option value="MM/DD/YYYY" ${data.dateFormat === 'DD/MM/YYYY' ? '' : 'selected'}>MM/DD/YYYY</option>
-                  <option value="DD/MM/YYYY" ${data.dateFormat === 'DD/MM/YYYY' ? 'selected' : ''}>DD/MM/YYYY</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Grid columns</h3>
-          <div class="settings-group-content">
-            <div class="settings-row" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
-              <div class="settings-row-label">
-                <label class="settings-label">Visible Columns</label>
-                <p class="settings-description">Choose which columns to show in the desktop album grid</p>
-              </div>
-              <div class="flex flex-wrap gap-2 mt-1" id="columnVisibilityToggles">
-                ${getToggleableColumns()
-                  .map(
-                    (col) => `
-                  <label class="flex items-center gap-2 px-3 py-1.5 bg-gray-900/50 rounded-sm cursor-pointer hover:bg-gray-800/50 transition border border-gray-700/50">
-                    <input type="checkbox" data-settings-column-id="${col.id}"
-                      ${isColumnVisible(col.id) ? 'checked' : ''}
-                      class="w-3.5 h-3.5 rounded-sm border-gray-600 bg-gray-900 cursor-pointer accent-[var(--accent-color)]" />
-                    <span class="text-sm text-gray-300">${col.label}</span>
-                  </label>`
-                  )
-                  .join('')}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderStatsCategory(data) {
-    return `
-      <div class="space-y-6">
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">Statistics</h3>
-          <div class="settings-group-content">
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Lists</label>
-                <p class="settings-description">Total number of lists</p>
-              </div>
-              <div class="settings-row-control">
-                <span class="settings-stat-value">${data.listCount || 0}</span>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-label">
-                <label class="settings-label">Total Albums</label>
-                <p class="settings-description">Albums in your lists</p>
-              </div>
-              <div class="settings-row-control">
-                <span class="settings-stat-value">${data.totalAlbums || 0}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        ${
-          data.systemStats
-            ? `
-        <div class="settings-group">
-          <h3 class="settings-group-title display-title">System statistics</h3>
-          <div class="settings-group-content">
-            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-              <div class="preferences-stat-card">
-                <div class="text-blue-400 mb-2">
-                  <i class="fas fa-users text-xl"></i>
-                </div>
-                <div class="text-2xl font-bold text-white mb-1">${data.systemStats.totalUsers || 0}</div>
-                <div class="text-xs text-gray-400 uppercase tracking-wide">Users</div>
-              </div>
-              <div class="preferences-stat-card">
-                <div class="text-purple-400 mb-2">
-                  <i class="fas fa-list text-xl"></i>
-                </div>
-                <div class="text-2xl font-bold text-white mb-1">${data.systemStats.totalLists || 0}</div>
-                <div class="text-xs text-gray-400 uppercase tracking-wide">Lists</div>
-              </div>
-              <div class="preferences-stat-card">
-                <div class="text-green-400 mb-2">
-                  <i class="fas fa-compact-disc text-xl"></i>
-                </div>
-                <div class="text-2xl font-bold text-white mb-1">${data.systemStats.totalAlbums || 0}</div>
-                <div class="text-xs text-gray-400 uppercase tracking-wide">Albums</div>
-              </div>
-              <div class="preferences-stat-card">
-                <div class="text-yellow-400 mb-2">
-                  <i class="fas fa-shield-alt text-xl"></i>
-                </div>
-                <div class="text-2xl font-bold text-white mb-1">${data.systemStats.adminUsers || 0}</div>
-                <div class="text-xs text-gray-400 uppercase tracking-wide">Admins</div>
-              </div>
-              <div class="preferences-stat-card">
-                <div class="text-accent mb-2">
-                  <i class="fas fa-user-check text-xl"></i>
-                </div>
-                <div class="text-2xl font-bold text-white mb-1">${data.systemStats.activeUsers || 0}</div>
-                <div class="text-xs text-gray-400 uppercase tracking-wide">Active (7d)</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        `
-            : ''
-        }
-      </div>
-    `;
+    const columns = getToggleableColumns()
+      .map(
+        ({ id, label }) =>
+          `<label><input type="checkbox" data-settings-column-id="${escapeHtml(id)}" ${isColumnVisible(id) ? 'checked' : ''}>${escapeHtml(label)}</label>`
+      )
+      .join('');
+    return (
+      group('Accent color', renderAccent(data.accentColor || DEFAULT_ACCENT)) +
+      group(
+        'Date and time',
+        formatRow('Time format', 'timeFormat', data.timeFormat, [
+          ['24h', '24-hour'],
+          ['12h', '12-hour'],
+        ]) +
+          formatRow('Date format', 'dateFormat', data.dateFormat, [
+            ['MM/DD/YYYY', 'MM/DD/YYYY'],
+            ['DD/MM/YYYY', 'DD/MM/YYYY'],
+          ])
+      ) +
+      group(
+        'Desktop columns',
+        `<div id="columnVisibilityToggles">${columns}</div>
+        <p class="settings-description">Applies to all desktop album lists.</p>${saveStatus('columns')}`
+      ) +
+      '<p class="settings-description">Changes save automatically.</p>'
+    );
   }
 
   return {

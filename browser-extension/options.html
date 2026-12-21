@@ -38,7 +38,7 @@
             class="g-rule-thorn"
             d="M0 10H68M92 10H160M8 10L4 6M20 10L16 14M32 10L28 6M128 10L132 6M140 10L144 14M152 10L156 6M58 10L54 6M102 10L106 6"
           />
-          <path class="g-rule-gem" d="M80 1L85 10L80 19L75 10Z" />
+          <path class="g-rule-gem" d="M68 10L80 5.875L92 10L80 14.125Z" />
         </svg>
         <span class="g-rule-line"></span>
       </div>
@@ -74,18 +74,21 @@
             Enter the instance origin without a path. Use HTTPS, or HTTP for
             localhost development.
           </p>
-          <ul class="example-list" aria-label="URL examples">
-            <li>
-              <button type="button" class="example-code" data-example-url>
-                https://sushe.example.com
-              </button>
-            </li>
-            <li>
-              <button type="button" class="example-code" data-example-url>
-                http://localhost:3000
-              </button>
-            </li>
-          </ul>
+          <details id="urlExamples" open>
+            <summary>URL examples</summary>
+            <ul class="example-list" aria-label="URL examples">
+              <li>
+                <button type="button" class="example-code" data-example-url>
+                  https://sushe.example.com
+                </button>
+              </li>
+              <li>
+                <button type="button" class="example-code" data-example-url>
+                  http://localhost:3000
+                </button>
+              </li>
+            </ul>
+          </details>
           <div
             id="status"
             class="status"
@@ -157,17 +160,17 @@
           </div>
         </section>
 
-        <section class="section" aria-labelledby="howTitle">
-          <h2 id="howTitle" class="g-eyebrow">How it works</h2>
+        <details id="setupHelp" class="section" open>
+          <summary class="g-eyebrow">How it works</summary>
           <ol class="steps">
             <li>Right-click an album cover or link on RateYourMusic.</li>
             <li>Choose Add to SuShe Online, then the list.</li>
             <li>
-              Albums already in your lists get a SuShe mark on RateYourMusic;
+              Albums already in your lists get a SuShe mark on RateYourMusic.
               click it to open the album in SuShe Online.
             </li>
           </ol>
-        </section>
+        </details>
       </div>
       <p id="version" class="options-foot"></p>
     </main>

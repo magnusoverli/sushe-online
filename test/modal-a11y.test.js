@@ -28,6 +28,20 @@ describe('modal-a11y', () => {
     assert.deepStrictEqual(getFocusable({}), []);
   });
 
+  it('keeps disclosure summaries reachable while omitting inactive setup steps', async () => {
+    const { getFocusable } = await load();
+    const summary = focusableMock('summary');
+    const inert = {
+      ...focusableMock('inert'),
+      closest: (selector) => selector === '[inert]',
+    };
+    const focusable = getFocusable({
+      querySelectorAll: (selector) =>
+        selector.includes('summary') ? [summary, inert] : [inert],
+    });
+    assert.deepStrictEqual(focusable, [summary]);
+  });
+
   it('activate focuses the first focusable and records the opener', async () => {
     const { createFocusManager } = await load();
     const first = focusableMock('first');

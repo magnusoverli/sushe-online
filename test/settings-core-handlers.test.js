@@ -39,44 +39,19 @@ describe('settings core handlers', () => {
     createSettingsCoreHandlers = module.createSettingsCoreHandlers;
   });
 
-  it('handles action-bar service sync and refresh wiring', async () => {
-    const syncBtn = createElement();
-    const refreshBtn = createElement();
-    const doc = createDocument({
-      actionBarSync: syncBtn,
-      actionBarRefresh: refreshBtn,
-    });
-
-    const apiCalls = [];
-    const toasts = [];
-    const loadedCategories = [];
-    const categoryData = { integrations: { ok: true }, stats: { ok: true } };
-
+  it('refreshes statistics without discarding visible counts or claiming success', async () => {
+    const button = createElement();
+    const loaded = [];
+    const categoryData = { stats: { listCount: 4 } };
     const handlers = createSettingsCoreHandlers({
-      doc,
-      win: { location: { href: '' } },
-      apiCall: async (...args) => apiCalls.push(args),
-      showToast: (...args) => toasts.push(args),
+      doc: createDocument({ refreshStatsBtn: button }),
       categoryData,
-      loadCategoryData: async (categoryId) => loadedCategories.push(categoryId),
+      loadCategoryData: async (id) => loaded.push(id),
     });
-
-    handlers.attachActionBarHandlers('integrations');
-
-    await syncBtn.listeners.click();
-    await refreshBtn.listeners.click();
-
-    assert.deepStrictEqual(apiCalls[0], [
-      '/api/preferences/sync',
-      { method: 'POST' },
-    ]);
-    assert.deepStrictEqual(loadedCategories, ['integrations', 'stats']);
-    assert.deepStrictEqual(toasts[0], ['Services synced successfully']);
-    assert.deepStrictEqual(toasts[1], ['Stats refreshed']);
-    assert.strictEqual(categoryData.integrations, undefined);
-    assert.strictEqual(categoryData.stats, undefined);
-    assert.match(syncBtn.innerHTML, /Sync Services/);
-    assert.match(refreshBtn.innerHTML, /Refresh/);
+    handlers.attachStatsHandlers();
+    await button.listeners.click();
+    assert.deepStrictEqual(loaded, ['stats']);
+    assert.strictEqual(categoryData.stats.listCount, 4);
   });
 
   it('wires integration redirects and disconnect/music-service callbacks', async () => {
@@ -105,7 +80,9 @@ describe('settings core handlers', () => {
     await disconnectTidalBtn.listeners.click();
     musicServiceSelect.listeners.change({ target: { value: 'qobuz' } });
 
-    assert.strictEqual(win.location.href, '/auth/spotify');
+    const url = new URL(win.location.href, 'https://example.com');
+    assert.strictEqual(url.pathname, '/auth/spotify');
+    assert.strictEqual(url.searchParams.get('returnTo'), '/#music-services');
     assert.deepStrictEqual(disconnectCalls, ['tidal']);
     assert.deepStrictEqual(serviceSelections, ['qobuz']);
   });

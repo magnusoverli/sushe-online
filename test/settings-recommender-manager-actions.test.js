@@ -107,11 +107,12 @@ describe('settings recommender manager actions', () => {
 
   it('saves recommender updates and reloads admin data', async () => {
     const cancelBtn = createElement();
-    const saveBtn = createElement();
+    const saveBtn = createElement({ textContent: 'Save changes' });
     const selectAllBtn = createElement();
     const deselectAllBtn = createElement();
-    const countContainer = createElement();
-    const countEl = createElement({ parentElement: countContainer });
+    const countEl = createElement();
+    const selected = createElement();
+    const members = createElement();
     const checkbox = createElement({
       dataset: { userId: 'u1' },
       checked: false,
@@ -123,6 +124,9 @@ describe('settings recommender manager actions', () => {
         const map = {
           '#cancelRecommenderBtn-2024': cancelBtn,
           '#saveRecommenderBtn-2024': saveBtn,
+          '#recommender-count-2024': countEl,
+          '#recommender-members': members,
+          'input[value="selected"]': selected,
           '#selectAllRecsBtn-2024': selectAllBtn,
           '#deselectAllRecsBtn-2024': deselectAllBtn,
           '.settings-modal-body': body,
@@ -130,6 +134,7 @@ describe('settings recommender manager actions', () => {
         return map[selector] || null;
       },
       querySelectorAll(selector) {
+        if (selector === 'input') return [selected, checkbox];
         if (selector === '.recommender-checkbox') return [checkbox];
         return [];
       },
@@ -190,11 +195,17 @@ describe('settings recommender manager actions', () => {
 
     await actions.handleShowRecommenderManager(2024);
 
+    assert.strictEqual(members.hidden, true);
+    selected.checked = true;
+    selected.listeners.change();
+    assert.strictEqual(members.hidden, false);
+    assert.strictEqual(saveBtn.disabled, true);
+    assert.match(countEl.textContent, /at least one/);
     checkbox.checked = true;
     checkbox.listeners.change();
     assert.strictEqual(saveBtn.disabled, false);
     assert.strictEqual(saveBtn.textContent, 'Save changes');
-    assert.match(countContainer.innerHTML, /1<\/span> of 1 users selected/);
+    assert.strictEqual(countEl.textContent, '1 of 1 selected');
 
     await saveBtn.listeners.click();
 
