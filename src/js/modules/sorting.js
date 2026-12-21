@@ -124,14 +124,12 @@ export function createSorting(deps = {}) {
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
 
-      // Native desktop drag images are frozen snapshots. A DOM clone can
-      // follow each new rank without displacing the rows in the scroller.
+      // Native drag images are frozen. Show the live rank in the destination
+      // slot and omit the original number from the browser's snapshot.
       ...(ranked &&
         !isMobile && {
-          forceFallback: true,
-          fallbackOnBody: true,
-          fallbackTolerance: MOBILE_DRAG_OPTIONS.fallbackTolerance,
-          fallbackClass: 'album-rank-drag',
+          ghostClass: 'album-rank-slot',
+          dragClass: 'album-rank-snapshot',
         }),
 
       // Touch-and-hold configuration for mobile

@@ -112,11 +112,35 @@ test.describe('Personal main list ranks', () => {
       await page.mouse.down();
       await page.mouse.move(x, first.y + first.height / 2 + 12, { steps: 3 });
       const ghost = page.locator(
-        mobile ? '.sortable-ghost-layer .sortable-fallback' : '.album-rank-drag'
+        mobile ? '.sortable-ghost-layer .sortable-fallback' : '.album-rank-slot'
       );
       await expect(ghost).toBeVisible();
-      await page.mouse.move(x, last.y + last.height * 0.85, { steps: 8 });
-      await expect(ghost.locator(rank)).toHaveText('3');
+      if (!mobile) {
+        await expect(ghost.locator(rank)).toHaveCSS('opacity', '1');
+        await expect(
+          ghost.locator(':scope > :not(.position-cell)').first()
+        ).toHaveCSS('opacity', '0');
+        expect(
+          await page.evaluate(
+            () =>
+              document.getElementById('albumContainer')._sortable
+                .nativeDraggable
+          )
+        ).toBe(true);
+      }
+      // Keep moving over the target while Sortable animates the previous swap.
+      async function moveToRank(y, expected) {
+        await page.mouse.move(x, y, { steps: 8 });
+        let offset = 0;
+        await expect
+          .poll(async () => {
+            await page.mouse.move(x + offset, y);
+            offset = 1 - offset;
+            return (await ghost.locator(rank).textContent()).trim();
+          })
+          .toBe(String(expected));
+      }
+      await moveToRank(last.y + last.height * 0.85, 3);
       await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
       await expect(
         rows.last().locator(mobile ? '.album-card' : ':scope')
@@ -127,8 +151,7 @@ test.describe('Personal main list ranks', () => {
           /medal-bronze/
         );
       // Reverse direction without releasing the pointer.
-      await page.mouse.move(x, first.y + first.height * 1.4, { steps: 8 });
-      await expect(ghost.locator(rank)).toHaveText('2');
+      await moveToRank(first.y + first.height * 1.4, 2);
       await expect(rows.locator(rank)).toHaveText(['1', '2', '3']);
       if (mobile)
         await expect(ghost.locator(rank)).toHaveAttribute(
