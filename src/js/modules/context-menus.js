@@ -7,6 +7,7 @@
  * @module context-menus
  */
 
+import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { positionContextMenu, hideListContextMenus } from './context-menu.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
@@ -84,6 +85,22 @@ export function createContextMenus(deps = {}) {
     logger: console,
   });
 
+  const submenus = createContextSubmenuController({
+    contextMenuId: 'contextMenu',
+    branches: [
+      {
+        triggerId: 'downloadListOption',
+        submenuIds: ['downloadListSubmenu'],
+        onShow: showDownloadListSubmenu,
+      },
+      {
+        triggerId: 'moveListOption',
+        submenuIds: ['moveListSubmenu'],
+        onShow: showMoveListSubmenu,
+      },
+    ],
+  });
+
   function hideAllContextMenus() {
     hideListContextMenus(getCurrentList);
   }
@@ -108,7 +125,7 @@ export function createContextMenus(deps = {}) {
     // Build submenu with download options
     submenu.innerHTML = LIST_DOWNLOADS.map(
       ({ format, icon }) => `
-      <button class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-download-action="${format}">
+      <button class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-download-action="${format}">
         <i class="fas ${icon} mr-2 w-4 text-center"></i>Download as ${format.toUpperCase()}
       </button>`
     ).join('');
@@ -172,12 +189,7 @@ export function createContextMenus(deps = {}) {
     )
       return;
 
-    // Handle download option click - show submenu
-    downloadOption.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      showDownloadListSubmenu();
-    };
+    submenus.initialize();
 
     // Handle rename option click
     renameOption.onclick = () => {
@@ -223,126 +235,6 @@ export function createContextMenus(deps = {}) {
 
       await listMenuActions.deleteList(currentContextList);
     };
-
-    // Get submenu elements
-    const moveListOption = document.getElementById('moveListOption');
-    const moveListSubmenu = document.getElementById('moveListSubmenu');
-    const downloadSubmenu = document.getElementById('downloadListSubmenu');
-
-    // Define all submenu timeout variables and helper functions FIRST
-    // (before they're used in event handlers)
-    let downloadSubmenuTimeout;
-    let moveListSubmenuTimeout;
-
-    const hideDownloadSubmenu = () => {
-      downloadSubmenuTimeout = setTimeout(() => {
-        if (downloadSubmenu) {
-          downloadSubmenu.classList.add('hidden');
-          downloadOption.classList.remove('bg-gray-700', 'text-white');
-        }
-      }, 100);
-    };
-
-    const cancelHideDownloadSubmenu = () => {
-      if (downloadSubmenuTimeout) clearTimeout(downloadSubmenuTimeout);
-    };
-
-    const hideMoveListSubmenu = () => {
-      moveListSubmenuTimeout = setTimeout(() => {
-        if (moveListSubmenu) {
-          moveListSubmenu.classList.add('hidden');
-          if (moveListOption) {
-            moveListOption.classList.remove('bg-gray-700', 'text-white');
-          }
-        }
-      }, 100);
-    };
-
-    const cancelHideMoveListSubmenu = () => {
-      if (moveListSubmenuTimeout) clearTimeout(moveListSubmenuTimeout);
-    };
-
-    // Now set up event handlers that use these functions
-
-    // Handle move list option - show collection submenu
-    if (moveListOption && moveListSubmenu) {
-      moveListOption.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        showMoveListSubmenu();
-      };
-
-      // Show submenu on mouse enter
-      moveListOption.addEventListener('mouseenter', () => {
-        cancelHideMoveListSubmenu();
-        // Also hide download submenu when entering move option
-        hideDownloadSubmenu();
-        const currentContextList = getContextList();
-        if (currentContextList) {
-          showMoveListSubmenu();
-        }
-      });
-
-      // Hide submenu when mouse leaves the option (unless moving to submenu)
-      moveListOption.addEventListener('mouseleave', (e) => {
-        const toSubmenu =
-          moveListSubmenu &&
-          (e.relatedTarget === moveListSubmenu ||
-            moveListSubmenu.contains(e.relatedTarget));
-        if (!toSubmenu) {
-          hideMoveListSubmenu();
-        }
-      });
-
-      // Submenu mouse handlers
-      moveListSubmenu.addEventListener('mouseenter', cancelHideMoveListSubmenu);
-      moveListSubmenu.addEventListener('mouseleave', hideMoveListSubmenu);
-    }
-
-    // Handle download option submenu
-    if (downloadSubmenu) {
-      // Show submenu on mouse enter
-      downloadOption.addEventListener('mouseenter', () => {
-        cancelHideDownloadSubmenu();
-        // Also hide move list submenu when entering download option
-        hideMoveListSubmenu();
-        showDownloadListSubmenu();
-      });
-
-      // Hide submenu when mouse leaves the option (unless moving to submenu)
-      downloadOption.addEventListener('mouseleave', (e) => {
-        const toSubmenu =
-          downloadSubmenu &&
-          (e.relatedTarget === downloadSubmenu ||
-            downloadSubmenu.contains(e.relatedTarget));
-        if (!toSubmenu) {
-          hideDownloadSubmenu();
-        }
-      });
-
-      // Submenu mouse handlers
-      downloadSubmenu.addEventListener('mouseenter', cancelHideDownloadSubmenu);
-      downloadSubmenu.addEventListener('mouseleave', hideDownloadSubmenu);
-    }
-
-    // Hide all submenus when mouse leaves context menu entirely
-    contextMenu.addEventListener('mouseleave', (e) => {
-      const toDownloadSubmenu =
-        downloadSubmenu &&
-        (e.relatedTarget === downloadSubmenu ||
-          downloadSubmenu.contains(e.relatedTarget));
-      const toMoveListSubmenu =
-        moveListSubmenu &&
-        (e.relatedTarget === moveListSubmenu ||
-          moveListSubmenu.contains(e.relatedTarget));
-
-      if (!toDownloadSubmenu) {
-        hideDownloadSubmenu();
-      }
-      if (!toMoveListSubmenu) {
-        hideMoveListSubmenu();
-      }
-    });
   }
 
   /**
@@ -390,7 +282,7 @@ export function createContextMenus(deps = {}) {
 
         html += `
           <button 
-            class="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-white transition-colors whitespace-nowrap ${disabledClass}"
+            class="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-white whitespace-nowrap ${disabledClass}"
             data-group-id="${escapeHtml(collection._id)}"
             data-group-name="${safeName}"
             ${isCurrentGroup ? 'disabled' : ''}

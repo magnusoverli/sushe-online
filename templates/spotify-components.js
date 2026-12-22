@@ -121,20 +121,20 @@ function createSpotifyComponents(deps) {
   
   <!-- Context Menu for Recommendation Albums -->
   <div id="recommendationContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
-    <button id="playRecommendationOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap relative">
+    <button id="playRecommendationOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap relative">
       <span><i class="fas fa-play mr-2 w-4 text-center"></i>Play album</span>
       <i class="fas fa-chevron-right text-xs text-ornament ml-4"></i>
     </button>
-    <button id="addToListOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap relative">
+    <button id="addToListOption" class="w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap relative">
       <span><i class="fas fa-plus mr-2 w-4 text-center"></i>Add to List...</span>
       <i class="fas fa-chevron-right text-xs text-ornament ml-4"></i>
     </button>
     <div class="recommendation-owner-divider hidden context-menu-divider"></div>
-    <button id="editReasoningOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap">
+    <button id="editReasoningOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap">
       <i class="fas fa-edit mr-2 w-4 text-center"></i>Edit Reasoning
     </button>
     <div class="recommendation-admin-divider hidden context-menu-divider"></div>
-    <button id="removeRecommendationOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-danger transition-colors whitespace-nowrap">
+    <button id="removeRecommendationOption" class="hidden w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-danger whitespace-nowrap">
       <i class="fas fa-times mr-2 w-4 text-center"></i>Remove from Recommendations
     </button>
   </div>
@@ -151,10 +151,10 @@ function createSpotifyComponents(deps) {
   
   <!-- Context Menu for Categories (Groups) -->
   <div id="categoryContextMenu" class="hidden fixed bg-gray-800 border border-gray-700 rounded-md shadow-lg py-1 z-50">
-    <button id="renameCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap">
+    <button id="renameCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap">
       <i class="fas fa-edit mr-2 w-4 text-center"></i>Rename
     </button>
-    <button id="deleteCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-danger transition-colors whitespace-nowrap">
+    <button id="deleteCategoryOption" class="w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-danger whitespace-nowrap">
       <i class="fas fa-trash mr-2 w-4 text-center"></i>Delete
     </button>
   </div>

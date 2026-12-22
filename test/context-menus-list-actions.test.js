@@ -30,7 +30,9 @@ function createElement() {
     dataset: {},
     style: {},
     innerHTML: '',
-    addEventListener() {},
+    addEventListener(name, handler) {
+      if (name === 'click') this.onclick = handler;
+    },
     removeEventListener() {},
     getBoundingClientRect: () => ({
       top: 0,
@@ -170,6 +172,7 @@ describe('desktop list context menu', () => {
     }).initializeContextMenu();
 
     const openMoveSubmenu = () => {
+      elements.get('contextMenu').classList.remove('hidden');
       elements.get('moveListOption').onclick(clickEvent());
       return elements.get('moveListSubmenu');
     };

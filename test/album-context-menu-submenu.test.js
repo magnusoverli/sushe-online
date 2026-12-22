@@ -97,6 +97,30 @@ describe('album context menu submenu controller wiring', async () => {
   });
 
   for (const action of ['Move', 'Copy']) {
+    it(`ignores outdated ${action} lock checks after leaving and reopening`, async (t) => {
+      const first = Promise.withResolvers();
+      const second = Promise.withResolvers();
+      const checks = [first.promise, second.promise];
+      const { elements, createContextSubmenuController } = setup(t, {
+        getLockedYears: () => checks.shift(),
+      });
+      const { branches } =
+        createContextSubmenuController.mock.calls[0].arguments[0];
+      const branch = branches.find(
+        ({ triggerId }) => triggerId === action.toLowerCase() + 'AlbumOption'
+      );
+      const years = elements['album' + action + 'Submenu'];
+      const abandoned = branch.onShow();
+      branch.onHide();
+      const current = branch.onShow();
+      first.resolve([]);
+      await abandoned;
+      assert.ok(years.classList.contains('hidden'));
+      second.resolve([]);
+      await current;
+      assert.ok(!years.classList.contains('hidden'));
+    });
+
     it(`opens the ${action} year submenu and clears highlighting on hide`, async (t) => {
       const { elements, createContextSubmenuController } = setup(t, {
         getLists: () => ({

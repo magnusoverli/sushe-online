@@ -1,5 +1,5 @@
 import { audioButton } from './my-audio/player.js';
-import { placeSubmenu } from '../utils/submenu-position.js';
+import { createYearSubmenu } from '../utils/year-submenu.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { attachMobileAction } from './mobile-gestures.js';
 import { stateEvents } from './state-events.js';
@@ -102,11 +102,7 @@ export function createRecommendations(deps = {}) {
   let requestGeneration = 0;
   let visibleRecommendations = null;
 
-  /** Currently highlighted year in add-to-list recommendation submenu */
-  let currentRecommendationAddHighlightedYear = null;
-
-  /** Timeout for hiding recommendation add-to-list submenu */
-  let recommendationAddListsHideTimeout = null;
+  const addYears = createYearSubmenu(getLockedYears);
 
   /** Shared submenu controller instance for recommendation context menu */
   let recommendationSubmenuController = null;
@@ -407,13 +403,6 @@ export function createRecommendations(deps = {}) {
     });
   }
 
-  function clearRecommendationAddListsHideTimeout() {
-    if (recommendationAddListsHideTimeout) {
-      clearTimeout(recommendationAddListsHideTimeout);
-      recommendationAddListsHideTimeout = null;
-    }
-  }
-
   function hideRecommendationPlaySubmenu() {
     document.getElementById('playAlbumSubmenu')?.classList.add('hidden');
     document
@@ -422,7 +411,7 @@ export function createRecommendations(deps = {}) {
   }
 
   function hideRecommendationAddSubmenus() {
-    clearRecommendationAddListsHideTimeout();
+    addYears.reset();
 
     document
       .getElementById('recommendationAddSubmenu')
@@ -433,17 +422,6 @@ export function createRecommendations(deps = {}) {
     document
       .getElementById('addToListOption')
       ?.classList.remove('bg-gray-700', 'text-white');
-
-    const yearMenu = document.getElementById('recommendationAddSubmenu');
-    if (currentRecommendationAddHighlightedYear && yearMenu) {
-      yearMenu
-        .querySelector(
-          `[data-add-year="${currentRecommendationAddHighlightedYear}"]`
-        )
-        ?.classList.remove('bg-gray-700', 'text-white');
-    }
-
-    currentRecommendationAddHighlightedYear = null;
   }
 
   function hideRecommendationSubmenus() {
@@ -1374,25 +1352,18 @@ export function createRecommendations(deps = {}) {
   /**
    * Show the add-to-list submenu with years.
    */
-  async function showRecommendationAddSubmenu() {
-    await getLockedYears();
-    const submenu = document.getElementById('recommendationAddSubmenu');
-    const listsSubmenu = document.getElementById(
-      'recommendationAddListsSubmenu'
-    );
-    const addToListOption = document.getElementById('addToListOption');
-    const contextMenu = document.getElementById('recommendationContextMenu');
+  function showRecommendationAddSubmenu() {
+    return addYears.open({
+      parent: document.getElementById('recommendationContextMenu'),
+      trigger: document.getElementById('addToListOption'),
+      years: document.getElementById('recommendationAddSubmenu'),
+      lists: document.getElementById('recommendationAddListsSubmenu'),
+      selector: '[data-add-year]',
+      renderYears: renderRecommendationYears,
+    });
+  }
 
-    if (!submenu || !addToListOption || !contextMenu) return;
-
-    if (listsSubmenu) {
-      listsSubmenu.classList.add('hidden');
-    }
-
-    currentRecommendationAddHighlightedYear = null;
-
-    addToListOption.classList.add('bg-gray-700', 'text-white');
-
+  function renderRecommendationYears(submenu) {
     const { listsByYear: lby, sortedYears } = groupUserListsForAdd();
 
     if (sortedYears.length === 0) {
@@ -1402,7 +1373,7 @@ export function createRecommendations(deps = {}) {
       submenu.innerHTML = sortedYears
         .map(
           (year) => `
-          <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-add-year="${year}">
+          <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-add-year="${year}">
             <span>${year}</span>
             <i class="fas fa-chevron-right text-xs ml-3 text-ornament"></i>
           </button>
@@ -1410,47 +1381,11 @@ export function createRecommendations(deps = {}) {
         )
         .join('');
 
-      submenu.querySelectorAll('[data-add-year]').forEach((btn) => {
-        btn.addEventListener('mouseenter', () => {
-          if (recommendationAddListsHideTimeout) {
-            clearTimeout(recommendationAddListsHideTimeout);
-            recommendationAddListsHideTimeout = null;
-          }
-          const year = btn.dataset.addYear;
-          showRecommendationAddListsSubmenu(year, btn, lby);
-        });
-
-        btn.addEventListener('mouseleave', (e) => {
-          const listsMenu = document.getElementById(
-            'recommendationAddListsSubmenu'
-          );
-          const toListsSubmenu =
-            listsMenu &&
-            (e.relatedTarget === listsMenu ||
-              listsMenu.contains(e.relatedTarget));
-
-          if (!toListsSubmenu) {
-            recommendationAddListsHideTimeout = setTimeout(() => {
-              if (listsMenu) listsMenu.classList.add('hidden');
-              btn.classList.remove('bg-gray-700', 'text-white');
-              currentRecommendationAddHighlightedYear = null;
-            }, 100);
-          }
-        });
-      });
+      return (button) => renderRecommendationLists(lby[button.dataset.addYear]);
     }
-
-    const optionRect = addToListOption.getBoundingClientRect();
-    const menuRect = contextMenu.getBoundingClientRect();
-
-    placeSubmenu(submenu, menuRect, optionRect.top);
-    submenu.classList.remove('hidden');
   }
 
-  /**
-   * Show the lists submenu for a specific year.
-   */
-  function showRecommendationAddListsSubmenu(year, yearButton, listsByYear) {
+  function renderRecommendationLists(yearLists) {
     const listsSubmenu = document.getElementById(
       'recommendationAddListsSubmenu'
     );
@@ -1458,32 +1393,10 @@ export function createRecommendations(deps = {}) {
 
     if (!listsSubmenu || !yearSubmenu) return;
 
-    if (
-      currentRecommendationAddHighlightedYear &&
-      currentRecommendationAddHighlightedYear !== year
-    ) {
-      const prevBtn = yearSubmenu.querySelector(
-        `[data-add-year="${currentRecommendationAddHighlightedYear}"]`
-      );
-      if (prevBtn) {
-        prevBtn.classList.remove('bg-gray-700', 'text-white');
-      }
-    }
-
-    yearButton.classList.add('bg-gray-700', 'text-white');
-    currentRecommendationAddHighlightedYear = year;
-
-    const yearLists = listsByYear[year] || [];
-
-    if (yearLists.length === 0) {
-      listsSubmenu.classList.add('hidden');
-      return;
-    }
-
     listsSubmenu.innerHTML = yearLists
       .map(
         (listId) => `
-        <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap w-full" data-add-target-list="${listId}">
+        <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap w-full" data-add-target-list="${listId}">
           <span class="mr-2">\u2022</span>${escapeHtml(getLists()[listId]?.name || listId)}
         </button>
       `
@@ -1506,38 +1419,6 @@ export function createRecommendations(deps = {}) {
         await addRecommendationToList(targetListId);
       });
     });
-
-    listsSubmenu.onmouseenter = clearRecommendationAddListsHideTimeout;
-
-    listsSubmenu.onmouseleave = (e) => {
-      const yearMenu = document.getElementById('recommendationAddSubmenu');
-      const toYearSubmenu =
-        yearMenu &&
-        (e.relatedTarget === yearMenu || yearMenu.contains(e.relatedTarget));
-
-      if (!toYearSubmenu) {
-        recommendationAddListsHideTimeout = setTimeout(() => {
-          listsSubmenu.classList.add('hidden');
-          if (currentRecommendationAddHighlightedYear) {
-            const yearBtn = yearMenu?.querySelector(
-              `[data-add-year="${currentRecommendationAddHighlightedYear}"]`
-            );
-            if (yearBtn) {
-              yearBtn.classList.remove('bg-gray-700', 'text-white');
-            }
-            currentRecommendationAddHighlightedYear = null;
-          }
-        }, 100);
-      }
-    };
-
-    const yearRect = yearButton.getBoundingClientRect();
-    const yearSubmenuRect = yearSubmenu.getBoundingClientRect();
-
-    placeSubmenu(listsSubmenu, yearSubmenuRect, yearRect.top, undefined, {
-      parentSide: yearSubmenu.dataset.submenuSide,
-    });
-    listsSubmenu.classList.remove('hidden');
   }
 
   // ============ ADD TO LIST ============

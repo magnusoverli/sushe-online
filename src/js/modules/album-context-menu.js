@@ -17,7 +17,7 @@ import { recordings } from './my-audio/player.js';
  * Factory pattern: createAlbumContextMenu(deps) returns public API.
  */
 
-import { placeSubmenu } from '../utils/submenu-position.js';
+import { createYearSubmenu } from '../utils/year-submenu.js';
 import { createModal } from './modal-factory.js';
 import {
   createAlbumIdentity,
@@ -138,34 +138,15 @@ export function createAlbumContextMenu(deps = {}) {
     }
   );
 
-  // Per-mode hover state of the two-level move/copy submenus.
-  const transferMenuState = {
-    move: { highlightedYear: null, listsHideTimeout: null },
-    copy: { highlightedYear: null, listsHideTimeout: null },
+  const yearMenus = {
+    move: createYearSubmenu(getLockedYears),
+    copy: createYearSubmenu(getLockedYears),
   };
   let albumSubmenuController = null;
   let releaseSelectionController = null;
 
   // Albums the open menu acts on when it was opened on a multi-row selection.
   let menuSelection = [];
-
-  function clearListsHideTimeout(mode) {
-    const state = transferMenuState[mode];
-    if (state.listsHideTimeout) {
-      clearTimeout(state.listsHideTimeout);
-      state.listsHideTimeout = null;
-    }
-  }
-
-  function clearYearHighlight(mode) {
-    const state = transferMenuState[mode];
-    if (!state.highlightedYear) return;
-    document
-      .getElementById(TRANSFER_MENUS[mode].yearMenuId)
-      ?.querySelector(`[data-year="${state.highlightedYear}"]`)
-      ?.classList.remove('bg-gray-700', 'text-white');
-    state.highlightedYear = null;
-  }
 
   function hideAlbumPlaySubmenu() {
     document.getElementById('playAlbumSubmenu')?.classList.add('hidden');
@@ -176,13 +157,12 @@ export function createAlbumContextMenu(deps = {}) {
 
   function hideTransferSubmenus(mode) {
     const ids = TRANSFER_MENUS[mode];
-    clearListsHideTimeout(mode);
+    yearMenus[mode].reset();
     document.getElementById(ids.yearMenuId)?.classList.add('hidden');
     document.getElementById(ids.listsMenuId)?.classList.add('hidden');
     document
       .getElementById(ids.optionId)
       ?.classList.remove('bg-gray-700', 'text-white');
-    clearYearHighlight(mode);
   }
 
   const hideMoveSubmenus = () => hideTransferSubmenus('move');
@@ -251,10 +231,6 @@ export function createAlbumContextMenu(deps = {}) {
           onHide: hideCopySubmenu,
         },
       ],
-      onHideAll: () => {
-        clearYearHighlight('move');
-        clearYearHighlight('copy');
-      },
     });
 
     albumSubmenuController.initialize();
@@ -857,7 +833,7 @@ export function createAlbumContextMenu(deps = {}) {
       </button>`;
         }
         return `
-      <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap w-full" data-target-list="${id}">
+      <button class="block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap w-full" data-target-list="${id}">
         <span class="mr-2">&bull;</span>${name}
       </button>`;
       })
@@ -868,7 +844,7 @@ export function createAlbumContextMenu(deps = {}) {
     return sortedYears
       .map(
         (year) => `
-        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap" data-year="${escapeHtml(year)}">
+        <button class="flex items-center justify-between w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-year="${escapeHtml(year)}">
           <span>${escapeHtml(year)}</span>
           <i class="fas fa-chevron-right text-xs ml-3 text-ornament"></i>
         </button>
@@ -910,24 +886,19 @@ export function createAlbumContextMenu(deps = {}) {
    * Show the year submenu of the move or copy option.
    * @param {'move'|'copy'} mode - Which transfer submenu
    */
-  async function showTransferSubmenu(mode) {
+  function showTransferSubmenu(mode) {
     const ids = TRANSFER_MENUS[mode];
-    const submenu = document.getElementById(ids.yearMenuId);
-    const listsSubmenu = document.getElementById(ids.listsMenuId);
-    const option = document.getElementById(ids.optionId);
+    return yearMenus[mode].open({
+      parent: document.getElementById('albumContextMenu'),
+      trigger: document.getElementById(ids.optionId),
+      years: document.getElementById(ids.yearMenuId),
+      lists: document.getElementById(ids.listsMenuId),
+      selector: '[data-year]',
+      renderYears: (submenu) => renderTransferYears(mode, submenu),
+    });
+  }
 
-    if (!submenu || !option || option.disabled) return;
-
-    clearListsHideTimeout(mode);
-    listsSubmenu?.classList.add('hidden');
-    clearYearHighlight(mode);
-
-    // Highlight the parent menu item
-    option.classList.add('bg-gray-700', 'text-white');
-
-    // Warm locked-years cache so we can dim locked entries (cached for 30s)
-    await getLockedYears();
-
+  function renderTransferYears(mode, submenu) {
     const sourceLock = getSourceLock();
     const { listsByYear, sortedYears } = groupListsForMove();
 
@@ -937,80 +908,20 @@ export function createAlbumContextMenu(deps = {}) {
       submenu.innerHTML = renderSubmenuNotice('No other lists available');
     } else {
       submenu.innerHTML = renderYearOptions(sortedYears);
-      attachYearHoverHandlers(mode, submenu, listsByYear);
+      return (button) =>
+        renderTransferLists(mode, button.dataset.year, listsByYear);
     }
-
-    // Position submenu next to the option
-    const optionRect = option.getBoundingClientRect();
-    const menuRect = document
-      .getElementById('albumContextMenu')
-      .getBoundingClientRect();
-
-    placeSubmenu(submenu, menuRect, optionRect.top);
-    submenu.classList.remove('hidden');
   }
 
-  function attachYearHoverHandlers(mode, submenu, listsByYear) {
-    const state = transferMenuState[mode];
-    submenu.querySelectorAll('[data-year]').forEach((btn) => {
-      btn.addEventListener('mouseenter', () => {
-        clearListsHideTimeout(mode);
-        showTransferYearSubmenu(mode, btn.dataset.year, btn, listsByYear);
-      });
-
-      btn.addEventListener('mouseleave', (e) => {
-        const listsMenu = document.getElementById(
-          TRANSFER_MENUS[mode].listsMenuId
-        );
-        const toListsSubmenu =
-          listsMenu &&
-          (e.relatedTarget === listsMenu ||
-            listsMenu.contains(e.relatedTarget));
-
-        if (!toListsSubmenu) {
-          state.listsHideTimeout = setTimeout(() => {
-            listsMenu?.classList.add('hidden');
-            btn.classList.remove('bg-gray-700', 'text-white');
-            state.highlightedYear = null;
-          }, 100);
-        }
-      });
-    });
-  }
-
-  /**
-   * Show the lists of one year in the move or copy submenu.
-   * @param {'move'|'copy'} mode - Which transfer submenu
-   * @param {string} year - Year whose lists to show
-   * @param {HTMLElement} yearButton - The hovered year option
-   * @param {Object} listsByYear - Target list ids grouped by year
-   */
-  function showTransferYearSubmenu(mode, year, yearButton, listsByYear) {
+  function renderTransferLists(mode, year, listsByYear) {
     const ids = TRANSFER_MENUS[mode];
-    const state = transferMenuState[mode];
     const listsSubmenu = document.getElementById(ids.listsMenuId);
     const yearSubmenu = document.getElementById(ids.yearMenuId);
     const option = document.getElementById(ids.optionId);
 
     if (!listsSubmenu || !yearSubmenu) return;
 
-    // Remove highlight from previously highlighted year
-    if (state.highlightedYear && state.highlightedYear !== year) {
-      yearSubmenu
-        .querySelector(`[data-year="${state.highlightedYear}"]`)
-        ?.classList.remove('bg-gray-700', 'text-white');
-    }
-
-    // Highlight the current year button
-    yearButton.classList.add('bg-gray-700', 'text-white');
-    state.highlightedYear = year;
-
-    const yearLists = listsByYear[year] || [];
-    if (yearLists.length === 0) {
-      listsSubmenu.classList.add('hidden');
-      return;
-    }
-
+    const yearLists = listsByYear[year];
     listsSubmenu.innerHTML = renderTargetLists(
       yearLists,
       isYearLockedSync(Number(year))
@@ -1032,33 +943,6 @@ export function createAlbumContextMenu(deps = {}) {
           startTransfer(mode, btn.dataset.targetList);
         });
       });
-
-    // Handle mouse leaving the lists submenu
-    listsSubmenu.onmouseenter = () => {
-      clearListsHideTimeout(mode);
-    };
-
-    listsSubmenu.onmouseleave = (e) => {
-      const toYearSubmenu =
-        e.relatedTarget === yearSubmenu ||
-        yearSubmenu.contains(e.relatedTarget);
-
-      if (!toYearSubmenu) {
-        state.listsHideTimeout = setTimeout(() => {
-          listsSubmenu.classList.add('hidden');
-          clearYearHighlight(mode);
-        }, 100);
-      }
-    };
-
-    // Position lists submenu next to the year button
-    const yearRect = yearButton.getBoundingClientRect();
-    const yearSubmenuRect = yearSubmenu.getBoundingClientRect();
-
-    placeSubmenu(listsSubmenu, yearSubmenuRect, yearRect.top, undefined, {
-      parentSide: yearSubmenu.dataset.submenuSide,
-    });
-    listsSubmenu.classList.remove('hidden');
   }
 
   const showMoveToListSubmenu = () => showTransferSubmenu('move');

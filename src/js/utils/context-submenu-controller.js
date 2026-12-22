@@ -1,3 +1,4 @@
+import { createSubmenuAim, SUBMENU_GRACE_MS } from './submenu-aim.js';
 import { setupSubmenuHover, setupChainedSubmenus } from './submenu-behavior.js';
 
 /**
@@ -24,7 +25,7 @@ export function createContextSubmenuController(config, deps = {}) {
   const {
     contextMenuId,
     branches = [],
-    hideDelay = 100,
+    hideDelay = SUBMENU_GRACE_MS,
     showOnClick = true,
     onHideAll,
   } = config;
@@ -33,7 +34,9 @@ export function createContextSubmenuController(config, deps = {}) {
   const setupChainedSubmenusFn =
     deps.setupChainedSubmenusFn || setupChainedSubmenus;
 
-  let hoverHandles = [];
+  const hoverHandles = new Map();
+  let activeBranch;
+  let aim;
   let chainedHandle = null;
 
   const resolveElement = (elementOrId) => {
@@ -47,10 +50,15 @@ export function createContextSubmenuController(config, deps = {}) {
   const resolveElements = (items = []) =>
     items.map((item) => resolveElement(item)).filter(Boolean);
 
+  const firstPanel = (branch) => resolveElement(branch?.submenuIds?.[0]);
+
   const hideBranch = (branch) => {
     if (!branch) return;
 
-    branch.onHide?.();
+    if (activeBranch === branch) activeBranch = null;
+    hoverHandles.get(branch)?.clearHideTimeout();
+    if (branch.onHide) branch.onHide();
+    else firstPanel(branch)?.classList.add('hidden');
 
     const triggerEl = resolveElement(branch.triggerId);
     triggerEl?.classList.remove('bg-gray-700', 'text-white');
@@ -65,6 +73,7 @@ export function createContextSubmenuController(config, deps = {}) {
   };
 
   const hideAllBranches = () => {
+    aim?.cancel();
     branches.forEach((branch) => hideBranch(branch));
     onHideAll?.();
   };
@@ -82,6 +91,15 @@ export function createContextSubmenuController(config, deps = {}) {
           element: submenuEl,
           triggerElement: triggerEl,
           relatedMenus,
+          onEnter() {
+            if (activeBranch !== branch) return;
+            aim.cancel();
+            hoverHandles.get(branch)?.clearHideTimeout();
+            triggerEl.classList.add('bg-gray-700', 'text-white');
+          },
+          onReturn() {
+            if (activeBranch === branch) hideBranch(branch);
+          },
         });
       });
     });
@@ -94,7 +112,9 @@ export function createContextSubmenuController(config, deps = {}) {
       handle?.clearHideTimeout?.();
       handle?.destroy?.();
     });
-    hoverHandles = [];
+    hoverHandles.clear();
+    aim?.destroy();
+    activeBranch = null;
 
     chainedHandle?.destroy?.();
     chainedHandle = null;
@@ -105,22 +125,35 @@ export function createContextSubmenuController(config, deps = {}) {
 
     const contextMenuEl = resolveElement(contextMenuId);
     if (!contextMenuEl) return;
+    aim = createSubmenuAim(contextMenuEl, hideDelay);
 
     branches.forEach((branch) => {
       const triggerEl = resolveElement(branch.triggerId);
       if (!triggerEl) return;
 
       const handle = setupSubmenuHoverFn(triggerEl, {
-        onShow: () => {
-          hideOtherBranches(branch);
-          branch.onShow?.();
+        onShow: (event) => {
+          const panel =
+            activeBranch === branch ? null : firstPanel(activeBranch);
+          aim.enter(event, panel, () => {
+            if (contextMenuEl.classList.contains('hidden')) return;
+            hideOtherBranches(branch);
+            activeBranch = branch;
+            branch.onShow?.();
+          });
         },
+        onLeave: aim.cancel,
+        shouldDelayHide: (event) =>
+          !contextMenuEl.contains(event.relatedTarget) ||
+          aim.towards(event, firstPanel(branch)),
         relatedElements: () =>
           resolveElements([
             ...(branch.submenuIds || []),
             ...(branch.relatedMenuIds || []),
           ]),
-        onHide: () => hideBranch(branch),
+        onHide: () => {
+          if (activeBranch === branch) hideBranch(branch);
+        },
         hideDelay,
         showOnClick:
           typeof branch.showOnClick === 'boolean'
@@ -128,7 +161,7 @@ export function createContextSubmenuController(config, deps = {}) {
             : showOnClick,
       });
 
-      hoverHandles.push(handle);
+      hoverHandles.set(branch, handle);
     });
 
     chainedHandle = setupChainedSubmenusFn({

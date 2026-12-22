@@ -1,3 +1,5 @@
+import { SUBMENU_GRACE_MS } from './submenu-aim.js';
+
 /**
  * Submenu hover behavior utilities.
  * Manages show/hide of submenus with mouseenter/mouseleave timeouts.
@@ -12,6 +14,8 @@
  * @param {Object} options - Configuration options
  * @param {Function} options.onShow - Called when submenu should be shown
  * @param {Function|HTMLElement[]} options.relatedElements - Elements (or function returning them) to check when mouse leaves
+ * @param {Function} [options.onLeave] - Cancel pending work on trigger exit
+ * @param {Function} [options.shouldDelayHide] - Allow time to reach a panel
  * @param {Function} [options.onHide] - Called when submenu should be hidden
  * @param {string[]} [options.highlightClasses] - CSS classes to add/remove on trigger (default: ['bg-gray-700', 'text-white'])
  * @param {number} [options.hideDelay] - Delay in ms before hiding (default: 100)
@@ -23,8 +27,10 @@ export function setupSubmenuHover(trigger, options) {
     onShow,
     relatedElements,
     onHide,
+    onLeave,
+    shouldDelayHide,
     highlightClasses = ['bg-gray-700', 'text-white'],
-    hideDelay = 100,
+    hideDelay = SUBMENU_GRACE_MS,
     showOnClick = true,
   } = options;
 
@@ -37,9 +43,9 @@ export function setupSubmenuHover(trigger, options) {
     }
   };
 
-  const handleMouseEnter = () => {
+  const handleMouseEnter = (event) => {
     clearHideTimeout();
-    onShow();
+    onShow(event);
   };
 
   const handleMouseLeave = (e) => {
@@ -51,20 +57,19 @@ export function setupSubmenuHover(trigger, options) {
       (el) => el && (e.relatedTarget === el || el.contains(e.relatedTarget))
     );
 
-    if (!movedToRelated) {
-      hideTimeout = setTimeout(() => {
-        if (onHide) {
-          onHide();
-        }
-        highlightClasses.forEach((cls) => trigger.classList.remove(cls));
-      }, hideDelay);
-    }
+    onLeave?.();
+    if (movedToRelated) return;
+    // Only the panel gets a grace period. The highlight tracks the pointer.
+    highlightClasses.forEach((cls) => trigger.classList.remove(cls));
+    clearHideTimeout();
+    if (shouldDelayHide && !shouldDelayHide(e)) onHide?.();
+    else hideTimeout = setTimeout(() => onHide?.(), hideDelay);
   };
 
   const handleClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    onShow();
+    handleMouseEnter(e);
   };
 
   trigger.addEventListener('mouseenter', handleMouseEnter);
@@ -99,14 +104,22 @@ export function setupSubmenuHover(trigger, options) {
  * @returns {{ destroy: Function }} Cleanup function
  */
 export function setupChainedSubmenus(config) {
-  const { contextMenu, submenus, onHideAll, hideDelay = 100 } = config;
+  const {
+    contextMenu,
+    submenus,
+    onHideAll,
+    hideDelay = SUBMENU_GRACE_MS,
+  } = config;
   let submenuTimeout;
   const cleanups = [];
 
   const allElements = [contextMenu, ...submenus.map((s) => s.element)];
 
   const hideAllSubmenus = () => {
+    clearTimeout(submenuTimeout);
     submenuTimeout = setTimeout(() => {
+      // The album and recommendation menus share the playback panel.
+      if (contextMenu.classList.contains('hidden')) return;
       submenus.forEach((sub) => {
         if (sub.element) sub.element.classList.add('hidden');
         if (sub.triggerElement) {
@@ -131,6 +144,10 @@ export function setupChainedSubmenus(config) {
     }
   };
 
+  contextMenu.addEventListener('mouseenter', cancelHide);
+  cleanups.push(() =>
+    contextMenu.removeEventListener('mouseenter', cancelHide)
+  );
   contextMenu.addEventListener('mouseleave', handleContextMenuLeave);
   cleanups.push(() =>
     contextMenu.removeEventListener('mouseleave', handleContextMenuLeave)
@@ -140,8 +157,20 @@ export function setupChainedSubmenus(config) {
   submenus.forEach((sub) => {
     if (!sub.element) return;
 
-    const handleEnter = () => cancelHide();
+    const handleEnter = () => {
+      if (contextMenu.classList.contains('hidden')) return;
+      cancelHide();
+      sub.onEnter?.();
+    };
     const handleLeave = (e) => {
+      if (contextMenu.classList.contains('hidden')) return;
+      if (
+        contextMenu.contains(e.relatedTarget) &&
+        !sub.triggerElement?.contains(e.relatedTarget)
+      ) {
+        sub.onReturn?.();
+        return;
+      }
       // Check if moving to context menu or any related menu
       const relatedMenus = sub.relatedMenus || [];
       const checkElements = [contextMenu, ...relatedMenus];
