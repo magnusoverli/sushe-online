@@ -71,7 +71,10 @@ ${buildGothicActionHeadHtml(album)}
 
           ${album.album_id ? `<button data-action="my-audio" class="w-full text-left py-3 px-4"><i class="fas fa-headphones mr-3 text-gray-400"></i>${recordings(album.album_id).length ? 'Manage audio files' : 'Add audio files'}</button>` : ''}
           ${recordings(album.album_id).length ? '<button data-action="play-local" class="w-full text-left py-3 px-4"><i class="fas fa-play mr-3 text-gray-400"></i>Play in SuShe</button>' : ''}
-          <!-- Expandable Play Section -->
+          ${
+            album.availability?.length && !hasAnyService
+              ? ''
+              : `
           <div class="play-section">
             <button data-action="play-toggle"
                     class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm ${!hasAnyService ? 'opacity-50' : ''}">
@@ -108,7 +111,8 @@ ${buildGothicActionHeadHtml(album)}
                 }
               </div>
             </div>
-          </div>
+          </div>`
+          }
 
           <button data-action="move"
                   class="w-full text-left py-3 px-4 hover:bg-gray-800 rounded-sm">

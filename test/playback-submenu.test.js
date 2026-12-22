@@ -89,3 +89,51 @@ describe('playback submenu', async () => {
     assert.strictEqual(submenu.style.top, '120px');
   });
 });
+
+describe('album availability', () => {
+  it('omits unavailable apps and Connect devices without requesting them', async (t) => {
+    const { createPlayback } = await import('../src/js/modules/playback.js');
+    const { albumService } =
+      await import('../src/js/utils/music-service-chooser.js');
+    const { buildAlbumActionMenuHtml } =
+      await import('../src/js/modules/mobile-ui/album-actions-menu-template.js');
+    const submenu = createElement();
+    const album = {
+      album_id: 'album',
+      album: 'Absent',
+      artist: 'Artist',
+      availability: ['itunes', 'bandcamp'],
+    };
+    globalThis.window = {};
+    globalThis.document = {
+      getElementById: (id) =>
+        id === 'playAlbumSubmenu' ? submenu : createElement(),
+    };
+    const fetch = t.mock.method(globalThis, 'fetch');
+    const playback = createPlayback({
+      getContextAlbum: () => ({ index: 0, albumId: 'id' }),
+      findAlbumByIdentity: () => ({ album, index: 0 }),
+    });
+    for (const service of ['spotify', 'tidal', 'qobuz']) {
+      const user = {
+        musicService: service,
+        spotifyAuth: true,
+        tidalAuth: true,
+      };
+      setCurrentUser(user);
+      assert.equal(albumService(user, album), null);
+      assert.equal(albumService(user, { availability: [] }), service);
+      assert.equal(albumService(user, { availability: [service] }), service);
+      await playback.showPlayAlbumSubmenu();
+      assert.doesNotMatch(
+        submenu.innerHTML,
+        /Open in|Spotify Connect|spotify-device/
+      );
+      await playback.showPlayAlbumSubmenuForAlbum(album);
+      assert.doesNotMatch(submenu.innerHTML, /Open in|Spotify Connect/);
+    }
+    const mobile = buildAlbumActionMenuHtml({ album, hasAnyService: false });
+    assert.doesNotMatch(mobile, /play-toggle|open-app|Spotify Connect/);
+    assert.equal(fetch.mock.calls.length, 0);
+  });
+});

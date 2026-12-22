@@ -111,3 +111,76 @@ test('fallback applies to missing albums or tracks on the chosen provider only',
   assert.equal(fallback.mock.calls.length, 2);
   assert.equal(toast.mock.calls.length, 1);
 });
+
+test('review uses one editable sequence while preserving recording slots', async () => {
+  const { prepareReview, renderReview, reviewData } =
+    await import('../src/js/modules/my-audio/review.js');
+  const items = [1, 2].map((disc, index) => ({
+    disc,
+    index,
+    position: 1,
+    title: 'Part ' + disc,
+    name: 'part.flac',
+    duration: 1000,
+  }));
+  const review = prepareReview({
+    album: 'Test',
+    artist: 'Artist',
+    tracks: [],
+    items,
+  });
+  const html = renderReview(review);
+  assert.doesNotMatch(html, /\bdisc\b/i);
+  assert.deepEqual(
+    [...html.matchAll(/name="position" value="(\d+)"/g)].map(
+      (match) => match[1]
+    ),
+    ['1', '2']
+  );
+  const form = {
+    elements: {},
+    querySelectorAll: () =>
+      items.map(({ title, index }) => ({
+        dataset: { index },
+        querySelector: (selector) =>
+          selector === '[name=title]'
+            ? { value: title }
+            : { valueAsNumber: index + 1 },
+      })),
+  };
+  assert.deepEqual(
+    reviewData(form, review.order).rows,
+    items.map(({ disc, position, title, index }) => ({
+      disc,
+      position,
+      title,
+      index,
+    }))
+  );
+});
+
+test('local playback highlights only its exact album, even for identical release titles', async () => {
+  const { albumMatchesPlayback } =
+    await import('../src/js/modules/now-playing-row-highlight.js');
+  const detail = {
+    localAlbumId: 'local',
+    albumName: 'Echo',
+    artistName: 'Artist',
+    hasPlayback: true,
+  };
+  const album = {
+    album_id: 'local',
+    spotify_album_id: 'other',
+    artist: 'Artist',
+    album: 'Echo',
+  };
+  assert.equal(albumMatchesPlayback(album, detail), true);
+  assert.equal(
+    albumMatchesPlayback({ ...album, album_id: 'other' }, detail),
+    false
+  );
+  assert.equal(
+    albumMatchesPlayback(album, { ...detail, hasPlayback: false }),
+    false
+  );
+});

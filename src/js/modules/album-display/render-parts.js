@@ -98,8 +98,7 @@ export function renderDesktopAlbumCell(data, options = {}) {
   return `<div class="${options.cellClass || 'album-cell flex flex-col justify-start'}">
     <div class="flex items-center gap-2 min-w-0">
       <span class="album-name font-semibold text-gray-200 truncate"${titleAttr}>${escapeHtml(data.albumName)}</span>
-      ${audioButton(data.albumId)}
-      <div data-desktop-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="album-badge-strip">${badgesHtml}${options.includeTaxonomy ? `<span class="album-taxonomy-slot" data-taxonomy-slot>${taxonomyHtml}</span>` : ''}</div>
+      <div data-desktop-album-badges data-badge-state="${escapeHtml(options.badgeState || '')}" class="album-badge-strip">${badgesHtml}${options.includeTaxonomy ? `<span class="album-taxonomy-slot" data-taxonomy-slot>${taxonomyHtml}</span>` : ''}${audioButton(data.albumId)}</div>
     </div>
     ${metadataHtml}
     ${availabilityHtml}
@@ -167,7 +166,6 @@ export function renderMobileTitleRow(data, options = {}) {
     <h3 class="${titleClass}">
       ${mobileRowIcon(options.iconClass)}<span data-field="album-mobile-title"${titleSpanClass} title="${escapeHtml(data.albumName)}">${escapeHtml(data.albumName)}</span>
     </h3>
-    ${audioButton(data.albumId)}
     ${options.trailingHtml || ''}
   </div>`;
 }

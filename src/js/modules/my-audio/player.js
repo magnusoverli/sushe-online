@@ -1,3 +1,5 @@
+import { createAudioTransport } from './transport.js';
+import { trackOrder } from './track-order.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 import { showToast } from '../toast.js';
 import { csrfHeaders } from '../csrf-headers.js';
@@ -42,6 +44,8 @@ export async function audioRequest(
 
 let state = { tracks: [] };
 const byAlbum = new Map();
+const ACTIVE_POLL_MS = 750;
+const BACKGROUND_POLL_MS = 2000;
 let timer;
 let generation = 0;
 export function recordings(albumId) {
@@ -50,12 +54,11 @@ export function recordings(albumId) {
 
 export function findRecording(albumId, title) {
   const tracks = recordings(albumId);
+  const order = trackOrder(tracks);
   return (
     tracks.find((t) => t.title === title) ||
     (/^#?\d+$/.test(title)
-      ? tracks.find(
-          (t) => t.disc === 1 && t.position === Number(title.replace('#', ''))
-        )
+      ? tracks.find((t) => order.number(t) === Number(title.replace('#', '')))
       : null)
   );
 }
@@ -75,13 +78,22 @@ export async function refreshAudio() {
   document.querySelectorAll('[data-my-audio]').forEach((el) => {
     el.hidden = !recordings(el.dataset.myAudio).length;
   });
+  const inDialog = document.getElementById('myAudioModal');
   if (
     ['processing', 'reading', 'uploading', 'preparing'].includes(
       data.job?.status
     )
   ) {
-    timer = setTimeout(loadAudio, 2000);
-  } else if (last?.status === 'processing' && data.job?.status === 'done') {
+    const interval =
+      data.job.status === 'processing' && inDialog
+        ? ACTIVE_POLL_MS
+        : BACKGROUND_POLL_MS;
+    timer = setTimeout(loadAudio, interval);
+  } else if (
+    !inDialog &&
+    last?.status === 'processing' &&
+    data.job?.status === 'done'
+  ) {
     const failed = data.job.errors.length;
     showToast(
       failed
@@ -114,40 +126,17 @@ export function initializeAudio() {
 }
 
 function loadAudio() {
-  refreshAudio().catch((err) =>
-    console.warn('Could not refresh My Audio', err)
-  );
+  refreshAudio().catch((err) => {
+    console.warn('Could not refresh My Audio', err);
+    if (state.job?.status === 'processing')
+      timer = setTimeout(loadAudio, BACKGROUND_POLL_MS);
+  });
 }
 
 let player;
-let queue = [];
-let index = 0;
 export function stopAudio() {
-  if (!player) return;
-  player.querySelector('audio').pause();
-  player.remove();
+  player?.destroy();
   player = null;
-  queue = [];
-  document.body.classList.remove('with-my-audio');
-}
-
-function start(position) {
-  const track = queue.at(position);
-  if (!track || position < 0) return;
-  index = position;
-  const audio = player.querySelector('audio');
-  player.querySelector('strong').textContent = track.title;
-  player.querySelector('small').textContent =
-    track.artist + ' · ' + track.album;
-  player.querySelector('[data-back]').disabled = index === 0;
-  player.querySelector('[data-next]').disabled = index === queue.length - 1;
-  audio.src = '/api/my-audio/tracks/' + track.id;
-  audio.play().catch((err) => {
-    if (err.name === 'NotAllowedError')
-      showToast('Press play to start My Audio', 'info');
-    else if (err.name !== 'AbortError')
-      showToast('Unable to play recording', 'error');
-  });
 }
 
 export function playAudio(albumId, title, id) {
@@ -158,23 +147,7 @@ export function playAudio(albumId, title, id) {
       ? findRecording(albumId, title)
       : tracks[0];
   if (!selected) return false;
-  queue = title ? [selected] : tracks;
-  if (!player) {
-    player = document.createElement('section');
-    player.className = 'my-audio-player';
-    player.setAttribute('aria-label', 'My Audio');
-    player.innerHTML = `<div aria-live="polite"><strong></strong><small></small></div>
-    <button data-back aria-label="Previous track"><i class="fas fa-arrow-left"></i></button>
-    <button data-next aria-label="Next track"><i class="fas fa-arrow-right"></i></button>
-    <audio controls preload="metadata"></audio>
-    <button data-close aria-label="Close player">×</button>`;
-    document.body.append(player);
-    document.body.classList.add('with-my-audio');
-    player.querySelector('[data-back]').onclick = () => start(index - 1);
-    player.querySelector('[data-next]').onclick = () => start(index + 1);
-    player.querySelector('audio').onended = () => start(index + 1);
-    player.querySelector('[data-close]').onclick = stopAudio;
-  }
-  start(queue.indexOf(selected));
+  player ??= createAudioTransport(stopAudio);
+  player.play(title ? [selected] : tracks, selected);
   return true;
 }

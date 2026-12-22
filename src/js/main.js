@@ -55,6 +55,7 @@ function getSidebarWidgetType() {
 let widgetGeneration = 0;
 async function initSidebarWidget(isMobile) {
   const generation = ++widgetGeneration;
+  if (document.body.classList.contains('with-my-audio')) return;
   const widgetType = getSidebarWidgetType();
   const player = await import('./modules/spotify-player.js');
   if (generation !== widgetGeneration) return;
@@ -102,6 +103,10 @@ document.addEventListener('DOMContentLoaded', () => {
     ],
     refreshWidget
   );
+  window.addEventListener('local-playback-start', () => {
+    widgetGeneration++;
+  });
+  window.addEventListener('local-playback-stop', refreshWidget);
   onViewportChange(refreshWidget);
 
   scheduleDeferredStartup(

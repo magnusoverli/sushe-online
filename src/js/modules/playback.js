@@ -11,7 +11,7 @@ import { playAudio, recordings } from './my-audio/player.js';
 
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { verifyAlbumAtIndex } from '../utils/album-identity.js';
-import { chooseService } from '../utils/music-service-chooser.js';
+import { albumService, chooseService } from '../utils/music-service-chooser.js';
 import {
   openInMusicApp,
   playOnSpotifyDevice,
@@ -20,6 +20,20 @@ import {
 import { showToast } from './toast.js';
 import { hideConfirmation } from './modals.js';
 import { getCurrentUser } from './app-state.js';
+
+function openAlbumOnService(album, service) {
+  openInMusicApp(
+    service,
+    'album',
+    {
+      artist: album.artist,
+      album: album.album,
+      albumId: album.album_id,
+      releaseDate: album.release_date,
+    },
+    showToast
+  );
+}
 
 /**
  * Create the playback module
@@ -49,19 +63,6 @@ export function createPlayback(deps = {}) {
   // Play Album Submenu (Spotify Connect devices)
   // ========================================================
 
-  function getPrimaryService() {
-    const hasSpotify = getCurrentUser()?.spotifyAuth;
-    const hasTidal = getCurrentUser()?.tidalAuth;
-    const musicService = getCurrentUser()?.musicService;
-
-    if (musicService === 'qobuz') return 'qobuz';
-    if (musicService === 'tidal' && hasTidal) return 'tidal';
-    if (musicService === 'spotify' && hasSpotify) return 'spotify';
-    if (hasTidal && !hasSpotify) return 'tidal';
-    if (hasSpotify) return 'spotify';
-    return null;
-  }
-
   function positionPlaySubmenuForElements(submenu, playOption, contextMenu) {
     if (!submenu || !playOption || !contextMenu) return;
 
@@ -90,17 +91,12 @@ export function createPlayback(deps = {}) {
     // Highlight the parent menu item
     playOption.classList.add('bg-gray-700', 'text-white');
 
-    const hasSpotify = getCurrentUser()?.spotifyAuth;
-    const hasTidal = getCurrentUser()?.tidalAuth;
-    const hasQobuzPreferred = getCurrentUser()?.musicService === 'qobuz';
-    const primaryService = getPrimaryService();
-
-    // Build menu items
+    const album =
+      options.album ??
+      findAlbumByIdentity?.(getContextAlbumSelection().albumId)?.album;
+    const primaryService = albumService(getCurrentUser(), album);
     let menuItems = [];
-    const localId =
-      options.albumId ??
-      findAlbumByIdentity?.(getContextAlbumSelection().albumId)?.album
-        ?.album_id;
+    const localId = album?.album_id;
     if (recordings(localId).length)
       menuItems.push(
         '<button class="w-full text-left px-4 py-2 text-sm" data-play-action="my-audio"><i class="fas fa-headphones mr-2"></i>Play in SuShe</button>'
@@ -133,7 +129,7 @@ export function createPlayback(deps = {}) {
 
     // Only show Spotify Connect devices if user's primary service is Spotify
     // (not if they explicitly chose Tidal as their preference)
-    if (primaryService === 'spotify' && hasSpotify) {
+    if (primaryService === 'spotify') {
       menuItems.push(`
       <div class="border-t border-gray-700 my-1"></div>
       <div class="px-4 py-1 text-xs text-faint uppercase tracking-wide">Spotify Connect</div>
@@ -177,9 +173,9 @@ export function createPlayback(deps = {}) {
     }
 
     // If no services connected
-    if (!hasSpotify && !hasTidal && !hasQobuzPreferred) {
+    if (!menuItems.length) {
       menuItems.push(`
-      <div class="px-4 py-2 text-sm text-faint">No music service connected</div>
+      <div class="px-4 py-2 text-sm text-faint">${album?.availability?.length ? 'Unavailable on your music services' : 'No music service connected'}</div>
     `);
     }
 
@@ -201,7 +197,9 @@ export function createPlayback(deps = {}) {
 
         if (action === 'my-audio') playAudio(localId);
         if (action === 'open-app') {
-          onOpenApp();
+          if (album?.availability?.length)
+            openAlbumOnService(album, primaryService);
+          else onOpenApp();
         } else if (action === 'spotify-device' && deviceId) {
           onSpotifyDevice(deviceId);
         }
@@ -233,7 +231,7 @@ export function createPlayback(deps = {}) {
       playOptionId: 'playRecommendationOption',
       contextMenuId: 'recommendationContextMenu',
       ...menuOptions,
-      albumId: album.album_id,
+      album,
       onOpenApp: () =>
         playAlbumByMetadata(album.artist, album.album, {
           albumId: album.album_id,
@@ -279,9 +277,7 @@ export function createPlayback(deps = {}) {
    */
   function playOnService(type, params) {
     if (
-      !getPrimaryService() &&
-      !getCurrentUser()?.spotifyAuth &&
-      !getCurrentUser()?.tidalAuth &&
+      !albumService(getCurrentUser()) &&
       playAudio(params.albumId, params.track)
     )
       return;
@@ -363,6 +359,13 @@ export function createPlayback(deps = {}) {
     const album = albums && albums[index];
     if (!album) return;
 
+    if (album.availability?.length) {
+      const service = albumService(getCurrentUser(), album);
+      if (service) openAlbumOnService(album, service);
+      else if (!playAudio(album.album_id))
+        showToast('Unavailable on your music services', 'info');
+      return;
+    }
     playOnService('album', {
       artist: album.artist,
       album: album.album,

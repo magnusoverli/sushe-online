@@ -1,3 +1,4 @@
+import { audioButton } from './my-audio/player.js';
 /**
  * Album Display Module
  *
@@ -217,7 +218,7 @@ export function createAlbumDisplay(deps = {}) {
     cache.badgeContainer.dataset.badgeState = badgeState;
 
     if (isMobile) {
-      cache.badgeContainer.innerHTML = badgeHtml;
+      cache.badgeContainer.innerHTML = badgeHtml + audioButton(data.albumId);
       attachMobileBadgeHandlers(row);
       return;
     }

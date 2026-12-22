@@ -610,7 +610,8 @@ describe('album-display module', () => {
       assert.match(rail.innerHTML, /data-summary="Rock &amp; metal"/);
       assert.match(rail.innerHTML, /data-source="Claude"/);
       h.module.displayAlbums([album]);
-      assert.strictEqual(rail.innerHTML, '');
+      assert.doesNotMatch(rail.innerHTML, /data-summary|summary-badge/);
+      assert.match(rail.innerHTML, /data-my-audio="album-1"[^>]*hidden/);
     });
 
     it('should handle empty dependencies gracefully', () => {

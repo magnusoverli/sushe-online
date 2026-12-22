@@ -1,82 +1,65 @@
-.ma-dialog,
-.my-audio-player {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  color: var(--text);
-  color-scheme: dark;
-  font-size: 14px;
-}
+@import './my-audio-review.css';
+
 .ma-dialog {
-  margin: auto;
-  padding: 20px;
-  width: min(560px, 94vw);
-  max-height: 85dvh;
-  border-radius: var(--radius-panel);
-  overflow: auto;
+  --dialog-max-width: 660px;
+  font-size: 14px;
+  color-scheme: dark;
 }
-.ma-dialog::backdrop {
-  background: rgb(0 0 0 / 65%);
+.ma-dialog .dialog-error:empty {
+  position: absolute;
 }
-.ma-dialog header,
-.ma-dialog footer,
-.ma-dialog .ma-item,
-.my-audio-player {
+.ma-dialog .dialog-foot.hidden,
+.ma-dialog [hidden] {
+  display: none;
+}
+.ma-dialog section {
+  flex-shrink: 0;
+}
+.ma-tools footer,
+.ma-tools .ma-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.ma-dialog h2 {
-  font-size: 20px;
-  font-weight: 600;
-}
-.ma-dialog h3 {
-  font-size: 16px;
-  margin-top: 24px;
-}
-.ma-dialog :is(p, small),
-.my-audio-player small {
+.ma-tools :is(p, small):not(.dialog-subject p) {
   color: var(--text-muted);
   margin: 10px 0;
   overflow-wrap: anywhere;
 }
-.ma-dialog small {
+.ma-tools small {
   font-size: 12px;
 }
-.ma-dialog input:not([type='checkbox']),
-.ma-dialog button,
-.my-audio-player button {
+.ma-tools input,
+.ma-tools button {
   background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline);
   padding: 8px;
   min-width: 0;
   color: inherit;
 }
-.ma-dialog button,
-.my-audio-player button {
+.ma-tools button {
   cursor: pointer;
   min-height: 40px;
 }
-.ma-dialog button:hover,
-.my-audio-player button:hover {
+.ma-tools button:hover {
   background: var(--border);
 }
-.ma-dialog .ma-primary {
-  background: var(--text-strong);
-  color: var(--surface-1);
-}
-.ma-dialog .ma-primary:hover {
-  background: var(--text);
-}
-.ma-dialog header button,
-.my-audio-player button {
-  min-width: 40px;
-}
-.ma-dialog input:not([type='checkbox']),
+.ma-tools input,
 .ma-dialog progress {
   width: 100%;
   margin: 4px 0 10px;
+}
+.ma-tools [data-track] {
+  flex: 1;
+  text-align: left;
+  background: transparent;
+  border: none;
+}
+.ma-tools .fa-play {
+  color: var(--g-accent);
+  font-size: 11px;
+  margin-right: 8px;
 }
 .ma-dialog .ma-item {
   width: 100%;
@@ -89,67 +72,30 @@
   margin: 0;
 }
 .ma-dialog .ma-drop {
-  display: block;
-  border: 1px dashed var(--text-muted);
-  padding: 16px;
-  border-radius: var(--radius-card);
-}
-.ma-dialog [role='alert'] {
-  color: var(--palette-orange-400);
-  position: sticky;
-  top: 0;
-  background: inherit;
-}
-.ma-review-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 58px 58px 1fr;
-  column-gap: 8px;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 22px 12px;
+  background: var(--g-ground);
+  border: 1px dashed var(--hairline-strong);
 }
-.ma-review-row small {
-  grid-column: 1/-1;
-  margin: 4px 0;
+.ma-dialog .ma-drop i {
+  font-size: 18px;
+  color: var(--g-ornament);
 }
-.my-audio-player {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 45;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
-}
-.my-audio-player div {
-  flex: 1;
-  min-width: 0;
-}
-.my-audio-player strong,
-.my-audio-player small {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.ma-dialog .ma-drop small {
   margin: 0;
+  color: var(--g-accent);
 }
-.my-audio-player audio {
-  width: 50%;
-  height: 44px;
-}
-.my-audio-player button:disabled {
-  opacity: 0.4;
-}
-.with-my-audio #albumContainer {
-  padding-bottom: 100px;
-}
-@media (max-width: 650px) {
-  .my-audio-player {
-    flex-wrap: wrap;
-  }
-  .my-audio-player audio {
-    width: 100%;
-    order: 1;
-  }
-  .with-my-audio #albumContainer {
-    padding-bottom: 160px;
-  }
+.ma-dialog .ma-drop input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
 }
 [data-my-audio][hidden] {
   display: none !important;
@@ -163,45 +109,10 @@
 [data-tp-local] {
   padding: 4px;
 }
-html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
-  bottom: calc(88px + env(safe-area-inset-bottom));
-}
-@media (max-width: 650px) {
-  html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
-    bottom: calc(134px + env(safe-area-inset-bottom));
-  }
-}
-.ma-dialog input::file-selector-button {
-  padding: 6px 10px;
-  background: var(--border);
-  color: var(--text);
-  border-radius: var(--radius-control);
-  margin-right: 8px;
-  cursor: pointer;
-}
-.ma-dialog [data-library] {
-  border: none;
-  background: transparent;
-  padding-left: 0;
-  color: var(--text-muted);
-}
-.ma-dialog .ma-drop {
-  cursor: pointer;
-}
 .ma-dialog .ma-drop:focus-within,
 .ma-dialog .ma-drop:hover {
-  border-color: var(--text);
+  border-color: var(--g-accent);
 }
-.ma-dialog :is(h2, h3) {
-  font-family: var(--font-display);
-}
-.ma-dialog h2 {
-  font-size: 24px;
-}
-.ma-dialog h3 {
-  font-size: 19px;
-}
-
 .ma-dialog .ma-progress {
   margin: 18px 0 10px;
 }

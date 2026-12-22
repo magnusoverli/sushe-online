@@ -3,7 +3,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createAudioRepository } = require('../../db/repositories/my-audio');
 const { publishAlbumMetadataUpdate } = require('../album-metadata-publisher');
-const { check, convert } = require('./media');
+const { check, convert: encode } = require('./media');
 
 const REVIEW_MS = 30 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -13,6 +13,7 @@ const { createAudioUploads } = require('./uploads');
 function createAudioLibrary(deps) {
   const {
     logger,
+    convert = encode,
     db,
     repo = createAudioRepository(db),
     root = process.env.AUDIO_DIR ||
@@ -33,10 +34,14 @@ function createAudioLibrary(deps) {
     expiryMs: REVIEW_MS,
   });
 
-  async function saveTrack(job, track) {
+  async function saveTrack(job, track, progress) {
     const id = randomUUID();
     const temp = path.join(job.dir, id + '.m4a');
-    const data = await convert(track.source, temp);
+    const data = await convert(track.source, temp, (elapsedMs) => {
+      // Reserve 100% for a recording that has passed verification and been saved.
+      const percent = Math.floor((elapsedMs / track.duration) * 100);
+      progress.percent = Math.max(progress.percent, Math.min(99, percent));
+    });
     await fs.rename(temp, file(id));
     try {
       const saved = await repo.save(job.userId, job.albumId, {
@@ -53,16 +58,20 @@ function createAudioLibrary(deps) {
   }
 
   async function processJob(job, rows) {
-    for (const row of rows) {
+    for (const [index, row] of rows.entries()) {
+      const progress = job.conversion.tracks[index];
+      progress.status = 'converting';
       try {
-        await saveTrack(job, row);
+        await saveTrack(job, row, progress);
+        progress.status = 'ready';
+        progress.percent = 100;
       } catch (err) {
         warn(err);
-        job.errors.push(
-          row.name +
-            ' — ' +
-            (err.audioStatus ? err.message : 'conversion or storage failed')
-        );
+        progress.status = 'failed';
+        progress.error = err.audioStatus
+          ? err.message
+          : 'Conversion or storage failed';
+        job.errors.push(row.name + ' — ' + progress.error);
       }
       job.completed++;
     }
@@ -80,6 +89,19 @@ function createAudioLibrary(deps) {
     job.errors = [];
     job.completed = 0;
     job.total = rows.length;
+    job.conversion = {
+      albumId: job.albumId,
+      album: job.album,
+      artist: job.artist,
+      tracks: rows.map(({ title, disc, position, duration }) => ({
+        title,
+        disc,
+        position,
+        duration,
+        status: 'queued',
+        percent: 0,
+      })),
+    };
     clearTimeout(job.timer);
     try {
       if (body.publish === true) {
@@ -104,6 +126,7 @@ function createAudioLibrary(deps) {
         });
       }
     } catch (err) {
+      delete job.conversion;
       job.status = 'review';
       uploads.expire(job);
       throw err;
@@ -166,19 +189,21 @@ function createAudioLibrary(deps) {
 }
 
 async function library(repo, jobs, userId, admin) {
-  const [tracks, settings] = await Promise.all([
-    repo.library(userId),
-    repo.settings(),
-  ]);
+  // Snapshot progress first so a completed job always includes its saved recordings.
   const job = jobs.get(userId);
   const status = job && {
     id: job.id,
     status: job.status,
     completed: job.transfer?.received ?? job.completed,
     total: job.transfer?.total ?? job.total,
-    errors: job.errors,
+    errors: job.errors?.slice(),
+    conversion: globalThis.structuredClone(job.conversion),
     review: job.status === 'review' ? preview(job) : undefined,
   };
+  const [tracks, settings] = await Promise.all([
+    repo.library(userId),
+    repo.settings(),
+  ]);
   return {
     tracks,
     quota: settings.quota_mb,

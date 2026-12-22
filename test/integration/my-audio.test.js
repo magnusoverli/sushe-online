@@ -12,6 +12,7 @@ const express = require('express');
 const request = require('supertest');
 const { PgDatastore } = require('../../db/postgres');
 const { createAudioRepository } = require('../../db/repositories/my-audio');
+const { convert } = require('../../services/my-audio/media');
 const register = require('../../routes/api/my-audio');
 
 test('private uploads isolate users while confirmed metadata fills only empty tracklists', async (t) => {
@@ -27,7 +28,20 @@ test('private uploads isolate users while confirmed metadata fills only empty tr
     next();
   };
   const logger = { warn() {} };
-  const audio = register(app, { app, db, root, ensureAuthAPI, logger });
+  let beforeSave;
+  const audio = register(app, {
+    app,
+    db,
+    root,
+    ensureAuthAPI,
+    logger,
+    async convert(source, dest, onProgress) {
+      const result = await convert(source, dest, onProgress);
+      beforeSave = (await request(app).get('/api/my-audio')).body.job.conversion
+        .tracks[0];
+      return result;
+    },
+  });
   t.after(async () => {
     clearInterval(audio);
     await pool.query('DELETE FROM users WHERE _id=ANY($1)', [[owner, other]]);
@@ -83,6 +97,10 @@ test('private uploads isolate users while confirmed metadata fills only empty tr
   ]);
   assert.equal(await repo.contribute(albumId, []), false);
   const first = await finished();
+  assert.equal(beforeSave.status, 'converting');
+  assert.ok(beforeSave.percent > 0 && beforeSave.percent < 100);
+  assert.equal(beforeSave.source, undefined);
+  assert.equal((await api.get(base).set('fixture', other)).body.job, undefined);
   const trackUrl = base + '/tracks/' + first.id;
   await api.get(trackUrl).set('fixture', other).expect(404);
   await api.delete(trackUrl).set('fixture', other).expect(404);
@@ -125,6 +143,17 @@ test('private uploads isolate users while confirmed metadata fills only empty tr
       const { job, tracks } = (await api.get(base)).body;
       if (job.status === 'done') {
         assert.deepEqual(job.errors, []);
+        assert.deepEqual(job.conversion.tracks, [
+          {
+            disc: 1,
+            position: 1,
+            title: 'Confirmed',
+            duration: 1000,
+            status: 'ready',
+            percent: 100,
+          },
+        ]);
+        assert.equal(job.conversion.albumId, albumId);
         assert.equal(tracks.length, 1);
         return tracks[0];
       }

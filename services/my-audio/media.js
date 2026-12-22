@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { execFile } = require('node:child_process');
+const { createInterface } = require('node:readline');
 const { promisify } = require('node:util');
 const { pipeline } = require('node:stream/promises');
 const { createWriteStream } = require('node:fs');
@@ -133,12 +134,15 @@ async function inspect(files, dir, signal) {
   return items;
 }
 
-async function convert(source, dest) {
-  await run(
+async function convert(source, dest, onProgress) {
+  const task = run(
     'ffmpeg',
     [
       '-nostdin',
       '-xerror',
+      '-nostats',
+      '-progress',
+      'pipe:1',
       ...inputOptions,
       '-i',
       source,
@@ -166,6 +170,12 @@ async function convert(source, dest) {
     ],
     { timeout: 600000, killSignal: 'SIGKILL' }
   );
+  const lines = createInterface({ input: task.child.stdout });
+  lines.on('line', (line) => {
+    const match = /^out_time_us=(\d+)$/.exec(line);
+    if (match) onProgress?.(Number(match[1]) / 1000);
+  });
+  await task;
   const { duration } = await probe(dest);
   return { duration, bytes: (await stat(dest)).size };
 }

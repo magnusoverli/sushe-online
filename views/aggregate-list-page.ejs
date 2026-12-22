@@ -45,6 +45,7 @@
     </div>
     
   </main>
+  <%- gothicPlayerComponent() %>
   
   <script type="application/json" id="page-data"><%- safeJsonStringify({ year, csrfToken }) %></script>
   <script type="module" src="<%= viteAsset('src/js/aggregate-list.js') %>"></script>

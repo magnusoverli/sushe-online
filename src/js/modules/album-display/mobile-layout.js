@@ -1,3 +1,4 @@
+import { audioButton } from '../my-audio/player.js';
 import { escapeHtmlAttr as escapeHtml } from '../../utils/html-utils.js';
 import { renderMobileTracks } from './mobile-tracks.js';
 import {
@@ -64,7 +65,7 @@ export function renderMobileAlbumCard(
         </div>
         ${includeTracks ? renderMobileTracks(data, { editable }) : ''}
       </div>
-      <div data-mobile-album-badges data-badge-state="${escapeHtml(badgeState)}" class="g-mcard-rail">${badgeHTML}</div>
+      <div data-mobile-album-badges data-badge-state="${escapeHtml(badgeState)}" class="g-mcard-rail">${badgeHTML}${audioButton(data.albumId)}</div>
     </div>
   `;
   return composeCard(

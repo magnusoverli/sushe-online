@@ -321,7 +321,26 @@
     transform: translateY(-50%);
   }
 
-  /* Fixed order, no empty slots: summary, recommended, taxonomy. */
+  html[data-ui='gothic'] .album-badge-strip > [data-my-audio] {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    order: 4;
+    color: var(--g-accent);
+  }
+
+  html[data-ui='gothic']
+    .album-row
+    .album-badge-strip:has(.summary-badge):has(.recommendation-badge):has(
+      .taxonomy-trigger
+    ):has([data-my-audio]:not([hidden])) {
+    gap: 2px;
+    height: 78px;
+  }
+
+  /* Fixed order, no empty slots: summary, recommended, taxonomy, audio. */
   html[data-ui='gothic'] .album-badge-strip > .summary-badge {
     order: 1;
   }

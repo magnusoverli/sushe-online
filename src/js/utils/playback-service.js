@@ -281,6 +281,7 @@ export async function playOnSpotifyDevice(album, deviceId, showToast) {
     const playData = await playResp.json();
 
     if (playResp.ok && playData.success) {
+      stopAudio();
       showToast(`Now playing "${album.album}"`, 'success');
     } else {
       showToast(playData.error || 'Failed to start playback', 'error');
