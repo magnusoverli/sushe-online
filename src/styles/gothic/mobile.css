@@ -526,3 +526,16 @@
     color: var(--g-ink-muted);
   }
 }
+@media (max-width: 1023px) {
+  html[data-ui='gothic'] .g-mcard-rail:has([data-my-audio]:not([hidden])) {
+    grid-template-rows: repeat(4, 30px);
+  }
+  html[data-ui='gothic'] .g-mcard-rail:has([data-my-audio]:not([hidden])) > * {
+    min-height: 0;
+  }
+  html[data-ui='gothic'] .g-mcard-rail > [data-my-audio] {
+    grid-row: 4;
+    color: var(--g-accent);
+    font-size: 14px;
+  }
+}

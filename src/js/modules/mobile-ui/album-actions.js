@@ -1,3 +1,4 @@
+import { albumService } from '../../utils/music-service-chooser.js';
 import { playAudio } from '../my-audio/player.js';
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
 import { escapeHtml } from '../../utils/html-utils.js';
@@ -65,32 +66,11 @@ export function createMobileAlbumActions(deps = {}) {
 
     const albumId = createAlbumIdentity(album);
 
-    const hasSpotify = getCurrentUser()?.spotifyAuth;
-    const hasTidal = getCurrentUser()?.tidalAuth;
-    const musicService = getCurrentUser()?.musicService;
-    const hasQobuzPreferred = musicService === 'qobuz';
-    const hasAnyService = hasSpotify || hasTidal || hasQobuzPreferred;
-
-    // Determine which service to show for "Open in..." based on preference
-    // Priority: user preference > only connected service > Spotify (if both)
-    let primaryServiceName = '';
-    let showSpotifyConnect = false;
-    if (musicService === 'qobuz') {
-      primaryServiceName = 'Qobuz';
-      showSpotifyConnect = false;
-    } else if (musicService === 'tidal' && hasTidal) {
-      primaryServiceName = 'Tidal';
-      showSpotifyConnect = false; // User explicitly chose Tidal
-    } else if (musicService === 'spotify' && hasSpotify) {
-      primaryServiceName = 'Spotify';
-      showSpotifyConnect = true;
-    } else if (hasTidal && !hasSpotify) {
-      primaryServiceName = 'Tidal';
-      showSpotifyConnect = false;
-    } else if (hasSpotify) {
-      primaryServiceName = 'Spotify';
-      showSpotifyConnect = true;
-    }
+    const primary = albumService(getCurrentUser(), album);
+    const hasAnyService = !!primary;
+    const showSpotifyConnect = primary === 'spotify';
+    const primaryServiceName =
+      { spotify: 'Spotify', tidal: 'Tidal', qobuz: 'Qobuz' }[primary] || '';
 
     const listMeta = getListMetadata(getCurrentList());
     const isYearBased =
@@ -162,7 +142,7 @@ export function createMobileAlbumActions(deps = {}) {
       }
 
       // If no Spotify (only Tidal), just play directly
-      if (!hasSpotify) {
+      if (!showSpotifyConnect) {
         close();
         onPlayAlbum(albumId);
         return;
@@ -176,7 +156,7 @@ export function createMobileAlbumActions(deps = {}) {
         playOptions.style.maxHeight = playOptions.scrollHeight + 'px';
         if (chevron) chevron.style.transform = 'rotate(180deg)';
 
-        if (!devicesLoaded && hasSpotify) {
+        if (!devicesLoaded && showSpotifyConnect) {
           await loadMobileDevices();
         }
       } else {
@@ -239,7 +219,7 @@ export function createMobileAlbumActions(deps = {}) {
       devicesLoaded = true;
     };
 
-    playToggleBtn.addEventListener('click', (e) => {
+    playToggleBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       togglePlayOptions();

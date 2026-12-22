@@ -21,7 +21,7 @@ function validateReview(items, rows) {
       const slot = disc + '-' + position;
       check(
         validNumber(disc) && validNumber(position) && !slots.has(slot),
-        'Each track needs a unique disc and track number (1–999)'
+        'Each track needs a unique track number (1–999)'
       );
       check(
         typeof title === 'string' &&

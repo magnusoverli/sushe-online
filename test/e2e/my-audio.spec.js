@@ -1,52 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { randomUUID } = require('node:crypto');
-const { zipSync } = require('fflate');
-const { useTestAccount, reloadWithSidebar } = require('./test-account');
-
-const account = useTestAccount();
-function silence() {
-  const wav = Buffer.alloc(32044);
-  wav.write('RIFF');
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(8000, 24);
-  wav.writeUInt32LE(16000, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36);
-  wav.writeUInt32LE(wav.length - 44, 40);
-  return wav;
-}
-
-function audioZip(entries = { 'track.wav': silence() }, options) {
-  return {
-    name: 'album.zip',
-    mimeType: 'application/zip',
-    buffer: Buffer.from(zipSync(entries, options)),
-  };
-}
-
-async function openUpload(page) {
-  const api = await account.signIn(page);
-  const list = await api.post('/api/lists', {
-    data: {
-      name: 'Audio test',
-      data: [{ artist: 'Local artist', album: randomUUID() }],
-    },
-  });
-  const id = (await list.json())._id;
-  await reloadWithSidebar(page);
-  await page.locator(`#listNav [data-list-id="${id}"]`).click();
-  const row = page.locator('.album-rows-container .album-row').first();
-  await row.click({ button: 'right' });
-  await page.locator('#myAudioOption').click();
-  const modal = page.locator('.ma-dialog');
-  await expect(modal.locator('input[type=file]')).toBeVisible();
-  return { row, modal };
-}
+const { useAudioUpload, audioZip, silence } = require('./my-audio-fixture');
+const openUpload = useAudioUpload();
 
 test('a ZIP shows live progress across reopening, then supports cancel and retry', async ({
   page,
@@ -201,6 +155,11 @@ test('review a ZIP, play converted audio, and delete it', async ({ page }) => {
     .setInputFiles(audioZip({ 'music/02 Song.wav': silence() }));
   await expect(modal.getByLabel('Track title')).toHaveValue('Song');
   await modal.getByRole('button', { name: 'Confirm and convert' }).click();
+  await expect(modal.getByText('Conversion complete')).toBeVisible();
+  await expect(modal.getByRole('status')).toHaveText(
+    'Your track is ready to play.'
+  );
+  await expect(modal.locator('input[type=file]')).toHaveCount(0);
   await modal.locator('[data-play]').click();
   const audio = page.locator('.my-audio-player audio');
   await expect(audio).toHaveAttribute('src', /my-audio\/tracks/);
@@ -212,10 +171,17 @@ test('review a ZIP, play converted audio, and delete it', async ({ page }) => {
   });
   expect(result.status()).toBe(206);
   expect((await result.body()).length).toBe(10);
-  await expect(row.locator('[data-my-audio]')).toBeVisible();
+  await expect(
+    row.locator('.album-badge-strip > [data-my-audio]:last-child')
+  ).toBeVisible();
+  await expect(page.locator('#miniplayerTrack')).toHaveText('Song');
+  await expect(page.locator('#miniplayerDeviceBtn')).toBeHidden();
+  await expect(audio).not.toHaveAttribute('controls', '');
   await page.setViewportSize({ width: 375, height: 768 });
   const card = page.locator('.mobile-album-list .album-card');
-  await expect(card.locator('[data-my-audio]')).toBeVisible();
+  await expect(
+    card.locator('.g-mcard-rail > [data-my-audio]:last-child')
+  ).toBeVisible();
   // The floating button animates to its new position on viewport changes.
   await expect
     .poll(async () => {
@@ -224,9 +190,67 @@ test('review a ZIP, play converted audio, and delete it', async ({ page }) => {
       return fab.y + fab.height <= player.y;
     })
     .toBe(true);
+  await page.locator('#miniplayerClose').click();
+  await expect(audio).toHaveCount(0);
   await card.locator('[data-album-menu-btn]').click();
   await page.locator('[data-action="my-audio"]').click();
   page.once('dialog', (d) => d.accept());
   await modal.locator('[data-remove]').click();
   await expect(modal.locator('[data-remove]')).toHaveCount(0);
+});
+
+test('review keeps filenames optional and shows progress and failures by track', async ({
+  page,
+}) => {
+  const { modal } = await openUpload(page);
+  await modal
+    .locator('input[type=file]')
+    .setInputFiles(
+      audioZip({ '01 Night.wav': silence(), '02 Dawn.wav': silence() })
+    );
+  await expect(modal.getByLabel('Disc')).toHaveCount(0);
+  await expect(modal.getByText('01 Night.wav')).toBeHidden();
+  await modal.getByRole('button', { name: 'File names' }).click();
+  await expect(modal.getByText('01 Night.wav')).toBeVisible();
+  const tracks = ['Night', 'Dawn'].map((title, index) => ({
+    disc: 1,
+    position: index + 1,
+    title,
+    duration: 1000,
+    status: index ? 'queued' : 'converting',
+    percent: index ? 0 : 46,
+  }));
+  const job = {
+    id: 'test',
+    status: 'processing',
+    total: 2,
+    completed: 0,
+    errors: [],
+    conversion: { albumId: 'album', album: 'Moon', artist: 'Artist', tracks },
+  };
+  await page.route('**/api/my-audio', (route) =>
+    route.fulfill({ json: { job, tracks: [] } })
+  );
+  await modal.getByText('Confirm and convert').click();
+  await expect(
+    modal.getByRole('progressbar', { name: 'Night' })
+  ).toHaveJSProperty('value', 46);
+  await expect(modal.getByText('Queued')).toBeVisible();
+  await expect(modal.locator('input[type=file]')).toHaveCount(0);
+  await expect(modal.locator('[data-play]')).toHaveCount(0);
+  Object.assign(tracks[0], { status: 'ready', percent: 100 });
+  Object.assign(tracks[1], {
+    status: 'failed',
+    error: 'Storage quota exceeded',
+  });
+  Object.assign(job, {
+    status: 'done',
+    completed: 2,
+    errors: ['Storage quota exceeded'],
+  });
+  await expect(modal.getByRole('status')).toContainText(
+    '1 of 2 ready to play. 1 failed.'
+  );
+  await expect(modal.locator('[data-state=failed]')).toContainText('Dawn');
+  await expect(modal.getByText('Storage quota exceeded')).toBeVisible();
 });

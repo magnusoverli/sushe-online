@@ -9,7 +9,8 @@ import { updateUserPreferences } from './state-events.js';
 import { showToast } from './toast.js';
 import { csrfHeaders } from './csrf-headers.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
-import { formatTime } from '../utils/time-utils.js';
+import { createMiniplayerView } from './miniplayer-view.js';
+import { bindMiniplayer } from './miniplayer-controls.js';
 import { getCurrentUser } from './app-state.js';
 import {
   buildPlaybackChangeDetail,
@@ -18,7 +19,8 @@ import {
 
 // ============ MODULE STATE ============
 let currentPlayback = null;
-let previousTrackId = null;
+let view;
+let unbind;
 let previousPlaybackKey = ''; // Last now-playing state reported to the app
 let pollInterval = null;
 let animationFrameId = null;
@@ -53,10 +55,6 @@ const SPOTIFY_AUTH_ERROR_CODES = new Set([
 let elements = {};
 
 // ============ UTILITY FUNCTIONS ============
-
-// formatTime is imported from ./time-utils.js
-
-// getDeviceIcon is imported from utils/device-icons.js (shared module)
 
 /**
  * Calculate backoff time based on consecutive errors
@@ -96,11 +94,13 @@ async function apiCall(url, options = {}, actionName = null) {
       headers: { ...options.headers, ...csrfHeaders() },
     });
 
+    if (isPollingPaused) return null;
     if (!response.ok) {
       // Try to parse error response for specific codes
       const contentType = response.headers.get('content-type');
       if (contentType && contentType.includes('application/json')) {
         const errorData = await response.json();
+        if (isPollingPaused) return null;
 
         // Handle Premium required - only hide miniplayer for playback state requests
         // Volume/seek on some devices (iPhone) may return 403 but player should stay visible
@@ -109,7 +109,7 @@ async function apiCall(url, options = {}, actionName = null) {
             // Only disable miniplayer if playback state polling fails (Free user)
             isPremiumRequired = true;
             stopPolling();
-            hideMiniplayer();
+            view?.hideMiniplayer();
             console.info(
               'Spotify miniplayer disabled: Premium required for playback control'
             );
@@ -131,7 +131,7 @@ async function apiCall(url, options = {}, actionName = null) {
           stopPolling();
           currentPlayback = null;
           if (!isHeadlessMode) {
-            showState('not-connected');
+            view.showState('not-connected');
           }
           updateUserPreferences({ spotifyAuth: false });
           console.info(
@@ -285,224 +285,6 @@ async function apiTransferPlayback(deviceId, play = false) {
   return result !== null;
 }
 
-// ============ DOM CACHING ============
-
-/**
- * Cache DOM elements for the miniplayer
- */
-function cacheElements() {
-  elements = {
-    container: document.getElementById('spotifyMiniplayer'),
-    notConnected: document.getElementById('miniplayerNotConnected'),
-    inactive: document.getElementById('miniplayerInactive'),
-    active: document.getElementById('miniplayerActive'),
-    loading: document.getElementById('miniplayerLoading'),
-    art: document.getElementById('miniplayerArt'),
-    artImg: document.querySelector('#miniplayerArt img'),
-    track: document.getElementById('miniplayerTrack'),
-    artist: document.getElementById('miniplayerArtist'),
-    progress: document.getElementById('miniplayerProgress'),
-    timeElapsed: document.getElementById('miniplayerTimeElapsed'),
-    timeTotal: document.getElementById('miniplayerTimeTotal'),
-    prevBtn: document.getElementById('miniplayerPrev'),
-    playPauseBtn: document.getElementById('miniplayerPlayPause'),
-    nextBtn: document.getElementById('miniplayerNext'),
-    muteBtn: document.getElementById('miniplayerMute'),
-    volumeSlider: document.getElementById('miniplayerVolume'),
-    volumeRow: document.getElementById('miniplayerVolumeRow'),
-    deviceBtn: document.getElementById('miniplayerDeviceBtn'),
-    deviceDropdown: document.getElementById('miniplayerDeviceDropdown'),
-    deviceList: document.getElementById('miniplayerDeviceList'),
-    currentDevice: document.getElementById('miniplayerCurrentDevice'),
-    deviceName: document.getElementById('miniplayerDeviceName'),
-  };
-}
-
-// ============ UI STATE MANAGEMENT ============
-
-/**
- * Show a specific state view in the miniplayer
- */
-function showState(state) {
-  if (!elements.container) return;
-
-  // Hide all states
-  elements.notConnected?.classList.add('hidden');
-  elements.inactive?.classList.add('hidden');
-  elements.active?.classList.add('hidden');
-  elements.loading?.classList.add('hidden');
-
-  // Show requested state
-  switch (state) {
-    case 'not-connected':
-      elements.notConnected?.classList.remove('hidden');
-      break;
-    case 'inactive':
-      elements.inactive?.classList.remove('hidden');
-      break;
-    case 'active':
-      elements.active?.classList.remove('hidden');
-      break;
-    case 'loading':
-      elements.loading?.classList.remove('hidden');
-      break;
-  }
-}
-
-/**
- * Hide the miniplayer entirely (e.g., when Premium is required)
- */
-function hideMiniplayer() {
-  if (elements.container) {
-    elements.container.classList.add('hidden');
-  }
-}
-
-/**
- * Update the progress bar UI (called from animation frame)
- */
-function updateProgress(position, duration) {
-  if (!elements.progress || !duration) return;
-
-  const value = Math.min((position / duration) * 1000, 1000);
-  elements.progress.value = value;
-  // Update CSS variable for Webkit fill effect
-  elements.progress.style.setProperty('--progress', `${value / 10}%`);
-
-  if (elements.timeElapsed) {
-    elements.timeElapsed.textContent = formatTime(position);
-  }
-  if (elements.timeTotal) {
-    elements.timeTotal.textContent = formatTime(duration);
-  }
-}
-
-/**
- * Update the play/pause button icon
- */
-function updatePlayPauseIcon(isPlaying) {
-  if (!elements.playPauseBtn) return;
-  const icon = elements.playPauseBtn.querySelector('i');
-  if (icon) {
-    icon.className = isPlaying ? 'fas fa-pause text-sm' : 'fas fa-play text-sm';
-  }
-  // Lets the footer pause its now-playing bars with playback.
-  if (elements.container) {
-    elements.container.dataset.playing = String(Boolean(isPlaying));
-  }
-}
-
-/**
- * Update the volume icon based on level
- */
-function updateVolumeIcon(volume) {
-  if (!elements.muteBtn) return;
-  const icon = elements.muteBtn.querySelector('i');
-  if (icon) {
-    if (volume === 0) {
-      icon.className = 'fas fa-volume-mute text-xs';
-    } else if (volume < 50) {
-      icon.className = 'fas fa-volume-down text-xs';
-    } else {
-      icon.className = 'fas fa-volume-up text-xs';
-    }
-  }
-}
-
-/**
- * Show/hide volume control based on device support
- */
-function updateVolumeControlVisibility(device) {
-  if (!elements.volumeRow) return;
-
-  // Show volume control if device supports it (or if unknown, default to showing)
-  const supportsVolume = device?.supports_volume !== false;
-
-  if (supportsVolume) {
-    elements.volumeRow.classList.remove('hidden');
-  } else {
-    elements.volumeRow.classList.add('hidden');
-  }
-}
-
-/**
- * Update track info display with optional animation
- */
-function updateTrackInfo(track, animate = false) {
-  if (!track) {
-    if (elements.track) elements.track.textContent = 'No track';
-    if (elements.artist) elements.artist.textContent = '—';
-    if (elements.artImg) {
-      elements.artImg.classList.add('hidden');
-      elements.artImg.src = '';
-    }
-    previousTrackId = null;
-    return;
-  }
-
-  const trackId = track.id || `${track.name}-${track.artists?.[0]?.name}`;
-  const isNewTrack = previousTrackId && previousTrackId !== trackId;
-  previousTrackId = trackId;
-
-  // Apply animation class if this is a track change
-  if (animate && isNewTrack) {
-    animateTrackChange();
-  }
-
-  if (elements.track) {
-    elements.track.textContent = track.name || 'Unknown';
-  }
-
-  if (elements.artist) {
-    const artists =
-      track.artists?.map((a) => a.name).join(', ') || 'Unknown Artist';
-    elements.artist.textContent = artists;
-  }
-
-  // Update album art
-  const albumImage =
-    track.album?.images?.[0]?.url || track.album?.images?.[1]?.url;
-  if (albumImage && elements.artImg) {
-    // Preload new image before showing
-    if (elements.artImg.src !== albumImage) {
-      const img = new Image();
-      img.onload = () => {
-        if (elements.artImg) {
-          elements.artImg.src = albumImage;
-          elements.artImg.classList.remove('hidden');
-        }
-      };
-      img.src = albumImage;
-    } else {
-      elements.artImg.classList.remove('hidden');
-    }
-  } else if (elements.artImg) {
-    elements.artImg.classList.add('hidden');
-  }
-}
-
-/**
- * Animate track change with fade effect
- */
-function animateTrackChange() {
-  const trackInfo = elements.track?.parentElement;
-  const artContainer = elements.art;
-
-  if (trackInfo) {
-    trackInfo.classList.add('track-change-animation');
-    setTimeout(() => {
-      trackInfo.classList.remove('track-change-animation');
-    }, 300);
-  }
-
-  if (artContainer) {
-    artContainer.classList.add('art-change-animation');
-    setTimeout(() => {
-      artContainer.classList.remove('art-change-animation');
-    }, 300);
-  }
-}
-
 /**
  * Update device name display
  */
@@ -558,7 +340,7 @@ function renderDeviceList(devices) {
       const deviceId = btn.dataset.deviceId;
       const deviceName = btn.dataset.deviceName;
 
-      showState('loading');
+      view.showState('loading');
       hideDeviceDropdown();
 
       const success = await apiTransferPlayback(
@@ -566,13 +348,14 @@ function renderDeviceList(devices) {
         currentPlayback?.is_playing
       );
 
+      if (isPollingPaused) return;
       if (success) {
         showToast(`Playing on ${deviceName}`, 'success');
         // Immediate poll to update state
         scheduleImmediatePoll();
       } else {
         showToast('Failed to transfer playback', 'error');
-        showState(currentPlayback ? 'active' : 'inactive');
+        view.showState(currentPlayback ? 'active' : 'inactive');
       }
     });
   });
@@ -666,7 +449,7 @@ function animationLoop() {
   const position = getInterpolatedPosition();
   const duration = currentPlayback.item?.duration_ms || 0;
 
-  updateProgress(position, duration);
+  view.updateProgress(position, duration);
 
   // Check for track end (auto-advance detection)
   if (position >= duration && duration > 0) {
@@ -734,6 +517,7 @@ function getPollingInterval() {
  * Schedule an immediate poll (cancels pending poll)
  */
 function scheduleImmediatePoll() {
+  if (isPollingPaused) return;
   stopPolling();
   pollPlaybackState().then(() => {
     // Resume normal polling after immediate poll
@@ -764,13 +548,13 @@ async function pollPlaybackState() {
     // No active playback
     const hadPlayback = !!currentPlayback;
     currentPlayback = null;
-    previousTrackId = null;
+    view?.destroy();
 
     // Emit playback stopped event
     emitPlaybackChange(null);
 
     if (!isHeadlessMode) {
-      showState('inactive');
+      view.showState('inactive');
       stopProgressAnimation();
     }
 
@@ -810,26 +594,26 @@ async function pollPlaybackState() {
   // Skip desktop UI updates in headless mode (mobile)
   if (!isHeadlessMode) {
     // Show active state
-    showState('active');
+    view.showState('active');
 
     // Update UI (animate if track changed)
-    updateTrackInfo(state.item, isTrackChange);
+    view.updateTrackInfo(state.item, isTrackChange);
     // Skip progress update if user is actively seeking
     if (!isSeeking) {
-      updateProgress(state.progress_ms, state.item?.duration_ms);
+      view.updateProgress(state.progress_ms, state.item?.duration_ms);
     }
-    updatePlayPauseIcon(state.is_playing);
+    view.updatePlayPauseIcon(state.is_playing);
     updateDeviceName(state.device);
 
     // Show/hide volume control based on device support
-    updateVolumeControlVisibility(state.device);
+    view.updateVolumeControlVisibility(state.device);
 
     // Update volume if available (skip if user is actively adjusting)
     if (state.device?.volume_percent !== undefined) {
       if (elements.volumeSlider && !isAdjustingVolume) {
         elements.volumeSlider.value = state.device.volume_percent;
       }
-      updateVolumeIcon(state.device.volume_percent);
+      view.updateVolumeIcon(state.device.volume_percent);
       // Only update volumeBeforeMute if volume is > 0 (not muted)
       if (state.device.volume_percent > 0) {
         volumeBeforeMute = state.device.volume_percent;
@@ -896,7 +680,7 @@ async function handlePlayPause() {
   const isPlaying = currentPlayback?.is_playing;
 
   // Optimistic UI update
-  updatePlayPauseIcon(!isPlaying);
+  view.updatePlayPauseIcon(!isPlaying);
   if (currentPlayback) {
     currentPlayback.is_playing = !isPlaying;
   }
@@ -911,9 +695,10 @@ async function handlePlayPause() {
 
   const success = isPlaying ? await apiPause() : await apiResume();
 
+  if (isPollingPaused) return;
   if (!success) {
     // Revert on failure
-    updatePlayPauseIcon(isPlaying);
+    view.updatePlayPauseIcon(isPlaying);
     if (currentPlayback) {
       currentPlayback.is_playing = isPlaying;
     }
@@ -936,11 +721,12 @@ async function handleNext() {
   if (pendingActions.has('next')) return;
 
   const success = await apiNext();
+  if (isPollingPaused) return;
   if (success) {
     // Reset progress immediately for responsive feel
     lastPosition = 0;
     lastPollTime = Date.now();
-    updateProgress(0, currentPlayback?.item?.duration_ms || 0);
+    view.updateProgress(0, currentPlayback?.item?.duration_ms || 0);
 
     // Poll immediately for new track info
     scheduleImmediatePoll();
@@ -956,11 +742,12 @@ async function handlePrevious() {
   if (pendingActions.has('previous')) return;
 
   const success = await apiPrevious();
+  if (isPollingPaused) return;
   if (success) {
     // Reset progress immediately for responsive feel
     lastPosition = 0;
     lastPollTime = Date.now();
-    updateProgress(0, currentPlayback?.item?.duration_ms || 0);
+    view.updateProgress(0, currentPlayback?.item?.duration_ms || 0);
 
     // Poll immediately for track info
     scheduleImmediatePoll();
@@ -977,7 +764,7 @@ async function handleSeek(positionMs) {
   // Optimistic UI update
   lastPosition = positionMs;
   lastPollTime = Date.now();
-  updateProgress(positionMs, currentPlayback?.item?.duration_ms || 0);
+  view.updateProgress(positionMs, currentPlayback?.item?.duration_ms || 0);
 
   // Debounce the actual seek
   if (seekTimeout) {
@@ -1001,7 +788,7 @@ async function handleSeek(positionMs) {
 let volumeTimeout = null;
 async function handleVolumeChange(percent) {
   // Optimistic UI update
-  updateVolumeIcon(percent);
+  view.updateVolumeIcon(percent);
   // Track non-zero volume for mute/unmute restore
   if (percent > 0) volumeBeforeMute = percent;
 
@@ -1041,133 +828,25 @@ async function handleMuteToggle() {
  * Set up event listeners for miniplayer controls
  */
 function setupControls() {
-  // Play/Pause
-  elements.playPauseBtn?.addEventListener('click', handlePlayPause);
-
-  // Previous track
-  elements.prevBtn?.addEventListener('click', handlePrevious);
-
-  // Next track
-  elements.nextBtn?.addEventListener('click', handleNext);
-
-  // Progress bar seeking (native input range)
-  elements.progress?.addEventListener('input', (e) => {
-    const percent = parseInt(e.target.value) / 1000;
-    const duration = currentPlayback?.item?.duration_ms || 0;
-    const position = Math.floor(percent * duration);
-
-    // Update time display immediately
-    if (elements.timeElapsed) {
-      elements.timeElapsed.textContent = formatTime(position);
-    }
-    // Update CSS variable for fill
-    elements.progress.style.setProperty('--progress', `${percent * 100}%`);
-  });
-
-  elements.progress?.addEventListener('change', (e) => {
-    const percent = parseInt(e.target.value) / 1000;
-    const duration = currentPlayback?.item?.duration_ms || 0;
-    const position = Math.floor(percent * duration);
-    handleSeek(position);
-  });
-
-  elements.progress?.addEventListener('mousedown', () => {
-    isSeeking = true;
-    stopProgressAnimation();
-  });
-
-  elements.progress?.addEventListener('mouseup', () => {
-    isSeeking = false;
-    if (currentPlayback?.is_playing) {
-      startProgressAnimation();
-    }
-  });
-
-  // Volume control
-  elements.volumeSlider?.addEventListener('input', (e) => {
-    handleVolumeChange(parseInt(e.target.value));
-  });
-
-  elements.volumeSlider?.addEventListener('mousedown', () => {
-    isAdjustingVolume = true;
-  });
-
-  elements.volumeSlider?.addEventListener('touchstart', () => {
-    isAdjustingVolume = true;
-  });
-
-  // Use document listeners to catch mouseup/touchend even if cursor leaves slider
-  document.addEventListener('mouseup', () => {
-    if (isAdjustingVolume) {
-      isAdjustingVolume = false;
-    }
-  });
-
-  document.addEventListener('touchend', () => {
-    if (isAdjustingVolume) {
-      isAdjustingVolume = false;
-    }
-  });
-
-  // Mute toggle
-  elements.muteBtn?.addEventListener('click', handleMuteToggle);
-
-  // Device picker
-  elements.deviceBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleDeviceDropdown();
-  });
-
-  // Close device dropdown when clicking outside
-  document.addEventListener('click', (e) => {
-    if (
-      !elements.deviceDropdown?.contains(e.target) &&
-      e.target !== elements.deviceBtn
-    ) {
-      hideDeviceDropdown();
-    }
-  });
-
-  // Keyboard shortcuts
-  setupKeyboardShortcuts();
-}
-
-/**
- * Set up keyboard shortcuts for media control
- */
-function setupKeyboardShortcuts() {
-  document.addEventListener('keydown', (e) => {
-    // Only handle if miniplayer is active and no input is focused
-    if (!currentPlayback) return;
-    if (
-      document.activeElement?.tagName === 'INPUT' ||
-      document.activeElement?.tagName === 'TEXTAREA' ||
-      document.activeElement?.isContentEditable
-    ) {
-      return;
-    }
-
-    switch (e.code) {
-      case 'Space':
-        // Only if not in a form context
-        if (e.target === document.body) {
-          e.preventDefault();
-          handlePlayPause();
-        }
-        break;
-      case 'ArrowLeft':
-        if (e.shiftKey) {
-          e.preventDefault();
-          handlePrevious();
-        }
-        break;
-      case 'ArrowRight':
-        if (e.shiftKey) {
-          e.preventDefault();
-          handleNext();
-        }
-        break;
-    }
+  return bindMiniplayer(elements, {
+    active: () => !!currentPlayback,
+    duration: () => currentPlayback?.item?.duration_ms || 0,
+    toggle: handlePlayPause,
+    next: handleNext,
+    previous: handlePrevious,
+    seek: handleSeek,
+    volume: handleVolumeChange,
+    mute: handleMuteToggle,
+    seeking(value) {
+      isSeeking = value;
+      if (value) stopProgressAnimation();
+      else if (currentPlayback?.is_playing) startProgressAnimation();
+    },
+    adjusting(value) {
+      isAdjustingVolume = value;
+    },
+    device: toggleDeviceDropdown,
+    dismiss: hideDeviceDropdown,
   });
 }
 
@@ -1194,14 +873,23 @@ function handleVisibilityChange() {
 /**
  * Initialize the miniplayer module
  */
-let controlsInitialized = false;
+
 export function stopPlaybackTracking() {
   playbackGeneration++;
+  isPollingPaused = true;
+  clearTimeout(seekTimeout);
+  clearTimeout(volumeTimeout);
+  hideDeviceDropdown();
+  for (const action of pendingActions) updateButtonLoadingState(action, false);
+  unbind?.();
+  unbind = null;
+  isSeeking = isAdjustingVolume = false;
   stopPolling();
   stopProgressAnimation();
   currentPlayback = null;
-  previousTrackId = null;
+  view?.destroy();
   emitPlaybackChange(null);
+  window.removeEventListener('local-playback-start', stopPlaybackTracking);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
 }
 
@@ -1211,7 +899,8 @@ export function initMiniplayer() {
     return;
   }
 
-  cacheElements();
+  view = createMiniplayerView();
+  elements = view.elements;
 
   if (!elements.container) {
     console.log('Spotify miniplayer: Container not found');
@@ -1222,19 +911,23 @@ export function initMiniplayer() {
   elements.container.classList.remove('hidden');
 
   // Check if user has Spotify connected
+  if (isPremiumRequired) return view.hideMiniplayer();
   if (!getCurrentUser()?.spotifyAuth) {
-    showState('not-connected');
+    view.showState('not-connected');
     return;
   }
 
   // Set up control event listeners
   isHeadlessMode = false;
-  if (!controlsInitialized) {
-    setupControls();
-    controlsInitialized = true;
-  }
+  unbind?.();
+  unbind = setupControls();
+  view.showState('loading');
 
   // Set up visibility change handler
+  isPollingPaused = document.hidden;
+  window.addEventListener('local-playback-start', stopPlaybackTracking, {
+    once: true,
+  });
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // Start polling for playback state immediately
@@ -1254,6 +947,10 @@ export function initPlaybackTracking() {
   isHeadlessMode = true;
 
   // Set up visibility change handler
+  isPollingPaused = document.hidden;
+  window.addEventListener('local-playback-start', stopPlaybackTracking, {
+    once: true,
+  });
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // Start polling for playback state

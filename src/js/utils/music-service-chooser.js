@@ -52,3 +52,17 @@ export function chooseService(showServicePicker, showToast) {
     return Promise.resolve(null);
   }
 }
+
+// Empty availability also represents albums SuShe hasn't checked yet.
+export function albumService(user, album) {
+  const available = album?.availability;
+  const supports = (service) =>
+    !available?.length || available.includes(service);
+  const spotify = user?.spotifyAuth && supports('spotify');
+  const tidal = user?.tidalAuth && supports('tidal');
+  if (user?.musicService === 'qobuz' && supports('qobuz')) return 'qobuz';
+  if (user?.musicService === 'tidal' && tidal) return 'tidal';
+  if (spotify) return 'spotify';
+  if (tidal) return 'tidal';
+  return null;
+}

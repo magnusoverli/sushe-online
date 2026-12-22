@@ -1,3 +1,4 @@
+import { albumService } from '../utils/music-service-chooser.js';
 import { recordings } from './my-audio/player.js';
 /**
  * Album Context Menu Module
@@ -307,7 +308,12 @@ export function createAlbumContextMenu(deps = {}) {
     const viewingRecommendations = isViewingRecommendations();
 
     toggleOption('editAlbumOption', true);
-    toggleOption('playAlbumOption', true);
+    toggleOption(
+      'playAlbumOption',
+      !album.availability?.length ||
+        !!albumService(getCurrentUser(), album) ||
+        !!recordings(album.album_id).length
+    );
     toggleOption('myAudioOption', !!album.album_id);
     const audio = document.getElementById('myAudioOption');
     const label = document.getElementById('myAudioLabel');

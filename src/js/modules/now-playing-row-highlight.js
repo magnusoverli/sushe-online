@@ -30,6 +30,9 @@ export function normalizeSpotifyAlbumId(value) {
 export function albumMatchesPlayback(album, playback) {
   if (!album || !playback || playback.hasPlayback === false) return false;
 
+  if (playback.localAlbumId)
+    return playback.localAlbumId === (album.album_id ?? album.albumId);
+
   const playingSpotifyAlbumId = normalizeSpotifyAlbumId(
     playback.spotifyAlbumId || playback.albumId || playback.album_id
   );

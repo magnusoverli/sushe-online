@@ -1,3 +1,4 @@
+import { audioButton } from './my-audio/player.js';
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { stateEvents } from './state-events.js';
@@ -452,6 +453,7 @@ export function createRecommendations(deps = {}) {
                 artist: rec.artist,
                 album: rec.album,
                 album_id: rec.album_id,
+                availability: rec.availability,
                 release_date: rec.release_date,
               },
               {
@@ -704,7 +706,7 @@ export function createRecommendations(deps = {}) {
         </div>
         
         <!-- INDICATOR RAIL: same bare-icon slot as the list card's rail -->
-        <div class="rec-mcard-rail">${inUserListsBadgeHtml}</div>
+        <div class="rec-mcard-rail">${inUserListsBadgeHtml}${audioButton(albumData.albumId)}</div>
 
         <!-- MENU SECTION -->
         <div class="shrink-0 w-[25px] border-l border-gray-800/50" style="display: flex; align-items: center; justify-content: center;">

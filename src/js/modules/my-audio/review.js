@@ -1,3 +1,6 @@
+import { formatTime } from '../../utils/time-utils.js';
+import { albumHeader } from './album.js';
+import { trackOrder } from './track-order.js';
 import { trackTitle } from '../../utils/track-reference.js';
 import { escapeHtmlAttr as esc } from '../../utils/html-utils.js';
 
@@ -50,39 +53,52 @@ export function matchFiles({ items, tracks }) {
     .sort((a, b) => a.disc - b.disc || a.position - b.position);
 }
 
-function rowMarkup(item) {
-  const { index, disc, position, title, name, duration } = item;
-  return `<div class="ma-review-row" data-index="${index}">
-    <small>${esc(name)} · ${Math.floor(duration / 60000)}:${String(Math.floor(duration / 1000) % 60).padStart(2, '0')} ${item.matched ? '· Matched' : ''}</small>
-    <input aria-label="Disc" type="number" min="1" max="999" name="disc" value="${disc}" required>
-    <input aria-label="Track" type="number" min="1" max="999" name="position" value="${position}" required>
+function rowMarkup(item, number) {
+  const { index, title, name, duration } = item;
+  return `<div class="ma-row ma-review-row" data-index="${index}">
+    <input aria-label="Track number" type="number" min="1" max="999" name="position" value="${number}" required>
     <input list="ma-titles" aria-label="Track title" maxlength="300" name="title" value="${esc(title)}" required>
+    <span class="ma-time">${formatTime(duration)}</span>
+    <small>${esc(name)}</small>
   </div>`;
 }
 
+export function prepareReview(review, existing = []) {
+  const rows = matchFiles(review);
+  const order = trackOrder([...review.tracks, ...existing, ...rows]);
+  return { ...review, rows, order, replacing: existing.length > 0 };
+}
+
 export function renderReview(review) {
-  return `<h3>${esc(review.artist)} · ${esc(review.album)}</h3><p>Check disc, track number and title. Matching disc and track numbers replace your existing recordings.</p>
+  const { rows, order, replacing } = review.rows
+    ? review
+    : prepareReview(review);
+  const matches = rows.filter((t) => t.matched).length;
+  return `${albumHeader(review, rows)}
     <form id="ma-review">
     <datalist id="ma-titles">${review.tracks.map((t) => `<option value="${esc(trackTitle(t))}"></option>`).join('')}</datalist>
-    <div class="ma-review-row"><span>Disc</span><span>Track</span><span>Title</span></div>
-    ${matchFiles(review).map(rowMarkup).join('')}
+    <div class="ma-options">
+      <span>${review.tracks.length ? `${matches} of ${rows.length} matched` : 'Check track numbers and titles'}</span>
+      <button type="button" aria-pressed="false" data-files>File names</button>
+    </div>
+    <div class="ma-row ma-labels"><span>No.</span><span>Track title</span><span>Time</span></div>
+    ${rows.map((item) => rowMarkup(item, order.number(item))).join('')}
+    ${replacing ? '<p class="ma-warning">Matching track numbers will replace your existing recordings.</p>' : ''}
     ${
       review.tracks.length
         ? ''
-        : `<label><input type="checkbox" name="publish"> This is the complete album. Share the confirmed tracklist with everyone.</label>
-    <p>Leave unchecked for partial albums. Only you can play your recordings.</p>`
+        : `<label class="ma-share"><input type="checkbox" name="publish">
+    <span>Share this complete tracklist with everyone.<small>Leave unchecked for partial albums. Your audio stays private.</small></span></label>`
     }
-    <footer><button type="button" data-cancel>Discard</button><button class="ma-primary">Confirm and convert</button></footer>
     </form>`;
 }
 
-export function reviewData(form) {
+export function reviewData(form, order) {
   return {
     publish: !!form.elements.publish?.checked,
     rows: Array.from(form.querySelectorAll('[data-index]'), (row) => ({
       index: Number(row.dataset.index),
-      disc: row.querySelector('[name=disc]').valueAsNumber,
-      position: row.querySelector('[name=position]').valueAsNumber,
+      ...order.slot(row.querySelector('[name=position]').valueAsNumber),
       title: row.querySelector('[name=title]').value.trim(),
     })),
   };

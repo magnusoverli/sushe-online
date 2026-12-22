@@ -1,3 +1,4 @@
+const { gothicPlayerComponent } = require('./gothic-player-component');
 const { compileView } = require('./compile-view');
 const {
   gothicHeaderComponent: defaultGothicHeader,
@@ -27,6 +28,7 @@ function createAggregateListTemplate(deps) {
       viteModulePreloads,
       generateAccentCssVars,
       gothicHeaderComponent,
+      gothicPlayerComponent,
       gothicRule,
       safeJsonStringify,
     });
