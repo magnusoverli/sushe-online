@@ -87,6 +87,50 @@ test('a ZIP shows live progress across reopening, then supports cancel and retry
   await expect(input).toBeVisible();
 });
 
+test('retrying one chunk preserves the ZIP and other files in the selection', async ({
+  page,
+}) => {
+  const { modal } = await openUpload(page);
+  const limit = 8 * 1024 * 1024;
+  const requests = [];
+  await page.route('**/api/my-audio/uploads/*/chunks/*', async (route) => {
+    const req = route.request();
+    const index = Number(req.url().split('/').pop());
+    requests.push([index, req.postDataBuffer().length]);
+    // Simulate a gateway losing the response after the origin saved the bytes.
+    if (requests.length === 2) {
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      await route.fulfill({ status: 503 });
+    } else await route.continue();
+  });
+  const zip = audioZip(
+    { '01 Song.wav': silence(), 'cover.jpg': new Uint8Array(limit) },
+    { level: 0 }
+  );
+  const single = {
+    name: '02 Encore.wav',
+    mimeType: 'audio/wav',
+    buffer: silence(),
+  };
+  await modal.locator('input[type=file]').setInputFiles([zip, single]);
+  await expect(modal.getByLabel('Track title')).toHaveCount(2);
+  expect(
+    await modal
+      .getByLabel('Track title')
+      .evaluateAll((fields) => fields.map((el) => el.value))
+  ).toEqual(['Song', 'Encore']);
+  const tail = zip.buffer.length - limit;
+  expect(requests).toEqual([
+    [0, limit],
+    [1, tail],
+    [1, tail],
+    [2, single.buffer.length],
+  ]);
+  await modal.getByText('Discard').click();
+  await expect(modal.locator('input[type=file]')).toBeVisible();
+});
+
 test('a stalled transfer releases the file picker and explains how to retry', async ({
   page,
 }) => {
@@ -127,6 +171,27 @@ test('a rejected ZIP upload explains the size limit and resets the file picker',
   await expect(modal.getByRole('alert')).toContainText('server size limit');
   await expect(input).toHaveValue('');
   await expect(modal.getByRole('progressbar')).toBeHidden();
+});
+
+test('permanent chunk failures stop immediately and release the upload slot', async ({
+  page,
+}) => {
+  const { modal } = await openUpload(page);
+  let attempts = 0;
+  const pattern = '**/api/my-audio/uploads/*/chunks/*';
+  await page.route(pattern, (route) => {
+    attempts++;
+    return route.fulfill({ status: 413 });
+  });
+  const input = modal.locator('input[type=file]');
+  await input.setInputFiles(audioZip());
+  await expect(modal.getByRole('alert')).toContainText('server size limit');
+  expect(attempts).toBe(1);
+  await page.unroute(pattern);
+  await input.setInputFiles(audioZip());
+  await expect(modal.getByLabel('Track title')).toBeVisible();
+  await modal.getByText('Discard').click();
+  await expect(input).toBeVisible();
 });
 
 test('review a ZIP, play converted audio, and delete it', async ({ page }) => {

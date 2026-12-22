@@ -9,30 +9,34 @@ export async function audioRequest(
   data,
   options = {}
 ) {
-  const multipart = data instanceof FormData;
+  const binary = data instanceof Blob;
+  const headers = csrfHeaders();
+  if (data)
+    headers['Content-Type'] = binary
+      ? 'application/octet-stream'
+      : 'application/json';
   const request = options.onUploadProgress ? requestWithUploadProgress : fetch;
   const response = await request('/api/my-audio' + route, {
     ...options,
     method,
-    headers: {
-      ...csrfHeaders(),
-      ...(data && !multipart ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: multipart ? data : JSON.stringify(data),
+    headers,
+    body: binary ? data : JSON.stringify(data),
   });
   if ([204, 202].includes(response.status)) return;
+  const error = (message) =>
+    Object.assign(new Error(message), { status: response.status });
   if (response.status === 413)
-    throw new Error('This upload exceeds the server size limit.');
+    throw error('This upload exceeds the server size limit.');
   if ([408, 504].includes(response.status))
-    throw new Error('The server timed out. Check My Audio before retrying.');
+    throw error('The server timed out. Check My Audio before retrying.');
   if (response.redirected || response.status === 401)
-    throw new Error('Your session expired. Sign in again to continue.');
+    throw error('Your session expired. Sign in again to continue.');
   const result = await response.json().catch(() => {
-    throw new Error(
+    throw error(
       'The server did not respond as expected. Check My Audio before retrying.'
     );
   });
-  if (!response.ok) throw new Error(result.error || 'Audio request failed');
+  if (!response.ok) throw error(result.error || 'Audio request failed');
   return result;
 }
 
@@ -71,7 +75,11 @@ export async function refreshAudio() {
   document.querySelectorAll('[data-my-audio]').forEach((el) => {
     el.hidden = !recordings(el.dataset.myAudio).length;
   });
-  if (['processing', 'reading'].includes(data.job?.status)) {
+  if (
+    ['processing', 'reading', 'uploading', 'preparing'].includes(
+      data.job?.status
+    )
+  ) {
     timer = setTimeout(loadAudio, 2000);
   } else if (last?.status === 'processing' && data.job?.status === 'done') {
     const failed = data.job.errors.length;
