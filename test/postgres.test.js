@@ -2,12 +2,52 @@ const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
 const {
   PgDatastore,
+  markPoolDraining,
+  ShuttingDownError,
   waitForPostgres,
   warmConnections,
   ensureDb,
 } = require('../db/postgres.js');
 
 describe('PgDatastore canonical facade', () => {
+  it('logs parameter types, preserves failures and refuses draining pools for both query forms', async (t) => {
+    const logger = require('../utils/logger');
+    const debug = t.mock.method(logger, 'debug', () => {});
+    const error = Object.assign(new Error('unique violation'), {
+      code: '23505',
+    });
+    const pool = {
+      query: mock.fn(async () => {
+        throw error;
+      }),
+    };
+    const db = new PgDatastore(pool);
+    db.logQueries = true;
+    const run = (name) =>
+      db.raw('SELECT $1, $2, $3', ['private', null, Buffer.from('data')], {
+        name,
+      });
+    for (const name of [undefined, 'test-query']) {
+      await assert.rejects(run(name), (err) => err === error);
+      const [label, fields] = debug.mock.calls.at(-1).arguments;
+      assert.strictEqual(label, name ? 'Prepared SQL' : 'SQL');
+      assert.match(fields.queryId, /^[a-f0-9]{16}$/);
+      assert.deepStrictEqual(fields, {
+        ...(name ? { name } : {}),
+        queryId: fields.queryId,
+        parameterTypes: ['string', 'null', 'binary'],
+      });
+    }
+    assert.strictEqual(
+      debug.mock.calls[0].arguments[1].queryId,
+      debug.mock.calls[1].arguments[1].queryId
+    );
+    markPoolDraining(pool);
+    await assert.rejects(run(), ShuttingDownError);
+    await assert.rejects(run('test-query'), ShuttingDownError);
+    assert.strictEqual(pool.query.mock.calls.length, 2);
+  });
+
   it('raw uses pool.query for plain SQL', async () => {
     const pool = {
       query: mock.fn(async (sql, params) => ({ rows: [{ sql, params }] })),

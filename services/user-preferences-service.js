@@ -221,7 +221,6 @@ function createUserPreferences(deps = {}) {
   }
 
   return {
-    getPositionPoints,
     aggregateFromLists,
     calculateAffinity,
     savePreferences,

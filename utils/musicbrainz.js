@@ -500,6 +500,5 @@ const defaultInstance = createMusicBrainz();
 module.exports = {
   createMusicBrainz,
   resolveCountryCode: defaultInstance.resolveCountryCode,
-  getArtistCountriesBatch: defaultInstance.getArtistCountriesBatch,
   COUNTRY_CODE_MAP: defaultInstance.COUNTRY_CODE_MAP,
 };

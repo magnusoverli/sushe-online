@@ -9,9 +9,7 @@ function createResponseCacheConfigs({ createCacheMiddleware, logger }) {
       shouldCache: (req) =>
         req.user &&
         !(req.path === '/api/app-bootstrap' && req.query?.selectedListId) &&
-        (req.path.includes('/api/lists') ||
-          req.path === '/api/app-bootstrap' ||
-          req.path === '/api/groups'),
+        (req.path.includes('/api/lists') || req.path === '/api/app-bootstrap'),
     }),
     public: createCacheMiddleware({
       ttl: 600000,

@@ -110,16 +110,44 @@ describe('album-service', () => {
     );
 
     assert.strictEqual(pool.query.mock.calls.length, 1);
-    assert.ok(
-      pool.query.mock.calls[0].arguments[0].includes('RETURNING album_id')
-    );
+    assert.deepStrictEqual(pool.query.mock.calls[0].arguments[1], [
+      'Summary',
+      'manual',
+      'missing',
+    ]);
   });
+
+  for (const [name, changed_summary, changed_source, patch] of [
+    ['the new summary', true, false, { summary: 'New summary' }],
+    ['the new source', false, true, { summary_source: 'manual' }],
+    ['nothing for an unchanged album', false, false, null],
+  ]) {
+    it(`updateSummary publishes ${name}`, async () => {
+      const albumMetadataUpdated = mock.fn();
+      const db = createMockPool([
+        { rows: [{ changed_summary, changed_source }], rowCount: 1 },
+        { rows: [{ album_id: 'a1', user_ids: ['user-1'] }] },
+      ]);
+      const service = createAlbumService({
+        db,
+        broadcast: { albumMetadataUpdated },
+      });
+
+      await service.updateSummary('a1', 'New summary', 'manual');
+
+      assert.strictEqual(db.raw.mock.callCount(), patch ? 2 : 1);
+      assert.deepStrictEqual(
+        albumMetadataUpdated.mock.calls.map((call) => call.arguments),
+        patch ? [['user-1', 'a1', patch]] : []
+      );
+    });
+  }
 
   it('updateCountry should update and invalidate caches for affected users', async () => {
     const responseCache = { invalidate: mock.fn() };
     const albumMetadataUpdated = mock.fn();
     const pool = createMockPool([
-      { rows: [{ album_id: 'a1' }], rowCount: 1 },
+      { rows: [], rowCount: 1 },
       { rows: [{ user_ids: ['user-1'] }], rowCount: 1 },
     ]);
 
@@ -134,9 +162,10 @@ describe('album-service', () => {
     await service.updateCountry('a1', ' Norway ', 'user1');
 
     assert.strictEqual(pool.query.mock.calls.length, 2);
-    assert.ok(
-      pool.query.mock.calls[0].arguments[0].includes('RETURNING album_id')
-    );
+    const [country, updatedAt, albumId] = pool.query.mock.calls[0].arguments[1];
+    assert.strictEqual(country, 'Norway');
+    assert.ok(updatedAt instanceof Date);
+    assert.strictEqual(albumId, 'a1');
     assert.ok(
       pool.query.mock.calls[1].arguments[0].includes(
         'SELECT DISTINCT l.user_id'
@@ -152,6 +181,21 @@ describe('album-service', () => {
       'a1',
       { country: 'Norway' },
     ]);
+  });
+
+  it('updateCountry returns 404 without publishing changes for a missing album', async () => {
+    const db = createMockPool([{ rows: [], rowCount: 0 }]);
+    const albumMetadataUpdated = mock.fn();
+    const service = createAlbumService({
+      db,
+      broadcast: { albumMetadataUpdated },
+    });
+    await assert.rejects(service.updateCountry('missing', 'Norway', 'user1'), {
+      statusCode: 404,
+      body: { error: 'Album not found' },
+    });
+    assert.strictEqual(db.raw.mock.callCount(), 1);
+    assert.strictEqual(albumMetadataUpdated.mock.callCount(), 0);
   });
 
   it('updateGenres should reject empty genre updates', async () => {

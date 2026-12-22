@@ -240,5 +240,4 @@ function validateImportEntry(entry, users) {
 module.exports = {
   canonicalKey,
   validateImportEntry,
-  MAX_ALBUMS_PER_LIST,
 };

@@ -316,7 +316,6 @@ test('server duplicate results do not become phantom local list items', async ()
     },
     createListSnapshot,
     saveSnapshotToStorage() {},
-    markLocalSave() {},
     updateListNav() {},
     showToast() {},
     logger: { log() {} },

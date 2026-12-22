@@ -1,26 +1,13 @@
-/**
- * Tests for HTML Utilities Module
- *
- * Tests the html-utils.js module's core functionality.
- * Since these are ES modules, we test the logic patterns.
- */
-
 const { describe, it } = require('node:test');
-const assert = require('node:assert');
+const assert = require('node:assert/strict');
+const {
+  escapeHtml,
+  escapeHtmlAttr,
+  getPlaceholderSvg,
+} = require('../src/js/utils/html-utils.js');
 
 describe('HTML Utils Module - Unit Tests', () => {
   describe('escapeHtmlAttr', () => {
-    // Replicating the escapeHtmlAttr logic for testing
-    function escapeHtmlAttr(str) {
-      if (!str) return '';
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
     it('should return empty string for null', () => {
       assert.strictEqual(escapeHtmlAttr(null), '');
     });
@@ -102,11 +89,6 @@ describe('HTML Utils Module - Unit Tests', () => {
   });
 
   describe('getPlaceholderSvg', () => {
-    // Replicating the getPlaceholderSvg logic for testing
-    function getPlaceholderSvg(size = 120) {
-      return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='1'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3C/svg%3E`;
-    }
-
     it('should return data URI with default size 120', () => {
       const svg = getPlaceholderSvg();
       assert.ok(svg.startsWith('data:image/svg+xml,'));
@@ -150,11 +132,6 @@ describe('HTML Utils Module - Unit Tests', () => {
   });
 
   describe('escapeHtml (canonical shared escaper)', () => {
-    // html-utils.js now re-exports the canonical escaper from
-    // utils/escape-html.js under both the escapeHtml and escapeHtmlAttr names,
-    // so escapeHtml now also escapes quotes (strictly more correct).
-    const { escapeHtml } = require('../utils/escape-html');
-
     it('should return empty string for falsy values', () => {
       assert.strictEqual(escapeHtml(null), '');
       assert.strictEqual(escapeHtml(undefined), '');
@@ -183,16 +160,6 @@ describe('HTML Utils Module - Unit Tests', () => {
   });
 
   describe('Real-world album data escaping', () => {
-    function escapeHtmlAttr(str) {
-      if (!str) return '';
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
     it('should handle various artist name formats', () => {
       const testCases = [
         { input: 'AC/DC', expected: 'AC/DC' },

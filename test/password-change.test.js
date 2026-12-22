@@ -162,62 +162,31 @@ function createTestApp(options = {}) {
   };
 
   // Mock pool
+  const updateUser = async (id, fields) => {
+    const rowCount = await mockUsersAsync.update(
+      { _id: id },
+      { $set: fields },
+      {}
+    );
+    return { rows: [], rowCount };
+  };
   const mockPool = {
     query:
       options.poolQuery ||
-      mock.fn((sql, params = []) => {
+      mock.fn(async (sql, [value, userId] = []) => {
         if (sql.includes('SET hash = $1')) {
-          return Promise.resolve(
-            mockUsersAsync.update(
-              { _id: params[1] },
-              { $set: { hash: params[0] } },
-              {}
-            )
-          ).then((updated) => ({
-            rows: updated > 0 ? [{ _id: params[1] }] : [],
-            rowCount: typeof updated === 'number' ? updated : 1,
-          }));
+          return updateUser(userId, { hash: value });
         }
 
-        if (sql.includes("SET role = 'admin'")) {
-          return Promise.resolve(
-            mockUsersAsync.update(
-              { _id: params[1] },
-              {
-                $set: {
-                  role: 'admin',
-                  adminGrantedAt: params[0],
-                  updatedAt: params[0],
-                },
-              },
-              {}
-            )
-          ).then((updated) => ({
-            rows: updated > 0 ? [{ _id: params[1] }] : [],
-            rowCount: typeof updated === 'number' ? updated : 1,
-          }));
+        const grant = sql.includes("SET role = 'admin'");
+        if (grant || sql.includes('SET role = NULL')) {
+          return updateUser(userId, {
+            role: grant ? 'admin' : null,
+            adminGrantedAt: grant ? value : null,
+            updatedAt: value,
+          });
         }
-
-        if (sql.includes('SET role = NULL')) {
-          return Promise.resolve(
-            mockUsersAsync.update(
-              { _id: params[1] },
-              {
-                $set: {
-                  role: null,
-                  adminGrantedAt: null,
-                  updatedAt: params[0],
-                },
-              },
-              {}
-            )
-          ).then((updated) => ({
-            rows: updated > 0 ? [{ _id: params[1] }] : [],
-            rowCount: typeof updated === 'number' ? updated : 1,
-          }));
-        }
-
-        return Promise.resolve({ rows: [], rowCount: 0 });
+        return { rows: [], rowCount: 0 };
       }),
   };
   mockPool.raw = mockPool.query;

@@ -48,14 +48,9 @@ function createPlaylistService(deps) {
     logger.info('checkPlaylistExists called:', { playlistName, targetService });
 
     if (targetService === 'spotify') {
-      return spotifyService.checkPlaylistExists(
-        playlistName,
-        auth,
-        user,
-        listId
-      );
+      return spotifyService.checkPlaylistExists(auth, user, listId);
     } else if (targetService === 'tidal') {
-      return tidalService.checkPlaylistExists(playlistName, auth, user, listId);
+      return tidalService.checkPlaylistExists(auth, user, listId);
     }
 
     return false;

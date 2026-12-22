@@ -264,4 +264,4 @@ function createCatalogCleanupService(deps = {}) {
   return { getPreview, executeCleanup, normalizeMinAgeDays };
 }
 
-module.exports = { createCatalogCleanupService, DEFAULT_MIN_AGE_DAYS };
+module.exports = { createCatalogCleanupService };

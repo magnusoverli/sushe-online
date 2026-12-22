@@ -25,11 +25,6 @@
   border-radius: var(--radius-input) !important;
 }
 
-/* Desktop: positioning context for the cover's badge overlays */
-.album-cover-container {
-  position: relative;
-}
-
 /* Desktop-specific: subtle color change only when chosen, no transforms */
 @media (min-width: 1024px) {
   .sortable-chosen.album-row {

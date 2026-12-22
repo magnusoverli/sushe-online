@@ -3,7 +3,9 @@ const { compileView } = require('./compile-view');
 const {
   gothicHeaderComponent: defaultGothicHeader,
 } = require('./gothic-header-component');
-const { gothicRule: defaultGothicRule } = require('./gothic-ornaments');
+const {
+  gothicRule: defaultGothicRule,
+} = require('../utils/gothic-ornaments.mjs');
 
 const aggregateListPageTemplateFn = compileView('aggregate-list-page.ejs');
 

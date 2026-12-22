@@ -42,6 +42,24 @@ describe('realtime-sync module', () => {
     createRealtimeSync = module.createRealtimeSync;
   });
 
+  it('sends subscriptions only while the socket is connected', async () => {
+    const socket = createFakeSocket();
+    const sync = createRealtimeSync({ ioFactory: () => socket });
+    sync.connect();
+    sync.subscribeToList('before');
+    await socket.trigger('connect');
+    sync.subscribeToList('active');
+    sync.unsubscribeFromList('active');
+    await socket.trigger('disconnect', 'transport close');
+    sync.subscribeToList('after');
+    assert.deepStrictEqual(socket.emitted, [
+      { event: 'subscribe:list', payload: 'active' },
+      { event: 'unsubscribe:list', payload: 'active' },
+    ]);
+    sync.disconnect();
+    assert.strictEqual(sync.getSocket(), null);
+  });
+
   it('notifies open lists to recheck lock schedules after an admin change', async () => {
     const { stateEvents } = await import('../src/js/modules/state-events.js');
     const socket = createFakeSocket();

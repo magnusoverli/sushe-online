@@ -107,12 +107,11 @@ function loadContentScript({
   pageDocument = createListingDocument(),
   locationHref = 'https://rateyourmusic.com/charts/top/album/all-time/',
 }) {
-  const listeners = [];
   globalThis.document = pageDocument;
   globalThis.location = { href: locationHref };
   globalThis.chrome = {
     runtime: {
-      onMessage: { addListener: (listener) => listeners.push(listener) },
+      onMessage: { addListener: mock.fn() },
       sendMessage: async () => ({}),
     },
     storage: { local: { get: async () => ({}) } },
@@ -197,6 +196,10 @@ describe('RateYourMusic listing observation fetch', () => {
     ];
     require('../browser-extension/content-script.js');
     assert.equal(globalThis.RymContentScript, script);
+    assert.equal(
+      globalThis.chrome.runtime.onMessage.addListener.mock.callCount(),
+      1
+    );
   });
   it('fetches authoritative detail taxonomy for a listing add', async () => {
     const contentScript = loadContentScript({

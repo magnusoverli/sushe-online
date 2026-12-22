@@ -9,9 +9,9 @@
  */
 
 import {
-  resultRowHtml,
+  resultRowsHtml,
   emptyMessageHtml,
-  truncatedHintHtml,
+  handleResultClick,
   messageHtml,
 } from './album-search-render.js';
 import { afterFrame } from './dom-timing.js';
@@ -142,16 +142,12 @@ export function createMobileResults(deps = {}) {
     if (results.length === 0) {
       panel.innerHTML = headerHtml() + emptyMessageHtml(query);
     } else {
-      const rows = results
-        .map((result, index) =>
-          resultRowHtml(result, index, {
-            idPrefix: MOBILE_ALBUM_SEARCH_RESULT_ID_PREFIX,
-          })
-        )
-        .join('');
-      const hint = data.truncated ? truncatedHintHtml(results.length) : '';
-      panel.innerHTML =
-        headerHtml() + resultCountHtml(results.length) + rows + hint;
+      const rows = resultRowsHtml(
+        results,
+        data.truncated,
+        MOBILE_ALBUM_SEARCH_RESULT_ID_PREFIX
+      );
+      panel.innerHTML = headerHtml() + resultCountHtml(results.length) + rows;
     }
     panel.scrollTop = 0;
     open();
@@ -161,17 +157,6 @@ export function createMobileResults(deps = {}) {
     invalidate();
     ensureEl().innerHTML = headerHtml() + messageHtml(message);
     open();
-  }
-
-  // Returns true if the tap hit a result row (and selection was reported).
-  function handleClick(target) {
-    const row = target.closest?.('.album-search-result');
-    if (row && el?.contains(row)) {
-      const index = Number.parseInt(row.getAttribute('data-result-index'), 10);
-      if (Number.isInteger(index) && results[index]) onSelect(results[index]);
-      return true;
-    }
-    return false;
   }
 
   function contains(node) {
@@ -191,7 +176,7 @@ export function createMobileResults(deps = {}) {
     close,
     isOpen,
     position,
-    handleClick,
+    handleClick: (target) => handleResultClick(target, el, results, onSelect),
     contains,
     hasRenderedQuery,
   };

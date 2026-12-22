@@ -8,7 +8,7 @@
  * - Either slot may be empty on its own (a II without an I is allowed).
  * - Swapping is a separate, explicit action.
  */
-import { resolveTrackTitle } from './track-reference.js';
+import { resolveTrackTitle } from '../../../utils/track-reference.mjs';
 
 export const TRACK_PICK_SLOTS = Object.freeze(['primary', 'secondary']);
 

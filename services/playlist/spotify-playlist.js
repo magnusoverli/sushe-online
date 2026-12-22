@@ -31,11 +31,10 @@ function createSpotifyPlaylistService(deps) {
 
   /**
    * Check if playlist exists in Spotify
-   * @param {string} _playlistName - Display label (not an identifier)
    * @param {Object} auth - Authentication object with access_token
    * @returns {Promise<boolean>} - Whether playlist exists
    */
-  async function checkPlaylistExists(_playlistName, auth, user, listId) {
+  async function checkPlaylistExists(auth, user, listId) {
     const headers = {
       Authorization: `Bearer ${auth.access_token}`,
     };

@@ -14,11 +14,10 @@ async function acquirePasswordResetCooldown(db, email) {
     `INSERT INTO password_reset_cooldowns (account_key, expires_at)
      VALUES ($1, clock_timestamp() + $2 * INTERVAL '1 second')
      ON CONFLICT (account_key) DO UPDATE SET expires_at = EXCLUDED.expires_at
-     WHERE password_reset_cooldowns.expires_at <= clock_timestamp()
-     RETURNING account_key`,
+     WHERE password_reset_cooldowns.expires_at <= clock_timestamp()`,
     [key, COOLDOWN_SECONDS]
   );
-  return result.rows.length === 1;
+  return result.rowCount === 1;
 }
 
 module.exports = { acquirePasswordResetCooldown };

@@ -89,8 +89,6 @@ export function createAlbumContextMenu(deps = {}) {
     getCurrentRecommendationsYear,
     getContextAlbum = () => ({ index: null, albumId: null }),
     setContextAlbum,
-    getTrackAbortController,
-    setTrackAbortController,
     findAlbumByIdentity,
     apiCall,
     showMobileEditForm,
@@ -278,15 +276,8 @@ export function createAlbumContextMenu(deps = {}) {
       hideAlbumSubmenus();
     }
 
-    // Module-specific cleanup: clear context album and cancel track fetches
     clearContextAlbumSelection();
     menuSelection = [];
-
-    const trackAbortController = getTrackAbortController();
-    if (trackAbortController) {
-      trackAbortController.abort();
-      setTrackAbortController(null);
-    }
 
     // Only show FAB when a list or recommendations view is active
     if (!getCurrentListId() && !getCurrentRecommendationsYear()) {
@@ -1072,21 +1063,6 @@ export function createAlbumContextMenu(deps = {}) {
 
   const showMoveToListSubmenu = () => showTransferSubmenu('move');
   const showCopyToListSubmenu = () => showTransferSubmenu('copy');
-  const showMoveToListYearSubmenu = (year, yearButton, listsByYear) =>
-    showTransferYearSubmenu('move', year, yearButton, listsByYear);
-  const showCopyToListYearSubmenu = (year, yearButton, listsByYear) =>
-    showTransferYearSubmenu('copy', year, yearButton, listsByYear);
-
-  // ========================================================
-  // Submenu Leave Behavior
-  // ========================================================
-
-  /**
-   * Hide submenus when mouse leaves the context menu area
-   */
-  function hideSubmenuOnLeave() {
-    initializeAlbumSubmenuController();
-  }
 
   // Public API
   return {
@@ -1094,12 +1070,5 @@ export function createAlbumContextMenu(deps = {}) {
     initializeAlbumContextMenu,
     runAlbumAction,
     showAlbumContextMenu,
-    showReleaseSelectionModal,
-    groupListsForMove,
-    showMoveToListSubmenu,
-    showMoveToListYearSubmenu,
-    showCopyToListSubmenu,
-    showCopyToListYearSubmenu,
-    hideSubmenuOnLeave,
   };
 }

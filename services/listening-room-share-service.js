@@ -76,4 +76,4 @@ function createListeningRoomShareService(deps = {}) {
   return { createOrRenew, stop, getPublicPayload };
 }
 
-module.exports = { createListeningRoomShareService, TOKEN_PATTERN };
+module.exports = { createListeningRoomShareService };

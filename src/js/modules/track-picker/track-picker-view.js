@@ -8,7 +8,7 @@ import {
   trackPickLabel,
 } from '../../utils/track-pick-rules.js';
 import { renderNowPlayingEq } from '../../utils/now-playing-eq.js';
-import { resolveTrackTitle } from '../../utils/track-reference.js';
+import { resolveTrackTitle } from '../../../../utils/track-reference.mjs';
 
 export const TRACK_PICKER_FILTER_MIN_TRACKS = 13;
 const SKELETON_ROWS = 6;

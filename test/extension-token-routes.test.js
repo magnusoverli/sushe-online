@@ -239,10 +239,6 @@ function createTestApp(options = {}) {
   const mockLoginTemplate = () => '<form>Login</form>';
   const mockSpotifyTemplate = () => '<div>Spotify</div>';
 
-  // Mock token helpers
-  const mockIsTokenValid = () => true;
-  const mockIsTokenUsable = () => true;
-
   // Admin code mocks
   const mockAdminCodeAttempts = new Map();
   const mockAdminCode = '123456';
@@ -292,8 +288,6 @@ function createTestApp(options = {}) {
     loginTemplate: mockLoginTemplate,
     spotifyTemplate: mockSpotifyTemplate,
     extensionAuthTemplate: () => '<html>Extension Auth</html>',
-    isTokenValid: mockIsTokenValid,
-    isTokenUsable: mockIsTokenUsable,
     authService,
     userService,
     adminCodeState: {
@@ -353,8 +347,10 @@ describe('POST /api/auth/extension-token', () => {
     assert.ok(daysDiff > 85 && daysDiff < 95);
   });
 
-  it('should store token in database', async () => {
-    const { app, mockPool } = createTestApp();
+  it('stores the token with the current user and credential version', async () => {
+    const { app, mockPool } = createTestApp({
+      user: { _id: 'user-123', authVersion: '9' },
+    });
 
     await request(app)
       .post('/api/auth/extension-token')
@@ -363,8 +359,9 @@ describe('POST /api/auth/extension-token', () => {
     assert.strictEqual(mockPool.query.mock.calls.length, 1);
     const call = mockPool.query.mock.calls[0];
     assert.ok(call.arguments[0].includes('INSERT INTO extension_tokens'));
-    // Params: [user_id, token_hash, token_lookup, expires_at, user_agent]
-    assert.strictEqual(call.arguments[1][0], 'user-123'); // user_id
+    const params = call.arguments[1];
+    assert.strictEqual(params[0], 'user-123');
+    assert.strictEqual(params[5], '9');
   });
 
   it('stores only a hash, never the raw token', async () => {
@@ -542,9 +539,8 @@ describe('GET /api/auth/validate-token', () => {
 
 describe('DELETE /api/auth/extension-token', () => {
   it('should revoke own token', async () => {
-    const { app } = createTestApp({
-      tokenRows: [{ token: 'my-token', user_id: 'user-123' }],
-      poolQuery: mock.fn((sql, _params) => {
+    const { app, mockPool } = createTestApp({
+      poolQuery: mock.fn((sql) => {
         if (sql.includes('UPDATE')) {
           return Promise.resolve({ rowCount: 1 });
         }
@@ -558,6 +554,10 @@ describe('DELETE /api/auth/extension-token', () => {
 
     assert.strictEqual(response.status, 200);
     assert.strictEqual(response.body.success, true);
+    assert.strictEqual(
+      mockPool.query.mock.calls[0].arguments[1][2],
+      'user-123'
+    );
   });
 
   it('should return 404 for non-existent token', async () => {
@@ -654,13 +654,16 @@ describe('GET /api/auth/extension-tokens', () => {
       },
     ];
 
-    const { app } = createTestApp({ tokenRows: mockTokens });
+    const { app, mockPool } = createTestApp({ tokenRows: mockTokens });
 
     const response = await request(app).get('/api/auth/extension-tokens');
 
     assert.strictEqual(response.status, 200);
     assert.ok(response.body.tokens);
     assert.strictEqual(response.body.tokens.length, 2);
+    assert.deepStrictEqual(mockPool.query.mock.calls[0].arguments[1], [
+      'user-123',
+    ]);
   });
 
   it('should return empty array for new user', async () => {

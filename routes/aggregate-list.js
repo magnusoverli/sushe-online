@@ -39,7 +39,6 @@ module.exports = (app, deps) => {
   const handlers = createAggregateListHandlers({
     aggregateList,
     logger,
-    db,
     scheduleAggregateRecompute,
     onYearLocksUpdated: () => app.locals.broadcast?.yearLocksUpdated?.(),
   });
@@ -115,11 +114,7 @@ module.exports = (app, deps) => {
     ensureAdmin,
     validateYearParam,
     asyncHandler(
-      async (req, res) => {
-        invalidateAggregateCache(req.validatedYear);
-        await handlers.recompute(req, res);
-        invalidateAggregateCache(req.validatedYear);
-      },
+      withAggregateInvalidation(handlers.recompute),
       'recomputing aggregate list',
       {
         errorMessage: 'Database error',

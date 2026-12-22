@@ -475,4 +475,16 @@ describe('icons', () => {
     assert.match(result.css, /url\(files\/tabler-icons-300\.core\.woff2\)/);
     assert.doesNotMatch(result.css, /\.ti-folder/);
   });
+
+  it('preserves icon face order while dropping queries and unrelated URLs', () => {
+    const source = [
+      '@font-face{src:url("./fonts/first.woff2?v=1")}',
+      '.preview{background:url("./fonts/ignore.svg")}',
+      '@font-face{src:url("./fonts/second.woff"),url("./fonts/last.ttf?v=2")}',
+    ];
+    assert.deepEqual(rewriteIconFontCss(source.join('\n')), {
+      files: ['first.woff2', 'second.woff', 'last.ttf'],
+      css: '@font-face{src:url(files/first.woff2)}\n@font-face{src:url(files/second.woff),url(files/last.ttf)}',
+    });
+  });
 });

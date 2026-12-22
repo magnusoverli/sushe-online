@@ -1,6 +1,7 @@
 import { audioButton } from './my-audio/player.js';
 import { placeSubmenu } from '../utils/submenu-position.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
+import { attachMobileAction } from './mobile-gestures.js';
 import { stateEvents } from './state-events.js';
 import { isListUnsaved } from './unsaved-lists.js';
 import { createContextSubmenuController } from '../utils/context-submenu-controller.js';
@@ -380,6 +381,32 @@ export function createRecommendations(deps = {}) {
     showInUserListsTooltip(trigger, rec, listNames);
   }
 
+  function attachInUserListsBadge(
+    badge,
+    rec,
+    listNames,
+    { mobile = false } = {}
+  ) {
+    if (!badge || listNames.length === 0) return;
+    if (!mobile) {
+      badge.addEventListener('mouseenter', () => {
+        showInUserListsTooltip(badge, rec, listNames);
+      });
+      badge.addEventListener('mouseleave', () => {
+        if (activeReasoningTrigger === badge) scheduleHideReasoningTooltip();
+      });
+    }
+    const toggle = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleInUserListsTooltip(badge, rec, listNames);
+    };
+    badge.addEventListener('click', toggle);
+    badge.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') toggle(e);
+    });
+  }
+
   function clearRecommendationAddListsHideTimeout() {
     if (recommendationAddListsHideTimeout) {
       clearTimeout(recommendationAddListsHideTimeout);
@@ -495,7 +522,7 @@ export function createRecommendations(deps = {}) {
    * @param {number} year - Year to recommend for
    */
   async function recommendAlbum(album, year) {
-    const reasoning = await showReasoningModal(album, year);
+    const reasoning = await showReasoningModal(album);
     if (!reasoning) return; // User cancelled
 
     try {
@@ -622,7 +649,6 @@ export function createRecommendations(deps = {}) {
     const card = document.createElement('div');
     card.className = 'album-card album-row relative h-[130px] bg-gray-900';
     card.dataset.albumId = rec.album_id;
-    card.dataset.recIndex = index;
 
     const albumData = getRecommendationAlbumData(rec);
     const formattedDate = formatRecommendationDate(rec.created_at, {
@@ -632,10 +658,10 @@ export function createRecommendations(deps = {}) {
     });
 
     const hasReasoning = rec.reasoning && rec.reasoning.trim().length > 0;
-    const inUserListsBadgeHtml = renderInUserListsBadge(
-      getInUserListNames(rec),
-      { mobile: true }
-    );
+    const inUserListNames = getInUserListNames(rec);
+    const inUserListsBadgeHtml = renderInUserListsBadge(inUserListNames, {
+      mobile: true,
+    });
 
     card.innerHTML = `
       <div class="flex items-stretch h-full">
@@ -720,81 +746,33 @@ export function createRecommendations(deps = {}) {
     initializeRecommendationCovers(card);
 
     cardWrapper.appendChild(card);
-    attachRecommendationCardHandlers(card, rec, year, locked);
+    attachRecommendationCardHandlers(card, rec, year, locked, inUserListNames);
     return cardWrapper;
   }
 
   /**
    * Attach event handlers to mobile recommendation card.
    */
-  function attachRecommendationCardHandlers(card, rec, year, locked) {
-    const inUserListNames = Array.isArray(rec.in_user_list_names)
-      ? rec.in_user_list_names.filter(
-          (name) => typeof name === 'string' && name.trim().length > 0
-        )
-      : [];
+  function attachRecommendationCardHandlers(
+    card,
+    rec,
+    year,
+    locked,
+    inUserListNames
+  ) {
+    attachInUserListsBadge(
+      card.querySelector('.in-user-lists-badge-mobile'),
+      rec,
+      inUserListNames,
+      { mobile: true }
+    );
 
-    const inUserListsBadge = card.querySelector('.in-user-lists-badge-mobile');
-    if (inUserListsBadge && inUserListNames.length > 0) {
-      inUserListsBadge.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleInUserListsTooltip(inUserListsBadge, rec, inUserListNames);
-      });
-
-      inUserListsBadge.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        e.stopPropagation();
-        toggleInUserListsTooltip(inUserListsBadge, rec, inUserListNames);
-      });
-    }
-
-    const viewReasoningBtn = card.querySelector('.view-reasoning-mobile-btn');
-    if (viewReasoningBtn) {
-      viewReasoningBtn.addEventListener(
-        'touchstart',
-        (e) => {
-          e.stopPropagation();
-        },
-        { passive: true }
-      );
-      viewReasoningBtn.addEventListener(
-        'touchend',
-        (e) => {
-          e.stopPropagation();
-        },
-        { passive: true }
-      );
-      viewReasoningBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        showViewReasoningModal(rec);
-      });
-    }
-
-    const menuBtn = card.querySelector('[data-rec-menu-btn]');
-    if (menuBtn) {
-      menuBtn.addEventListener(
-        'touchstart',
-        (e) => {
-          e.stopPropagation();
-        },
-        { passive: true }
-      );
-      menuBtn.addEventListener(
-        'touchend',
-        (e) => {
-          e.stopPropagation();
-        },
-        { passive: true }
-      );
-      menuBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        showMobileRecommendationMenu(rec, year, locked);
-      });
-    }
+    attachMobileAction(card.querySelector('.view-reasoning-mobile-btn'), () =>
+      showViewReasoningModal(rec)
+    );
+    attachMobileAction(card.querySelector('[data-rec-menu-btn]'), () =>
+      showMobileRecommendationMenu(rec, year, locked)
+    );
   }
 
   // ============ MOBILE MENU ============
@@ -940,6 +918,39 @@ export function createRecommendations(deps = {}) {
 
   // ============ MOBILE ADD-TO-LIST SHEET ============
 
+  function renderListButtons(lists) {
+    return lists
+      .map(
+        (list) => `
+                  <button data-target-list="${list.id}"
+                          class="w-full text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300">
+                    ${escapeHtml(list.name)}
+                  </button>
+                `
+      )
+      .join('');
+  }
+
+  function renderListSection(yr, lists, expanded, label = yr) {
+    return `
+          <div class="year-section" data-year="${yr}">
+            <button data-action="toggle-year" data-year="${yr}"
+                    class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
+              <span class="font-medium text-white">${label}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-faint">${lists.length} list${lists.length !== 1 ? 's' : ''}</span>
+                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="${yr}"></i>
+              </div>
+            </button>
+            <div data-year-lists="${yr}" class="${expanded ? '' : 'hidden'} overflow-hidden transition-all duration-200 ease-out" style="${expanded ? '' : 'max-height: 0;'}">
+              <div class="ml-4 border-l-2 border-gray-700 pl-2">
+                ${renderListButtons(lists)}
+              </div>
+            </div>
+          </div>
+        `;
+  }
+
   /**
    * Show mobile sheet to select list for adding recommendation.
    */
@@ -976,65 +987,12 @@ export function createRecommendations(deps = {}) {
       panelClasses = 'max-h-[80vh] overflow-y-auto';
 
       const yearSections = sortedYears
-        .map(
-          (yr, idx) => `
-          <div class="year-section" data-year="${yr}">
-            <button data-action="toggle-year" data-year="${yr}"
-                    class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
-              <span class="font-medium text-white">${yr}</span>
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-faint">${lby[yr].length} list${lby[yr].length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="${yr}"></i>
-              </div>
-            </button>
-            <div data-year-lists="${yr}" class="${idx === 0 ? '' : 'hidden'} overflow-hidden transition-all duration-200 ease-out" style="${idx === 0 ? '' : 'max-height: 0;'}">
-              <div class="ml-4 border-l-2 border-gray-700 pl-2">
-                ${lby[yr]
-                  .map(
-                    (list) => `
-                  <button data-target-list="${list.id}"
-                          class="w-full text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300">
-                    ${escapeHtml(list.name)}
-                  </button>
-                `
-                  )
-                  .join('')}
-              </div>
-            </div>
-          </div>
-        `
-        )
+        .map((yr, idx) => renderListSection(yr, lby[yr], idx === 0))
         .join('');
 
-      const otherSection =
-        listsWithoutYear.length > 0
-          ? `
-          <div class="year-section" data-year="other">
-            <button data-action="toggle-year" data-year="other"
-                    class="w-full flex items-center justify-between py-3 px-4 hover:bg-gray-800 rounded-sm">
-              <span class="font-medium text-white">Other</span>
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-faint">${listsWithoutYear.length} list${listsWithoutYear.length !== 1 ? 's' : ''}</span>
-                <i class="fas fa-chevron-down text-ornament text-xs transition-transform duration-200" data-year-chevron="other"></i>
-              </div>
-            </button>
-            <div data-year-lists="other" class="hidden overflow-hidden transition-all duration-200 ease-out" style="max-height: 0;">
-              <div class="ml-4 border-l-2 border-gray-700 pl-2">
-                ${listsWithoutYear
-                  .map(
-                    (list) => `
-                  <button data-target-list="${list.id}"
-                          class="w-full text-left py-2.5 px-3 hover:bg-gray-800 rounded-sm text-gray-300">
-                    ${escapeHtml(list.name)}
-                  </button>
-                `
-                  )
-                  .join('')}
-              </div>
-            </div>
-          </div>
-        `
-          : '';
+      const otherSection = listsWithoutYear.length
+        ? renderListSection('other', listsWithoutYear, false, 'Other')
+        : '';
 
       contentHtml = `
             <h3 class="font-semibold text-white mb-1">Add to List</h3>
@@ -1266,8 +1224,7 @@ export function createRecommendations(deps = {}) {
               <span class="album-cell-text text-blue-400 truncate flex-1 min-w-0" title="${escapeHtml(rec.recommended_by)}">${escapeHtml(rec.recommended_by)}</span>
               <span class="ml-1 shrink-0">
                 <button class="view-reasoning-btn text-faint hover:text-blue-400 p-1 transition-colors shrink-0" 
-                        aria-label="View reasoning"
-                        data-rec-index="${index}">
+                        aria-label="View reasoning">
                   <i class="fas fa-comment-alt text-xs"></i>
                 </button>
               </span>
@@ -1277,10 +1234,6 @@ export function createRecommendations(deps = {}) {
             </div>
           `;
           initializeRecommendationCovers(row);
-
-          row.addEventListener('click', (e) => {
-            if (e.target.closest('.view-reasoning-btn')) return;
-          });
 
           row.addEventListener('contextmenu', (e) => {
             e.preventDefault();
@@ -1305,28 +1258,11 @@ export function createRecommendations(deps = {}) {
             });
           }
 
-          const inUserListsBadge = row.querySelector('.in-user-lists-badge');
-          if (inUserListsBadge && inUserListNames.length > 0) {
-            inUserListsBadge.addEventListener('mouseenter', () => {
-              showInUserListsTooltip(inUserListsBadge, rec, inUserListNames);
-            });
-            inUserListsBadge.addEventListener('mouseleave', () => {
-              if (activeReasoningTrigger === inUserListsBadge) {
-                scheduleHideReasoningTooltip();
-              }
-            });
-            inUserListsBadge.addEventListener('click', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleInUserListsTooltip(inUserListsBadge, rec, inUserListNames);
-            });
-            inUserListsBadge.addEventListener('keydown', (e) => {
-              if (e.key !== 'Enter' && e.key !== ' ') return;
-              e.preventDefault();
-              e.stopPropagation();
-              toggleInUserListsTooltip(inUserListsBadge, rec, inUserListNames);
-            });
-          }
+          attachInUserListsBadge(
+            row.querySelector('.in-user-lists-badge'),
+            rec,
+            inUserListNames
+          );
 
           rowsContainer.appendChild(row);
         });
@@ -1571,12 +1507,7 @@ export function createRecommendations(deps = {}) {
       });
     });
 
-    listsSubmenu.onmouseenter = () => {
-      if (recommendationAddListsHideTimeout) {
-        clearTimeout(recommendationAddListsHideTimeout);
-        recommendationAddListsHideTimeout = null;
-      }
-    };
+    listsSubmenu.onmouseenter = clearRecommendationAddListsHideTimeout;
 
     listsSubmenu.onmouseleave = (e) => {
       const yearMenu = document.getElementById('recommendationAddSubmenu');
@@ -1704,13 +1635,5 @@ export function createRecommendations(deps = {}) {
     recommendAlbum,
     selectRecommendations,
     initializeRecommendationContextMenu,
-    // Expose for hideAllContextMenus in app.js
-    getContext: () => currentRecommendationContext,
-    clearContext: () => {
-      currentRecommendationContext = null;
-    },
-    clearHighlightState: () => {
-      currentRecommendationAddHighlightedYear = null;
-    },
   };
 }

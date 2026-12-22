@@ -350,6 +350,43 @@ async function waitForBadgeScan() {
 }
 
 describe('RYM presence badges', () => {
+  it('skips both visibility and interval scans while hidden and resumes both when visible', async (t) => {
+    t.mock.timers.enable({
+      apis: ['Date', 'setTimeout', 'setInterval'],
+      now: 120000,
+    });
+    const page = buildArtistReleaseRow();
+    const { sentMessages } = installBrowserGlobals(page.document);
+    const listeners = {};
+    page.document.addEventListener = (event, listener) => {
+      listeners[event] = listener;
+    };
+    const advance = async (ms) => {
+      t.mock.timers.tick(ms);
+      await new Promise((resolve) => setImmediate(resolve));
+    };
+    const scanCount = () =>
+      sentMessages.filter((message) => !message.forceRefresh).length;
+    page.document.visibilityState = 'visible';
+    loadBadgeScripts();
+    await advance(300);
+    assert.equal(scanCount(), 1);
+    page.document.visibilityState = 'hidden';
+    listeners.visibilitychange();
+    await advance(60000);
+    await advance(300);
+    assert.equal(scanCount(), 1);
+    page.document.visibilityState = 'visible';
+    listeners.visibilitychange();
+    await advance(299);
+    assert.equal(scanCount(), 1);
+    await advance(1);
+    assert.equal(scanCount(), 2);
+    await advance(60000);
+    await advance(300);
+    assert.equal(scanCount(), 3);
+  });
+
   it('restores a badge removed by page rendering even when its container marker remains', async () => {
     const page = buildArtistReleaseRow();
     const { observerCallbacks } = installBrowserGlobals(page.document);

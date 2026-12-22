@@ -8,6 +8,7 @@ function loadAuthState(storage, { failRemove = false } = {}) {
   let removals = 0;
   const context = vm.createContext({
     console: { log() {} },
+    Date,
     chrome: {
       storage: {
         local: {
@@ -81,6 +82,24 @@ test('a migrated worker preserves newly fetched bearer-account caches across res
   assert.equal(state.userLists[0]._id, 'bearer-list');
   assert.equal(state.lastUsedList.id, 'bearer-list');
   assert.equal(removals(), 0);
+});
+
+test('the auth loader withholds expiring and invalid tokens and preserves the expiry for cleanup', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 100000 });
+  for (const [tokenExpiresAt, expected] of [
+    [null, 'token'],
+    [Date.now() + 30001, 'token'],
+    [Date.now() + 30000, null],
+    [Date.now() - 1, null],
+    ['invalid', null],
+  ]) {
+    const storage = { ...oldStorage(), apiCacheVersion: 1, tokenExpiresAt };
+    const { auth } = loadAuthState(storage);
+    const state = await auth.loadFullState();
+    assert.equal(state.authToken, expected);
+    assert.equal(state.tokenExpiresAt, tokenExpiresAt);
+    assert.equal(storage.authToken, 'token');
+  }
 });
 
 test('a failed cache migration blocks stale reads and can retry', async () => {

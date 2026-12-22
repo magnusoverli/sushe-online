@@ -374,8 +374,3 @@ function hideWizard() {
   setupData = null;
   pendingUpdates.clear();
 }
-
-// Export for use in app initialization
-export default {
-  checkListSetupStatus,
-};

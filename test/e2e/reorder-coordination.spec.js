@@ -93,7 +93,6 @@ async function mountHarness(page, mobile, rejectReorder = false) {
       ...state,
       apiCall,
       computeListDiff,
-      markLocalSave() {},
       updateListNav() {},
       showToast,
       logger: { log() {}, error() {} },

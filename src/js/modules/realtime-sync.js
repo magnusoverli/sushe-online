@@ -11,7 +11,6 @@ import { getListRevision } from './list-revisions.js';
  * Create the realtime sync module with dependency injection
  * @param {Object} deps - Dependencies
  * @param {Function} deps.getListData - Get data for a list
- * @param {Function} deps.setListData - Set data for a list
  * @param {Function} deps.getCurrentList - Get the currently selected list ID
  * @param {Function} deps.refreshListData - Refresh list data from server
  * @param {Function} deps.refreshListNav - Refresh the sidebar list navigation
@@ -468,14 +467,6 @@ export function createRealtimeSync(deps = {}) {
   }
 
   /**
-   * Check if currently connected
-   * @returns {boolean} Connection status
-   */
-  function getIsConnected() {
-    return isConnected;
-  }
-
-  /**
    * Get the socket instance (for advanced usage)
    * @returns {Object|null} Socket.io socket instance
    */
@@ -488,7 +479,6 @@ export function createRealtimeSync(deps = {}) {
     disconnect,
     subscribeToList,
     unsubscribeFromList,
-    getIsConnected,
     getSocket,
   };
 }

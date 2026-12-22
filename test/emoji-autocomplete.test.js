@@ -1,22 +1,5 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { register } = require('node:module');
-
-register(
-  'data:text/javascript,' +
-    encodeURIComponent(`
-  import { readFileSync } from 'node:fs';
-  import { fileURLToPath } from 'node:url';
-  export function load(url, context, next) {
-    if (url.endsWith('.json')) {
-      const filePath = fileURLToPath(url);
-      const json = readFileSync(filePath, 'utf8');
-      return { format: 'module', source: 'export default ' + json, shortCircuit: true };
-    }
-    return next(url, context);
-  }
-`)
-);
 
 describe('emoji autocomplete', () => {
   it('detects a colon query before the textarea caret', async () => {

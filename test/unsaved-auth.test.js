@@ -32,7 +32,6 @@ test('an expired session does not navigate away from pending list edits', async 
   const ops = createAppListOperations({
     getLists: () => lists,
     apiCall: api.apiCall,
-    markLocalSave() {},
     getLastSavedSnapshots: () => snapshots,
     computeListDiff: () => null,
     createListSnapshot,

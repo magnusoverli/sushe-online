@@ -8,7 +8,7 @@ export function hasNonLatinCharacters(str) {
   );
 }
 
-export function extractLatinName(artist) {
+function extractLatinName(artist) {
   let latinName = null;
 
   if (artist['sort-name'] && artist['sort-name'] !== artist.name) {

@@ -1,3 +1,4 @@
+import { createImageQueue } from './image-load-queue.js';
 import { externalMatchKey } from '../utils/entity-matching.js';
 import { stripEditionSuffix } from '../utils/normalization.js';
 import {
@@ -70,9 +71,8 @@ export function createAlbumCoverLoader({
   now = Date.now,
 } = {}) {
   const cache = new Map();
-  const queue = [];
+  const enqueue = createImageQueue(concurrency);
   const inFlight = new WeakMap();
-  let running = 0;
   const keyFor = ({ artist, title, id }) =>
     id || JSON.stringify([externalMatchKey(artist), externalMatchKey(title)]);
   const cached = (album) => {
@@ -89,9 +89,6 @@ export function createAlbumCoverLoader({
       expires: now() + (url ? positiveTtl : negativeTtl),
     });
     while (cache.size > maxEntries) cache.delete(cache.keys().next().value);
-  };
-  const drain = () => {
-    while (running < concurrency && queue.length) queue.shift()();
   };
   function race(album, signal, excluded) {
     return new Promise((resolve) => {
@@ -171,29 +168,14 @@ export function createAlbumCoverLoader({
       }
       const key = JSON.stringify([keyFor(album), [...excluded].sort()]);
       if (pending?.has(key)) return pending.get(key);
-      const work = new Promise((resolve) => {
-        const cancel = () => {
-          const index = queue.indexOf(run);
-          if (index >= 0) queue.splice(index, 1);
-          resolve(null);
-        };
-        const run = () => {
-          signal?.removeEventListener('abort', cancel);
-          if (signal?.aborted) return resolve(null);
+      const work = enqueue(
+        signal,
+        (resolve) => race(album, signal, excluded).then(resolve),
+        () => {
           const warmed = cached(album);
-          if (warmed && !excluded.has(warmed.url)) return resolve(warmed.url);
-          running++;
-          race(album, signal, excluded)
-            .then(resolve)
-            .finally(() => {
-              running--;
-              drain();
-            });
-        };
-        signal?.addEventListener('abort', cancel, { once: true });
-        queue.push(run);
-        drain();
-      });
+          return warmed && !excluded.has(warmed.url) ? warmed : null;
+        }
+      );
       const shared = work.finally(() => pending?.delete(key));
       pending?.set(key, shared);
       return shared;

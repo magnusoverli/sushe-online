@@ -7,7 +7,7 @@
  * <script> code to hand data to their bundle.
  */
 
-export const PAGE_DATA_ELEMENT_ID = 'page-data';
+const PAGE_DATA_ELEMENT_ID = 'page-data';
 
 /**
  * @param {Document} [doc]

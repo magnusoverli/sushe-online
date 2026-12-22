@@ -271,13 +271,12 @@ function createAuthService(deps = {}) {
   /**
    * Change a user's password.
    *
-   * @param {string} userId
    * @param {string} currentHash  - The user's current bcrypt hash
    * @param {Object} input        - { currentPassword, newPassword, confirmPassword }
    * @param {Function} isValidPassword
    * @returns {Promise<{ success: boolean, error?: string, newHash?: string }>}
    */
-  async function changePassword(userId, currentHash, input, isValidPassword) {
+  async function changePassword(currentHash, input, isValidPassword) {
     const { currentPassword, newPassword, confirmPassword } = input;
 
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -362,14 +361,13 @@ function createAuthService(deps = {}) {
   /**
    * Generate and store a new extension token for a user.
    *
-   * @param {Object|null} _unused - Ignored positional slot kept for call-site arity
    * @param {string} userId
    * @param {string} userAgent - Request User-Agent string
    * @param {Function} generateToken - Token generation function
+   * @param {string} [authVersion] - Current credential version
    * @returns {Promise<{ token: string, expiresAt: string }>}
    */
   async function createExtensionToken(
-    _unused,
     userId,
     userAgent,
     generateToken,
@@ -431,12 +429,11 @@ function createAuthService(deps = {}) {
   /**
    * Revoke an extension token owned by a specific user.
    *
-   * @param {Object|null} _unusedPoolArg - Ignored positional slot kept for call-site arity
    * @param {string} token
    * @param {string} userId
    * @returns {Promise<{ revoked: boolean }>}
    */
-  async function revokeExtensionToken(_unusedPoolArg, token, userId) {
+  async function revokeExtensionToken(token, userId) {
     const result = await db.raw(
       `UPDATE extension_tokens
        SET is_revoked = TRUE
@@ -448,31 +445,12 @@ function createAuthService(deps = {}) {
   }
 
   /**
-   * Revoke every active extension token for a user.
-   * Called when the password changes so stolen tokens die with it.
-   *
-   * @param {string} userId
-   * @returns {Promise<{ revokedCount: number }>}
-   */
-  async function revokeAllExtensionTokens(userId) {
-    const result = await db.raw(
-      `UPDATE extension_tokens
-       SET is_revoked = TRUE
-       WHERE user_id = $1 AND is_revoked = FALSE`,
-      [userId],
-      { name: 'extension-tokens-revoke-all' }
-    );
-    return { revokedCount: result.rowCount };
-  }
-
-  /**
    * List all extension tokens for a user.
    *
-   * @param {Object|null} _unusedPoolArg - Ignored positional slot kept for call-site arity
    * @param {string} userId
    * @returns {Promise<Array>}
    */
-  async function listExtensionTokens(_unusedPoolArg, userId) {
+  async function listExtensionTokens(userId) {
     const result = await db.raw(
       `SELECT id, created_at, last_used_at, expires_at, user_agent, is_revoked
        FROM extension_tokens
@@ -496,7 +474,6 @@ function createAuthService(deps = {}) {
     createExtensionToken,
     extendExtensionToken,
     revokeExtensionToken,
-    revokeAllExtensionTokens,
     listExtensionTokens,
     getUserById,
     getUserByEmail,

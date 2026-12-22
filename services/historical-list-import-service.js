@@ -1,9 +1,6 @@
 const crypto = require('crypto');
 const { ensureDb } = require('../db/postgres');
-const {
-  validateImportEntry,
-  MAX_ALBUMS_PER_LIST,
-} = require('./historical-list-import-validation');
+const { validateImportEntry } = require('./historical-list-import-validation');
 const {
   createHistoricalImportCanonicalResolver,
   reconcileNewCanonicalAlbums,
@@ -233,6 +230,4 @@ function createHistoricalListImportService(deps = {}) {
 module.exports = {
   createHistoricalListImportService,
   HistoricalImportError,
-  MAX_IMPORTS,
-  MAX_ALBUMS_PER_LIST,
 };

@@ -4,6 +4,7 @@ const session = require('express-session');
 const { Passport } = require('passport');
 const {
   createEnsureAuthAPI,
+  csrfAfterAuth,
   recordActivity,
 } = require('../../middleware/auth');
 const { createCsrfProtection } = require('../../middleware/csrf');
@@ -102,7 +103,8 @@ function createExtensionAuthApp(overrides = {}) {
     csrfProtection,
     logger,
   });
-  app.get('/api/auth/csrf', ensureAuthAPI, csrfProtection, (req, res) => {
+  const apiCsrf = csrfAfterAuth(ensureAuthAPI, csrfProtection);
+  app.get('/api/auth/csrf', ensureAuthAPI, apiCsrf, (req, res) => {
     if (!req.csrfToken)
       return res.status(400).json({ error: 'A browser session is required' });
     res.json({ csrfToken: req.csrfToken() });

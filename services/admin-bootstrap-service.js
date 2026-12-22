@@ -1,16 +1,10 @@
 const { ensureDb } = require('../db/postgres');
 const { YEAR_LOCKED } = require('../db/year-locks');
 
-function createDefaultAggregateStatus() {
-  return {
-    exists: false,
-    revealed: false,
-    locked: false,
-    confirmations: [],
-    confirmationCount: 0,
-    requiredConfirmations: 2,
-  };
-}
+const {
+  createAggregateStatus,
+  createDefaultAggregateStatus,
+} = require('../utils/aggregate-status');
 
 function createAdminBootstrapService(deps = {}) {
   const db = ensureDb(deps.db, 'AdminBootstrapService');
@@ -47,21 +41,9 @@ function createAdminBootstrapService(deps = {}) {
     const statusByYear = new Map();
     for (const row of masterListsResult.rows) {
       const confirmations = confirmationsByYear.get(row.year) || [];
-      const rawStats = row.stats || null;
-      statusByYear.set(row.year, {
-        exists: true,
-        revealed: row.revealed,
-        revealedAt: row.revealed_at,
-        computedAt: row.computed_at,
-        locked: row.locked,
-        lockAt: row.lock_at ?? null,
-        totalAlbums: rawStats?.totalAlbums || 0,
-        rankDistribution: rawStats?.rankDistribution || {},
-        confirmations,
-        confirmationCount: confirmations.length,
-        requiredConfirmations: 2,
-        rawStats,
-      });
+      const status = createAggregateStatus(row, confirmations, row.locked);
+      status.rawStats = row.stats || null;
+      statusByYear.set(row.year, status);
     }
 
     for (const year of years) {

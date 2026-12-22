@@ -11,6 +11,10 @@
     let forcedFollowUp = null;
     let contentRevision = 0;
 
+    function isStale(lastFetched) {
+      return !lastFetched || Date.now() - lastFetched >= LIST_CACHE_DURATION_MS;
+    }
+
     function response(result = {}) {
       const data = state.get();
       const lists = data?.userLists || [];
@@ -21,9 +25,7 @@
         flatLists: lists,
         count: lists.length,
         lastFetched: data?.listsLastFetched || 0,
-        stale:
-          !data?.listsLastFetched ||
-          Date.now() - data.listsLastFetched >= LIST_CACHE_DURATION_MS,
+        stale: isStale(data?.listsLastFetched),
       };
     }
 
@@ -31,7 +33,7 @@
       const data = state.get();
       if (!data?.apiUrl || !data.authToken)
         return { error: 'Not logged in', fromCache: false };
-      if (!force && !response().stale) return { fromCache: true };
+      if (!force && !isStale(data.listsLastFetched)) return { fromCache: true };
       let failure;
       try {
         const res = await scope.request(

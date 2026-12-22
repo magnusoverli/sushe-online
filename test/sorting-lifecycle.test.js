@@ -62,7 +62,7 @@ describe('sorting lifecycle', () => {
       await import('../src/js/modules/list-write-queue.js'));
   });
 
-  function setup(t, { mobile = false, fallback = false } = {}) {
+  function setup(t, { mobile = false, operations } = {}) {
     const container = node();
     const rows = node(
       [mobile ? 'mobile-album-list' : 'album-rows-container'],
@@ -91,8 +91,7 @@ describe('sorting lifecycle', () => {
     const deps = {
       getCurrentList: () => state.listId,
       getListData: t.mock.fn((id) => lists[id]),
-      saveReorder: fallback ? undefined : t.mock.fn(async () => {}),
-      debouncedSaveList: t.mock.fn(),
+      saveReorder: t.mock.fn(async () => {}),
       updatePositionNumbers: t.mock.fn(),
       showToast: t.mock.fn(),
       loadSortable: () => {
@@ -101,8 +100,11 @@ describe('sorting lifecycle', () => {
         return load.promise;
       },
     };
-    const writes = createListWriteQueue({ markUnsaved() {} });
-    if (!fallback) {
+    if (operations) {
+      deps.debouncedSaveReorder = operations.debouncedSaveReorder;
+      deps.flushReorder = operations.flushReorder;
+    } else {
+      const writes = createListWriteQueue({ markUnsaved() {} });
       deps.debouncedSaveReorder = (id, list) => {
         const order = [...list];
         return writes.schedule(id, () => deps.saveReorder(id, order), {
@@ -227,14 +229,41 @@ describe('sorting lifecycle', () => {
     assert.deepEqual(h.lists.other, ['x', 'y', 'z']);
   });
 
-  it('preserves the full-save fallback for owner reorders', async (t) => {
-    const h = setup(t, { fallback: true });
+  it('posts only the final order and snapshots the owner after two rapid drags', async (t) => {
+    const { createAppListOperations } =
+      await import('../src/js/modules/app-list-operations.js');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const apiCall = t.mock.fn(async () => ({}));
+    const snapshots = new Map();
+    const operations = createAppListOperations({
+      apiCall,
+      getLastSavedSnapshots: () => snapshots,
+      saveSnapshotToStorage() {},
+      logger: { log() {} },
+    });
+    const h = setup(t, { operations });
+    h.lists.owner = [
+      { album_id: 'a', comments: 'local draft' },
+      { album_id: 'b' },
+      { album_id: 'c' },
+    ];
     const options = await h.activate();
-    await options.onEnd(h.event);
-    assert.deepEqual(h.deps.debouncedSaveList.mock.calls[0].arguments, [
-      'owner',
-      ['b', 'c', 'a'],
+    const first = options.onEnd(h.event);
+    t.mock.timers.tick(250);
+    const second = options.onEnd(h.event);
+    t.mock.timers.tick(499);
+    assert.equal(apiCall.mock.callCount(), 0);
+    assert.equal(operations.getListSaveState('owner').pending, 1);
+    t.mock.timers.tick(1);
+    await Promise.all([first, second]);
+    assert.equal(apiCall.mock.callCount(), 1);
+    assert.deepEqual(apiCall.mock.calls[0].arguments, [
+      '/api/lists/owner/reorder',
+      { method: 'POST', body: JSON.stringify({ order: ['c', 'a', 'b'] }) },
     ]);
+    assert.deepEqual(snapshots.get('owner'), ['c', 'a', 'b']);
+    assert.equal(h.lists.owner[1].comments, 'local draft');
+    assert.equal(operations.getListSaveState('owner').pending, 0);
   });
 
   it('saves both lists when navigating and dragging again within the debounce window', async (t) => {
@@ -324,7 +353,6 @@ describe('sorting lifecycle', () => {
       assert.equal(h.deps.getListData.mock.callCount(), 0);
       assert.equal(h.deps.updatePositionNumbers.mock.callCount(), 0);
       assert.equal(h.deps.saveReorder.mock.callCount(), 0);
-      assert.equal(h.deps.debouncedSaveList.mock.callCount(), 0);
       assert.deepEqual(h.lists.owner, ['a', 'b', 'c']);
       assert.deepEqual(h.lists.other, ['x', 'y', 'z']);
     });

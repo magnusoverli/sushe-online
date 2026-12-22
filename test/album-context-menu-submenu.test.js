@@ -1,6 +1,5 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
-const { setCurrentUser } = require('../src/js/modules/app-state.js');
 
 // Click a context menu item the way the browser routes it: a click on the
 // menu, dispatched by the item's data-action.
@@ -22,6 +21,7 @@ function createElement(id) {
     id,
     classList: createClassList(),
     style: {},
+    dataset: {},
     innerHTML: '',
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -33,61 +33,59 @@ describe('album context menu submenu controller wiring', async () => {
   const { createAlbumContextMenu } =
     await import('../src/js/modules/album-context-menu.js');
 
-  it('initializes shared submenu controller for album context menu', () => {
-    const elements = {
-      albumContextMenu: createElement('albumContextMenu'),
-      removeAlbumOption: createElement('removeAlbumOption'),
-      editAlbumOption: createElement('editAlbumOption'),
-      playAlbumOption: createElement('playAlbumOption'),
-      moveAlbumOption: createElement('moveAlbumOption'),
-      copyAlbumOption: createElement('copyAlbumOption'),
-      playAlbumSubmenu: createElement('playAlbumSubmenu'),
-      albumMoveSubmenu: createElement('albumMoveSubmenu'),
-      albumMoveListsSubmenu: createElement('albumMoveListsSubmenu'),
-      albumCopySubmenu: createElement('albumCopySubmenu'),
-      albumCopyListsSubmenu: createElement('albumCopyListsSubmenu'),
-    };
+  function setup(t, overrides = {}) {
+    const ids = [
+      'albumContextMenu',
+      'playAlbumOption',
+      'moveAlbumOption',
+      'copyAlbumOption',
+      'playAlbumSubmenu',
+      'albumMoveSubmenu',
+      'albumMoveListsSubmenu',
+      'albumCopySubmenu',
+      'albumCopyListsSubmenu',
+      'addAlbumFAB',
+    ];
+    const elements = Object.fromEntries(
+      ids.map((id) => [id, createElement(id)])
+    );
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    globalThis.document = { getElementById: (id) => elements[id] || null };
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, 'document', previous);
+      else delete globalThis.document;
+    });
 
-    globalThis.document = {
-      getElementById: (id) => elements[id] || null,
-    };
-    globalThis.window = {};
-    setCurrentUser({});
-
-    const initialize = mock.fn();
-    const createContextSubmenuController = mock.fn(() => ({
+    const initialize = t.mock.fn();
+    const hideAll = t.mock.fn();
+    const setContextAlbum = t.mock.fn();
+    const createContextSubmenuController = t.mock.fn(() => ({
       initialize,
-      hideAll: () => {},
-      destroy: () => {},
+      hideAll,
+      destroy() {},
     }));
-
-    const module = createAlbumContextMenu({
-      getListData: () => [],
+    const menu = createAlbumContextMenu({
       getLists: () => ({}),
       getCurrentListId: () => 'list-1',
       getCurrentRecommendationsYear: () => null,
-      getContextAlbum: () => ({ index: null, albumId: null }),
-      setContextAlbum: () => {},
-      getTrackAbortController: () => null,
-      setTrackAbortController: () => {},
-      findAlbumByIdentity: () => null,
-      showMobileEditForm: () => {},
-      showMobileEditFormSafe: () => {},
-      showPlayAlbumSubmenu: () => {},
-      showConfirmation: () => {},
-      showToast: () => {},
-      saveList: async () => {},
-      selectList: () => {},
-      getRecommendationsModule: () => ({ recommendAlbum: async () => {} }),
-      getMobileUIModule: () => ({
-        showMoveConfirmation: () => {},
-        showCopyConfirmation: () => {},
-      }),
+      setContextAlbum,
+      showPlayAlbumSubmenu() {},
       createContextSubmenuController,
+      ...overrides,
     });
+    menu.initializeAlbumContextMenu();
+    return {
+      elements,
+      menu,
+      createContextSubmenuController,
+      initialize,
+      hideAll,
+      setContextAlbum,
+    };
+  }
 
-    module.initializeAlbumContextMenu();
-
+  it('initializes shared submenu controller for album context menu', (t) => {
+    const { elements, createContextSubmenuController, initialize } = setup(t);
     assert.strictEqual(createContextSubmenuController.mock.calls.length, 1);
     const config = createContextSubmenuController.mock.calls[0].arguments[0];
     assert.strictEqual(config.contextMenuId, elements.albumContextMenu);
@@ -98,96 +96,78 @@ describe('album context menu submenu controller wiring', async () => {
     assert.strictEqual(initialize.mock.calls.length, 1);
   });
 
-  it('hides submenu controller state during global menu hide', () => {
-    const elements = {
-      albumContextMenu: createElement('albumContextMenu'),
-      removeAlbumOption: createElement('removeAlbumOption'),
-      editAlbumOption: createElement('editAlbumOption'),
-      playAlbumOption: createElement('playAlbumOption'),
-    };
+  for (const action of ['Move', 'Copy']) {
+    it(`opens the ${action} year submenu and clears highlighting on hide`, async (t) => {
+      const { elements, createContextSubmenuController } = setup(t, {
+        getLists: () => ({
+          'list-1': { name: 'Current', year: 2024 },
+          'list-2': { name: 'A & B', year: 2025 },
+          locked: { name: 'Locked', year: 2025, isMain: true },
+        }),
+        isYearLockedSync: (year) => year === 2025,
+      });
+      const { branches } =
+        createContextSubmenuController.mock.calls[0].arguments[0];
+      const branch = branches.find(
+        ({ triggerId }) => triggerId === action.toLowerCase() + 'AlbumOption'
+      );
+      const years = elements['album' + action + 'Submenu'];
+      const lists = elements['album' + action + 'ListsSubmenu'];
+      const button = createElement('year');
+      button.dataset.year = '2025';
+      const events = {};
+      button.addEventListener = (name, fn) => {
+        events[name] = fn;
+      };
+      years.querySelectorAll = () => [button];
+      years.querySelector = () => button;
 
-    globalThis.document = {
-      getElementById: (id) => elements[id] || null,
-    };
-
-    const hideAll = mock.fn();
-    const setContextAlbum = mock.fn();
-    const setTrackAbortController = mock.fn();
-    const abort = mock.fn();
-
-    const module = createAlbumContextMenu({
-      getListData: () => [],
-      getLists: () => ({}),
-      getCurrentListId: () => 'list-1',
-      getCurrentRecommendationsYear: () => null,
-      getContextAlbum: () => ({ index: null, albumId: null }),
-      setContextAlbum,
-      getTrackAbortController: () => ({ abort }),
-      setTrackAbortController,
-      findAlbumByIdentity: () => null,
-      showMobileEditForm: () => {},
-      showMobileEditFormSafe: () => {},
-      showPlayAlbumSubmenu: () => {},
-      showConfirmation: () => {},
-      showToast: () => {},
-      saveList: async () => {},
-      selectList: () => {},
-      getRecommendationsModule: () => ({ recommendAlbum: async () => {} }),
-      getMobileUIModule: () => ({
-        showMoveConfirmation: () => {},
-        showCopyConfirmation: () => {},
-      }),
-      createContextSubmenuController: () => ({
-        initialize: () => {},
-        hideAll,
-        destroy: () => {},
-      }),
+      await branch.onShow();
+      assert.match(years.innerHTML, /data-year="2025"/);
+      assert.doesNotMatch(years.innerHTML, /data-year="2024"/);
+      events.mouseenter();
+      assert.strictEqual(lists.classList.contains('hidden'), false);
+      assert.match(lists.innerHTML, /A &amp; B/);
+      assert.match(
+        lists.innerHTML,
+        /<button disabled [^>]*data-target-list="locked"/
+      );
+      assert.ok(button.classList.contains('bg-gray-700'));
+      branch.onHide();
+      assert.ok(lists.classList.contains('hidden'));
+      assert.ok(years.classList.contains('hidden'));
+      assert.strictEqual(button.classList.contains('bg-gray-700'), false);
     });
+  }
 
-    module.hideSubmenuOnLeave();
-    module.hideAllContextMenus();
-
+  it('hides submenu controller state during global menu hide', (t) => {
+    const { elements, menu, hideAll, setContextAlbum } = setup(t);
+    const fab = elements.addAlbumFAB;
+    fab.style.display = 'none';
+    fab.dataset.hiddenByMenu = 'true';
+    menu.hideAllContextMenus();
+    assert.strictEqual(fab.style.display, 'flex');
+    assert.ok(elements.albumContextMenu.classList.contains('hidden'));
     assert.strictEqual(hideAll.mock.calls.length, 1);
     assert.strictEqual(setContextAlbum.mock.calls.length, 1);
     assert.deepStrictEqual(setContextAlbum.mock.calls[0].arguments, [
       null,
       null,
     ]);
-    assert.strictEqual(abort.mock.calls.length, 1);
-    assert.strictEqual(setTrackAbortController.mock.calls.length, 1);
   });
 
-  it('force refreshes only the selected list after a failed removal save', async () => {
-    const elements = {
-      albumContextMenu: createElement('albumContextMenu'),
-      removeAlbumOption: createElement('removeAlbumOption'),
-      editAlbumOption: createElement('editAlbumOption'),
-    };
-    globalThis.document = {
-      getElementById: (id) => elements[id] || null,
-    };
-    globalThis.window = {};
-    setCurrentUser({});
-
+  it('force refreshes only the selected list after a failed removal save', async (t) => {
     const albums = [
       { album_id: 'album-1', album: 'Album One', artist: 'Artist One' },
     ];
     let confirmRemoval;
     const selectList = mock.fn(() => Promise.resolve());
 
-    const module = createAlbumContextMenu({
+    const { elements } = setup(t, {
       getListData: () => albums,
       getLists: () => ({ 'list-1': { name: 'List One' } }),
-      getCurrentListId: () => 'list-1',
-      getCurrentRecommendationsYear: () => null,
       getContextAlbum: () => ({ index: 0, albumId: 'album-1' }),
-      setContextAlbum: () => {},
-      getTrackAbortController: () => null,
-      setTrackAbortController: () => {},
       findAlbumByIdentity: () => ({ album: albums[0], index: 0 }),
-      showMobileEditForm: () => {},
-      showMobileEditFormSafe: () => {},
-      showPlayAlbumSubmenu: () => {},
       showConfirmation: (_title, _message, _details, _label, callback) => {
         confirmRemoval = callback;
       },
@@ -196,19 +176,7 @@ describe('album context menu submenu controller wiring', async () => {
         throw new Error('save failed');
       },
       selectList,
-      getRecommendationsModule: () => ({ recommendAlbum: async () => {} }),
-      getMobileUIModule: () => ({
-        showMoveConfirmation: () => {},
-        showCopyConfirmation: () => {},
-      }),
-      createContextSubmenuController: () => ({
-        initialize: () => {},
-        hideAll: () => {},
-        destroy: () => {},
-      }),
     });
-
-    module.initializeAlbumContextMenu();
     await clickMenuAction(elements.albumContextMenu, 'remove');
     const consoleError = mock.method(console, 'error', () => {});
     try {

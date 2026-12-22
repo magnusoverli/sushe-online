@@ -2,7 +2,7 @@
 // public/pdf-fonts-OFL.txt). Cormorant Garamond 600 uses lining figures;
 // Inter and JetBrains Mono use weight 480. Vite fingerprints each file.
 export const serif = 'CormorantGaramond';
-export const sans = 'Inter';
+const sans = 'Inter';
 export const mono = 'JetBrainsMono';
 const faces = [
   [serif, new URL('./fonts/CormorantGaramond.ttf', import.meta.url)],

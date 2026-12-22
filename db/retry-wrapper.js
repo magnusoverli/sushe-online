@@ -10,26 +10,7 @@
 
 const { classify, KINDS } = require('./errors');
 const logger = require('../utils/logger');
-const metrics = require('../utils/metrics');
-
-/**
- * Invoke an optional metrics recorder by name, tolerating builds of
- * utils/metrics.js that do not export it.
- *
- * @param {'recordDbRetry' | 'recordDbRetryExhausted'} name - Recorder to call.
- * @param {...(string | undefined)} args - Positional arguments forwarded to the
- *   recorder: the retry label, then (for the exhausted counter) the error code.
- * @returns {void}
- */
-function callMetric(name, ...args) {
-  if (!(name in metrics)) return;
-  const fn = /** @type {(...a: (string | undefined)[]) => void} */ (
-    metrics[name]
-  );
-  if (typeof fn === 'function') {
-    fn(...args);
-  }
-}
+const { callMetric } = require('./query-metrics');
 
 const DEFAULT_RETRIES = 3;
 const DEFAULT_BASE_MS = 50;

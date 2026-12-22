@@ -38,4 +38,4 @@ function mbFetch(url, options, priority = 'normal') {
   return queuedFetch(url, options, priority);
 }
 
-module.exports = { getMbQueue, mbFetch };
+module.exports = { mbFetch };

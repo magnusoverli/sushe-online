@@ -7,50 +7,29 @@ import { getCurrentUser } from '../modules/app-state.js';
 
 /**
  * Choose which music service to use for playback.
- * Resolves user preference, connected services, and shows a picker if both are available.
+ * Qobuz needs no connection. Offer the picker when both or neither of
+ * the other services are connected and no usable preference is set.
  *
  * @param {Function} showServicePicker - Function to show service picker UI
- * @param {Function} showToast - Function to show toast notifications
  * @returns {Promise<'spotify'|'tidal'|'qobuz'|null>} The chosen service, or null if none available
  */
-export function chooseService(showServicePicker, showToast) {
+export function chooseService(showServicePicker) {
   const user = getCurrentUser();
   if (!user) {
     return Promise.resolve(null);
   }
 
-  const hasSpotify = user.spotifyAuth;
-  const hasTidal = user.tidalAuth;
+  const spotify = !!user.spotifyAuth;
+  const tidal = !!user.tidalAuth;
   const preferred = user.musicService;
-  const hasQobuz = true;
-
-  const pickerServices = {
-    spotify: !!hasSpotify,
-    tidal: !!hasTidal,
-    qobuz: hasQobuz,
-  };
-
-  if (preferred === 'spotify' && hasSpotify) {
+  if (preferred === 'qobuz') return Promise.resolve('qobuz');
+  if (spotify && (preferred === 'spotify' || !tidal)) {
     return Promise.resolve('spotify');
   }
-  if (preferred === 'tidal' && hasTidal) {
+  if (tidal && (preferred === 'tidal' || !spotify)) {
     return Promise.resolve('tidal');
   }
-  if (preferred === 'qobuz' && hasQobuz) {
-    return Promise.resolve('qobuz');
-  }
-  if (hasSpotify && hasTidal) {
-    return showServicePicker(pickerServices);
-  } else if (hasSpotify) {
-    return Promise.resolve('spotify');
-  } else if (hasTidal) {
-    return Promise.resolve('tidal');
-  } else if (hasQobuz) {
-    return showServicePicker(pickerServices);
-  } else {
-    showToast('No music service connected', 'error');
-    return Promise.resolve(null);
-  }
+  return showServicePicker({ spotify, tidal, qobuz: true });
 }
 
 // Empty availability also represents albums SuShe hasn't checked yet.

@@ -10,6 +10,7 @@
 const { URLSearchParams } = require('url');
 const logger = require('../../utils/logger');
 const { sanitizeReturnPath } = require('../../utils/redirect-path');
+const { rejectDisconnectGet } = require('./disconnect');
 const {
   beginOAuthState,
   consumeOAuthState,
@@ -119,12 +120,7 @@ module.exports = (app, deps) => {
   });
 
   // Disconnect Spotify account
-  app.get('/auth/spotify/disconnect', ensureAuth, (_req, res) =>
-    res
-      .set('Allow', 'POST')
-      .status(405)
-      .json({ error: 'Use POST to disconnect' })
-  );
+  app.get('/auth/spotify/disconnect', ensureAuth, rejectDisconnectGet);
   app.post('/auth/spotify/disconnect', ensureAuth, async (req, res) => {
     try {
       logger.info('Disconnecting Spotify', {

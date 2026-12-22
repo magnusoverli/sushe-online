@@ -1,5 +1,6 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
+const { createPlaylistService } = require('../services/playlist');
 
 const {
   createSpotifyPlaylistService,
@@ -95,15 +96,14 @@ describe('spotify-playlist-service', () => {
     });
 
     try {
-      const service = createSpotifyPlaylistService({
+      const service = createPlaylistService({
         logger: createMockLogger(),
         bindings: { get: async () => 'bound' },
       });
       const exists = await service.checkPlaylistExists(
         'Target Playlist',
-        {
-          access_token: 'token',
-        },
+        'spotify',
+        { access_token: 'token' },
         { _id: 'user' },
         'list'
       );

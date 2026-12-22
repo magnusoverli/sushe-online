@@ -1,20 +1,50 @@
-const { describe, it, beforeEach, mock } = require('node:test');
-const assert = require('node:assert');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  createTrackSelection,
+} = require('../src/js/modules/track-selection.js');
 
-describe('track-selection module', () => {
-  let createTrackSelection;
-
-  beforeEach(async () => {
-    const module = await import('../src/js/modules/track-selection.js');
-    createTrackSelection = module.createTrackSelection;
+test('refreshes the album display only after the picked track is saved', async (t) => {
+  const pending = Promise.withResolvers();
+  const updateTrackPick = t.mock.fn(() => pending.promise);
+  const refreshAlbumDisplay = t.mock.fn();
+  const item = { _id: 'item', tracks: [{ name: 'First' }] };
+  const listeners = {};
+  const root = {
+    ownerDocument: { activeElement: null },
+    contains: () => false,
+    addEventListener: (event, listener) => {
+      listeners[event] = listener;
+    },
+    querySelector: () => null,
+  };
+  const trackSelection = createTrackSelection({
+    refreshAlbumDisplay,
+    getListData: (listId) => (listId === 'list' ? [item] : []),
+    getCurrentListId: () => 'list',
+    trackPickService: { updateTrackPick },
+    createActionSheet({ onClose }) {
+      t.after(onClose);
+      return {
+        sheet: { classList: { add() {} }, querySelector: () => root },
+        close: onClose,
+      };
+    },
   });
-
-  it('refreshes the album display after a track-pick mutation', () => {
-    const refreshAlbumDisplay = mock.fn();
-    const trackSelection = createTrackSelection({ refreshAlbumDisplay });
-
-    trackSelection.updateTrackCellDisplayDual();
-
-    assert.strictEqual(refreshAlbumDisplay.mock.calls.length, 1);
-  });
+  trackSelection.openTrackPicker({ itemId: item._id });
+  assert.match(root.innerHTML, /First/);
+  const button = {
+    dataset: { tpPick: 'primary' },
+    closest: () => ({ dataset: { tpRow: 'First' } }),
+  };
+  listeners.click({ target: { closest: () => button }, stopPropagation() {} });
+  assert.deepEqual(updateTrackPick.mock.calls[0].arguments, [
+    'item',
+    'First',
+    'primary',
+  ]);
+  assert.equal(refreshAlbumDisplay.mock.callCount(), 0);
+  pending.resolve();
+  await pending.promise;
+  assert.equal(refreshAlbumDisplay.mock.callCount(), 1);
 });

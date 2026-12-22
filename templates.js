@@ -9,7 +9,7 @@ const {
 } = require('./utils/template-helpers');
 const { compileView } = require('./templates/compile-view');
 const { createAuthTemplates } = require('./templates/auth-templates');
-const { gothicLogo, gothicRule } = require('./templates/gothic-ornaments');
+const { gothicLogo, gothicRule } = require('./utils/gothic-ornaments.mjs');
 const {
   createExtensionAuthTemplate,
 } = require('./templates/extension-auth-template');

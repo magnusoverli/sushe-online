@@ -1,5 +1,6 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
+const { createPlaylistService } = require('../services/playlist');
 
 const {
   createTidalPlaylistService,
@@ -50,15 +51,14 @@ describe('tidal-playlist-service', () => {
     });
 
     try {
-      const service = createTidalPlaylistService({
+      const service = createPlaylistService({
         logger: createMockLogger(),
         bindings: { get: async () => 'bound' },
       });
       const exists = await service.checkPlaylistExists(
         'Target Playlist',
-        {
-          access_token: 'token',
-        },
+        'tidal',
+        { access_token: 'token' },
         { _id: 'user' },
         'list'
       );

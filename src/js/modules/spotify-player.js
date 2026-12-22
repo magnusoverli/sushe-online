@@ -229,22 +229,11 @@ async function apiResume() {
   return result !== null;
 }
 
-/**
- * Skip to next track via API
- */
-async function apiNext() {
-  const result = await apiCall('/api/spotify/next', { method: 'POST' }, 'next');
-  return result !== null;
-}
-
-/**
- * Skip to previous track via API
- */
-async function apiPrevious() {
+async function apiSkip(direction) {
   const result = await apiCall(
-    '/api/spotify/previous',
+    `/api/spotify/${direction}`,
     { method: 'POST' },
-    'previous'
+    direction
   );
   return result !== null;
 }
@@ -714,34 +703,10 @@ async function handlePlayPause() {
   }
 }
 
-/**
- * Handle next track action
- */
-async function handleNext() {
-  if (pendingActions.has('next')) return;
+async function handleSkip(direction) {
+  if (pendingActions.has(direction)) return;
 
-  const success = await apiNext();
-  if (isPollingPaused) return;
-  if (success) {
-    // Reset progress immediately for responsive feel
-    lastPosition = 0;
-    lastPollTime = Date.now();
-    view.updateProgress(0, currentPlayback?.item?.duration_ms || 0);
-
-    // Poll immediately for new track info
-    scheduleImmediatePoll();
-  } else {
-    showToast('Failed to skip track', 'error');
-  }
-}
-
-/**
- * Handle previous track action
- */
-async function handlePrevious() {
-  if (pendingActions.has('previous')) return;
-
-  const success = await apiPrevious();
+  const success = await apiSkip(direction);
   if (isPollingPaused) return;
   if (success) {
     // Reset progress immediately for responsive feel
@@ -832,8 +797,8 @@ function setupControls() {
     active: () => !!currentPlayback,
     duration: () => currentPlayback?.item?.duration_ms || 0,
     toggle: handlePlayPause,
-    next: handleNext,
-    previous: handlePrevious,
+    next: () => handleSkip('next'),
+    previous: () => handleSkip('previous'),
     seek: handleSeek,
     volume: handleVolumeChange,
     mute: handleMuteToggle,

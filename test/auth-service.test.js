@@ -364,7 +364,6 @@ describe('authService.changePassword', () => {
 
   it('should reject when fields are missing', async () => {
     const result = await service.changePassword(
-      'uid',
       'hash',
       { currentPassword: '', newPassword: '', confirmPassword: '' },
       isValidPassword
@@ -375,7 +374,6 @@ describe('authService.changePassword', () => {
 
   it('should reject when new passwords do not match', async () => {
     const result = await service.changePassword(
-      'uid',
       'hash',
       {
         currentPassword: 'oldpass12',
@@ -390,7 +388,6 @@ describe('authService.changePassword', () => {
 
   it('should reject weak new password', async () => {
     const result = await service.changePassword(
-      'uid',
       'hash',
       {
         currentPassword: 'oldpass12',
@@ -407,7 +404,6 @@ describe('authService.changePassword', () => {
     mockBcrypt.compare = mock.fn(() => Promise.resolve(false));
 
     const result = await service.changePassword(
-      'uid',
       'hash',
       {
         currentPassword: 'wrongpass',
@@ -422,7 +418,6 @@ describe('authService.changePassword', () => {
 
   it('should succeed with valid input', async () => {
     const result = await service.changePassword(
-      'uid',
       'hash',
       {
         currentPassword: 'oldpass12',
@@ -433,6 +428,10 @@ describe('authService.changePassword', () => {
     );
     assert.strictEqual(result.success, true);
     assert.ok(result.newHash);
+    assert.deepStrictEqual(mockBcrypt.compare.mock.calls[0].arguments, [
+      'oldpass12',
+      'hash',
+    ]);
     assert.strictEqual(mockBcrypt.hash.mock.calls.length, 1);
     assert.strictEqual(mockBcrypt.hash.mock.calls[0].arguments[1], 12);
   });

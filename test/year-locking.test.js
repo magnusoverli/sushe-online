@@ -164,7 +164,8 @@ describe('Year Locking Feature', () => {
       const statusUrl = `/api/aggregate-list/${testYear}/status`;
       for (const lockAt of [first, next, null, first]) {
         await admin.put(url()).send({ lockAt }).expect(200);
-        const { body } = await admin.get(statusUrl).expect(200);
+        const { body, headers } = await admin.get(statusUrl).expect(200);
+        assert.strictEqual(headers['x-cache'], undefined);
         assert.strictEqual(body.lockAt, lockAt);
         assert.strictEqual(body.locked, false);
       }
@@ -671,9 +672,13 @@ describe('Year Locking Feature', () => {
       assert.ok(res.body.years.includes(testYear));
     });
 
-    it('should include locked field in aggregate status', async () => {
-      // Lock test year
+    it('returns the live lock and preserves dated and undated confirmations in order', async () => {
       await lockYear(pool, testYear);
+      await pool.query(
+        `INSERT INTO master_list_confirmations (year, admin_user_id, confirmed_at)
+         VALUES ($1, $2, NULL), ($1, $3, '2024-01-01T01:02:03.123456+01:00')`,
+        [testYear, regularUser._id, adminUser._id]
+      );
 
       const agent = request.agent(app);
       await loginAs(agent, regularUser);
@@ -683,6 +688,14 @@ describe('Year Locking Feature', () => {
         .expect(200);
 
       assert.strictEqual(res.body.locked, true);
+      assert.strictEqual(res.body.confirmationCount, 2);
+      assert.deepStrictEqual(res.body.confirmations, [
+        {
+          username: adminUser.username,
+          confirmedAt: '2024-01-01T00:02:03.123Z',
+        },
+        { username: regularUser.username, confirmedAt: null },
+      ]);
     });
   });
 
@@ -718,6 +731,27 @@ describe('Year Locking Feature', () => {
         .expect(200);
 
       assert.strictEqual(res.body.success, true);
+      assert.strictEqual(res.body.status.locked, true);
+      const statsUrl = `/api/aggregate-list/${testYear}/stats`;
+      const { body } = await agent
+        .get(statsUrl)
+        .expect('X-Cache', 'MISS')
+        .expect(200);
+      assert.ok(Number.isInteger(res.body.status.totalAlbums));
+      assert.strictEqual(res.body.status.totalAlbums, body.stats.totalAlbums);
+      assert.deepStrictEqual(Object.keys(body).sort(), [
+        'revealed',
+        'stats',
+        'year',
+      ]);
+      const cached = await agent
+        .get(statsUrl)
+        .expect('X-Cache', 'HIT')
+        .expect(200);
+      assert.deepStrictEqual(cached.body, body);
+      const member = request.agent(app);
+      await loginAs(member, regularUser);
+      await member.get(statsUrl).expect(403);
     });
   });
 });

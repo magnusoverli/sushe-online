@@ -3,7 +3,25 @@ const assert = require('node:assert');
 const {
   createPreferenceSyncService,
 } = require('../services/preference-sync.js');
+const { createMusicBrainz } = require('../utils/musicbrainz');
 const { createMockLogger, createMockPool } = require('./helpers');
+
+function createSyncWithArtistFixtures(deps) {
+  const artists = [
+    { id: 'artist-1', name: 'Artist 1', country: 'US' },
+    { id: 'artist-2', name: 'Artist 2', country: 'NO' },
+  ];
+  const musicBrainz = createMusicBrainz({
+    logger: deps.logger,
+    fetch: async (url) => {
+      const query = new URL(url).searchParams.get('query');
+      return globalThis.Response.json({
+        artists: artists.filter((artist) => artist.name === query),
+      });
+    },
+  });
+  return createPreferenceSyncService({ ...deps, musicBrainz });
+}
 
 function createMockSpotifyAuth(overrides = {}) {
   return {
@@ -292,7 +310,7 @@ describe('syncUserPreferences', () => {
     const spotifyAuth = createMockSpotifyAuth();
     const userPrefs = createMockUserPrefs();
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       spotifyAuth,
@@ -317,6 +335,16 @@ describe('syncUserPreferences', () => {
     );
     assert.strictEqual(userPrefs.calculateAffinity.mock.calls.length, 1);
     assert.strictEqual(userPrefs.savePreferences.mock.calls.length, 1);
+    const [userId, saved] = userPrefs.savePreferences.mock.calls[0].arguments;
+    assert.strictEqual(userId, 'user123');
+    assert.deepStrictEqual(saved.artistCountries, {
+      'Artist 1': {
+        country: 'United States',
+        countryCode: 'US',
+        mbid: 'artist-1',
+      },
+      'Artist 2': { country: 'Norway', countryCode: 'NO', mbid: 'artist-2' },
+    });
   });
 
   it('should handle internal data failure gracefully', async () => {
@@ -328,7 +356,7 @@ describe('syncUserPreferences', () => {
       }),
     });
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       userPrefs,
@@ -354,7 +382,7 @@ describe('syncUserPreferences', () => {
     });
     const userPrefs = createMockUserPrefs();
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       spotifyAuth,
@@ -378,7 +406,7 @@ describe('syncUserPreferences', () => {
     const logger = createMockLogger();
     const userPrefs = createMockUserPrefs();
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       userPrefs,
@@ -413,7 +441,7 @@ describe('runSyncCycle', () => {
     const logger = createMockLogger();
     const userPrefs = createMockUserPrefs();
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       userPrefs,
@@ -443,7 +471,7 @@ describe('runSyncCycle', () => {
       }),
     });
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       userPrefs,
@@ -488,7 +516,7 @@ describe('runSyncCycle', () => {
       }),
     });
 
-    const service = createPreferenceSyncService({
+    const service = createSyncWithArtistFixtures({
       db: pool,
       logger,
       userPrefs,

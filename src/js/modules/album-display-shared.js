@@ -288,24 +288,11 @@ export function createAlbumDisplayShared(deps = {}) {
     rowElementsCache = new WeakMap();
   }
 
-  function generateAlbumFingerprint(albums) {
-    if (!albums || albums.length === 0) return '';
-
-    const fingerprint = albums
-      .map((album) => albumMutableFingerprint(album))
-      .join('::');
-    return fingerprint;
-  }
-
-  function invalidateFingerprint() {}
-
   function extractMutableFingerprints(albums) {
     if (!albums || albums.length === 0) return null;
 
-    return albums.map((album) => albumMutableFingerprint(album));
+    return albums.map(albumMutableFingerprint);
   }
-
-  function resetFingerprintCache() {}
 
   return {
     applyVisibilityInPlace,
@@ -314,9 +301,6 @@ export function createAlbumDisplayShared(deps = {}) {
     updateCoverInPlace,
     getCachedElements,
     resetRowElementsCache,
-    generateAlbumFingerprint,
-    invalidateFingerprint,
     extractMutableFingerprints,
-    resetFingerprintCache,
   };
 }

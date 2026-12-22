@@ -2,8 +2,7 @@
  * Track Selection Module
  *
  * Owns the track picker (desktop popover / mobile sheet) and the track
- * helpers shared with album display (getTrackName, getTrackLength,
- * fetchTracksForAlbum).
+ * helpers shared with album display (getTrackName, getTrackLength).
  *
  * @param {Object} deps - External dependencies
  * @returns {Object} Public API
@@ -19,12 +18,11 @@ export function createTrackSelection(deps = {}) {
     getListData,
     getCurrentListId,
     formatTrackTime,
-    refreshAlbumDisplay = () => {},
+    refreshAlbumDisplay,
     playSpecificTrack,
     getNowPlaying,
     createActionSheet,
     trackPickService = createTrackPickService({ apiCall }),
-    trackPicker: injectedPicker = null,
   } = deps;
 
   // ============ PURE HELPERS ============
@@ -51,35 +49,22 @@ export function createTrackSelection(deps = {}) {
     return track.length || null;
   }
 
-  // ============ TRACK CELL DISPLAY ============
-
-  /**
-   * Re-render the album card after a track-pick mutation. Album display owns the
-   * selected-track markup, preventing this immediate update from drifting from
-   * the normal desktop and mobile card renderers.
-   */
-  function updateTrackCellDisplayDual() {
-    refreshAlbumDisplay();
-  }
-
   // ============ TRACK PICKER ============
 
-  const trackPicker =
-    injectedPicker ||
-    createTrackPicker({
-      trackPickService,
-      ensureListDetails: deps.ensureListDetails,
-      getListData,
-      getCurrentListId,
-      fetchTracksForAlbum,
-      formatTrackTime,
-      getTrackLength,
-      playSpecificTrack,
-      getNowPlaying,
-      onPicksChanged: updateTrackCellDisplayDual,
-      showToast,
-      createActionSheet,
-    });
+  const trackPicker = createTrackPicker({
+    trackPickService,
+    ensureListDetails: deps.ensureListDetails,
+    getListData,
+    getCurrentListId,
+    fetchTracksForAlbum,
+    formatTrackTime,
+    getTrackLength,
+    playSpecificTrack,
+    getNowPlaying,
+    onPicksChanged: refreshAlbumDisplay,
+    showToast,
+    createActionSheet,
+  });
 
   /**
    * Open the picker for a list item of the current list.
@@ -97,9 +82,6 @@ export function createTrackSelection(deps = {}) {
   return {
     getTrackName,
     getTrackLength,
-    fetchTracksForAlbum,
     openTrackPicker,
-    closeTrackPicker: () => trackPicker.close(),
-    updateTrackCellDisplayDual,
   };
 }

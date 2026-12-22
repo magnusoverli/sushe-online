@@ -165,8 +165,6 @@ export function createNowPlayingRowHighlight(deps = {}) {
     initialize,
     destroy,
     apply,
-    clear,
-    handlePlaybackChange,
     getPickPlayback: (album, titles) =>
       findPlayingPick(album, titles, currentPlayback),
   };

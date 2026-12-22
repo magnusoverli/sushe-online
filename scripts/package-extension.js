@@ -32,7 +32,6 @@ const PACKAGE_FILES = [
   'options.js',
   'popup.html',
   'popup.js',
-  'store-icon-128.png',
   'fonts/cormorant-garamond-latin-wght-normal.woff2',
   'fonts/inter-latin-wght-normal.woff2',
   'fonts/jetbrains-mono-latin-wght-normal.woff2',
@@ -74,7 +73,7 @@ function validateExtensionPackage(archive) {
   return { entries, manifest };
 }
 
-function createExtensionPackage(sourceDir = extensionDir) {
+function buildExtensionPackage(sourceDir = extensionDir) {
   const files = Object.fromEntries(
     extensionPackageFiles(sourceDir).map((name) => [
       name,
@@ -82,23 +81,26 @@ function createExtensionPackage(sourceDir = extensionDir) {
     ])
   );
   const archive = zipSync(files);
-  validateExtensionPackage(archive);
-  return archive;
+  const { manifest } = validateExtensionPackage(archive);
+  return { archive, version: manifest.version };
+}
+
+function createExtensionPackage(sourceDir) {
+  return buildExtensionPackage(sourceDir).archive;
 }
 
 function writeExtensionPackage(outputFile) {
-  const archive = createExtensionPackage();
-  const { entries, manifest } = validateExtensionPackage(archive);
+  const { archive, version } = buildExtensionPackage();
   const destination = path.resolve(
     outputFile ||
-      path.join(extensionDir, `sushe-online-extension-${manifest.version}.zip`)
+      path.join(extensionDir, `sushe-online-extension-${version}.zip`)
   );
   fs.writeFileSync(destination, archive);
   // Validate the actual file offered for upload, not just its source inputs.
-  validateExtensionPackage(fs.readFileSync(destination));
+  const { entries } = validateExtensionPackage(fs.readFileSync(destination));
   return {
     destination,
-    version: manifest.version,
+    version,
     fileCount: Object.keys(entries).length,
     bytes: archive.length,
   };

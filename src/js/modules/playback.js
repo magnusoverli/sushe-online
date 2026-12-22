@@ -251,20 +251,6 @@ export function createPlayback(deps = {}) {
     });
   }
 
-  /**
-   * Position the play submenu next to the play option
-   */
-  function positionPlaySubmenu(
-    playOptionId = 'playAlbumOption',
-    contextMenuId = 'albumContextMenu'
-  ) {
-    const submenu = document.getElementById('playAlbumSubmenu');
-    const playOption = document.getElementById(playOptionId);
-    const contextMenu = document.getElementById(contextMenuId);
-
-    positionPlaySubmenuForElements(submenu, playOption, contextMenu);
-  }
-
   // ========================================================
   // Play Album / Track
   // ========================================================
@@ -281,7 +267,7 @@ export function createPlayback(deps = {}) {
       playAudio(params.albumId, params.track)
     )
       return;
-    chooseService(showServicePicker, showToast).then((service) => {
+    chooseService(showServicePicker).then((service) => {
       hideConfirmation();
       if (!service) return;
       openInMusicApp(service, type, params, showToast);
@@ -452,13 +438,9 @@ export function createPlayback(deps = {}) {
   return {
     showPlayAlbumSubmenu,
     showPlayAlbumSubmenuForAlbum,
-    positionPlaySubmenu,
-    triggerPlayAlbum,
-    playAlbumOnSpotifyDevice,
     playAlbumOnDeviceMobile,
     playAlbum,
     playAlbumByMetadata,
-    playTrack,
     playTrackSafe,
     playSpecificTrack,
   };

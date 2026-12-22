@@ -2,6 +2,7 @@ const logger = require('../utils/logger');
 const { TransactionAbort } = require('../db/transaction');
 const {
   deriveGenreProjection,
+  readStoredTaxonomy,
   normalizeRymSnapshot,
   normalizeTaxonomyTerm,
   normalizeTaxonomyText,
@@ -19,18 +20,7 @@ const OPTIONAL_RYM_FIELDS = [
 ];
 
 function parseTaxonomy(value) {
-  const taxonomy = typeof value === 'string' ? JSON.parse(value) : value;
-  if (
-    !taxonomy ||
-    typeof taxonomy !== 'object' ||
-    Array.isArray(taxonomy) ||
-    taxonomy.schema_version !== 1 ||
-    !taxonomy.manual_overrides ||
-    typeof taxonomy.manual_overrides !== 'object' ||
-    Array.isArray(taxonomy.manual_overrides)
-  ) {
-    throw new Error('Album taxonomy has an invalid stored shape');
-  }
+  const taxonomy = readStoredTaxonomy(value);
   return {
     ...taxonomy,
     manual_overrides: { ...taxonomy.manual_overrides },
@@ -251,5 +241,4 @@ module.exports = {
   normalizeManualOverrides,
   projectManualOverrides,
   createAlbumTaxonomyService,
-  projectTaxonomyForRead,
 };

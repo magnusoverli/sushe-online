@@ -39,6 +39,19 @@ describe('context menus and the Add album button', () => {
     assert.strictEqual(fab.dataset.hiddenByMenu, undefined);
   });
 
+  it('keeps the button hidden if the list was deselected while the menu was open', () => {
+    const fab = { style: { display: 'flex' }, dataset: {} };
+    global.document = fakeDocument(fab);
+    const menu = { style: {}, classList: { remove() {} } };
+    mod.positionContextMenu(menu, 0, 0);
+    mod.hideListContextMenus(() => 'selected');
+    assert.strictEqual(fab.style.display, 'flex');
+    mod.positionContextMenu(menu, 0, 0);
+    mod.hideListContextMenus(() => null);
+    assert.strictEqual(fab.style.display, 'none');
+    assert.strictEqual(fab.dataset.hiddenByMenu, undefined);
+  });
+
   it('leaves a button hidden by its view hidden', () => {
     const fab = { style: { display: 'none' }, dataset: {} };
     global.document = fakeDocument(fab);

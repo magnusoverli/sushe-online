@@ -53,7 +53,7 @@ function createItemComments(deps = {}) {
       if (expectedRevision !== undefined) checkRevision(list, expectedRevision);
 
       const updateResult = await client.query(
-        `${query} AND album_id = $${values.length + 1} RETURNING _id`,
+        `${query} AND album_id = $${values.length + 1}`,
         [...values, identifier]
       );
 

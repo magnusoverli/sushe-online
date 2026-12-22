@@ -265,14 +265,6 @@ function createTestApp(options = {}) {
 
   poolHolder.pool = mockPool;
 
-  // Mock upload middleware (for restore endpoint)
-  const mockUpload = {
-    single: () => (req, res, next) => {
-      req.file = options.uploadedFile || null;
-      next();
-    },
-  };
-
   // Mock crypto
   const mockCrypto = require('crypto');
 
@@ -348,7 +340,6 @@ function createTestApp(options = {}) {
     lists: mockLists,
     listsAsync: mockListsAsync,
     listItemsAsync: mockListItemsAsync,
-    upload: mockUpload,
     adminCodeState: {
       get adminCodeExpiry() {
         return options.adminCodeExpiry || new Date(Date.now() + 3600000);

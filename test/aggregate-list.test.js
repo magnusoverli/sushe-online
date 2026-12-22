@@ -1,65 +1,22 @@
 const { describe, it, mock } = require('node:test');
 const assert = require('node:assert');
+const { createAggregateList } = require('../services/aggregate-list.js');
 const {
-  createAggregateList,
-  POSITION_POINTS,
-  getPositionPoints,
-} = require('../services/aggregate-list.js');
-const { createMockLogger, createMockPool, asMockDb } = require('./helpers');
+  createAggregateListHandlers,
+} = require('../routes/aggregate-list/handlers');
+const {
+  createMockLogger,
+  createMockPool,
+  createMockDb,
+  createMockRes,
+  asMockDb,
+} = require('./helpers');
 
 // =============================================================================
 // Tests
 // =============================================================================
 
 describe('aggregate-list', () => {
-  // ===========================================================================
-  // POSITION_POINTS tests
-  // ===========================================================================
-
-  describe('POSITION_POINTS', () => {
-    it('should have correct points for position 1', () => {
-      assert.strictEqual(POSITION_POINTS[1], 60);
-    });
-
-    it('should have correct points for position 10', () => {
-      assert.strictEqual(POSITION_POINTS[10], 32);
-    });
-
-    it('should have correct points for position 20', () => {
-      assert.strictEqual(POSITION_POINTS[20], 21);
-    });
-
-    it('should have correct points for position 40', () => {
-      assert.strictEqual(POSITION_POINTS[40], 1);
-    });
-
-    it('should have 40 positions defined', () => {
-      assert.strictEqual(Object.keys(POSITION_POINTS).length, 40);
-    });
-  });
-
-  describe('getPositionPoints', () => {
-    it('should return correct points for valid positions', () => {
-      assert.strictEqual(getPositionPoints(1), 60);
-      assert.strictEqual(getPositionPoints(5), 43);
-      assert.strictEqual(getPositionPoints(15), 26);
-    });
-
-    it('should return 0 for positions beyond 40', () => {
-      assert.strictEqual(getPositionPoints(41), 0);
-      assert.strictEqual(getPositionPoints(100), 0);
-    });
-
-    it('should return 0 for invalid positions', () => {
-      assert.strictEqual(getPositionPoints(0), 0);
-      assert.strictEqual(getPositionPoints(-1), 0);
-    });
-  });
-
-  // ===========================================================================
-  // createAggregateList factory tests
-  // ===========================================================================
-
   describe('createAggregateList', () => {
     it('should throw if no db is provided', () => {
       assert.throws(
@@ -78,7 +35,7 @@ describe('aggregate-list', () => {
       assert.strictEqual(typeof aggregateList.getStatus, 'function');
       assert.strictEqual(typeof aggregateList.addConfirmation, 'function');
       assert.strictEqual(typeof aggregateList.removeConfirmation, 'function');
-      assert.strictEqual(typeof aggregateList.getStats, 'function');
+      assert.strictEqual(typeof aggregateList.getOrRecomputeMeta, 'function');
       assert.strictEqual(typeof aggregateList.getRevealedYears, 'function');
       // Contributor management functions
       assert.strictEqual(typeof aggregateList.getContributors, 'function');
@@ -916,7 +873,6 @@ describe('aggregate-list', () => {
 
     it('should return aggregate list record when it exists', async () => {
       const mockRecord = {
-        year: 2024,
         revealed: true,
         revealed_at: new Date(),
         data: { albums: [] },
@@ -948,23 +904,35 @@ describe('aggregate-list', () => {
       assert.strictEqual(status.requiredConfirmations, 2);
     });
 
-    it('should return correct status with confirmations', async () => {
-      const pool = createMockPool([
-        // get() query
-        { rows: [{ year: 2024, revealed: false }] },
-        // confirmations query
-        {
-          rows: [{ username: 'admin1', confirmed_at: new Date('2024-01-01') }],
-        },
-      ]);
-      const aggregateList = createAggregateList({ db: pool });
-
+    it('preserves dated and undated confirmations in one status query', async () => {
+      const confirmedAt = '2024-01-01T01:02:03.123456+01:00';
+      const record = {
+        revealed: false,
+        stats: { totalAlbums: 42, rankDistribution: { 1: 3 } },
+        confirmations: [
+          { username: 'admin1', confirmedAt },
+          { username: 'admin2', confirmedAt: null },
+        ],
+      };
+      const db = createMockPool([{ rows: [record] }]);
+      const aggregateList = createAggregateList({ db });
       const status = await aggregateList.getStatus(2024);
 
+      assert.strictEqual(db.query.mock.calls.length, 1);
       assert.strictEqual(status.exists, true);
       assert.strictEqual(status.revealed, false);
-      assert.strictEqual(status.confirmationCount, 1);
-      assert.strictEqual(status.confirmations[0].username, 'admin1');
+      assert.strictEqual(status.totalAlbums, 42);
+      assert.strictEqual(status.locked, false);
+      assert.strictEqual(Object.hasOwn(status, 'rawStats'), false);
+      assert.deepStrictEqual(status.rankDistribution, { 1: 3 });
+      assert.strictEqual(status.confirmationCount, 2);
+      assert.deepStrictEqual(status.confirmations, [
+        {
+          username: 'admin1',
+          confirmedAt: new Date('2024-01-01T00:02:03.123Z'),
+        },
+        { username: 'admin2', confirmedAt: null },
+      ]);
     });
   });
 
@@ -977,8 +945,7 @@ describe('aggregate-list', () => {
       const pool = createMockPool([
         // get() query - already revealed
         { rows: [{ year: 2024, revealed: true }] },
-        // getStatus confirmations query
-        { rows: [] },
+        { rows: [{ revealed: true, confirmations: null }] },
       ]);
       const logger = createMockLogger();
       const aggregateList = createAggregateList({ db: pool, logger });
@@ -996,10 +963,16 @@ describe('aggregate-list', () => {
         { rows: [] },
         // count confirmations
         { rows: [{ count: '1' }] },
-        // getStatus - get()
-        { rows: [{ year: 2024, revealed: false }] },
-        // getStatus - confirmations
-        { rows: [{ username: 'admin1', confirmed_at: new Date() }] },
+        {
+          rows: [
+            {
+              revealed: false,
+              confirmations: [
+                { username: 'admin1', confirmedAt: new Date().toISOString() },
+              ],
+            },
+          ],
+        },
       ]);
       const logger = createMockLogger();
       const aggregateList = createAggregateList({ db: pool, logger });
@@ -1020,13 +993,16 @@ describe('aggregate-list', () => {
         { rows: [{ count: '2' }] },
         // update revealed
         { rows: [] },
-        // getStatus - get()
-        { rows: [{ year: 2024, revealed: true, revealed_at: new Date() }] },
-        // getStatus - confirmations
         {
           rows: [
-            { username: 'admin1', confirmed_at: new Date() },
-            { username: 'admin2', confirmed_at: new Date() },
+            {
+              revealed: true,
+              revealed_at: new Date(),
+              confirmations: [
+                { username: 'admin1', confirmedAt: new Date().toISOString() },
+                { username: 'admin2', confirmedAt: new Date().toISOString() },
+              ],
+            },
           ],
         },
       ]);
@@ -1036,6 +1012,7 @@ describe('aggregate-list', () => {
       const result = await aggregateList.addConfirmation(2024, 'admin2');
 
       assert.strictEqual(result.revealed, true);
+      assert.strictEqual(result.status.confirmationCount, 2);
     });
   });
 
@@ -1048,10 +1025,7 @@ describe('aggregate-list', () => {
       const pool = createMockPool([
         // get() query
         { rows: [{ year: 2024, revealed: true }] },
-        // getStatus - get()
-        { rows: [{ year: 2024, revealed: true }] },
-        // getStatus - confirmations
-        { rows: [] },
+        { rows: [{ revealed: true, confirmations: null }] },
       ]);
       const logger = createMockLogger();
       const aggregateList = createAggregateList({ db: pool, logger });
@@ -1067,10 +1041,7 @@ describe('aggregate-list', () => {
         { rows: [{ year: 2024, revealed: false }] },
         // delete confirmation
         { rows: [] },
-        // getStatus - get()
-        { rows: [{ year: 2024, revealed: false }] },
-        // getStatus - confirmations
-        { rows: [] },
+        { rows: [{ revealed: false, confirmations: null }] },
       ]);
       const logger = createMockLogger();
       const aggregateList = createAggregateList({ db: pool, logger });
@@ -1083,25 +1054,63 @@ describe('aggregate-list', () => {
   });
 
   // ===========================================================================
-  // getStats tests
+  // Stats requests
   // ===========================================================================
 
-  describe('getStats', () => {
-    it('should return null when aggregate list does not exist', async () => {
-      const pool = createMockPool([{ rows: [] }]);
-      const aggregateList = createAggregateList({ db: pool });
+  describe('aggregate stats requests', () => {
+    const year = 2024;
+    const stats = { participantCount: 5, totalAlbums: 42 };
 
-      const stats = await aggregateList.getStats(2024);
-      assert.strictEqual(stats, null);
+    async function requestStats(...records) {
+      const reads = records.length;
+      const db = createMockDb(
+        mock.fn(async () => {
+          const record = records.shift();
+          return { rows: record ? [record] : [] };
+        })
+      );
+      const aggregateList = createAggregateList({
+        db,
+        logger: createMockLogger(),
+      });
+      const res = createMockRes();
+      await createAggregateListHandlers({ aggregateList }).getStats(
+        { validatedYear: year },
+        res
+      );
+
+      assert.strictEqual(db.raw.mock.calls.length, reads);
+      for (const {
+        arguments: [sql, params],
+      } of db.raw.mock.calls) {
+        assert.deepStrictEqual(params, [year]);
+        assert.doesNotMatch(sql, /\bdata\b|SELECT\s+\*/i);
+      }
+      assert.strictEqual(db.withTransaction.mock.calls.length, reads - 1);
+      return res;
+    }
+
+    it('returns stats and reveal state without loading album data', async () => {
+      const res = await requestStats({ revealed: true, stats });
+      assert.deepStrictEqual(res.body, { year, revealed: true, stats });
     });
 
-    it('should return stats when aggregate list exists', async () => {
-      const mockStats = { participantCount: 5, totalAlbums: 42 };
-      const pool = createMockPool([{ rows: [{ stats: mockStats }] }]);
-      const aggregateList = createAggregateList({ db: pool });
+    it('does not recompute an existing hidden year with null stats', async () => {
+      const res = await requestStats({ revealed: false, stats: null });
+      assert.deepStrictEqual(res.body, { year, revealed: false, stats: null });
+    });
 
-      const stats = await aggregateList.getStats(2024);
-      assert.deepStrictEqual(stats, mockStats);
+    it('recomputes a missing year once and reads the saved metadata', async () => {
+      const res = await requestStats(null, { revealed: false, stats });
+      assert.deepStrictEqual(res.body, { year, revealed: false, stats });
+    });
+
+    it('returns 404 if the year is still missing after recompute', async () => {
+      const res = await requestStats(null, null);
+      assert.strictEqual(res.statusCode, 404);
+      assert.deepStrictEqual(res.body, {
+        error: 'No main lists found for this year',
+      });
     });
   });
 
@@ -1176,14 +1185,25 @@ describe('aggregate-list', () => {
           ],
         },
         // upsert query
-        { rows: [{ year: 2024, data: {}, stats: {} }] },
+        { rows: [], rowCount: 1 },
       ]);
-      const logger = createMockLogger();
-      const aggregateList = createAggregateList({ db: pool, logger });
+      const onRecomputeComplete = mock.fn();
+      const aggregateList = createAggregateList({
+        db: pool,
+        logger: createMockLogger(),
+        onRecomputeComplete,
+      });
 
-      const result = await aggregateList.recompute(2024);
+      await aggregateList.recompute(2024);
 
-      assert.ok(result);
+      const [sql, [year, data, stats]] = pool.query.mock.calls.at(-2).arguments;
+      assert.doesNotMatch(sql, /\bRETURNING\b/i);
+      assert.strictEqual(year, 2024);
+      assert.strictEqual(JSON.parse(data).albums[0].album, 'Album');
+      assert.strictEqual(JSON.parse(stats).totalAlbums, 1);
+      assert.deepStrictEqual(onRecomputeComplete.mock.calls[0].arguments, [
+        year,
+      ]);
       assert.strictEqual(pool.query.mock.calls.length, 6);
       assert.equal(pool.query.mock.calls[0].arguments[0], 'BEGIN');
       assert.ok(
@@ -1335,7 +1355,7 @@ describe('aggregate-list', () => {
           }
 
           if (sql.includes('DELETE FROM aggregate_list_contributors')) {
-            return { rows: [{ user_id: 'user1' }], rowCount: 1 };
+            return { rows: [], rowCount: 1 };
           }
 
           throw new Error(`Unexpected query: ${sql}`);

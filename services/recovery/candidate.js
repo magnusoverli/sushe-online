@@ -39,7 +39,7 @@ function createCandidateManager(env = process.env) {
       job.id,
       'backup.dump'
     );
-    const { fileSize } = backup.validateRestoreFile(file, null, config);
+    const { fileSize } = backup.validateRestoreFile(file, config);
     const capacity = await fs.statfs(
       env.RECOVERY_CAPACITY_PATH || '/database-capacity'
     );

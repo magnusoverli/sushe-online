@@ -314,15 +314,12 @@ if (typeof window !== 'undefined')
 // ── Exports ─────────────────────────────────────────────────────────────────
 
 export {
-  COLUMN_DEFINITIONS,
-  TOGGLEABLE_COLUMNS,
   init,
   isColumnVisible,
   getVisibleColumns,
   getAllColumns,
   getToggleableColumns,
   computeGridTemplate,
-  applyGridTemplate,
   toggleColumn,
   setAllColumns,
   getVisibilityPrefs,

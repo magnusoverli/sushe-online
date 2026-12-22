@@ -10,15 +10,4 @@
  */
 import * as normalization from '../../../utils/normalization.js';
 
-export const {
-  sanitizeForStorage,
-  normalizeForLookup,
-  normalizeForExternalApi,
-  normalizeArtistName,
-  normalizeAlbumName,
-  normalizeForMatch,
-  artistNamesMatch,
-  albumNamesMatch,
-  stringSimilarity,
-  stripEditionSuffix,
-} = normalization;
+export const { normalizeForMatch, stripEditionSuffix } = normalization;

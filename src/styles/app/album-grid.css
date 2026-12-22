@@ -13,10 +13,6 @@ input::-webkit-calendar-picker-indicator {
 
 /* Prevent overscroll on mobile */
 @media (max-width: 1023px) {
-  body {
-    overscroll-behavior: none;
-  }
-
   /* Constrain the list's own scroll container, including iOS edge bounce. */
   #albumContainer {
     overflow-x: hidden;

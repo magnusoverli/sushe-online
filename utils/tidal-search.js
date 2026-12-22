@@ -70,7 +70,6 @@ function withIncludedAttributes(body) {
 }
 
 module.exports = {
-  TIDAL_API_BASE,
   buildTidalSearchUrl,
   readTidalSearchIds,
   withIncludedAttributes,

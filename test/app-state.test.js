@@ -181,6 +181,19 @@ describe('app-state', async () => {
       assert.strictEqual(entry.name, 'Unknown');
     });
 
+    it('keeps the same list metadata and core profile when replacing malformed data', () => {
+      mod.setListData('id1', { length: 3 }, false, { profile: 'core' });
+      const entry = mod.getListMetadata('id1');
+      const empty = mod.getListData('id1');
+      assert.deepStrictEqual(empty, []);
+      assert.strictEqual(entry.count, 0);
+      mod.setListData('id1', null, false);
+      assert.strictEqual(mod.getListMetadata('id1'), entry);
+      assert.strictEqual(mod.getListDataProfile('id1'), 'core');
+      assert.deepStrictEqual(entry._data, []);
+      assert.notStrictEqual(entry._data, empty);
+    });
+
     it('setListData preserves canonical album_id values', () => {
       mod.setLists({ id1: { _id: 'id1', _data: [], count: 0 } });
       mod.setListData('id1', [{ album_id: 'canonical-2' }], false);
@@ -482,57 +495,6 @@ describe('app-state', async () => {
     });
   });
 
-  // ============ TRACK ABORT CONTROLLER ============
-
-  describe('Track abort controller', () => {
-    it('getTrackAbortController / setTrackAbortController', () => {
-      assert.strictEqual(mod.getTrackAbortController(), null);
-      const controller = { abort: () => {} };
-      mod.setTrackAbortController(controller);
-      assert.strictEqual(mod.getTrackAbortController(), controller);
-      mod.setTrackAbortController(null);
-    });
-  });
-
-  // ============ MOVE SUBMENU STATE ============
-
-  describe('Move submenu state', () => {
-    it('getCurrentHighlightedYear / setCurrentHighlightedYear', () => {
-      mod.setCurrentHighlightedYear(2024);
-      assert.strictEqual(mod.getCurrentHighlightedYear(), 2024);
-      mod.setCurrentHighlightedYear(null);
-    });
-
-    it('getMoveListsHideTimeout / setMoveListsHideTimeout', () => {
-      mod.setMoveListsHideTimeout(42);
-      assert.strictEqual(mod.getMoveListsHideTimeout(), 42);
-      mod.setMoveListsHideTimeout(null);
-    });
-  });
-
-  // ============ RECOMMENDATION CONTEXT STATE ============
-
-  describe('Recommendation context state', () => {
-    it('getCurrentRecommendationContext / setCurrentRecommendationContext', () => {
-      const ctx = { rec: { album_id: 'a1' }, year: 2024 };
-      mod.setCurrentRecommendationContext(ctx);
-      assert.strictEqual(mod.getCurrentRecommendationContext(), ctx);
-      mod.setCurrentRecommendationContext(null);
-    });
-
-    it('getRecommendationAddHighlightedYear / setRecommendationAddHighlightedYear', () => {
-      mod.setRecommendationAddHighlightedYear(2025);
-      assert.strictEqual(mod.getRecommendationAddHighlightedYear(), 2025);
-      mod.setRecommendationAddHighlightedYear(null);
-    });
-
-    it('getRecommendationAddListsHideTimeout / setRecommendationAddListsHideTimeout', () => {
-      mod.setRecommendationAddListsHideTimeout(99);
-      assert.strictEqual(mod.getRecommendationAddListsHideTimeout(), 99);
-      mod.setRecommendationAddListsHideTimeout(null);
-    });
-  });
-
   // ============ LAZY MODULE ACCESSORS ============
 
   describe('Lazy module accessors', () => {
@@ -556,35 +518,6 @@ describe('app-state', async () => {
       mod.setRealtimeSyncModule(mockMod);
       assert.strictEqual(mod.getRealtimeSyncModule(), mockMod);
       mod.setRealtimeSyncModule(null);
-    });
-  });
-
-  // ============ SAVE STATE ============
-
-  describe('Save state', () => {
-    it('getSaveTimeout / setSaveTimeout', () => {
-      mod.setSaveTimeout(123);
-      assert.strictEqual(mod.getSaveTimeout(), 123);
-      mod.setSaveTimeout(null);
-    });
-  });
-
-  // ============ LOCAL SAVE TRACKING ============
-
-  describe('Local save tracking', () => {
-    it('markLocalSave + wasRecentLocalSave returns true within grace period', () => {
-      mod.markLocalSave('test-list');
-      assert.strictEqual(mod.wasRecentLocalSave('test-list'), true);
-    });
-
-    it('wasRecentLocalSave returns false for unsaved list', () => {
-      assert.strictEqual(mod.wasRecentLocalSave('never-saved'), false);
-    });
-
-    it('wasRecentLocalSave clears after first check (single-use)', () => {
-      mod.markLocalSave('one-shot');
-      assert.strictEqual(mod.wasRecentLocalSave('one-shot'), true);
-      assert.strictEqual(mod.wasRecentLocalSave('one-shot'), false);
     });
   });
 

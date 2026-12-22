@@ -49,18 +49,13 @@
       .trim();
   }
 
+  const UNSAFE_RYM_CHARACTER = /[\\\p{Control}]/u;
+
   function canonicalizeRymAlbumUrl(value, { buyLink = false } = {}) {
     if (!value) return null;
 
     const rawValue = String(value);
-    if (
-      rawValue.includes('\\') ||
-      /%(?:2f|5c)/i.test(rawValue) ||
-      Array.from(rawValue).some((character) => {
-        const code = character.charCodeAt(0);
-        return code <= 31 || (code >= 127 && code <= 159);
-      })
-    ) {
+    if (UNSAFE_RYM_CHARACTER.test(rawValue) || /%(?:2f|5c)/i.test(rawValue)) {
       return null;
     }
 
@@ -93,15 +88,7 @@
 
     try {
       const decodedPath = `${decodeURIComponent(artistSlug)}/${decodeURIComponent(albumSlug)}`;
-      if (
-        decodedPath.includes('\\') ||
-        Array.from(decodedPath).some((character) => {
-          const code = character.charCodeAt(0);
-          return code <= 31 || (code >= 127 && code <= 159);
-        })
-      ) {
-        return null;
-      }
+      if (UNSAFE_RYM_CHARACTER.test(decodedPath)) return null;
     } catch (_error) {
       return null;
     }

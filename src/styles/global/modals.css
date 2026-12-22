@@ -1,9 +1,3 @@
-/* Safe-area aware modal padding (used with p-4 overlays) */
-.safe-area-modal {
-  padding-top: calc(1rem + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-}
-
 /*
  * Canonical modal backdrop.
  *
@@ -126,33 +120,6 @@
   background: var(--scrim);
 }
 
-/* Duplicate review comparison cards - always side-by-side */
-.duplicate-review-compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.duplicate-review-card {
-  min-width: 0; /* Allow shrinking below content size */
-}
-
-.duplicate-review-card .album-title {
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.duplicate-review-card .album-artist {
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .settings-form-group {
   margin-bottom: 1.25rem;
 }
@@ -177,20 +144,5 @@
     padding-right: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
     padding-left: 0;
-  }
-
-  /* Keep side-by-side on mobile with tighter spacing */
-  .duplicate-review-compare {
-    gap: 0.5rem;
-  }
-
-  .duplicate-review-card {
-    padding: 0.5rem;
-    border-radius: var(--radius-input);
-  }
-
-  .duplicate-review-cover {
-    max-width: none !important;
-    margin-bottom: 0.5rem;
   }
 }

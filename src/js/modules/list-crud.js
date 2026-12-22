@@ -15,6 +15,12 @@ import { dialogEyebrow } from '../../../utils/dialog-shell.mjs';
 import { deleteCollection } from '../utils/delete-collection.js';
 import { setYearLockDisabled } from './list-lock-controls.js';
 
+function submitOnEnter(submit) {
+  return (e) => {
+    if (e.key === 'Enter') submit();
+  };
+}
+
 /**
  * Create the list CRUD module
  * @param {Object} deps - Injected dependencies
@@ -488,17 +494,9 @@ export function createListCrud(deps = {}) {
       }
     };
 
-    newYearInput.onkeypress = (e) => {
-      if (e.key === 'Enter') {
-        createList();
-      }
-    };
-
-    newCollectionInput.onkeypress = (e) => {
-      if (e.key === 'Enter') {
-        createList();
-      }
-    };
+    const createOnEnter = submitOnEnter(createList);
+    newYearInput.onkeypress = createOnEnter;
+    newCollectionInput.onkeypress = createOnEnter;
   }
 
   // ========================================================
@@ -587,11 +585,7 @@ export function createListCrud(deps = {}) {
     confirmBtn.onclick = createCollection;
 
     // Enter key to create
-    nameInput.onkeypress = (e) => {
-      if (e.key === 'Enter') {
-        createCollection();
-      }
-    };
+    nameInput.onkeypress = submitOnEnter(createCollection);
   }
 
   // ========================================================
@@ -765,20 +759,11 @@ export function createListCrud(deps = {}) {
 
     confirmBtn.onclick = editList;
 
-    // Enter key to save
-    nameInput.onkeypress = (e) => {
-      if (e.key === 'Enter') {
-        editList();
-      }
-    };
-
+    const editOnEnter = submitOnEnter(editList);
+    nameInput.onkeypress = editOnEnter;
     if (yearInput) {
       yearInput.oninput = checkTargetYear;
-      yearInput.onkeypress = (e) => {
-        if (e.key === 'Enter') {
-          editList();
-        }
-      };
+      yearInput.onkeypress = editOnEnter;
     }
   }
 

@@ -431,9 +431,6 @@ export function createMobileUI(deps = {}) {
     container.appendChild(button);
     container.appendChild(hiddenInput);
     document.body.appendChild(overlay);
-
-    // Store value getter on container for external access
-    container.getValue = () => currentValue;
   }
 
   /**

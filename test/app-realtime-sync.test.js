@@ -84,7 +84,6 @@ describe('app-realtime-sync module', () => {
       getCurrentListId: () => 'list-1',
       getListData: () => [],
       apiCall: async () => [],
-      wasRecentLocalSave: () => false,
       setListData: () => {},
       displayAlbums: () => {},
       refreshGroupsAndLists: () => {},
@@ -199,7 +198,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => lists,
       getListData: (listId) => lists[listId]?._data || null,
       apiCall,
-      wasRecentLocalSave: () => false,
       setListData: (id, data) => {
         lists[id]._data = data;
         sharedAlbumOne = lists['list-1']._data[0];
@@ -318,7 +316,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => lists,
       getListData: (listId) => lists[listId]?._data || null,
       apiCall,
-      wasRecentLocalSave: () => false,
       setListData: mock.fn(),
       updateListNav: mock.fn(),
       displayAlbums,
@@ -354,7 +351,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => ({ 'list-1': { _data: [] } }),
       getListData: () => [],
       apiCall: () => refreshed,
-      wasRecentLocalSave: () => false,
       setListData,
       updateListNav: () => {},
       displayAlbums: () => {},
@@ -393,7 +389,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => ({ 'list-1': { _data: [] } }),
       getListData: () => [],
       apiCall: async () => [{ album_id: 'album-1', country: 'Sweden' }],
-      wasRecentLocalSave: () => false,
       setListData,
       updateListNav: () => {},
       displayAlbums: () => {},
@@ -438,7 +433,6 @@ describe('app-realtime-sync module', () => {
       getLists: () => lists,
       getListData: (listId) => lists[listId]?._data || null,
       apiCall,
-      wasRecentLocalSave: () => false,
       setListData: (id, data) => {
         lists[id]._data = data;
       },

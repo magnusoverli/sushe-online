@@ -81,4 +81,4 @@ function createItemDisqualification(deps) {
   return { updateItemDisqualification };
 }
 
-module.exports = { createItemDisqualification, MAX_REASON_LENGTH };
+module.exports = { createItemDisqualification };

@@ -392,6 +392,4 @@ module.exports = (app, deps) => {
       }
     }
   );
-
-  return { albumSummaryService, summaryConfig };
 };

@@ -54,10 +54,9 @@
   }
 
   function validateExtractedAlbum(album, selected, identity) {
-    if (album?.error || !album?.artist || !album?.album)
+    if (!album?.artist || !album?.album)
       throw new Error(
-        album?.error ||
-          'Could not identify this album. Open its RYM album page and try again.'
+        'Could not identify this album. Open its RYM album page and try again.'
       );
     if (!identity.identitiesMatch(selected, album))
       throw new Error(

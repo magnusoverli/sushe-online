@@ -26,7 +26,7 @@ import {
   pruneSelection,
 } from '../utils/row-selection.js';
 
-export const SELECTED_ROW_CLASS = 'album-row--selected';
+const SELECTED_ROW_CLASS = 'album-row--selected';
 
 const LIST_CONTAINER_SELECTOR = '#albumContainer';
 const ROW_SELECTOR = `${LIST_CONTAINER_SELECTOR} .album-rows-container:not(.recommendations-rows-container) > .album-row`;

@@ -139,6 +139,42 @@ test('createAlbumSummaryService should create service with pool', () => {
   assert.strictEqual(typeof service.stopBatchFetch, 'function');
 });
 
+for (const [rowCount, action] of [
+  [0, 'skips an album claimed by another caller'],
+  [1, 'fetches and saves a summary after claiming the album'],
+]) {
+  test(`fetchSummaryAsync ${action}`, async (t) => {
+    const db = createMockPool([
+      { rows: [], rowCount },
+      { rows: [{ album_id: 'a1', artist: 'Artist', album: 'Title' }] },
+      { rows: [], rowCount: 1 },
+    ]);
+    const fetchSummary = t.mock.fn(async () => ({
+      summary: 'New summary',
+      source: 'claude',
+    }));
+    const service = createAlbumSummaryService({
+      db,
+      logger: createMockLogger(),
+      summaryConfig: testSummaryConfig,
+      fetchAlbumSummary: fetchSummary,
+    });
+
+    service.fetchSummaryAsync('a1');
+    await new Promise(setImmediate);
+
+    assert.strictEqual(fetchSummary.mock.callCount(), rowCount);
+    assert.strictEqual(db.raw.mock.callCount(), rowCount ? 3 : 1);
+    if (rowCount) {
+      assert.deepStrictEqual(db.raw.mock.calls[2].arguments[1], [
+        'New summary',
+        'claude',
+        'a1',
+      ]);
+    }
+  });
+}
+
 test('getBatchStatus should return null when no job running', () => {
   const service = createAlbumSummaryService({
     db: createMockPool(),

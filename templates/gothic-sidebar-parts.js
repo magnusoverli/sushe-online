@@ -5,7 +5,7 @@
  * is rendered by src/js/modules/list-nav.js.
  */
 const { gothicIcon } = require('./gothic-icons');
-const { gothicLogo } = require('./gothic-ornaments');
+const { gothicLogo } = require('../utils/gothic-ornaments.mjs');
 
 const gothicSidebarHead = () => `
       <div class="g-sidebar-head">

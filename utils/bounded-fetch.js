@@ -175,6 +175,5 @@ function createBoundedFetch({
 module.exports = {
   createBoundedFetch,
   boundedFetch: createBoundedFetch(),
-  bufferResponse,
   withSignal,
 };

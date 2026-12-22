@@ -38,7 +38,6 @@ function createExtensionTokenHandlers(deps = {}) {
   const createExtensionToken = asyncHandler(async (req, res) => {
     const userAgent = req.get('User-Agent') || 'Unknown';
     const result = await authService.createExtensionToken(
-      db,
       req.user._id,
       userAgent,
       generateExtensionToken,
@@ -96,7 +95,6 @@ function createExtensionTokenHandlers(deps = {}) {
     }
 
     const { revoked } = await authService.revokeExtensionToken(
-      db,
       token,
       req.user._id
     );
@@ -114,7 +112,7 @@ function createExtensionTokenHandlers(deps = {}) {
   }, 'revoking extension token');
 
   const listExtensionTokens = asyncHandler(async (req, res) => {
-    const tokens = await authService.listExtensionTokens(db, req.user._id);
+    const tokens = await authService.listExtensionTokens(req.user._id);
     res.json({ tokens });
   }, 'listing extension tokens');
 

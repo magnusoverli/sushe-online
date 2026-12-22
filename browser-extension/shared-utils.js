@@ -205,118 +205,31 @@
     return error;
   }
 
-  /**
-   * Classify fetch errors to provide better user feedback
-   * @param {Error} error - The error to classify
-   * @returns {string} - Error type: 'network', 'cors', 'auth', 'server', 'client', 'timeout', 'unknown'
-   */
-  function classifyFetchError(error) {
-    if (error.status === 401) return 'auth';
-    if (error.status >= 500) return 'server';
-    if (error.status >= 400) return 'client';
-    const errorMsg = String(error.message || '').toLowerCase();
-    if (errorMsg.includes('timeout') || errorMsg.includes('timed out'))
-      return 'timeout';
+  const NOTIFICATION_ICON = 'icons/icon128.png';
 
-    // Network connectivity issues
-    if (
-      errorMsg.includes('failed to fetch') ||
-      errorMsg.includes('network request failed') ||
-      errorMsg.includes('networkerror') ||
-      errorMsg.includes('network error')
-    ) {
-      return 'network';
-    }
-
-    // CORS issues (usually appear as fetch failures)
-    if (errorMsg.includes('cors') || errorMsg.includes('cross-origin')) {
-      return 'cors';
-    }
-
-    // Authentication issues
-    if (
-      errorMsg.includes('401') ||
-      errorMsg.includes('unauthorized') ||
-      errorMsg.includes('not authenticated')
-    ) {
-      return 'auth';
-    }
-
-    // Server errors (5xx)
-    if (/\b5\d{2}\b/.test(errorMsg)) {
-      return 'server';
-    }
-
-    // Client errors (4xx) that aren't auth
-    if (errorMsg.includes('400') || errorMsg.includes('404')) {
-      return 'client';
-    }
-
-    // Unknown error
-    return 'unknown';
+  function showNotification(title, message) {
+    return showNotificationWithImage(title, message, NOTIFICATION_ICON);
   }
 
-  /**
-   * Show browser notification (auto-dismisses via Chrome's default behavior)
-   * @param {string} title - Notification title
-   * @param {string} message - Notification message
-   */
-  function createNotification(options, id) {
-    return new Promise((resolve) => {
-      const callback = () => {
-        const error = chrome.runtime.lastError;
-        if (!error) return resolve(true);
-        if (options.iconUrl !== 'icons/icon128.png') {
-          resolve(
-            createNotification({ ...options, iconUrl: 'icons/icon128.png' }, id)
-          );
-        } else {
-          console.warn('Could not show extension notification:', error.message);
-          resolve(false);
-        }
-      };
-      if (id) chrome.notifications.create(id, options, callback);
-      else chrome.notifications.create(options, callback);
-    });
-  }
-
-  function showNotification(title, message, id) {
-    return createNotification(
-      {
-        type: 'basic',
-        iconUrl: 'icons/icon128.png',
-        title: title,
-        message: message,
-        requireInteraction: false,
-        silent: true,
-      },
-      id
-    );
-  }
-
-  /**
-   * Show browser notification with custom image (auto-dismisses via Chrome's default behavior)
-   * @param {string} title - Notification title
-   * @param {string} message - Notification message
-   * @param {string} imageUrl - URL for the notification icon
-   * @param {string} contextMessage - Optional gray subtitle text (appears below message)
-   */
-  function showNotificationWithImage(title, message, imageUrl, contextMessage) {
+  function showNotificationWithImage(title, message, iconUrl) {
     const options = {
       type: 'basic',
-      iconUrl: imageUrl,
-      title: title,
-      message: message,
+      iconUrl,
+      title,
+      message,
       requireInteraction: false,
       silent: true,
     };
-
-    // Add contextMessage if provided (appears as gray text below main message)
-    if (contextMessage) {
-      options.contextMessage = contextMessage;
-    }
-
-    return createNotification(options);
+    return new Promise((resolve) => {
+      chrome.notifications.create(options, () => {
+        const error = chrome.runtime.lastError;
+        if (!error) return resolve(true);
+        if (iconUrl !== NOTIFICATION_ICON)
+          return resolve(showNotification(title, message));
+        console.warn('Could not show extension notification:', error.message);
+        resolve(false);
+      });
+    });
   }
 
   const INSTANCE_PROBE_TIMEOUT_MS = 3000;
@@ -359,7 +272,6 @@
     fetchWithTimeout,
     fetchApiWithTimeout,
     readApiError,
-    classifyFetchError,
     showNotification,
     showNotificationWithImage,
   };

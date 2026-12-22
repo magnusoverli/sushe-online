@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { Client } = require('pg');
 const {
+  createListItemsRepository,
+} = require('../../db/repositories/list-items-repository');
+const {
   findOrInsertAutoGroup,
 } = require('../../db/repositories/auto-list-groups');
 const { reorderItems } = require('../../services/list/write/reorder-items');
@@ -69,6 +72,42 @@ async function withLibrary(run) {
     await client.end();
   }
 }
+
+test('track edits lock once, preserve slot swaps and clear only the requested picks', async () => {
+  await withLibrary(async ({ db, ids, queries, client }) => {
+    const items = createListItemsRepository({ db });
+    const [id] = ids;
+    assert.deepEqual(await items.setTrackPick(id, 'second', 2), {
+      primary: 'song',
+      secondary: 'second',
+    });
+    assert.deepEqual(await items.setTrackPick(id, 'second', 1), {
+      primary: 'second',
+      secondary: 'song',
+    });
+    assert.deepEqual(await items.removeTrackPick(id, 'second'), {
+      primary: null,
+      secondary: 'song',
+    });
+    assert.deepEqual(await items.removeTrackPick(id), {
+      primary: null,
+      secondary: null,
+    });
+    assert.equal(await items.removeTrackPick(randomUUID()), null);
+    assert.equal(await items.setTrackPick(randomUUID(), 'missing', 1), null);
+    assert.equal(queries.length, 10);
+    assert.equal(queries.filter((sql) => sql.includes('FOR UPDATE')).length, 6);
+    assert.deepEqual(await items.setTrackPick(id, 'fresh', 1, client), {
+      primary: 'fresh',
+      secondary: null,
+    });
+    assert.deepEqual(await items.removeTrackPick(id, 'other', client), {
+      primary: 'fresh',
+      secondary: null,
+    });
+    assert.equal(queries.length, 10);
+  });
+});
 
 test('prepared saved-item reads stay scoped to their owner and separate from exports', async () => {
   await withLibrary(async ({ client, db, user, ids, source }) => {

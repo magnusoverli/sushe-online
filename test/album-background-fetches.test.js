@@ -238,6 +238,7 @@ describe('post-commit enrichment flags', () => {
     assert.equal(state.queues['cover-fetch'].add.mock.calls.length, 0);
     assert.equal(state.queues['track-fetch'].add.mock.calls.length, 1);
     assert.equal(state.fetchSummaryAsync.mock.calls.length, 1);
+    assert.equal(state.fetchSummaryAsync.mock.calls[0].arguments[0], albumId);
     assert.equal(state.queues['native-name'].add.mock.calls.length, 1);
   });
 

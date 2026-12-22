@@ -85,8 +85,7 @@ describe('reactive editing and persistence', () => {
   });
 
   it('resolves manual positions while preserving exact numeric titles', async () => {
-    const { resolveTrackTitle } =
-      await import('../src/js/utils/track-reference.js');
+    const { resolveTrackTitle } = await import('../utils/track-reference.mjs');
     const tracks = [{ name: '1979' }, { name: '2 + 2 = 5' }, { name: '2' }];
     assert.equal(resolveTrackTitle('#2', tracks), '2 + 2 = 5');
     assert.equal(resolveTrackTitle('2', tracks), '2');
@@ -260,7 +259,6 @@ describe('reactive editing and persistence', () => {
         lists[id]._data = items;
       },
       saveSnapshotToStorage() {},
-      markLocalSave() {},
       updateListNav() {},
       showToast() {},
       apiCall: async (_url, options = {}) => {

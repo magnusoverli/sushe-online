@@ -74,14 +74,12 @@ function createHelpers(deps) {
   /**
    * Helper to trigger album summary fetch for a new album (non-blocking)
    * @param {string} albumId - The album_id
-   * @param {string} artist - The artist name
-   * @param {string} albumName - The album name
    */
-  function triggerAlbumSummaryFetch(albumId, artist, albumName) {
+  function triggerAlbumSummaryFetch(albumId) {
     // Get the album summary service from app.locals (set by admin.js)
     const albumSummaryService = app.locals?.albumSummaryService;
     if (albumSummaryService) {
-      albumSummaryService.fetchSummaryAsync(albumId, artist, albumName);
+      albumSummaryService.fetchSummaryAsync(albumId);
     }
   }
 
@@ -138,7 +136,7 @@ function createHelpers(deps) {
       seen.add(item.album_id);
 
       if (item.needsSummaryFetch) {
-        triggerAlbumSummaryFetch(item.album_id, item.artist, item.album);
+        triggerAlbumSummaryFetch(item.album_id);
       }
       if (coverQueue && item.needsCoverFetch) {
         coverQueue.add(item.album_id, item.artist, item.album);
@@ -205,7 +203,7 @@ function createHelpers(deps) {
 
     // Transactional callers schedule all enrichment after commit.
     if (!client && result.needsSummaryFetch) {
-      triggerAlbumSummaryFetch(result.albumId, album.artist, album.album);
+      triggerAlbumSummaryFetch(result.albumId);
     }
 
     // Trigger async cover fetch if needed
@@ -371,7 +369,7 @@ function createHelpers(deps) {
 
       // Trigger summary fetch if needed
       if (result.needsSummaryFetch) {
-        triggerAlbumSummaryFetch(result.albumId, artist, album);
+        triggerAlbumSummaryFetch(result.albumId);
       }
 
       // Trigger cover fetch if needed

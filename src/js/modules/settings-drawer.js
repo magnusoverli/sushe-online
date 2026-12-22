@@ -721,7 +721,6 @@ export function createSettingsDrawer(deps = {}) {
   return {
     openDrawer,
     closeDrawer,
-    switchCategory,
     initialize,
   };
 }

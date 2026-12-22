@@ -25,7 +25,6 @@ export async function editRecommendationReasoning(
 ) {
   const newReasoning = await showReasoningModal(
     rec,
-    year,
     rec.reasoning || '',
     true // isEditMode
   );

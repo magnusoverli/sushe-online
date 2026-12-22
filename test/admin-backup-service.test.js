@@ -70,7 +70,7 @@ test('preflight validates actual bytes and always applies a process deadline', a
     });
     await fs.writeFile(file, 'PGDMP' + 'a'.repeat(100));
     assert.throws(
-      () => service.validateRestoreFile(file, 1, { restoreMaxFileBytes: 16 }),
+      () => service.validateRestoreFile(file, { restoreMaxFileBytes: 16 }),
       { code: 'RESTORE_FILE_TOO_LARGE' }
     );
   } finally {

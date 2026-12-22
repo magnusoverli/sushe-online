@@ -281,4 +281,4 @@ async function prepareLegacyUpgrade(deployment, env, abort) {
   }
 }
 
-module.exports = { prepareLegacyUpgrade, hardenAuthentication, writeHba };
+module.exports = { prepareLegacyUpgrade };

@@ -8,6 +8,7 @@
  */
 
 const defaultLogger = require('../../utils/logger');
+const { dedupeCandidatesById } = require('../../utils/spotify-candidates');
 const {
   generateQueryForms,
   nameSimilarity,
@@ -61,17 +62,6 @@ function buildSearchQueries(artist, album, upc, upcOnly = false) {
   }
 
   return [...queries];
-}
-
-function dedupeCandidates(candidates) {
-  const seen = new Set();
-  const deduped = [];
-  for (const candidate of candidates) {
-    if (!candidate?.id || seen.has(candidate.id)) continue;
-    seen.add(candidate.id);
-    deduped.push(candidate);
-  }
-  return deduped;
 }
 
 function createSpotifySource(deps = {}) {
@@ -168,7 +158,7 @@ function createSpotifySource(deps = {}) {
           searchAlbums(query, accessToken)
         )
       );
-      const candidates = dedupeCandidates(searchResults.flat());
+      const candidates = dedupeCandidatesById(searchResults.flat());
       const prepared = candidates.map((candidate) => ({
         ...candidate,
         matchingArtist: bestArtistName(candidate, artist),

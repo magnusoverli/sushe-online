@@ -2,23 +2,13 @@
  * List import flow extracted from app list operations.
  */
 import {
-  prepareAlbumForImport,
+  sanitizeImportedAlbum,
   replayImportedMetadata,
   resolveImportedAlbum,
 } from './import-export.js';
 
 export function createListImporter(deps = {}) {
   const { apiCall, showToast, getLists, setListData, logger = console } = deps;
-
-  function sanitizeImportedAlbums(albums) {
-    return albums.map((album) => {
-      const cleaned = prepareAlbumForImport(album);
-      delete cleaned.points;
-      delete cleaned.rank;
-      delete cleaned._id;
-      return cleaned;
-    });
-  }
 
   function extractImportMetadata(metadata = null) {
     let year;
@@ -60,7 +50,7 @@ export function createListImporter(deps = {}) {
   return async function importList(name, albums, metadata = null) {
     try {
       const { year, groupId } = extractImportMetadata(metadata);
-      const cleanedAlbums = sanitizeImportedAlbums(albums);
+      const cleanedAlbums = albums.map(sanitizeImportedAlbum);
 
       const body = { name, data: cleanedAlbums };
       if (year !== undefined) {

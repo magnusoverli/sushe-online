@@ -11,10 +11,14 @@
  * Follows dependency injection pattern for testability.
  */
 
+const { invalidateSharedViews } = require('./view-invalidation');
 const defaultLogger = require('../utils/logger');
 const { ensureDb } = require('../db/postgres');
 const { TransactionAbort } = require('../db/transaction');
-const { findPotentialDuplicates } = require('../utils/fuzzy-match');
+const {
+  findPotentialDuplicates,
+  prepareCandidate,
+} = require('../utils/fuzzy-match');
 const {
   buildBlockingBuckets,
   getCandidateIndexes,
@@ -25,6 +29,7 @@ const {
 } = require('../db/repositories/duplicate-merges');
 const {
   deriveGenreProjection,
+  readStoredTaxonomy,
   projectTaxonomyForRead,
 } = require('../utils/album-taxonomy');
 const {
@@ -116,21 +121,7 @@ function collectUniqueTexts(values) {
 
 function parseStoredTaxonomy(value) {
   if (value === null || value === undefined) return null;
-
-  const taxonomy = typeof value === 'string' ? JSON.parse(value) : value;
-  if (
-    !taxonomy ||
-    typeof taxonomy !== 'object' ||
-    Array.isArray(taxonomy) ||
-    taxonomy.schema_version !== 1 ||
-    !taxonomy.manual_overrides ||
-    typeof taxonomy.manual_overrides !== 'object' ||
-    Array.isArray(taxonomy.manual_overrides)
-  ) {
-    throw new Error('Album taxonomy has an invalid stored shape');
-  }
-
-  return JSON.parse(JSON.stringify(taxonomy));
+  return cloneJson(readStoredTaxonomy(value));
 }
 
 function cloneJson(value) {
@@ -452,8 +443,7 @@ function createDuplicateService(deps = {}) {
   }
 
   async function invalidateResponseCacheForMergedAlbums(albumIds) {
-    responseCache?.invalidate?.('GET:/api/community/');
-    responseCache?.invalidate?.('GET:/api/recommendations/');
+    invalidateSharedViews(responseCache);
     return invalidateAlbumUserResponseCaches({
       db,
       responseCache,
@@ -467,79 +457,55 @@ function createDuplicateService(deps = {}) {
   function buildDuplicateClusters(duplicatePairs) {
     if (duplicatePairs.length === 0) return [];
 
-    const adjacency = new Map();
-    const albumById = new Map();
-    const pairIndexesById = new Map();
-
-    const ensureNode = (album) => {
-      if (!adjacency.has(album.album_id)) {
-        adjacency.set(album.album_id, new Set());
+    // One ordered list of incident pairs supplies both neighbors and cluster edges.
+    const nodes = new Map();
+    function addPair(album, pair) {
+      if (!nodes.has(album.album_id)) {
+        nodes.set(album.album_id, { album, pairs: [] });
       }
-      if (!pairIndexesById.has(album.album_id)) {
-        pairIndexesById.set(album.album_id, new Set());
-      }
-      if (!albumById.has(album.album_id)) {
-        albumById.set(album.album_id, album);
-      }
-    };
+      nodes.get(album.album_id).pairs.push(pair);
+    }
 
-    duplicatePairs.forEach((pair, index) => {
-      ensureNode(pair.album1);
-      ensureNode(pair.album2);
-
-      adjacency.get(pair.album1.album_id).add(pair.album2.album_id);
-      adjacency.get(pair.album2.album_id).add(pair.album1.album_id);
-
-      pairIndexesById.get(pair.album1.album_id).add(index);
-      pairIndexesById.get(pair.album2.album_id).add(index);
-    });
+    for (const pair of duplicatePairs) {
+      addPair(pair.album1, pair);
+      addPair(pair.album2, pair);
+    }
 
     const clusters = [];
     const visited = new Set();
 
-    for (const albumId of adjacency.keys()) {
+    for (const albumId of nodes.keys()) {
       if (visited.has(albumId)) continue;
 
-      const memberIds = [];
-      const queue = [albumId];
+      const memberIds = [albumId];
+      const pairs = new Set();
       visited.add(albumId);
 
-      while (queue.length > 0) {
-        const current = queue.shift();
-        memberIds.push(current);
-
-        for (const neighbor of adjacency.get(current) || []) {
-          if (visited.has(neighbor)) continue;
-          visited.add(neighbor);
-          queue.push(neighbor);
+      // Appending to the queue preserves breadth-first order for confidence ties.
+      for (const current of memberIds) {
+        for (const pair of nodes.get(current).pairs) {
+          pairs.add(pair);
+          const neighbor =
+            pair.album1.album_id === current
+              ? pair.album2.album_id
+              : pair.album1.album_id;
+          if (!visited.has(neighbor)) {
+            visited.add(neighbor);
+            memberIds.push(neighbor);
+          }
         }
       }
 
       if (memberIds.length < 2) continue;
-
-      const memberSet = new Set(memberIds);
-      const pairIndexes = new Set();
-
-      for (const id of memberIds) {
-        for (const pairIndex of pairIndexesById.get(id) || []) {
-          pairIndexes.add(pairIndex);
-        }
-      }
-
-      const clusterPairs = [...pairIndexes]
-        .map((pairIndex) => duplicatePairs[pairIndex])
-        .filter(
-          (pair) =>
-            memberSet.has(pair.album1.album_id) &&
-            memberSet.has(pair.album2.album_id)
-        )
-        .sort((a, b) => b.confidence - a.confidence);
+      const clusterPairs = [...pairs].sort(
+        (a, b) => b.confidence - a.confidence
+      );
 
       const members = memberIds
-        .map((id) => ({
-          ...albumById.get(id),
-          canonicalScore: canonicalScore(albumById.get(id)),
-        }))
+        .map((id) => {
+          const { album } = nodes.get(id);
+          return { ...album, canonicalScore: canonicalScore(album) };
+        })
         .sort(compareCanonicalAlbums);
 
       const confidenceValues = clusterPairs.map((pair) => pair.confidence);
@@ -1541,6 +1507,16 @@ function createDuplicateService(deps = {}) {
     }
 
     const blockingBuckets = buildBlockingBuckets(albums);
+    // Reuse normalized text across comparisons without copying album metadata
+    // or retaining the scoring cache in the pairs returned to callers.
+    const prepared = albums.map((source) =>
+      prepareCandidate({
+        album_id: source.album_id,
+        artist: source.artist,
+        album: source.album,
+        source,
+      })
+    );
 
     const duplicatePairs = [];
     const processedPairs = new Set();
@@ -1549,15 +1525,15 @@ function createDuplicateService(deps = {}) {
 
     for (let i = 0; i < albums.length; i++) {
       const album = albums[i];
+      // Only later rows can be candidates. Release each row's tokens as we pass it.
+      prepared[i] = null;
       const candidateIndexes = getCandidateIndexes(
         i,
         album,
         blockingBuckets,
         albums.length
       );
-      const candidates = candidateIndexes.map((candidateIndex) => {
-        return albums[candidateIndex];
-      });
+      const candidates = candidateIndexes.map((index) => prepared[index]);
       candidateComparisons += candidates.length;
 
       const matches = findPotentialDuplicates(album, candidates, {
@@ -1575,7 +1551,7 @@ function createDuplicateService(deps = {}) {
         processedPairs.add(pairKey);
         duplicatePairs.push({
           album1: album,
-          album2: match.candidate,
+          album2: match.candidate.source,
           confidence: Math.round(match.confidence * 100),
           artistScore: Math.round(match.artistScore.score * 100),
           albumScore: Math.round(match.albumScore.score * 100),
@@ -1583,6 +1559,7 @@ function createDuplicateService(deps = {}) {
       }
     }
 
+    processedPairs.clear();
     duplicatePairs.sort((a, b) => b.confidence - a.confidence);
 
     const clusters = buildDuplicateClusters(duplicatePairs);

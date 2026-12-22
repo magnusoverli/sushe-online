@@ -202,6 +202,79 @@ describe('duplicate-service', () => {
     assert.ok(radioheadCluster.suggestedCanonicalId);
   });
 
+  it('keeps ranked ties, exclusions and album metadata intact across scan pages', async () => {
+    const rows = Array.from({ length: 13 }, (_, index) => ({
+      album_id: String(index),
+      artist: index % 2 ? 'The Björk' : 'Bjo\u0308rk',
+      album: index % 2 ? 'Vespertine (Deluxe Edition)' : 'Vespertine',
+    }));
+    rows[4].tracks = [{ title: 'Hidden Place' }];
+    rows[4].summary = 'An album summary';
+    rows.push(
+      { album_id: 'a', artist: '東京', album: '夜' },
+      { album_id: 'b', artist: '東京', album: '夜' }
+    );
+    const scan = [
+      { rows },
+      { rows: [{ album_id_1: '1', album_id_2: '0' }] },
+      { rows: [{ album_id: '4', list_refs: 3 }] },
+    ];
+    const service = createDuplicateService({
+      db: asMockDb(createMockPool([...scan, ...scan])),
+      logger: createMockLogger(),
+    });
+    const first = await service.scanDuplicates(0.5, { pageSize: 1 });
+    const second = await service.scanDuplicates(0.5, { page: 2, pageSize: 1 });
+
+    assert.strictEqual(first.totalClusters, 2);
+    assert.strictEqual(first.excludedPairs, 1);
+    assert.strictEqual(first.hasMoreClusters, true);
+    assert.strictEqual(second.hasMoreClusters, false);
+    assert.strictEqual(first.clusters[0].suggestedCanonicalId, '4');
+    assert.deepStrictEqual(
+      second.clusters[0].members.map((member) => member.album_id),
+      ['a', 'b']
+    );
+    assert.deepStrictEqual(first.pairs, second.pairs);
+    assert.deepStrictEqual(
+      first.pairs
+        .filter((pair) => pair.album1.album_id === '0')
+        .map((pair) => pair.album2.album_id),
+      ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11']
+    );
+    const matched = first.pairs.find((pair) => pair.album2.album_id === '4');
+    const original = first.pairs.find((pair) => pair.album1.album_id === '4');
+    assert.deepStrictEqual(matched.album2, original.album1);
+    assert.deepStrictEqual(matched.album2.tracks, rows[4].tracks);
+    assert.strictEqual(matched.album2.summary, rows[4].summary);
+    assert.strictEqual(matched.album2.listRefs, 3);
+  });
+
+  it('lists each tied pair once in discovery order across a connected cluster', async () => {
+    const rows = ['a', 'b', 'c', 'd'].map((album_id) => ({
+      album_id,
+      artist: 'Radiohead',
+      album: 'OK Computer',
+    }));
+    const excluded = ['b', 'd'].map((id) => ({
+      album_id_1: 'a',
+      album_id_2: id,
+    }));
+    const pool = createMockPool([{ rows }, { rows: excluded }, { rows: [] }]);
+    const service = createDuplicateService({
+      db: asMockDb(pool),
+      logger: createMockLogger(),
+    });
+    const { clusters } = await service.scanDuplicates(0.5);
+
+    assert.strictEqual(clusters.length, 1);
+    assert.strictEqual(clusters[0].memberCount, 4);
+    assert.deepStrictEqual(
+      clusters[0].pairs.map((pair) => pair.album1Id + pair.album2Id),
+      ['ac', 'bc', 'cd', 'bd']
+    );
+  });
+
   it('scanDuplicates should log comparison reduction metrics', async () => {
     const pool = createMockPool([
       {

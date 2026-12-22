@@ -22,7 +22,7 @@ const RULE_PATH =
  * @param {number} width - Tip-to-tip width
  * @returns {string} Three SVG paths
  */
-export function gothicGemPaths(cx, cy, width) {
+function gothicGemPaths(cx, cy, width) {
   const round = (n) => Math.round(n * 100) / 100;
   const diamond = (w) => {
     const half = w / 2;
@@ -40,7 +40,7 @@ export function gothicGemPaths(cx, cy, width) {
 const LOGO_LETTERS = 'S·U·S·H·E';
 
 /** The small thorn drawn under the logo. */
-export function gothicThorn(width = 96) {
+function gothicThorn(width = 96) {
   return (
     `<svg class="g-thorn" aria-hidden="true" focusable="false" width="${width}" height="10" viewBox="0 0 96 10">` +
     `<path class="g-thorn-line" d="${THORN_PATH}"/>` +

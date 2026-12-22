@@ -160,16 +160,6 @@
     @apply mr-2 w-4 text-center;
   }
 
-  @keyframes pulse-drag {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 var(--accent-shadow);
-    }
-    50% {
-      box-shadow: 0 0 0 8px transparent;
-    }
-  }
-
   /* App chrome surfaces: a faint tonal shift, never a heavy gradient.
      chrome-bar runs left to right (header), chrome-panel top to bottom
      (sidebar, mobile drawer). */

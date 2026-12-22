@@ -118,5 +118,4 @@ module.exports = {
   createControlStore,
   initializeControl,
   publicStatus,
-  TERMINAL,
 };

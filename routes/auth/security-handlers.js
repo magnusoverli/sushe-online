@@ -14,7 +14,6 @@ function createSecurityHandlers(deps = {}) {
   async function changePassword(req, res) {
     try {
       const result = await authService.changePassword(
-        req.user._id,
         req.user.hash,
         req.body,
         isValidPassword

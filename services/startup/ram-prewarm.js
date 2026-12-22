@@ -138,14 +138,25 @@ async function warmAggregateResponses({
     [[currentYear, currentYear - 1]]
   );
 
+  // Status is always live. Warm its prepared query once on the pool without
+  // storing confirmations or repeating the work for each historical year.
+  if (result.rows.length) {
+    const { year } = result.rows[0];
+    try {
+      await aggregateList.getStatus(year);
+    } catch (error) {
+      logger.warn('Failed to prewarm aggregate status query', {
+        year,
+        error: error.message,
+      });
+    }
+  }
+
   let warmed = 0;
   for (const row of result.rows) {
     const year = row.year;
     try {
-      const [record, status] = await Promise.all([
-        aggregateList.get(year),
-        aggregateList.getStatus(year),
-      ]);
+      const record = await aggregateList.get(year);
       if (record?.revealed) {
         responseCache.set(
           `aggregate:GET:/api/aggregate-list/${year}`,
@@ -158,11 +169,6 @@ async function warmAggregateResponses({
           AGGREGATE_RESPONSE_TTL_MS
         );
       }
-      responseCache.set(
-        `aggregate:GET:/api/aggregate-list/${year}/status`,
-        status,
-        AGGREGATE_RESPONSE_TTL_MS
-      );
       responseCache.set(
         `aggregate:GET:/api/aggregate-list/${year}/stats`,
         {
@@ -293,7 +299,6 @@ module.exports = {
   runRamPrewarm,
   selectActiveUserIds,
   selectCoverWarmTargets,
-  warmAggregateResponses,
   warmCoverCache,
   warmUserResponses,
 };

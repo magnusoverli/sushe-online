@@ -1,7 +1,5 @@
 /* Sidebar collapse functionality */
 .sidebar {
-  width: var(--sidebar-width);
-  overflow: hidden; /* Clip content during width transition */
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   /* Soft shadow edge instead of hard border */
   border-right: none !important;

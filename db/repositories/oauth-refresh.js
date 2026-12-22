@@ -21,10 +21,10 @@ async function saveRefreshedToken(
   if (!column) throw new Error('Unsupported OAuth provider');
   const result = await db.raw(
     `UPDATE users SET ${column}=$1, updated_at=NOW()
-    WHERE _id=$2 AND ${column}->>'refresh_token'=$3 RETURNING _id`,
+    WHERE _id=$2 AND ${column}->>'refresh_token'=$3`,
     [JSON.stringify(token), userId, expectedRefreshToken],
     { name: `users-repo-save-refreshed-token-${column}` }
   );
-  return result.rows.length > 0;
+  return result.rowCount === 1;
 }
 module.exports = { saveRefreshedToken };

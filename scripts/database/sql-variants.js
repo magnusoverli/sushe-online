@@ -97,8 +97,7 @@ async function accountVariants(db) {
     await saveRefreshedToken(db, 'user', provider, {}, '');
   for (const chatId of [null, 1]) await findLinkedAdmin(db, 1, chatId);
   const aggregate = createAggregateList({ db, logger });
-  await aggregate.get(2026);
-  await aggregate.getMeta(2026);
+  await aggregate.getStatus(2026);
   await createAdminBootstrapService({ db }).getAggregateStatuses([2026]);
   const recommendations = createRecommendationService({ db, logger });
   for (const ids of [['a'], ['a', 'b', 'c']]) {

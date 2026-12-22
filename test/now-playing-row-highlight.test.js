@@ -165,7 +165,7 @@ describe('now-playing-row-highlight module', () => {
     assert.strictEqual(rows[1].dataset.nowPlaying, 'true');
   });
 
-  it('clears the highlighted row when playback stops', () => {
+  it('clears the highlighted row on stop and ignores playback after teardown', () => {
     const rows = [createRow(0)];
     const container = {
       querySelectorAll(selector) {
@@ -184,17 +184,26 @@ describe('now-playing-row-highlight module', () => {
     });
 
     highlighter.initialize();
-    win.dispatchPlayback({
+    const playing = {
       hasPlayback: true,
-      albumName: 'Cafe Album',
-      artistName: 'Senor Artist',
-    });
+      albumName: 'Café Album',
+      artistName: 'Señor Artist',
+    };
+    win.dispatchPlayback(playing);
+    assert.strictEqual(rows[0].dataset.nowPlaying, 'true');
     win.dispatchPlayback({ hasPlayback: false });
 
     assert.strictEqual(
       rows[0].classList.contains(module.NOW_PLAYING_ROW_CLASS),
       false
     );
+    assert.strictEqual(rows[0].dataset.nowPlaying, undefined);
+
+    win.dispatchPlayback(playing);
+    assert.strictEqual(rows[0].dataset.nowPlaying, 'true');
+    highlighter.destroy();
+    assert.strictEqual(rows[0].dataset.nowPlaying, undefined);
+    win.dispatchPlayback(playing);
     assert.strictEqual(rows[0].dataset.nowPlaying, undefined);
   });
 

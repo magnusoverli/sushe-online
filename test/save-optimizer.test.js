@@ -1,10 +1,4 @@
-/**
- * Tests for utils/save-optimizer.js
- *
- * Tests the diff computation algorithm and debounced save factory.
- */
-
-const { describe, it, mock } = require('node:test');
+const { describe, it } = require('node:test');
 const assert = require('node:assert');
 
 // Set up minimal browser globals before importing ES modules
@@ -25,12 +19,8 @@ globalThis.localStorage = globalThis.localStorage || {
   },
 };
 
-let computeListDiff, createDebouncedSave;
-
 describe('save-optimizer', async () => {
-  const mod = await import('../src/js/utils/save-optimizer.js');
-  computeListDiff = mod.computeListDiff;
-  createDebouncedSave = mod.createDebouncedSave;
+  const { computeListDiff } = await import('../src/js/utils/save-optimizer.js');
 
   // ============ computeListDiff ============
 
@@ -201,114 +191,7 @@ describe('save-optimizer', async () => {
         { album_id: 'a1' }, // moved from 0 to 3
       ];
       const result = computeListDiff(oldSnapshot, newData);
-      // removed: a3, a4 = 2
-      // added: a6 = 1
-      // updated: a5 (0→0 wait... let's recalculate)
-      // a5: old index 4, new index 0 → moved
-      // a2: old index 1, new index 1 → NOT moved
-      // a1: old index 0, new index 3 → moved
-      // So: 2 removed + 1 added + 2 updated = 5
       assert.strictEqual(result.totalChanges, 5);
-    });
-  });
-
-  // ============ createDebouncedSave ============
-
-  describe('createDebouncedSave', () => {
-    it('creates a function', () => {
-      const debouncedSave = createDebouncedSave({
-        saveList: async () => {},
-        showToast: () => {},
-      });
-      assert.strictEqual(typeof debouncedSave, 'function');
-    });
-
-    it('calls saveList after delay', async () => {
-      const mockSaveList = mock.fn(async () => {});
-      const debouncedSave = createDebouncedSave({
-        saveList: mockSaveList,
-        showToast: () => {},
-      });
-
-      debouncedSave('list1', [{ album_id: 'a1' }], 10);
-
-      // Not called immediately
-      assert.strictEqual(mockSaveList.mock.calls.length, 0);
-
-      // Wait for debounce
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      assert.strictEqual(mockSaveList.mock.calls.length, 1);
-      assert.strictEqual(mockSaveList.mock.calls[0].arguments[0], 'list1');
-    });
-
-    it('debounces multiple rapid calls', async () => {
-      const mockSaveList = mock.fn(async () => {});
-      const debouncedSave = createDebouncedSave({
-        saveList: mockSaveList,
-        showToast: () => {},
-      });
-
-      debouncedSave('list1', [{ album_id: 'a1' }], 20);
-      debouncedSave('list1', [{ album_id: 'a1' }, { album_id: 'a2' }], 20);
-      debouncedSave(
-        'list1',
-        [{ album_id: 'a1' }, { album_id: 'a2' }, { album_id: 'a3' }],
-        20
-      );
-
-      await new Promise((resolve) => setTimeout(resolve, 80));
-      // Only the last call should have fired
-      assert.strictEqual(mockSaveList.mock.calls.length, 1);
-      assert.strictEqual(mockSaveList.mock.calls[0].arguments[1].length, 3);
-    });
-
-    it('calls showToast on save error', async () => {
-      const mockShowToast = mock.fn();
-      const debouncedSave = createDebouncedSave({
-        saveList: async () => {
-          throw new Error('Save failed');
-        },
-        showToast: mockShowToast,
-      });
-
-      debouncedSave('list1', [], 10);
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      assert.strictEqual(mockShowToast.mock.calls.length, 1);
-      assert.strictEqual(
-        mockShowToast.mock.calls[0].arguments[0],
-        'Error saving list order'
-      );
-    });
-
-    it('works without showToast dependency', async () => {
-      const debouncedSave = createDebouncedSave({
-        saveList: async () => {
-          throw new Error('Save failed');
-        },
-      });
-
-      // Should not throw even without showToast
-      debouncedSave('list1', [], 10);
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      // No assertion needed - just verifying no exception
-    });
-
-    it('uses default 300ms delay', async () => {
-      const mockSaveList = mock.fn(async () => {});
-      const debouncedSave = createDebouncedSave({
-        saveList: mockSaveList,
-        showToast: () => {},
-      });
-
-      debouncedSave('list1', []);
-
-      // Not called after 100ms (within default 300ms)
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      assert.strictEqual(mockSaveList.mock.calls.length, 0);
-
-      // Called after 350ms
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      assert.strictEqual(mockSaveList.mock.calls.length, 1);
     });
   });
 });

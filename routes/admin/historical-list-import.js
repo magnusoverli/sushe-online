@@ -1,4 +1,5 @@
 const logger = require('../../utils/logger');
+const { csrfAfterAuth } = require('../../middleware/auth');
 const {
   createHistoricalListImportService,
   HistoricalImportError,
@@ -24,7 +25,9 @@ module.exports = (app, deps) => {
   if (typeof rateLimitAdminRequest === 'function') {
     middleware.push(rateLimitAdminRequest);
   }
-  if (typeof csrfProtection === 'function') middleware.push(csrfProtection);
+  if (typeof csrfProtection === 'function') {
+    middleware.push(csrfAfterAuth(ensureAuthAPI, csrfProtection));
+  }
 
   const handleError = (res, error) => {
     if (error instanceof HistoricalImportError) {
@@ -62,6 +65,4 @@ module.exports = (app, deps) => {
       }
     }
   );
-
-  return { historicalListImportService: service };
 };

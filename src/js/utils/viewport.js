@@ -7,7 +7,7 @@
  * to viewport changes instead of reading the width once at init.
  */
 export const MOBILE_MAX_WIDTH_PX = 1023;
-export const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_MAX_WIDTH_PX}px)`;
+const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_MAX_WIDTH_PX}px)`;
 
 export const mobileMediaQuery =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'

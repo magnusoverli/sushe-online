@@ -17,17 +17,6 @@ export function getAlbumKey(album) {
 }
 
 /**
- * Checks if an album already exists in a list (case-insensitive by artist::album key).
- * @param {Object} album - Album to check
- * @param {Array} list - List of albums to check against
- * @returns {boolean} True if album exists in list
- */
-export function isAlbumInList(album, list) {
-  const key = getAlbumKey(album);
-  return list.some((item) => getAlbumKey(item) === key);
-}
-
-/**
  * Whether two entries refer to the same item of one list.
  *
  * Realtime sync and saves can replace the album objects in a list's array, so

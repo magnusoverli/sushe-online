@@ -47,6 +47,14 @@ function readChangelog() {
   }
 }
 
+function writeChangelog(entries) {
+  fs.writeFileSync(
+    CHANGELOG_JSON_PATH,
+    JSON.stringify(entries, null, 2) + '\n',
+    'utf8'
+  );
+}
+
 /**
  * Get the date of the most recent changelog entry.
  * @param {Array} entries
@@ -165,11 +173,8 @@ function preFilter(commits) {
     /^test[s]?:/i,
     /update changelog/i,
     /^bump.*version/i,
-    /format.*prettier/i,
     /fix.*lint/i,
     /fix.*format/i,
-    /fix.*prettier/i,
-    /fix.*eslint/i,
     /eslint/i,
     /prettier/i,
     /\.md$/i,
@@ -282,13 +287,11 @@ async function classifyWithClaude(commits) {
   const { Anthropic } = require('@anthropic-ai/sdk');
   const client = new Anthropic();
 
-  // Build a lookup so we can attach the hash after Claude responds
-  const commitsByIndex = new Map();
   const commitList = commits
-    .map((c, i) => {
-      commitsByIndex.set(i + 1, c.hash);
-      return `${i + 1}. [${c.date}] [hash:${c.hash}] "${c.message}" (files: ${c.files.split('\n').slice(0, 5).join(', ')})`;
-    })
+    .map(
+      (c, i) =>
+        `${i + 1}. [${c.date}] [hash:${c.hash}] "${c.message}" (files: ${c.files.split('\n').slice(0, 5).join(', ')})`
+    )
     .join('\n');
 
   const response = await client.messages.create({
@@ -383,6 +386,15 @@ async function main() {
   const lastHash = getLastEntryHash(existing);
   const lastDate = getLastEntryDate(existing);
 
+  function finishWithoutEntries(message) {
+    if (!dryRun && removedExistingDuplicates > 0) {
+      writeChangelog(existing);
+      console.log('Changelog cleaned (duplicate entries removed)');
+    }
+    console.log(message);
+    process.exit(0);
+  }
+
   if (removedExistingDuplicates > 0) {
     console.log(
       `Removed ${removedExistingDuplicates} duplicate existing changelog entries`
@@ -401,16 +413,7 @@ async function main() {
   console.log(`Commits since last entry: ${allCommits.length}`);
 
   if (allCommits.length === 0) {
-    if (!dryRun && removedExistingDuplicates > 0) {
-      fs.writeFileSync(
-        CHANGELOG_JSON_PATH,
-        JSON.stringify(existing, null, 2) + '\n',
-        'utf8'
-      );
-      console.log('Changelog cleaned (duplicate entries removed)');
-    }
-    console.log('No new commits, nothing else to do');
-    process.exit(0);
+    return finishWithoutEntries('No new commits, nothing else to do');
   }
 
   const filtered = preFilter(allCommits);
@@ -420,16 +423,7 @@ async function main() {
   console.log(`After deduplication: ${deduped.length} new candidates`);
 
   if (deduped.length === 0) {
-    if (!dryRun && removedExistingDuplicates > 0) {
-      fs.writeFileSync(
-        CHANGELOG_JSON_PATH,
-        JSON.stringify(existing, null, 2) + '\n',
-        'utf8'
-      );
-      console.log('Changelog cleaned (duplicate entries removed)');
-    }
-    console.log('No new user-facing commits found');
-    process.exit(0);
+    return finishWithoutEntries('No new user-facing commits found');
   }
 
   // Send to Claude in batches of 30 to stay within token limits
@@ -451,16 +445,7 @@ async function main() {
   console.log(`After entry deduplication: ${newEntries.length} new entries`);
 
   if (newEntries.length === 0) {
-    if (!dryRun && removedExistingDuplicates > 0) {
-      fs.writeFileSync(
-        CHANGELOG_JSON_PATH,
-        JSON.stringify(existing, null, 2) + '\n',
-        'utf8'
-      );
-      console.log('Changelog cleaned (duplicate entries removed)');
-    }
-    console.log('No user-facing changes in this push');
-    process.exit(0);
+    return finishWithoutEntries('No user-facing changes in this push');
   }
 
   if (dryRun) {
@@ -478,11 +463,7 @@ async function main() {
     )
   );
 
-  fs.writeFileSync(
-    CHANGELOG_JSON_PATH,
-    JSON.stringify(merged, null, 2) + '\n',
-    'utf8'
-  );
+  writeChangelog(merged);
 
   console.log(
     `Changelog updated: ${merged.length} total entries (${newEntries.length} new)`

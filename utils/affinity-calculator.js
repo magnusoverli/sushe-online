@@ -218,42 +218,32 @@ function buildCountryScores(internalData) {
   return countryScores;
 }
 
-/**
- * Convert score maps to sorted affinity arrays
- * @param {Map} artistScores - Artist scores map
- * @param {Map} genreScores - Genre scores map
- * @param {Map} countryScores - Country scores map
- * @returns {Object} - { artistAffinity, genreAffinity, countryAffinity }
- */
+const AFFINITY_LIMIT = 100;
+const COUNTRY_LIMIT = 50;
+const SCORE_PRECISION = 1000;
+
+function rankScores(scores, limit) {
+  return Array.from(scores.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+}
+
+function roundScore(score) {
+  return Math.round(score * SCORE_PRECISION) / SCORE_PRECISION;
+}
+
+function withSources({ name, score, sources }) {
+  return { name, score: roundScore(score), sources };
+}
+
 function convertScoresToArrays(artistScores, genreScores, countryScores) {
-  const artistAffinity = Array.from(artistScores.values())
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 100)
-    .map(({ name, score, sources }) => ({
-      name,
-      score: Math.round(score * 1000) / 1000,
-      sources,
-    }));
-
-  const genreAffinity = Array.from(genreScores.values())
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 100)
-    .map(({ name, score, sources }) => ({
-      name,
-      score: Math.round(score * 1000) / 1000,
-      sources,
-    }));
-
-  const countryAffinity = Array.from(countryScores.values())
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 50)
-    .map(({ name, score, count }) => ({
-      name,
-      score: Math.round(score * 1000) / 1000,
-      count,
-    }));
-
-  return { artistAffinity, genreAffinity, countryAffinity };
+  return {
+    artistAffinity: rankScores(artistScores, AFFINITY_LIMIT).map(withSources),
+    genreAffinity: rankScores(genreScores, AFFINITY_LIMIT).map(withSources),
+    countryAffinity: rankScores(countryScores, COUNTRY_LIMIT).map(
+      ({ name, score, count }) => ({ name, score: roundScore(score), count })
+    ),
+  };
 }
 
 /**

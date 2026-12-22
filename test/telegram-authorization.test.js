@@ -40,7 +40,7 @@ function createFixture({
     }
     if (sql.includes('UPDATE users')) {
       approvalStatus = sql.includes("'approved'") ? 'approved' : 'rejected';
-      return { rows: [{ _id: 'pending-user' }] };
+      return { rows: [], rowCount: 1 };
     }
     if (sql.includes('UPDATE admin_events')) {
       event.status = params[0];

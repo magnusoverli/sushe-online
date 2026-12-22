@@ -503,7 +503,7 @@ function isSearchRequestCurrent(request) {
 const getArtistDiscography = createArtistDiscography((...args) =>
   rateLimitedFetch(...args)
 );
-async function searchArtistAlbums(artistName, artistId, signal, offset = 0) {
+async function searchArtistAlbums(artistId, signal, offset = 0) {
   const { groups, nextOffset } = await getArtistDiscography(
     artistId,
     signal,
@@ -526,8 +526,6 @@ async function searchArtistAlbums(artistName, artistId, signal, offset = 0) {
       releaseDate: rg['first-release-date'],
       type: rg['primary-type'],
       releaseGroupId: rg.id,
-      artistName,
-      source: 'MusicBrainz',
     }));
   albums.sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
   return { name: 'MusicBrainz', albums, nextOffset };
@@ -809,10 +807,6 @@ async function displayDirectAlbumResults(releaseGroups, request) {
   releaseGroups.forEach((rg, index) => {
     const artistCredits = rg['artist-credit'] || [];
     const artistDisplay = formatArtistCredit(artistCredits);
-
-    // Store artist info for album addition
-    rg._artistDisplay = artistDisplay;
-    rg._artistCredit = artistCredits[0]; // Use first artist for metadata
 
     const albumEl = albumRows.createRow(
       {
@@ -1517,11 +1511,7 @@ async function selectArtist(artist) {
   modalElements.backToArtists.focus();
 
   try {
-    const result = await searchArtistAlbums(
-      selectedArtist.name,
-      selectedArtist.id,
-      request.signal
-    );
+    const result = await searchArtistAlbums(selectedArtist.id, request.signal);
     if (!isSearchRequestCurrent(request)) return;
 
     if (!result.nextOffset && result.albums.length === 0) {
@@ -1603,7 +1593,6 @@ function appendDiscographyPageButton(result, artist, request) {
     button.textContent = 'Loading…';
     try {
       const page = await searchArtistAlbums(
-        artist.name,
         artist.id,
         request.signal,
         result.nextOffset
@@ -1745,8 +1734,6 @@ function displayAlbumResultsWithProvider(
     'first-release-date': album.releaseDate,
     'primary-type': album.type,
     coverArt: album.coverUrl || null,
-    _source: album.source,
-    _artistName: album.artistName,
   }));
 
   resetAlbumCoverObserver();
@@ -1876,7 +1863,7 @@ async function addAlbumToRecommendations(album) {
   closeAddAlbumModal();
 
   // Show reasoning modal
-  const reasoning = await showReasoningModal(album, year);
+  const reasoning = await showReasoningModal(album);
   if (!reasoning) {
     // User cancelled
     return;

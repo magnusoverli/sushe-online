@@ -195,13 +195,12 @@ function createAdminEventService(deps = {}) {
             queryable,
             `UPDATE users
              SET approval_status = 'approved', updated_at = NOW()
-             WHERE _id = $1
-             RETURNING _id`,
+             WHERE _id = $1`,
             [userId],
             { name: 'admin-events-approve-user' }
           );
 
-          if (result.rows.length === 0) {
+          if (result.rowCount !== 1) {
             return { success: false, message: 'User not found' };
           }
 
@@ -239,13 +238,12 @@ function createAdminEventService(deps = {}) {
             queryable,
             `UPDATE users
              SET approval_status = 'rejected', updated_at = NOW()
-             WHERE _id = $1
-             RETURNING _id`,
+             WHERE _id = $1`,
             [userId],
             { name: 'admin-events-reject-user' }
           );
 
-          if (result.rows.length === 0) {
+          if (result.rowCount !== 1) {
             return { success: false, message: 'User not found' };
           }
 

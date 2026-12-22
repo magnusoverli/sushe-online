@@ -131,3 +131,12 @@ export function hideAllContextMenus() {
     fab.style.display = 'flex';
   }
 }
+
+// A list can be deselected while its menu is open.
+export function hideListContextMenus(getCurrentList) {
+  hideAllContextMenus();
+  if (!getCurrentList()) {
+    const fab = document.getElementById('addAlbumFAB');
+    if (fab) fab.style.display = 'none';
+  }
+}

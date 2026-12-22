@@ -300,7 +300,7 @@ describe('list-service item comments', () => {
 
         if (sql.includes('UPDATE list_items SET comments = $1')) {
           executedUpdateSql = sql;
-          return { rows: [{ _id: 'item1' }], rowCount: 1 };
+          return { rows: [], rowCount: 1 };
         }
 
         throw new Error(`Unexpected query: ${sql}`);
@@ -322,8 +322,14 @@ describe('list-service item comments', () => {
     };
 
     const service = createListService(createServiceDeps(pool));
-    await service.updateItemComment('list1', 'user1', 'album1', 'Great album');
+    const result = await service.updateItemComment(
+      'list1',
+      'user1',
+      'album1',
+      'Great album'
+    );
 
+    assert.deepStrictEqual(result, { listId: 'list1', revision: '1' });
     assert.ok(executedUpdateSql.includes('SET comments = $1'));
     assert.strictEqual(client.query.mock.calls.length, 4);
   });

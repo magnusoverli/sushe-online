@@ -24,6 +24,8 @@ test('the release package includes every worker, content-script, and extension-p
   const imports = worker.match(/importScripts\(([\s\S]*?)\);/)[1];
   const dependencies = [
     manifest.background.service_worker,
+    ...Object.values(manifest.icons),
+    ...Object.values(manifest.action.default_icon),
     ...manifest.content_scripts.flatMap((script) => script.js),
     ...manifest.web_accessible_resources.flatMap(({ resources }) => resources),
     ...Array.from(imports.matchAll(/'([^']+)'/g), (match) => match[1]),
@@ -73,14 +75,30 @@ test('packaged extension icons match their declared dimensions', async () => {
   }
 });
 
+test('the release ZIP includes the runtime icon only once', () => {
+  const { entries, manifest } = validateExtensionPackage(
+    createExtensionPackage()
+  );
+  const icon = manifest.icons['128'];
+  const bytes = Buffer.from(entries[icon]);
+  const copies = Object.keys(entries).filter((name) =>
+    bytes.equals(entries[name])
+  );
+  assert.deepEqual(copies, [icon]);
+  assert.equal(Object.hasOwn(entries, 'store-icon-128.png'), false);
+});
+
 test('the written upload ZIP has an exact root manifest and preserves all packaged file bytes', (t) => {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'sushe-package-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const output = path.join(directory, 'extension.zip');
   const result = writeExtensionPackage(output);
-  const { entries, manifest } = validateExtensionPackage(readFileSync(output));
+  const archive = readFileSync(output);
+  const { entries, manifest } = validateExtensionPackage(archive);
   assert.equal(result.destination, output);
   assert.equal(result.version, manifest.version);
+  assert.equal(result.fileCount, Object.keys(entries).length);
+  assert.equal(result.bytes, archive.length);
   assert.ok(Object.hasOwn(entries, 'manifest.json'));
   assert.deepEqual(Object.keys(entries).sort(), extensionPackageFiles().sort());
   for (const [name, bytes] of Object.entries(entries)) {

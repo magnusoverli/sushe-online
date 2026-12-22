@@ -104,6 +104,5 @@ function normalizeReleaseMetadata(
 module.exports = {
   MAX_LABELS,
   MAX_CREDITS,
-  MAX_CREDIT_ROLES,
   normalizeReleaseMetadata,
 };

@@ -10,7 +10,7 @@
  */
 
 const { RequestQueue } = require('../utils/request-queue');
-const { createItunesFetch } = require('../utils/itunes-fetch');
+const { createTrackLookups } = require('./track-lookups');
 const { firstTrackList } = require('../utils/track-fallbacks');
 const logger = require('../utils/logger');
 const { normalizeForExternalApi } = require('../utils/normalization');
@@ -70,11 +70,6 @@ function sanitizeQuery(str = '') {
 function createTrackFetchQueue(deps = {}) {
   const maxConcurrent = deps.maxConcurrent || 2;
   const queue = new RequestQueue(maxConcurrent);
-  const itunesFetch =
-    deps.itunesFetch || createItunesFetch({ fetch: deps.fetch });
-  const fetchFn = require('../utils/bounded-fetch').createBoundedFetch({
-    fetch: deps.fetch,
-  });
   const log = deps.logger || logger;
   const responseCache = deps.responseCache;
   const broadcast = deps.broadcast || require('../utils/websocket').broadcast;
@@ -124,88 +119,29 @@ function createTrackFetchQueue(deps = {}) {
     );
   }
 
-  /**
-   * Fetch tracks from iTunes API
-   *
-   * @param {string} artistClean - Sanitized artist name
-   * @param {string} albumClean - Sanitized album name
-   * @returns {Promise<Object|null>} - { tracks, source } or null
-   */
-  async function fetchItunesTracks(artistClean, albumClean) {
-    try {
-      // artistClean and albumClean are already normalized via sanitizeQuery
-      const term = `${artistClean} ${albumClean}`;
-      const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=5`;
-      const resp = await itunesFetch(searchUrl);
-      if (!resp.ok) return null;
-      const data = await resp.json();
-      if (!data.results || !data.results.length) return null;
-      const best = pickBestOrFirst(
-        data.results,
-        artistClean,
-        albumClean,
+  const { fetchItunesTracks, fetchDeezerTracks } = createTrackLookups(deps, {
+    selectItunesId: (results, artist, album) =>
+      pickBestOrFirst(
+        results,
+        artist,
+        album,
         (r) => r.artistName,
         (r) => r.collectionName
-      );
-      if (!best || !best.collectionId) return null;
-      const lookup = await itunesFetch(
-        `https://itunes.apple.com/lookup?id=${best.collectionId}&entity=song`
-      );
-      if (!lookup.ok) return null;
-      const lookupData = await lookup.json();
-      const tracks = (lookupData.results || [])
-        .filter((r) => r.wrapperType === 'track')
-        .map((r) => ({
-          name: r.trackName,
-          length: r.trackTimeMillis || null,
-        }));
-      return tracks.length ? { tracks, source: 'itunes' } : null;
-    } catch (err) {
-      log.debug('iTunes track fetch error', { error: err.message });
-      return null;
-    }
-  }
-
-  /**
-   * Fetch tracks from Deezer API
-   *
-   * @param {string} artistClean - Sanitized artist name
-   * @param {string} albumClean - Sanitized album name
-   * @returns {Promise<Object|null>} - { tracks, source } or null
-   */
-  async function fetchDeezerTracks(artistClean, albumClean) {
-    try {
-      // artistClean and albumClean are already normalized via sanitizeQuery
-      const q = `${artistClean} ${albumClean}`;
-      const searchResp = await fetchFn(
-        `https://api.deezer.com/search/album?q=${encodeURIComponent(q)}&limit=5`
-      );
-      if (!searchResp.ok) return null;
-      const data = await searchResp.json();
-      const bestMatch = pickBestOrFirst(
-        data.data,
-        artistClean,
-        albumClean,
+      )?.collectionId,
+    selectDeezerId: (results, artist, album) =>
+      pickBestOrFirst(
+        results,
+        artist,
+        album,
         (r) => r.artist?.name,
         (r) => r.title
-      );
-      const deezerAlbumId = bestMatch && bestMatch.id;
-      if (!deezerAlbumId) return null;
-      const albumResp = await fetchFn(
-        `https://api.deezer.com/album/${deezerAlbumId}`
-      );
-      if (!albumResp.ok) return null;
-      const albumData = await albumResp.json();
-      const tracks = (albumData.tracks?.data || []).map((t) => ({
-        name: t.title,
-        length: t.duration ? t.duration * 1000 : null,
-      }));
-      return tracks.length ? { tracks, source: 'deezer' } : null;
-    } catch (err) {
-      log.debug('Deezer track fetch error', { error: err.message });
-      return null;
-    }
-  }
+      )?.id,
+    formatResult: (tracks, source) => ({ tracks, source }),
+    onItunesError: (err) =>
+      log.debug('iTunes track fetch error', { error: err.message }),
+    onDeezerError: (err) =>
+      log.debug('Deezer track fetch error', { error: err.message }),
+  });
 
   /**
    * Fetch tracks from available sources and store in database

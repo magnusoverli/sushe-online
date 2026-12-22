@@ -318,6 +318,41 @@ describe('RateYourMusic album observation extractor', () => {
     ]);
   });
 
+  it('keeps platform link order across overlapping scopes and returns an empty list without links', () => {
+    const url = 'https://rateyourmusic.com/release/album/artist/album/';
+    const first = element({ href: 'https://listen.tidal.com/album/1' });
+    const second = element({ href: 'https://artist.bandcamp.com/album/demo' });
+    const scope = element({ children: { 'a[href]': [first] } });
+    const outer = element({ children: { 'a[href]': [first, second] } });
+    const { extract } = globalThis.RymAlbumExtractor;
+    const page = documentFrom({
+      '.release_media_links': [scope],
+      '.release_left_column': [outer, scope],
+    });
+    assert.deepStrictEqual(extract(page, url).platformLinks, [
+      { service: 'tidal', url: first.href },
+      { service: 'bandcamp', url: second.href },
+    ]);
+    assert.deepStrictEqual(extract(documentFrom({}), url).platformLinks, []);
+  });
+
+  it('rejects raw and percent-encoded control characters without excluding Unicode titles', () => {
+    const { canonicalizeRymAlbumUrl } = globalThis.AlbumIdentity;
+    const url = (part) =>
+      `https://rateyourmusic.com/release/album/artist/a${part}b/`;
+    for (const code of [0, 9, 10, 13, 31, 92, 127, 128, 159]) {
+      const char = String.fromCharCode(code);
+      assert.strictEqual(canonicalizeRymAlbumUrl(url(char)), null);
+      assert.strictEqual(
+        canonicalizeRymAlbumUrl(url(encodeURIComponent(char))),
+        null
+      );
+    }
+    for (const part of ['%20', '~', '%C2%A0', '東京', '🎵']) {
+      assert.ok(canonicalizeRymAlbumUrl(url(part)));
+    }
+  });
+
   it('rejects non-RYM hosts and non-album release paths', () => {
     const identity = globalThis.AlbumIdentity;
     assert.strictEqual(

@@ -99,6 +99,50 @@ describe('openRenameModal', () => {
       ...deps,
     });
 
+  it('runs list validation on Enter from both editor fields and the create dialogs', (t) => {
+    const { elements, doc } = stubDocument();
+    global.document = doc;
+    for (const id of [
+      'createListBtn',
+      'createListModal',
+      'newListName',
+      'newListCategory',
+      'confirmCreateBtn',
+      'newYearInput',
+      'newCollectionInput',
+      'createCollectionBtn',
+      'createCollectionModal',
+      'newCollectionName',
+      'confirmCreateCollectionBtn',
+    ])
+      elements.set(id, createElement());
+    const showToast = t.mock.fn();
+    const crud = buildCrud({ showToast });
+    crud.initializeCreateList();
+    crud.initializeCreateCollection();
+    crud.openRenameModal('list-id');
+    elements.get('newListNameInput').value = '';
+    elements.get('editListYear').value = '';
+    for (const id of [
+      'newListNameInput',
+      'editListYear',
+      'newYearInput',
+      'newCollectionInput',
+      'newCollectionName',
+    ]) {
+      const field = elements.get(id);
+      field.onkeypress({ key: 'a' });
+      assert.strictEqual(showToast.mock.callCount(), 0);
+      field.onkeypress({ key: 'Enter' });
+      const type = id === 'newCollectionName' ? 'collection' : 'list';
+      assert.deepStrictEqual(
+        showToast.mock.calls.map((call) => call.arguments),
+        [[`Please enter a ${type} name`, 'error']]
+      );
+      showToast.mock.resetCalls();
+    }
+  });
+
   it('opens the editor for a list', () => {
     const { elements, doc } = stubDocument();
     global.document = doc;

@@ -214,8 +214,7 @@
   width: min(390px, calc(100vw - 32px));
 }
 
-.summary-tooltip.taxonomy-tooltip .summary-tooltip-header i,
-.taxonomy-modal-icon {
+.summary-tooltip.taxonomy-tooltip .summary-tooltip-header i {
   color: var(--palette-green-500);
 }
 

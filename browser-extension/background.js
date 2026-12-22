@@ -70,14 +70,10 @@ const albumAdd = globalThis.AlbumAddService.createAlbumAddService({
   showNotification,
   showNotificationWithImage,
   ensureStateLoaded,
-  getApiBase: () => state.get()?.apiUrl,
-  getAuthHeaders,
   captureScope: () => state.capture(),
-  fetchWithTimeout: fetchApiWithTimeout,
   validateAndCleanToken: async () => ({
     valid: !!(await ensureStateLoaded()).authToken,
   }),
-  handleUnauthorized: () => performLogout(false, { cancelLogin: false }),
   showErrorMenu: (message) => menus.showError(message),
   onAlbumAdded,
 });

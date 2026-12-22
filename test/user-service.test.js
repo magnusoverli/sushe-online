@@ -90,6 +90,40 @@ describe('createUserService', () => {
   });
 });
 
+describe('userService admin mutations', () => {
+  function setupMutation(rowCount) {
+    const raw = mock.fn(async () => ({ rows: [], rowCount }));
+    const invalidated = [];
+    const service = createUserService({
+      db: createMockDb({ raw }),
+      invalidateUserCache: (id) => invalidated.push(id),
+    });
+    return { service, raw, invalidated };
+  }
+
+  for (const rowCount of [0, 1]) {
+    const target = rowCount ? 'an existing user' : 'a missing user';
+    for (const grant of [true, false]) {
+      it(`reports admin ${grant ? 'grant' : 'revocation'} for ${target} and clears the cached role`, async () => {
+        const { service, raw, invalidated } = setupMutation(rowCount);
+        const updated = await service.setAdminRole('u', grant);
+        assert.strictEqual(updated, rowCount === 1);
+        const [sql, params] = raw.mock.calls[0].arguments;
+        assert.match(sql, grant ? /role = 'admin'/ : /role = NULL/);
+        assert.strictEqual(params[1], 'u');
+        assert.deepStrictEqual(invalidated, ['u']);
+      });
+    }
+
+    it(`invalidates the cache only on successful deletion of ${target}`, async () => {
+      const { service, raw, invalidated } = setupMutation(rowCount);
+      assert.strictEqual(await service.deleteUser('u'), rowCount === 1);
+      assert.deepStrictEqual(raw.mock.calls[0].arguments[1], ['u']);
+      assert.deepStrictEqual(invalidated, rowCount ? ['u'] : []);
+    });
+  }
+});
+
 // =============================================================================
 // validateSetting
 // =============================================================================

@@ -107,7 +107,6 @@
   }
 
   globalThis.ServerAccess = {
-    AUTH_SCRIPT_ID,
     serverPattern,
     authPagePatterns,
     serverHost,

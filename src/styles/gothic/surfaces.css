@@ -168,8 +168,7 @@ html[data-ui='gothic'] .form-input,
 html[data-ui='gothic'] .form-input-modal,
 html[data-ui='gothic'] .form-input-lg,
 html[data-ui='gothic'] .settings-input,
-html[data-ui='gothic'] .settings-select,
-html[data-ui='gothic'] .settings-textarea {
+html[data-ui='gothic'] .settings-select {
   border-color: var(--hairline-strong);
   background-color: var(--g-ground);
   color: var(--g-ink-strong);
@@ -180,8 +179,7 @@ html[data-ui='gothic'] .form-input:focus,
 html[data-ui='gothic'] .form-input-modal:focus,
 html[data-ui='gothic'] .form-input-lg:focus,
 html[data-ui='gothic'] .settings-input:focus,
-html[data-ui='gothic'] .settings-select:focus,
-html[data-ui='gothic'] .settings-textarea:focus {
+html[data-ui='gothic'] .settings-select:focus {
   border-color: var(--g-ink);
   box-shadow: none;
 }

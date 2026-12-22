@@ -196,6 +196,44 @@ function createListItemsRepository(deps = {}) {
   }
 
   /**
+   * @param {string} listItemId
+   * @param {import('pg').PoolClient|null} transactionClient
+   * @param {((current: {primary_track:string|null, secondary_track:string|null})=>TrackPicks)|null} change - Null clears both picks.
+   */
+  function updateTrackPicks(listItemId, transactionClient, change) {
+    return inTransaction(db, transactionClient, async (client) => {
+      const current = await client.query(
+        `SELECT primary_track, secondary_track FROM list_items WHERE _id = $1 FOR UPDATE`,
+        [listItemId]
+      );
+
+      if (current.rows.length === 0) {
+        return null;
+      }
+
+      if (!change) {
+        await client.query(
+          `UPDATE list_items
+           SET primary_track = NULL, secondary_track = NULL, updated_at = NOW()
+           WHERE _id = $1`,
+          [listItemId]
+        );
+        return { primary: null, secondary: null };
+      }
+
+      const updates = change(current.rows[0]);
+      await client.query(
+        `UPDATE list_items
+         SET primary_track = $1, secondary_track = $2, updated_at = NOW()
+         WHERE _id = $3`,
+        [updates.primary, updates.secondary, listItemId]
+      );
+
+      return updates;
+    });
+  }
+
+  /**
    * @param {string} listItemId - `list_items._id` (TEXT).
    * @param {string} trackIdentifier
    * @param {number} targetPriority - 1 = primary, anything else = secondary.
@@ -208,31 +246,9 @@ function createListItemsRepository(deps = {}) {
     targetPriority,
     transactionClient = null
   ) {
-    return inTransaction(db, transactionClient, async (client) => {
-      const current = await client.query(
-        `SELECT primary_track, secondary_track FROM list_items WHERE _id = $1 FOR UPDATE`,
-        [listItemId]
-      );
-
-      if (current.rows.length === 0) {
-        return null;
-      }
-
-      const updates = calculateUpdatedTrackPicks(
-        current.rows[0],
-        trackIdentifier,
-        targetPriority
-      );
-
-      await client.query(
-        `UPDATE list_items
-         SET primary_track = $1, secondary_track = $2, updated_at = NOW()
-         WHERE _id = $3`,
-        [updates.primary, updates.secondary, listItemId]
-      );
-
-      return updates;
-    });
+    return updateTrackPicks(listItemId, transactionClient, (current) =>
+      calculateUpdatedTrackPicks(current, trackIdentifier, targetPriority)
+    );
   }
 
   /**
@@ -249,43 +265,17 @@ function createListItemsRepository(deps = {}) {
     trackIdentifier = null,
     transactionClient = null
   ) {
-    return inTransaction(db, transactionClient, async (client) => {
-      const current = await client.query(
-        `SELECT primary_track, secondary_track FROM list_items WHERE _id = $1 FOR UPDATE`,
-        [listItemId]
-      );
-
-      if (current.rows.length === 0) {
-        return null;
-      }
-
-      if (!trackIdentifier) {
-        await client.query(
-          `UPDATE list_items
-           SET primary_track = NULL, secondary_track = NULL, updated_at = NOW()
-           WHERE _id = $1`,
-          [listItemId]
-        );
-        return { primary: null, secondary: null };
-      }
-
-      const { primary_track: primaryTrack, secondary_track: secondaryTrack } =
-        current.rows[0];
-
-      const updates = {
-        primary: primaryTrack === trackIdentifier ? null : primaryTrack,
-        secondary: secondaryTrack === trackIdentifier ? null : secondaryTrack,
-      };
-
-      await client.query(
-        `UPDATE list_items
-         SET primary_track = $1, secondary_track = $2, updated_at = NOW()
-         WHERE _id = $3`,
-        [updates.primary, updates.secondary, listItemId]
-      );
-
-      return updates;
-    });
+    return updateTrackPicks(
+      listItemId,
+      transactionClient,
+      trackIdentifier
+        ? ({ primary_track, secondary_track }) => ({
+            primary: primary_track === trackIdentifier ? null : primary_track,
+            secondary:
+              secondary_track === trackIdentifier ? null : secondary_track,
+          })
+        : null
+    );
   }
 
   /**
@@ -322,5 +312,4 @@ function createListItemsRepository(deps = {}) {
 
 module.exports = {
   createListItemsRepository,
-  calculateUpdatedTrackPicks,
 };

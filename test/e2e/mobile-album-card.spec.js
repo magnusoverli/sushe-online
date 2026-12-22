@@ -62,18 +62,52 @@ test.describe('Mobile album cards', () => {
     expect(previews).toEqual([]);
   });
 
-  test('a cancelled swipe does not consume the next mouse click', async ({
-    page,
-  }) => {
-    const { card } = await openList(page);
+  async function startArtistTouch(page, card) {
     const artist = card.locator('[data-field="artist-mobile-text"]');
     const { x, y } = await artist.boundingBox();
     const session = await page.context().newCDPSession(page);
     const touch = (type, touchPoints) =>
       session.send('Input.dispatchTouchEvent', { type, touchPoints });
     await touch('touchStart', [{ x: x + 5, y: y + 5 }]);
-    await touch('touchMove', [{ x: x + 5, y: y + 40 }]);
-    await touch('touchCancel', []);
+    return {
+      artist,
+      move: () => touch('touchMove', [{ x: x + 5, y: y + 40 }]),
+      cancel: () => touch('touchCancel', []),
+      end: () => touch('touchEnd', []),
+    };
+  }
+
+  test('holding a card lifts it until the drag ends and restores scrolling', async ({
+    page,
+  }) => {
+    const { card } = await openList(page);
+    const original = card.first();
+    const ghost = page.locator('.sortable-ghost-layer .album-card');
+    const scale = () =>
+      original.evaluate(
+        (el) => new window.DOMMatrix(window.getComputedStyle(el).transform).a
+      );
+
+    await expect(original).toHaveCSS('touch-action', 'auto');
+    const touch = await startArtistTouch(page, original);
+    await expect(original).toHaveCSS('touch-action', 'none');
+    await expect.poll(scale).toBeGreaterThan(1);
+    await touch.move();
+    await expect(ghost).toBeVisible();
+    await expect(original).toHaveCSS('touch-action', 'none');
+    await touch.end();
+    await expect(ghost).toHaveCount(0);
+    await expect(original).toHaveCSS('touch-action', 'auto');
+    await expect(original).toHaveCSS('transform', 'none');
+  });
+
+  test('a cancelled swipe does not consume the next mouse click', async ({
+    page,
+  }) => {
+    const { card } = await openList(page);
+    const { artist, move, cancel } = await startArtistTouch(page, card);
+    await move();
+    await cancel();
     const sheet = page.locator('[data-sheet-panel]');
     await expect(sheet).toHaveCount(0);
     await artist.click();

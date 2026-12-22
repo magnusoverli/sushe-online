@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const path = require('path');
 const compression = require('compression');
-const multer = require('multer');
+const { mkdirSync } = require('node:fs');
 const os = require('os');
 
 // ============ CONFIGURATION MODULES ============
@@ -55,17 +55,10 @@ const {
   htmlTemplate,
   registerTemplate,
   loginTemplate,
-  forgotPasswordTemplate,
-  resetPasswordTemplate,
-  invalidTokenTemplate,
   spotifyTemplate,
   extensionAuthTemplate,
 } = require('./templates');
-const {
-  isTokenValid,
-  isTokenUsable,
-} = require('./services/auth-utils-service');
-const { db, dataDir, ready, pool, closePool } = require('./db');
+const { db, ready, pool, closePool } = require('./db');
 const { createUsersRepository } = require('./db/repositories/users-repository');
 const { createAuthService } = require('./services/auth-service');
 const { createUserService } = require('./services/user-service');
@@ -76,7 +69,7 @@ const { runRamPrewarm } = require('./services/startup/ram-prewarm');
 const {
   sanitizeUser,
   recordActivity: recordActivityBase,
-  ensureAuth,
+  createSessionAuth,
   createEnsureAuthAPI,
   ensureAdmin,
   createRateLimitAdminRequest,
@@ -93,17 +86,8 @@ const coverCache = createAlbumCoverCache({
   logger,
 });
 
-// Multer upload configuration
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: os.tmpdir(),
-    filename: (req, file, cb) => {
-      const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      cb(null, file.fieldname + '-' + unique + '.dump');
-    },
-  }),
-  limits: { fileSize: 1024 * 1024 * 1024 }, // 1GB limit
-});
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- Backups use the OS temp directory, independent of request data.
+mkdirSync(os.tmpdir(), { recursive: true });
 
 // Start admin code rotation (generates initial code + 5-minute interval)
 startAdminCodeRotation();
@@ -290,20 +274,13 @@ const deps = {
   htmlTemplate,
   registerTemplate,
   loginTemplate,
-  forgotPasswordTemplate,
-  resetPasswordTemplate,
-  invalidTokenTemplate,
   spotifyTemplate,
   extensionAuthTemplate,
-  isTokenValid,
-  isTokenUsable,
   csrfProtection,
-  ensureAuth: (req, res, next) =>
-    ensureAuth(req, res, () => csrfProtection(req, res, next)),
+  ensureAuth: createSessionAuth(csrfProtection),
   ensureAuthAPI,
   ensureAdmin,
   rateLimitAdminRequest,
-  upload,
   bcrypt,
   crypto,
   nodemailer,
@@ -313,16 +290,13 @@ const deps = {
   isValidPassword,
   sanitizeUser,
   adminCodeState,
-  dataDir,
   db,
   passport,
   invalidateUserCache,
   authService,
   userService,
-  usersRepository,
   duplicateService,
   reidentifyService,
-  broadcast,
   ramAccelerationConfig,
   coverCache,
   responseCache,
@@ -336,9 +310,6 @@ const apiServices = apiRoutes(app, deps);
 adminRoutes(app, { ...deps, ...apiServices });
 preferencesRoutes(app, deps);
 const { aggregateList } = aggregateListRoutes(app, deps);
-
-// Store aggregateList instance for use in triggers (e.g., main list updates)
-app.locals.aggregateList = aggregateList;
 
 // Icon routes for iOS/Safari compatibility. Add to Home Screen requests
 // these well-known names, so serve the icon itself (no redirect a phone can

@@ -177,14 +177,12 @@ export function hideConfirmation() {
  * Show the reasoning modal for recommending an album
  *
  * @param {Object} album - Album object with artist, album properties
- * @param {number} year - Year for the recommendation
  * @param {string} [existingReasoning] - Pre-fill with existing reasoning (for edit mode)
  * @param {boolean} [isEditMode=false] - Whether this is an edit operation
  * @returns {Promise<string|null>} Promise resolving to reasoning text or null if cancelled
  */
 export function showReasoningModal(
   album,
-  year,
   existingReasoning = '',
   isEditMode = false
 ) {
@@ -330,14 +328,4 @@ export function showViewReasoningModal(rec) {
   });
 
   modalController.open();
-}
-
-/**
- * Hide the view reasoning modal
- */
-export function hideViewReasoningModal() {
-  const modal = document.getElementById('viewReasoningModal');
-  if (modal) {
-    modal.classList.add('hidden');
-  }
 }

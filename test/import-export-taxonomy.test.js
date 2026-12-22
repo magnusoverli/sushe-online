@@ -71,6 +71,42 @@ describe('taxonomy import/export helpers', () => {
     assert.strictEqual(fields.taxonomy_updated_at, '2026-08-15T12:00:00.000Z');
   });
 
+  it('keeps absent optional CSV terms blank and serializes present invalid terms as empty lists', () => {
+    const fields = helpers.getTaxonomyCSVFields({
+      taxonomy: { rym: { primary_genres: 1, languages: null, scenes: [] } },
+    });
+    assert.strictEqual(fields.rym_primary_genres_json, '[]');
+    assert.strictEqual(fields.rym_descriptors_json, '[]');
+    assert.strictEqual(fields.rym_languages_json, '[]');
+    assert.strictEqual(fields.rym_scenes_json, '[]');
+    assert.strictEqual(fields.rym_movements_json, '');
+  });
+
+  it('prefers the matching title and artist over an earlier conflicting ID and keeps repeated new rows', () => {
+    const original = {
+      artist: 'Artist',
+      album: 'Record',
+      album_id: 'original',
+    };
+    const conflict = { artist: 'Other', album: 'Other', album_id: 'copied' };
+    const imported = { artist: 'ARTIST', album: 'record', album_id: 'copied' };
+    const saved = [conflict, original];
+    assert.strictEqual(helpers.resolveImportedAlbum(imported, saved), original);
+    assert.strictEqual(
+      helpers.resolveImportedAlbum(imported, [conflict]),
+      conflict
+    );
+    const extra = { artist: 'New', album: 'Title' };
+    const result = helpers.buildTaxonomyAwareMerge(saved, [
+      extra,
+      imported,
+      extra,
+    ]);
+    assert.deepStrictEqual(result.newAlbums, [extra, extra]);
+    assert.deepStrictEqual(result.duplicateTaxonomyAlbums, []);
+    assert.deepStrictEqual(result.mergedList, [...saved, extra, extra]);
+  });
+
   it('converts JSON and flattened CSV taxonomy to source observations', () => {
     const album = {
       artist: 'Example Artist',
@@ -115,9 +151,32 @@ describe('taxonomy import/export helpers', () => {
       observation
     );
 
-    const prepared = helpers.prepareAlbumForImport(album);
+    const prepared = helpers.sanitizeImportedAlbum(album);
     assert.deepStrictEqual(prepared.sourceObservation, observation);
     assert.strictEqual(Object.hasOwn(prepared, 'taxonomy_updated_at'), false);
+  });
+
+  it('strips exported list metadata only for creation and replacement, preserving the merge input', () => {
+    const album = Object.freeze({
+      _id: 'original',
+      points: 12,
+      rank: 1,
+      album_id: 'album-id',
+      artist: 'Artist',
+      album: 'Title',
+      primary_track: 'Track',
+    });
+    const cleaned = helpers.sanitizeImportedAlbum(album);
+    assert.deepStrictEqual(cleaned, {
+      album_id: 'album-id',
+      artist: 'Artist',
+      album: 'Title',
+      primary_track: 'Track',
+    });
+    assert.deepStrictEqual(
+      helpers.buildTaxonomyAwareMerge([], [album]).mergedList,
+      [album]
+    );
   });
 
   it('resolves override values to local canonical IDs without replaying authority metadata', () => {

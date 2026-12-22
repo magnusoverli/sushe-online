@@ -38,7 +38,6 @@ export function createAppListOperations(deps = {}) {
     getLastSavedSnapshots,
     createListSnapshot,
     saveSnapshotToStorage,
-    markLocalSave,
     computeListDiff,
     storage = typeof localStorage !== 'undefined' ? localStorage : null,
     win = typeof window !== 'undefined' ? window : null,
@@ -86,7 +85,6 @@ export function createAppListOperations(deps = {}) {
     return writes.schedule(
       listId,
       async () => {
-        markLocalSave(listId);
         await saveReorder(
           listId,
           order.map((item) => resolveQueuedItem(listId, item))
@@ -101,8 +99,6 @@ export function createAppListOperations(deps = {}) {
     showToast,
     getLists,
     setListData,
-    getCurrentListId,
-    win,
     logger,
   });
 
@@ -321,7 +317,6 @@ export function createAppListOperations(deps = {}) {
 
           // Rebases need the original intent; both write paths need confirmed edits.
           requestedData = cleanedData;
-          markLocalSave(listId);
 
           const oldSnapshot = getLastSavedSnapshots().get(listId);
           const previousCount = Array.isArray(oldSnapshot)

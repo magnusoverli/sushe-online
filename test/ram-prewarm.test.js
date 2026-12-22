@@ -74,6 +74,50 @@ describe('ram-prewarm', () => {
     );
   });
 
+  it('warms one live status query and caches only lists and stats', async () => {
+    const years = [2026, 2025, 2024];
+    const stats = { totalAlbums: 1 };
+    const data = { albums: [{ album: 'One' }] };
+    const revealedAt = '2025-01-01T00:00:00.000Z';
+    const aggregateList = {
+      get: mock.fn(async (year) => {
+        if (year === 2025) throw new Error('Read failed');
+        if (year === 2026) return { revealed: false, stats };
+        return { revealed: true, revealed_at: revealedAt, data, stats };
+      }),
+      getStatus: mock.fn(async () => ({ locked: true })),
+    };
+    const entries = new Map();
+    const result = await runRamPrewarm({
+      db: { raw: async () => ({ rows: years.map((year) => ({ year })) }) },
+      config: { appPrewarmEnabled: true },
+      logger: createMockLogger(),
+      services: { aggregateList },
+      responseCache: { set: (key, body, ttl) => entries.set(key, [body, ttl]) },
+    });
+
+    assert.strictEqual(result.aggregates, 2);
+    assert.strictEqual(aggregateList.get.mock.calls.length, years.length);
+    assert.strictEqual(aggregateList.getStatus.mock.calls.length, 1);
+    assert.deepStrictEqual(
+      aggregateList.getStatus.mock.calls[0].arguments,
+      [2026]
+    );
+    const prefix = 'aggregate:GET:/api/aggregate-list';
+    const ttl = 600000;
+    assert.deepStrictEqual(
+      entries,
+      new Map([
+        [prefix + '/2026/stats', [{ year: 2026, revealed: false, stats }, ttl]],
+        [
+          prefix + '/2024',
+          [{ year: 2024, revealed: true, revealedAt, data }, ttl],
+        ],
+        [prefix + '/2024/stats', [{ year: 2024, revealed: true, stats }, ttl]],
+      ])
+    );
+  });
+
   it('warms thumbnail cover cache through album service', async () => {
     const albumService = {
       getCoverMeta: mock.fn(async () => ({
@@ -178,7 +222,6 @@ describe('ram-prewarm', () => {
         },
         aggregateList: {
           get: mock.fn(),
-          getStatus: mock.fn(),
         },
       },
       responseCache: { set: mock.fn() },

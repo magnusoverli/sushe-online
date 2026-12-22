@@ -1,401 +1,275 @@
-const test = require('node:test');
-const assert = require('node:assert');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const bcrypt = require('bcryptjs');
 const express = require('express');
-const session = require('express-session');
+const { Passport } = require('passport');
 const request = require('supertest');
-const FileStore = require('session-file-store')(session);
-const path = require('path');
-const fs = require('fs');
-const os = require('os');
+const { configurePassport } = require('../config/passport');
+const {
+  createSessionMiddleware,
+  flashMiddleware,
+} = require('../config/session');
+const {
+  createEnsureAuthAPI,
+  recordActivity,
+  sanitizeUser,
+} = require('../middleware/auth');
+const { saveSessionAsync } = require('../utils/session-helpers');
+const { createMockLogger } = require('./helpers');
 
-// Mock logger to avoid file operations
-const mockLogger = {
-  error: () => {},
-  warn: () => {},
-  info: () => {},
-  debug: () => {},
+const credentials = {
+  email: 'listener@example.test',
+  password: 'test-password',
 };
+const hash = bcrypt.hashSync(credentials.password, 4);
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
-// Mock the logger module
-require.cache[require.resolve('../utils/logger')] = {
-  exports: mockLogger,
-};
-
-// Create temporary directory for session tests
-const tempSessionDir = path.join(os.tmpdir(), 'test-sessions-' + Date.now());
-
-function createTestApp(sessionConfig = {}) {
-  const app = express();
-
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
-
-  // Session configuration
-  const defaultSessionConfig = {
-    secret: 'test-session-secret',
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: false,
-      httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+// Only emulate the pool boundary. Serialize each write so a fresh store cannot
+// read back mutable references from the original request or its session cache.
+function createSessionPool() {
+  const rows = new Map();
+  const operations = [];
+  return {
+    rows,
+    operations,
+    async query(sql, params) {
+      const operation = sql.split(' ')[0];
+      operations.push(operation);
+      assert.match(sql, /"session"/);
+      if (operation === 'INSERT') {
+        const [session, expire, sid] = params;
+        rows.set(sid, { sess: JSON.parse(JSON.stringify(session)), expire });
+        return { rows: [{ sid }] };
+      }
+      const [sid, now] = params;
+      if (operation === 'SELECT') {
+        const row = rows.get(sid);
+        return {
+          rows:
+            row && row.expire >= now
+              ? [{ sess: globalThis.structuredClone(row.sess) }]
+              : [],
+        };
+      }
+      if (operation === 'DELETE') {
+        rows.delete(sid);
+        return { rows: [] };
+      }
+      assert.fail(`Unexpected session operation: ${operation}`);
     },
-    store: new FileStore({
-      path: tempSessionDir,
-      ttl: 86400, // 1 day
-      reapInterval: -1, // Disable automatic cleanup timer to prevent test hangs
-    }),
   };
-
-  app.use(session({ ...defaultSessionConfig, ...sessionConfig }));
-
-  // Test routes
-  app.get('/set-session', (req, res) => {
-    req.session.testData = 'session-value';
-    req.session.userId = 'test-user-123';
-    req.session.loginTime = Date.now();
-    res.json({ success: true, sessionId: req.sessionID });
-  });
-
-  app.get('/get-session', (req, res) => {
-    res.json({
-      sessionId: req.sessionID,
-      testData: req.session.testData,
-      userId: req.session.userId,
-      loginTime: req.session.loginTime,
-      hasSession: !!req.session,
-    });
-  });
-
-  app.post('/login', (req, res) => {
-    const { username, password } = req.body;
-
-    // Simple mock authentication
-    if (username === 'testuser' && password === 'password123') {
-      req.session.user = {
-        id: 'user-123',
-        username: 'testuser',
-        email: 'test@example.com',
-        loginTime: Date.now(),
-      };
-      req.session.isAuthenticated = true;
-
-      res.json({ success: true, message: 'Logged in successfully' });
-    } else {
-      res.status(401).json({ error: 'Invalid credentials' });
-    }
-  });
-
-  app.get('/profile', (req, res) => {
-    if (!req.session.isAuthenticated) {
-      return res.status(401).json({ error: 'Not authenticated' });
-    }
-
-    res.json({
-      user: req.session.user,
-      sessionId: req.sessionID,
-    });
-  });
-
-  app.post('/logout', (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        return res.status(500).json({ error: 'Failed to logout' });
-      }
-      res.json({ success: true, message: 'Logged out successfully' });
-    });
-  });
-
-  app.get('/session-info', (req, res) => {
-    res.json({
-      sessionId: req.sessionID,
-      cookie: {
-        maxAge: req.session.cookie.maxAge,
-        _expires: req.session.cookie._expires,
-        httpOnly: req.session.cookie.httpOnly,
-        secure: req.session.cookie.secure,
-      },
-      sessionData: req.session,
-    });
-  });
-
-  app.post('/regenerate-session', (req, res) => {
-    const oldSessionId = req.sessionID;
-    req.session.regenerate((err) => {
-      if (err) {
-        return res.status(500).json({ error: 'Failed to regenerate session' });
-      }
-
-      req.session.regenerated = true;
-      req.session.oldSessionId = oldSessionId;
-
-      res.json({
-        success: true,
-        oldSessionId,
-        newSessionId: req.sessionID,
-      });
-    });
-  });
-
-  app.post('/update-session', (req, res) => {
-    const { key, value } = req.body;
-    req.session[key] = value;
-
-    req.session.save((err) => {
-      if (err) {
-        return res.status(500).json({ error: 'Failed to save session' });
-      }
-      res.json({ success: true, sessionId: req.sessionID });
-    });
-  });
-
-  return app;
 }
 
-test('Session should be created and persist across requests', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
+function createApp(t, pool = createSessionPool()) {
+  const app = express();
+  const user = {
+    _id: 'listener',
+    username: 'Listener',
+    email: credentials.email,
+    hash,
+    authVersion: '3',
+    approvalStatus: 'approved',
+  };
+  const authService = {
+    getUserByEmail: async (email) =>
+      email === user.email ? { ...user } : null,
+    getUserById: async (id) => (id === user._id ? { ...user } : null),
+  };
+  const passport = new Passport();
+  configurePassport(passport, { authService, bcrypt });
+  const ensureAuthAPI = createEnsureAuthAPI({
+    authService,
+    db: { updateLastActivity: async () => {} },
+    recordActivity,
+    logger: createMockLogger(),
+  });
 
-  // Set session data
-  const setResponse = await agent.get('/set-session').expect(200);
+  let store;
+  t.after(async () => {
+    store?._sessionCacheCleanup();
+    await store?.close();
+  });
+  app.use(express.json());
+  app.use(createSessionMiddleware(pool));
+  app.use((req, _res, next) => {
+    store = req.sessionStore;
+    next();
+  });
+  app.use(flashMiddleware());
+  app.use(passport.initialize());
+  app.use(passport.session());
+  registerProbes(app, passport, ensureAuthAPI);
+  return { app, pool, user, agent: request.agent(app) };
+}
 
-  assert.strictEqual(setResponse.body.success, true);
-  assert.ok(setResponse.body.sessionId);
+function registerProbes(app, passport, ensureAuthAPI) {
+  app.get('/session', (req, res) => {
+    res.json({
+      id: req.sessionID,
+      value: req.session.value,
+      notice: res.locals.flash.notice,
+    });
+  });
+  app.post('/session', async (req, res) => {
+    req.session.value = req.body.value;
+    if (req.body.notice) req.flash('notice', req.body.notice);
+    if (req.body.short) req.session.cookie.maxAge = MINUTE_MS;
+    if (req.body.save) await saveSessionAsync(req);
+    res.json({ id: req.sessionID });
+  });
+  app.post('/login', passport.authenticate('local'), (req, res) => {
+    res.json({ id: req.sessionID });
+  });
+  app.get('/profile', ensureAuthAPI, (req, res) => {
+    res.json(sanitizeUser(req.user));
+  });
+  app.post('/logout', (req, res, next) => {
+    req.logout((err) => (err ? next(err) : res.sendStatus(204)));
+  });
+}
 
-  // Get session data in subsequent request
-  const getResponse = await agent.get('/get-session').expect(200);
+function cookie(response) {
+  return response.headers['set-cookie'][0].split(';')[0];
+}
 
-  assert.strictEqual(getResponse.body.testData, 'session-value');
-  assert.strictEqual(getResponse.body.userId, 'test-user-123');
-  assert.ok(getResponse.body.loginTime);
-  assert.strictEqual(getResponse.body.sessionId, setResponse.body.sessionId);
+function sessionRead(app, response) {
+  return request(app).get('/session').set('Cookie', cookie(response));
+}
+
+function assertLifetime(row, start, maxAge) {
+  assert.ok(row.expire * 1000 >= start + maxAge);
+  assert.ok(row.expire * 1000 <= Date.now() + maxAge + 1000);
+  assert.equal(
+    row.expire,
+    Math.ceil(Date.parse(row.sess.cookie.expires) / 1000)
+  );
+}
+
+test('anonymous reads create no cookies or database rows', async (t) => {
+  const { agent, pool } = createApp(t);
+  const response = await agent.get('/session').expect(200);
+  assert.match(response.body.id, /^[a-f0-9]{32}$/);
+  assert.equal(response.headers['set-cookie'], undefined);
+  assert.deepEqual(pool.operations, []);
 });
 
-test('Session should not persist across different clients', async () => {
-  const app = createTestApp();
-
-  // First client sets session
-  const agent1 = request.agent(app);
-  await agent1.get('/set-session').expect(200);
-
-  // Second client should not see first client's session
-  const agent2 = request.agent(app);
-  const response = await agent2.get('/get-session').expect(200);
-
-  assert.strictEqual(response.body.testData, undefined);
-  assert.strictEqual(response.body.userId, undefined);
-});
-
-test('User authentication should work with sessions', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
-  // Login
-  const loginResponse = await agent
-    .post('/login')
-    .send({ username: 'testuser', password: 'password123' })
-    .expect(200);
-
-  assert.strictEqual(loginResponse.body.success, true);
-
-  // Access protected route
-  const profileResponse = await agent.get('/profile').expect(200);
-
-  assert.strictEqual(profileResponse.body.user.username, 'testuser');
-  assert.strictEqual(profileResponse.body.user.email, 'test@example.com');
-});
-
-test('Authentication should fail with invalid credentials', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
+test('session cookies are HTTP-only, SameSite Lax and valid for one day', async (t) => {
+  const { agent, pool } = createApp(t);
+  const start = Date.now();
   const response = await agent
-    .post('/login')
-    .send({ username: 'testuser', password: 'wrongpassword' })
-    .expect(401);
-
-  assert.ok(response.body.error.includes('Invalid credentials'));
+    .post('/session')
+    .send({ value: 'saved' })
+    .expect(200);
+  const header = response.headers['set-cookie'][0];
+  assert.match(header, /HttpOnly/);
+  assert.match(header, /SameSite=Lax/);
+  assert.doesNotMatch(header, /; Secure/);
+  assertLifetime(pool.rows.get(response.body.id), start, DAY_MS);
 });
 
-test('Protected routes should require authentication', async () => {
-  const app = createTestApp();
+for (const save of [false, true]) {
+  test(`${save ? 'explicit' : 'automatic'} saves survive a fresh store and subsequent reads use the cache`, async (t) => {
+    const { agent, pool } = createApp(t);
+    const value = { list: 'favorites', year: 2026 };
+    const response = await agent
+      .post('/session')
+      .send({ value, save })
+      .expect(200);
+    const expected = { id: response.body.id, value };
+    await agent.get('/session').expect(200, expected);
+    assert.deepEqual(pool.operations, ['INSERT']);
 
-  const response = await request(app).get('/profile').expect(401);
+    const { app } = createApp(t, pool);
+    await sessionRead(app, response).expect(200, expected);
+    await sessionRead(app, response).expect(200, expected);
+    assert.deepEqual(pool.operations, ['INSERT', 'SELECT']);
+  });
+}
 
-  assert.ok(response.body.error.includes('Not authenticated'));
+for (const state of ['expired', 'malformed']) {
+  test(`a short-lived session is not restored from a row that is ${state}`, async (t) => {
+    const { agent, pool } = createApp(t);
+    const start = Date.now();
+    const response = await agent
+      .post('/session')
+      .send({ value: 'short', short: true })
+      .expect(200);
+    const row = pool.rows.get(response.body.id);
+    assertLifetime(row, start, MINUTE_MS);
+    if (state === 'expired') row.expire = 0;
+    else row.sess = '{';
+
+    const { app } = createApp(t, pool);
+    const { body } = await sessionRead(app, response).expect(200);
+    assert.notEqual(body.id, response.body.id);
+    assert.equal(body.value, undefined);
+    if (state === 'malformed')
+      assert.equal(pool.rows.has(response.body.id), false);
+  });
+}
+
+test('concurrent clients keep independent session data and one-time flash messages', async (t) => {
+  const { agent, app } = createApp(t);
+  const other = request.agent(app);
+  const [a, b] = await Promise.all([
+    agent
+      .post('/session')
+      .send({ value: 'first', notice: 'welcome' })
+      .expect(200),
+    other.post('/session').send({ value: 'second' }).expect(200),
+  ]);
+  assert.notEqual(a.body.id, b.body.id);
+  await agent
+    .get('/session')
+    .expect(200, { ...a.body, value: 'first', notice: ['welcome'] });
+  await other.get('/session').expect(200, { ...b.body, value: 'second' });
+  await agent.get('/session').expect(200, { ...a.body, value: 'first' });
 });
 
-test('Session logout should destroy session', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
-  // Login first
+test('Passport rejects incorrect credentials and leaves protected data private', async (t) => {
+  const { agent, pool } = createApp(t);
+  await agent.get('/profile').expect(401);
   await agent
     .post('/login')
-    .send({ username: 'testuser', password: 'password123' })
+    .send({ ...credentials, password: 'wrong' })
+    .expect(401);
+  await agent.get('/profile').expect(401);
+  assert.equal(pool.rows.size, 0);
+});
+
+test('login rotates the session, persists only the identity and isolates clients', async (t) => {
+  const { agent, app, pool, user } = createApp(t);
+  const initial = await agent
+    .post('/session')
+    .send({ value: 'anonymous' })
     .expect(200);
-
-  // Verify authenticated
-  await agent.get('/profile').expect(200);
-
-  // Logout
-  const logoutResponse = await agent.post('/logout').expect(200);
-
-  assert.strictEqual(logoutResponse.body.success, true);
-
-  // Should no longer be authenticated
+  const login = await agent.post('/login').send(credentials).expect(200);
+  assert.notEqual(login.body.id, initial.body.id);
+  assert.equal(pool.rows.has(initial.body.id), false);
+  const stored = pool.rows.get(login.body.id).sess;
+  assert.deepEqual(stored.passport.user, {
+    id: user._id,
+    version: user.authVersion,
+  });
+  assert.equal(stored.value, undefined);
+  await agent.get('/session').expect(200, { id: login.body.id });
+  await request(app).get('/profile').expect(401);
+  await request(app).get('/profile').set('Cookie', cookie(initial)).expect(401);
+  const { body } = await agent.get('/profile').expect(200);
+  assert.equal(body.username, user.username);
+  assert.equal(body.email, user.email);
+  assert.equal(body.hash, undefined);
+  user.authVersion = '4';
   await agent.get('/profile').expect(401);
 });
 
-test('Session should have proper cookie configuration', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
-  const response = await agent.get('/session-info').expect(200);
-
-  assert.ok(response.body.cookie);
-  assert.strictEqual(response.body.cookie.httpOnly, true);
-  assert.strictEqual(response.body.cookie.secure, false); // Test environment
-  assert.ok(response.body.cookie.maxAge || response.body.cookie._expires);
-});
-
-test('Session regeneration should work', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
-  // Set initial session
-  const initialResponse = await agent.get('/set-session').expect(200);
-
-  const oldSessionId = initialResponse.body.sessionId;
-
-  // Regenerate session
-  const regenerateResponse = await agent
-    .post('/regenerate-session')
-    .expect(200);
-
-  assert.strictEqual(regenerateResponse.body.success, true);
-  assert.strictEqual(regenerateResponse.body.oldSessionId, oldSessionId);
-  assert.notStrictEqual(regenerateResponse.body.newSessionId, oldSessionId);
-
-  // Verify session data persists after regeneration
-  const getResponse = await agent.get('/get-session').expect(200);
-
-  assert.strictEqual(
-    getResponse.body.sessionId,
-    regenerateResponse.body.newSessionId
-  );
-});
-
-test('Session save should work explicitly', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
-  const response = await agent
-    .post('/update-session')
-    .send({ key: 'customData', value: 'custom-value' })
-    .expect(200);
-
-  assert.strictEqual(response.body.success, true);
-
-  // Verify data was saved
-  const getResponse = await agent.get('/get-session').expect(200);
-
-  // Note: customData won't be in get-session response as it's not explicitly returned,
-  // but the session save operation should have succeeded
-  assert.ok(getResponse.body.sessionId);
-});
-
-test('Session with custom configuration should work', async () => {
-  const customConfig = {
-    cookie: {
-      maxAge: 60000, // 1 minute
-      secure: false,
-      httpOnly: true,
-    },
-    resave: true,
-    saveUninitialized: true,
-  };
-
-  const app = createTestApp(customConfig);
-  const agent = request.agent(app);
-
-  const response = await agent.get('/session-info').expect(200);
-
-  assert.ok(
-    response.body.cookie.maxAge === 60000 || response.body.cookie._expires
-  );
-  assert.strictEqual(response.body.cookie.httpOnly, true);
-});
-
-test('Session store should handle file operations', async () => {
-  const app = createTestApp();
-  const agent = request.agent(app);
-
-  // Create session
-  const response = await agent.get('/set-session').expect(200);
-
-  const sessionId = response.body.sessionId;
-
-  // Check if session file was created
-  const _sessionFile = path.join(tempSessionDir, sessionId + '.json');
-
-  // Give it a moment for file to be written
-  await new Promise((resolve) => setTimeout(resolve, 100));
-
-  // Note: In a real test environment, you might want to check if the file exists
-  // For this mock test, we'll just verify the session works
-  assert.ok(sessionId);
-});
-
-test('Concurrent sessions should be independent', async () => {
-  const app = createTestApp();
-
-  // Create multiple agents (simulating different browsers/clients)
-  const agent1 = request.agent(app);
-  const agent2 = request.agent(app);
-  const agent3 = request.agent(app);
-
-  // Each agent logs in as different user
-  await agent1
-    .post('/login')
-    .send({ username: 'testuser', password: 'password123' });
-
-  // Agent 2 and 3 don't log in
-
-  // Verify agent 1 is authenticated
-  const profile1 = await agent1.get('/profile').expect(200);
-  assert.strictEqual(profile1.body.user.username, 'testuser');
-
-  // Verify agent 2 and 3 are not authenticated
-  await agent2.get('/profile').expect(401);
-  await agent3.get('/profile').expect(401);
-});
-
-test('Session should handle malformed session data gracefully', async () => {
-  const app = createTestApp();
-
-  // This test verifies that the session middleware handles edge cases
-  // In a real scenario, you might corrupt a session file and test recovery
-
-  const response = await request(app).get('/get-session').expect(200);
-
-  // Should get a new session even if no prior session exists
-  assert.ok(response.body.sessionId);
-  assert.strictEqual(response.body.hasSession, true);
-});
-
-// Cleanup after tests
-test.after(async () => {
-  // Clean up temporary session directory
-  try {
-    if (fs.existsSync(tempSessionDir)) {
-      const files = fs.readdirSync(tempSessionDir);
-      for (const file of files) {
-        fs.unlinkSync(path.join(tempSessionDir, file));
-      }
-      fs.rmdirSync(tempSessionDir);
-    }
-  } catch (_err) {
-    // Ignore cleanup errors in tests
-  }
+test('logout removes the authenticated row and invalidates the previous cookie', async (t) => {
+  const { agent, app, pool } = createApp(t);
+  const login = await agent.post('/login').send(credentials).expect(200);
+  await agent.get('/profile').expect(200);
+  await agent.post('/logout').expect(204);
+  assert.equal(pool.rows.has(login.body.id), false);
+  await agent.get('/profile').expect(401);
+  await request(app).get('/profile').set('Cookie', cookie(login)).expect(401);
 });
