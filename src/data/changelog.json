@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-22",
+    "category": "feature",
+    "description": "Added per-track audio conversion progress display in the footer player.",
+    "hash": "44b4dc2353202b5f781403ee0b8ddb9dbbbda1c8",
+    "commitMessage": "Show per-track audio conversion progress and share the footer player (#493)\n\n- Use Gothic Precision dialogs for upload, review and conversion, with a single track sequence and a completion summary.\n- Reuse footer controls and list highlights for private recordings on desktop and mobile.\n- Align the headphones badge and filter playback options using album availability.\n- Cover conversion, private playback and Spotify handoff with regression tests."
+  },
+  {
+    "date": "2026-12-22",
     "category": "fix",
     "description": "Fixed uploading private audio files reliably without errors.",
     "hash": "e58edaaecca4a028011e016125e314b3ad5b57cf",
