@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-22",
+    "category": "fix",
+    "description": "Fixed uploading private audio files reliably without errors.",
+    "hash": "e58edaaecca4a028011e016125e314b3ad5b57cf",
+    "commitMessage": "Upload private audio in 8 MiB chunks to fit proxy limits (#492)\n\n* Upload private audio in 8 MiB chunks to fit proxy limits\n\n- Split ZIPs and individual recordings into sequential requests while tracking progress across the selection.\n- Retry temporary failures without duplicating bytes and clear abandoned transfers.\n- Check ownership, chunk order and size before accepting files for review.\n- Cover interrupted transfers, access controls and retries in server and browser tests.\n\n* Distinguish Express raw body parsing from database queries\n\n- Track the Express module binding so the SQL scanner skips the audio chunk body parser.\n- Verify that database raw calls still require coverage when a parameter shadows the Express binding."
+  },
+  {
+    "date": "2026-12-22",
     "category": "ui",
     "description": "Audio uploads now show progress and menus have a consistent look.",
     "hash": "8abe7cdcd52b35cc18698e4d10353d73658c1462",
