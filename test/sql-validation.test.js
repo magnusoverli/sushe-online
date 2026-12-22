@@ -32,6 +32,24 @@ test('extracts raw, prepared and local query calls without evaluating dynamic ex
   );
 });
 
+test('Express raw body parsers are not SQL calls, even next to real raw queries', () => {
+  const calls = extractCalls(
+    `
+    const express = require('express');
+    express.raw({ type: 'application/octet-stream', limit: CHUNK_BYTES });
+    db.raw({ text: 'SELECT 1' });
+    function load(express) {
+      return express.raw(buildSql(), params);
+    }
+  `,
+    'fixture.js'
+  );
+  assert.deepEqual(
+    calls.map((call) => call.sql ?? call.expression),
+    ['SELECT 1', 'express.raw(buildSql(), params)']
+  );
+});
+
 test('a query replacing a forwarding adapter in the same file needs coverage', () => {
   const allowed = { 'fixture.js': ['client.query(sql, args)'] };
   const original = extractCalls('client.query(sql, args)', 'fixture.js');

@@ -4,13 +4,17 @@ const { join, posix, sep } = require('node:path');
 const { USER_SELECT_COLUMNS } = require('../../db/schema/users');
 
 const roots = ['db', 'services', 'routes', 'middleware', 'utils', 'config'];
+const EXPRESS_MODULE = Symbol('express');
 const utility =
   /^\s*(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE|SET|SHOW|LISTEN|GRANT|REVOKE|CREATE|ALTER|DROP|REASSIGN|COPY)\b/i;
 
 function literal(node, bindings) {
   if (node?.type === 'Literal' && typeof node.value === 'string')
     return node.value;
-  if (node?.type === 'Identifier') return bindings.get(node.name);
+  if (node?.type === 'Identifier') {
+    const value = bindings.get(node.name);
+    return typeof value === 'string' ? value : undefined;
+  }
   if (node?.type !== 'TemplateLiteral') return;
   let sql = node.quasis[0].value.cooked;
   for (const [index, expression] of node.expressions.entries()) {
@@ -19,6 +23,16 @@ function literal(node, bindings) {
     sql += value + node.quasis[index + 1].value.cooked;
   }
   return sql;
+}
+
+function constantBinding(init, bindings) {
+  if (
+    init?.type === 'CallExpression' &&
+    init.callee.name === 'require' &&
+    init.arguments[0]?.value === 'express'
+  )
+    return EXPRESS_MODULE;
+  return literal(init, bindings);
 }
 
 function property(object, key) {
@@ -36,6 +50,9 @@ function describeCall(node, file, bindings) {
       : callee.name;
   const adapter = ['executeQuery', 'executeQueryable'].includes(name);
   if (!adapter && !['query', 'raw'].includes(name)) return;
+  // Express's raw body parser shares its method name with database clients.
+  if (name === 'raw' && bindings.get(callee.object?.name) === EXPRESS_MODULE)
+    return;
   let [text, values, options] = adapter ? args.slice(1) : args;
   if (text?.type === 'ObjectExpression') {
     options = text;
@@ -80,7 +97,7 @@ function extractCalls(code, file) {
         if (id.type === 'Identifier')
           bindings.set(
             id.name,
-            node.kind === 'const' ? literal(init, bindings) : undefined
+            node.kind === 'const' ? constantBinding(init, bindings) : undefined
           );
       }
     }
