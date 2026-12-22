@@ -72,6 +72,7 @@ function createSpotifyComponents(deps) {
     <div id="albumContextMenuHeader" class="hidden px-4 pt-1 pb-2 mb-1 text-xs font-medium text-faint border-b border-gray-700 whitespace-nowrap select-none"></div>
     ${menuItem({ id: 'editAlbumOption', action: 'edit', icon: 'fa-edit', label: 'Edit details' })}
     ${menuItem({ id: 'playAlbumOption', icon: 'fa-play', label: 'Play album', hasSubmenu: true })}
+    ${menuItem({ id: 'myAudioOption', icon: 'fa-headphones', label: '<span id="myAudioLabel">Add audio files</span>' })}
     ${menuItem({ id: 'moveAlbumOption', icon: 'fa-arrow-right', label: 'Move to list', hasSubmenu: true })}
     ${menuItem({ id: 'copyAlbumOption', icon: 'fa-copy', label: 'Copy to list', hasSubmenu: true })}
     ${menuItem({ id: 'disqualifyAlbumOption', action: 'disqualification', icon: 'fa-ban', label: '<span id="disqualifyAlbumText">Disqualify from ranking</span>', hoverColor: 'hover:text-danger', hidden: true, iconColor: 'text-danger' })}

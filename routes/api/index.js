@@ -283,6 +283,7 @@ module.exports = (app, deps) => {
   require('./groups')(app, sharedDeps);
   require('./lists')(app, sharedDeps);
   require('./listening-room-shares')(app, sharedDeps);
+  require('./my-audio')(app, sharedDeps);
   require('./search')(app, sharedDeps);
   require('./track-picks')(app, sharedDeps);
   require('./password-reset')(app, sharedDeps);

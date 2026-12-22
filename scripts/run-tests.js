@@ -11,6 +11,7 @@ const integrationTests = [
   'test/integration/group-constraints.test.js',
   'test/integration/list-write-efficiency.test.js',
   'test/integration/listening-room-shares.test.js',
+  'test/integration/my-audio.test.js',
   'test/integration/oauth-refresh.test.js',
   'test/integration/password-reset-cooldowns.test.js',
   'test/integration/api-contracts.test.js',

@@ -63,7 +63,7 @@ function renderRow(row, model) {
         ? `<button type="button" class="tp-row-play" data-tp-play="${name}" aria-label="Play ${name}" tabindex="-1"><span class="tp-row-number">${escapeHtml(row.number)}</span><i class="fas fa-play" aria-hidden="true"></i></button>`
         : `<span class="tp-row-play"><span class="tp-row-number">${escapeHtml(row.number)}</span></span>`
     }
-    <span class="tp-name-wrap tp-row-name"><span class="tp-row-title">${name}</span>${picked ? eqFor(model, row.title) : ''}</span>
+    <span class="tp-name-wrap tp-row-name"><span class="tp-row-title">${name}</span>${model.localTitles?.has(row.title) ? `<button type="button" data-tp-local="${name}" aria-label="Play ${name} in SuShe" title="Play in SuShe"><i class="fas fa-headphones"></i></button>` : ''}${picked ? eqFor(model, row.title) : ''}</span>
     ${row.duration ? `<span class="tp-row-duration">${escapeHtml(row.duration)}</span>` : ''}
     <span class="tp-chips">${TRACK_PICK_SLOTS.map((slot) => renderChip(row, slot, model)).join('')}</span>
   </div>`;

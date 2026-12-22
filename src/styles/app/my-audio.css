@@ -1,0 +1,203 @@
+.ma-dialog,
+.my-audio-player {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  color: var(--text);
+  color-scheme: dark;
+  font-size: 14px;
+}
+.ma-dialog {
+  margin: auto;
+  padding: 20px;
+  width: min(560px, 94vw);
+  max-height: 85dvh;
+  border-radius: 8px;
+  overflow: auto;
+}
+.ma-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+.ma-dialog header,
+.ma-dialog footer,
+.ma-dialog .ma-item,
+.my-audio-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ma-dialog h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.ma-dialog h3 {
+  font-size: 16px;
+  margin-top: 24px;
+}
+.ma-dialog :is(p, small),
+.my-audio-player small {
+  color: var(--text-muted);
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.ma-dialog small {
+  font-size: 12px;
+}
+.ma-dialog input:not([type='checkbox']),
+.ma-dialog button,
+.my-audio-player button {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px;
+  min-width: 0;
+  color: inherit;
+}
+.ma-dialog button,
+.my-audio-player button {
+  cursor: pointer;
+  min-height: 40px;
+}
+.ma-dialog button:hover,
+.my-audio-player button:hover {
+  background: var(--border);
+}
+.ma-dialog .ma-primary {
+  background: var(--text-strong);
+  color: var(--surface-1);
+}
+.ma-dialog .ma-primary:hover {
+  background: var(--text);
+}
+.ma-dialog header button,
+.my-audio-player button {
+  min-width: 40px;
+}
+.ma-dialog input:not([type='checkbox']),
+.ma-dialog progress {
+  width: 100%;
+  margin: 4px 0 10px;
+}
+.ma-dialog .ma-item {
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ma-dialog .ma-item small {
+  flex-shrink: 0;
+  margin: 0;
+}
+.ma-dialog .ma-drop {
+  display: block;
+  border: 1px dashed var(--text-muted);
+  padding: 16px;
+  border-radius: 6px;
+}
+.ma-dialog [role='alert'] {
+  color: var(--palette-orange-400);
+  position: sticky;
+  top: 0;
+  background: inherit;
+}
+.ma-review-row {
+  display: grid;
+  grid-template-columns: 58px 58px 1fr;
+  column-gap: 8px;
+}
+.ma-review-row small {
+  grid-column: 1/-1;
+  margin: 4px 0;
+}
+.my-audio-player {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+}
+.my-audio-player div {
+  flex: 1;
+  min-width: 0;
+}
+.my-audio-player strong,
+.my-audio-player small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+.my-audio-player audio {
+  width: 50%;
+  height: 44px;
+}
+.my-audio-player button:disabled {
+  opacity: 0.4;
+}
+.with-my-audio #albumContainer {
+  padding-bottom: 100px;
+}
+@media (max-width: 650px) {
+  .my-audio-player {
+    flex-wrap: wrap;
+  }
+  .my-audio-player audio {
+    width: 100%;
+    order: 1;
+  }
+  .with-my-audio #albumContainer {
+    padding-bottom: 160px;
+  }
+}
+[data-my-audio][hidden] {
+  display: none !important;
+}
+[data-my-audio] {
+  padding: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+[data-tp-local] {
+  padding: 4px;
+}
+html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+@media (max-width: 650px) {
+  html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
+    bottom: calc(134px + env(safe-area-inset-bottom));
+  }
+}
+.ma-dialog input::file-selector-button {
+  padding: 6px 10px;
+  background: var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  margin-right: 8px;
+  cursor: pointer;
+}
+.ma-dialog [data-library] {
+  border: none;
+  background: transparent;
+  padding-left: 0;
+  color: var(--text-muted);
+}
+.ma-dialog .ma-drop {
+  cursor: pointer;
+}
+.ma-dialog .ma-drop:focus-within,
+.ma-dialog .ma-drop:hover {
+  border-color: var(--text);
+}
+.ma-dialog :is(h2, h3) {
+  font-family: var(--font-display);
+}
+.ma-dialog h2 {
+  font-size: 24px;
+}
+.ma-dialog h3 {
+  font-size: 19px;
+}

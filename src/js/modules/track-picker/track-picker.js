@@ -1,3 +1,4 @@
+import { findRecording, playAudio } from '../my-audio/player.js';
 /**
  * Track picker: choose an album's first (I) and second (II) track.
  *
@@ -82,6 +83,11 @@ export function createTrackPicker(deps = {}) {
       variant: session.variant,
       status: session.status,
       rows,
+      localTitles: new Set(
+        rows
+          .filter((row) => findRecording(item.album_id, row.title))
+          .map((row) => row.title)
+      ),
       picks,
       rawPicks,
       nowPlaying: getNowPlaying(item, [picks.primary, picks.secondary]),
@@ -223,11 +229,15 @@ export function createTrackPicker(deps = {}) {
 
   function handleClick(event) {
     const target = event.target.closest(
-      '[data-tp-pick], [data-tp-clear], [data-tp-swap], [data-tp-play], [data-tp-close], [data-tp-retry]'
+      '[data-tp-local], [data-tp-pick], [data-tp-clear], [data-tp-swap], [data-tp-play], [data-tp-close], [data-tp-retry]'
     );
     if (!target || target.disabled) return;
     event.stopPropagation();
     const { dataset } = target;
+    if (dataset.tpLocal) {
+      playAudio(findItem()?.album_id, dataset.tpLocal);
+      return;
+    }
     if (dataset.tpPick) {
       pick(target.closest('[data-tp-row]').dataset.tpRow, dataset.tpPick);
     } else if (dataset.tpClear) {

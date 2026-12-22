@@ -3,6 +3,7 @@
  *
  * Shows the locked placeholder view until the list is revealed, then the list.
  */
+import { initializeAudio } from './modules/my-audio/player.js';
 import { escapeHtml } from './utils/html-utils.js';
 import { readPageData } from './modules/page-data.js';
 import { createAggregateListApi } from './aggregate-list/api.js';
@@ -33,6 +34,7 @@ export async function loadAggregateList({ container, api }) {
 const { year, csrfToken } = readPageData();
 const container = document.getElementById('aggregateListContent');
 if (container && year) {
+  initializeAudio();
   loadAggregateList({
     container,
     api: createAggregateListApi({ year, csrfToken }),

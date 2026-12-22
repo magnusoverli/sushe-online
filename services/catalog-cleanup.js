@@ -6,6 +6,8 @@ const DEFAULT_MIN_AGE_DAYS = 90;
 const MAX_MIN_AGE_DAYS = 3650;
 const DEFAULT_SAMPLE_LIMIT = 8;
 const REFERENCE_CHECKS = {
+  audio_tracks:
+    'SELECT 1 FROM audio_tracks audio WHERE audio.album_id = a.album_id',
   list_items: 'SELECT 1 FROM list_items li WHERE li.album_id = a.album_id',
   recommendations:
     'SELECT 1 FROM recommendations r WHERE r.album_id = a.album_id',

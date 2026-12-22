@@ -1,3 +1,4 @@
+import { playAudio, stopAudio } from '../modules/my-audio/player.js';
 /**
  * Music playback service utilities.
  * Handles opening albums/tracks in music apps, fetching Spotify Connect
@@ -143,7 +144,13 @@ function getPlaybackLookupEndpoint(service, type) {
  * @param {Function} showToast - Function to show toast notifications
  * @returns {Promise<void>}
  */
-export async function openInMusicApp(service, type, params, showToast) {
+export async function openInMusicApp(
+  service,
+  type,
+  params,
+  showToast,
+  fallback = playAudio
+) {
   const queryParts = [
     `artist=${encodeURIComponent(params.artist)}`,
     `album=${encodeURIComponent(params.album)}`,
@@ -174,11 +181,17 @@ export async function openInMusicApp(service, type, params, showToast) {
       throw new Error('Invalid response', { cause: _e });
     }
 
+    if (
+      (r.status === 404 || (r.ok && !data.id && !data.error)) &&
+      fallback(params.albumId, params.track)
+    )
+      return;
     if (!r.ok) {
       throw new Error(data.error || 'Request failed');
     }
 
     if (data.id) {
+      stopAudio();
       if (service === 'spotify') {
         openSpotifyAppWithFallback(type, data.id);
       } else if (service === 'tidal') {

@@ -1,3 +1,4 @@
+import { recordings } from '../my-audio/player.js';
 import { escapeHtml, escapeHtmlAttr } from '../../utils/html-utils.js';
 import { formatReleaseDate } from '../../utils/date-utils.js';
 import { getDisplayCoverSources } from '../album-display/cover-parts.js';
@@ -68,6 +69,8 @@ ${buildGothicActionHeadHtml(album)}
             <i class="fas fa-music mr-3 text-gray-400"></i>Pick tracks
           </button>
 
+          ${album.album_id ? `<button data-action="my-audio" class="w-full text-left py-3 px-4"><i class="fas fa-headphones mr-3 text-gray-400"></i>${recordings(album.album_id).length ? 'Manage audio files' : 'Add audio files'}</button>` : ''}
+          ${recordings(album.album_id).length ? '<button data-action="play-local" class="w-full text-left py-3 px-4"><i class="fas fa-play mr-3 text-gray-400"></i>Play in SuShe</button>' : ''}
           <!-- Expandable Play Section -->
           <div class="play-section">
             <button data-action="play-toggle"

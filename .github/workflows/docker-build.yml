@@ -173,6 +173,7 @@ jobs:
       - &server
         name: Start application server
         run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
           npm run build
           node index.js &
           if [[ -n "$SECOND_APP_URL" ]]; then

@@ -125,6 +125,14 @@ function renderIntegrationsCategory(data) {
         )
     ) +
     group(
+      'My Audio',
+      row(
+        'Private recordings',
+        'Manage your uploads and storage',
+        action('myAudioSettings', 'Manage', false, 'Manage My Audio')
+      )
+    ) +
+    group(
       'Listening data',
       row(
         data.spotifyAuth ? 'Spotify and your lists' : 'Your lists',

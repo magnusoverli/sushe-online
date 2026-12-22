@@ -1,3 +1,4 @@
+import { playAudio } from '../my-audio/player.js';
 import { buildAlbumActionMenuHtml } from './album-actions-menu-template.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 import { createMobileListSelectionActions } from './album-actions-list-selection.js';
@@ -133,12 +134,29 @@ export function createMobileAlbumActions(deps = {}) {
     const deviceList = actionSheet.querySelector('[data-device-list]');
     const moveBtn = actionSheet.querySelector('[data-action="move"]');
 
+    actionSheet
+      .querySelector('[data-action="my-audio"]')
+      ?.addEventListener('click', async () => {
+        close();
+        const { openAudio } = await import('../my-audio/dialog.js');
+        openAudio(album);
+      });
+    actionSheet
+      .querySelector('[data-action="play-local"]')
+      ?.addEventListener('click', () => {
+        close();
+        playAudio(album.album_id);
+      });
     let isPlayExpanded = false;
     let devicesLoaded = false;
 
     // Toggle play options expansion
     const togglePlayOptions = async () => {
       if (!hasAnyService) {
+        if (playAudio(album.album_id)) {
+          close();
+          return;
+        }
         showToast('No music service connected', 'error');
         return;
       }

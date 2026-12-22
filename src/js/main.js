@@ -3,9 +3,12 @@
 import './modules/app-page-data.js';
 import { isMobileViewport, onViewportChange } from './utils/viewport.js';
 import './app.js';
+import { initializeAudio } from './modules/my-audio/player.js';
 import { scheduleDeferredStartup } from './modules/post-render-scheduler.js';
 import { stateEvents } from './modules/state-events.js';
 import { getCurrentUser } from './modules/app-state.js';
+
+initializeAudio();
 
 /**
  * Determine which sidebar widget to show based on user's music service preference

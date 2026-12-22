@@ -90,6 +90,7 @@ export interface AlbumsRow {
   availability_resolution_version: number;
   manual_identity_alias: boolean;
   candidate_xid: string | null;
+  tracks_contributed: boolean;
 }
 
 export interface ArtistImagesRow {
@@ -111,6 +112,26 @@ export interface ArtistServiceAliasesRow {
   created_at: Date | null;
   updated_at: Date | null;
   last_used_at: Date | null;
+}
+
+export interface AudioRemovalsRow {
+  id: string;
+}
+
+export interface AudioSettingsRow {
+  singleton: boolean;
+  quota_mb: number;
+}
+
+export interface AudioTracksRow {
+  id: string;
+  user_id: string;
+  album_id: string;
+  disc: number;
+  position: number;
+  title: string;
+  duration_ms: number;
+  bytes: number;
 }
 
 export interface ExtensionTokensRow {
