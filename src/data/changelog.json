@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-22",
+    "category": "ui",
+    "description": "Audio uploads now show progress and menus have a consistent look.",
+    "hash": "8abe7cdcd52b35cc18698e4d10353d73658c1462",
+    "commitMessage": "Show audio upload progress and unify context menu styling (#491)\n\n- Reuse the transfer tracker for My Audio and distinguish uploading, reading and conversion.\n- Cancel disconnected uploads and release their slots so users can retry immediately.\n- Apply shared typography and spacing to menu actions and submenu triggers.\n- Cover upload progress, cancellation, stalled transfers and menu consistency in browser tests."
+  },
+  {
+    "date": "2026-12-22",
     "category": "feature",
     "description": "Added private audio playback for albums missing from streaming services.",
     "hash": "5f69ce0589f24cb1b49d4c2922be2faa69c11bf9",
