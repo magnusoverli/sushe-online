@@ -1,0 +1,135 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { promisify } = require('node:util');
+const { execFile } = require('node:child_process');
+const { mkdtemp, readdir, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { setTimeout: wait } = require('node:timers/promises');
+const { Pool } = require('pg');
+const express = require('express');
+const request = require('supertest');
+const { PgDatastore } = require('../../db/postgres');
+const { createAudioRepository } = require('../../db/repositories/my-audio');
+const register = require('../../routes/api/my-audio');
+
+test('private uploads isolate users while confirmed metadata fills only empty tracklists', async (t) => {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const db = new PgDatastore(pool);
+  const repo = createAudioRepository(db);
+  const root = await mkdtemp(join(tmpdir(), 'my-audio-'));
+  const [owner, other, albumId] = [randomUUID(), randomUUID(), randomUUID()];
+  const app = express();
+  app.use(express.json());
+  const ensureAuthAPI = (req, res, next) => {
+    req.user = { _id: req.get('fixture') || owner };
+    next();
+  };
+  const logger = { warn() {} };
+  const audio = register(app, { app, db, root, ensureAuthAPI, logger });
+  t.after(async () => {
+    clearInterval(audio);
+    await pool.query('DELETE FROM users WHERE _id=ANY($1)', [[owner, other]]);
+    await pool.query('DELETE FROM albums WHERE album_id=$1', [albumId]);
+    await pool.end();
+    await rm(root, { recursive: true, force: true });
+  });
+  for (const id of [owner, other])
+    await pool.query(
+      "INSERT INTO users (_id,email,username,hash,role,approval_status) VALUES ($1,$2,$1,'unused','user','approved')",
+      [id, id + '@audio.test']
+    );
+  await pool.query(
+    "INSERT INTO albums(album_id,artist,album) VALUES ($1,'An artist','An album')",
+    [albumId]
+  );
+
+  const api = request(app);
+  const base = '/api/my-audio';
+  const path = join(root, 'source.flac');
+  await promisify(execFile)('ffmpeg', [
+    '-v',
+    'error',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=duration=1',
+    '-metadata',
+    'title=Embedded',
+    '-metadata',
+    'track=2/8',
+    path,
+  ]);
+  const stage = () =>
+    api
+      .post(base + '/uploads')
+      .query({ albumId })
+      .attach('files', path);
+  const preview = (await stage().expect(200)).body;
+  assert.equal(preview.items[0].title, 'Embedded');
+  assert.equal(preview.items[0].position, 2);
+  assert.equal(preview.items[0].source, undefined);
+  const url = base + '/uploads/' + preview.id;
+  const body = {
+    publish: true,
+    rows: [{ index: 0, title: 'Confirmed', disc: 1, position: 1 }],
+  };
+  await api.post(url).set('fixture', other).send(body).expect(404);
+  await api.post(url).send(body).expect(202);
+  const shared = (await repo.album(albumId)).tracks;
+  assert.deepEqual(shared, [
+    { name: 'Confirmed', length: 1000, disc: 1, number: 1 },
+  ]);
+  assert.equal(await repo.contribute(albumId, []), false);
+  const first = await finished();
+  const trackUrl = base + '/tracks/' + first.id;
+  await api.get(trackUrl).set('fixture', other).expect(404);
+  await api.delete(trackUrl).set('fixture', other).expect(404);
+  assert.deepEqual((await api.get(base).set('fixture', other)).body.tracks, []);
+  await api
+    .put(base + '/settings')
+    .send({ quota: 0 })
+    .expect(403);
+  await api
+    .get(trackUrl)
+    .expect('Content-Type', /audio\/mp4/)
+    .expect('Cache-Control', /no-store/)
+    .expect(200);
+  const second = (await stage()).body;
+  await api
+    .post(base + '/uploads/' + second.id)
+    .send(body)
+    .expect(409);
+  await api
+    .post(base + '/uploads/' + second.id)
+    .send({ ...body, publish: false })
+    .expect(202);
+  const replacement = await finished();
+  const large = { ...replacement, bytes: 2147483647, duration: 1000 };
+  assert.notEqual(replacement.id, first.id);
+  await api.get(trackUrl).expect(404);
+  assert.deepEqual((await repo.album(albumId)).tracks, shared);
+  for (const position of [2, 3, 4])
+    assert.equal(
+      await repo.save(owner, albumId, { ...large, id: randomUUID(), position }),
+      position < 4
+    );
+  await pool.query('DELETE FROM users WHERE _id=$1', [owner]);
+  assert.deepEqual(await repo.library(owner), []);
+  await repo.cleanup((id) => rm(join(root, id + '.m4a'), { force: true }));
+  assert.deepEqual(await readdir(root), ['source.flac']);
+
+  async function finished() {
+    for (let n = 0; n < 100; n++) {
+      const { job, tracks } = (await api.get(base)).body;
+      if (job.status === 'done') {
+        assert.deepEqual(job.errors, []);
+        assert.equal(tracks.length, 1);
+        return tracks[0];
+      }
+      await wait(50);
+    }
+    assert.fail('Conversion did not finish');
+  }
+});

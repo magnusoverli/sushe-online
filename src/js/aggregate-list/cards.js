@@ -1,6 +1,7 @@
 /**
  * Aggregate list card markup (revealed cards and pre-reveal placeholders).
  */
+import { audioButton } from '../modules/my-audio/player.js';
 import { escapeHtml } from '../utils/html-utils.js';
 
 const MEDAL_CLASSES = { 1: 'gold', 2: 'silver', 3: 'bronze' };
@@ -75,7 +76,7 @@ export function gothicRowInnerHtml(album, { delta = 0 } = {}) {
     '</div>' +
     `<div class="agg-cover">${coverHtml(album)}</div>` +
     '<div class="agg-body">' +
-    `<h3 class="agg-title">${escapeHtml(album.album || 'Unknown Album')}</h3>` +
+    `<h3 class="agg-title">${escapeHtml(album.album || 'Unknown Album')} ${audioButton(album.albumId)}</h3>` +
     `<div class="agg-artist">${escapeHtml(album.artist || 'Unknown Artist')}</div>` +
     `<div class="agg-meta">${gothicMetaHtml(album, average)}</div>` +
     `<div class="agg-voters">${gothicVotersHtml(album)}</div>` +

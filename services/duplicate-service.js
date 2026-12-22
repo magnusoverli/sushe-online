@@ -1231,6 +1231,16 @@ function createDuplicateService(deps = {}) {
       [keepAlbumId, deleteAlbumId]
     );
 
+    await client.query(
+      // Keep both editions when the same listener has overlapping recordings.
+      `UPDATE audio_tracks src SET album_id=$1,
+         disc=src.disc + COALESCE((
+           SELECT max(dst.disc) FROM audio_tracks dst
+           WHERE dst.album_id=$1 AND dst.user_id=src.user_id
+         ),0)
+       WHERE src.album_id=$2`,
+      [keepAlbumId, deleteAlbumId]
+    );
     const deleteResult = await client.query(
       `DELETE FROM albums WHERE album_id = $1`,
       [deleteAlbumId]

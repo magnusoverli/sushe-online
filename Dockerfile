@@ -45,7 +45,7 @@ RUN apt-get update \
     && . /etc/os-release \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends postgresql-client-19 \
+    && apt-get install -y --no-install-recommends ffmpeg postgresql-client-19 \
     && apt-get purge -y --auto-remove curl gnupg \
     && rm -rf /var/lib/apt/lists/* /usr/share/doc /usr/share/man
 
@@ -99,8 +99,8 @@ LABEL org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.version="${VERSION}"
 
 ENV NODE_ENV=production
-RUN mkdir -p /app/data /app/logs /recovery/uploads && \
-    chown node:node /app/data /app/logs /recovery/uploads
+RUN mkdir -p /app/data /app/logs /audio /recovery/uploads && \
+    chown node:node /app/data /app/logs /audio /recovery/uploads
 
 # Node.js runtime optimizations
 # - max-old-space-size: V8 heap limit (1GB)

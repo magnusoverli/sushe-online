@@ -18,6 +18,7 @@ services:
       - BASE_URL=${BASE_URL:-http://localhost:3000}
       - PORT=3000
       - DATA_DIR=/app/data
+      - AUDIO_DIR=/audio
       - DATABASE_URL=postgres://postgres:example@localhost/sushe?host=/var/run/postgresql
       # Spotify API credentials - get from https://developer.spotify.com/dashboard
       - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-}
@@ -43,6 +44,7 @@ services:
       - CHOKIDAR_USEPOLLING=true
       - CHOKIDAR_INTERVAL=1000
     volumes:
+      - sushe-audio-local:/audio
       # Mount source code for live development
       - .:/app
       # Exclude node_modules - use container's version
@@ -85,6 +87,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  sushe-audio-local:
   sushe-data-local:
   postgres-data-local:
   postgres-socket-local:

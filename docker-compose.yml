@@ -17,6 +17,7 @@ services:
       - BASE_URL=${BASE_URL}
       - PORT=3000
       - DATA_DIR=/app/data
+      - AUDIO_DIR=/audio
       - SUSHE_PG19_CUTOVER_ID=${SUSHE_PG19_CUTOVER_ID:-}
       - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
       - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET}
@@ -46,6 +47,7 @@ services:
       - APP_PREWARM_COVERS_LIMIT=${APP_PREWARM_COVERS_LIMIT:-5000}
       - DATABASE_URL=postgres://postgres:example@/sushe?host=/var/run/postgresql
     volumes:
+      - sushe-audio:/audio
       - sushe-data:/app/data
       - postgres-socket:/var/run/postgresql
     tmpfs:
@@ -121,6 +123,7 @@ services:
       -c max_connections=100
 
 volumes:
+  sushe-audio:
   sushe-data:
     external: true
     name: ${SUSHE_APP_VOLUME:-sushe-online_sushe-data}

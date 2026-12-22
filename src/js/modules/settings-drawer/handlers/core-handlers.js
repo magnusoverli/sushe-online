@@ -149,6 +149,12 @@ export function createSettingsCoreHandlers(deps = {}) {
         });
       });
 
+    doc
+      .getElementById('myAudioSettings')
+      ?.addEventListener('click', async () => {
+        const { openAudio } = await import('../../my-audio/dialog.js');
+        openAudio();
+      });
     const musicServiceSelect = doc.getElementById('musicServiceSelect');
     if (musicServiceSelect) {
       musicServiceSelect.addEventListener('change', (e) => {

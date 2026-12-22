@@ -1,3 +1,4 @@
+import { recordings } from './my-audio/player.js';
 /**
  * Album Context Menu Module
  *
@@ -50,6 +51,7 @@ import { getCurrentUser as getAppCurrentUser } from './app-state.js';
 const SINGLE_ALBUM_OPTION_IDS = [
   'editAlbumOption',
   'playAlbumOption',
+  'myAudioOption',
   'disqualifyAlbumOption',
   'recommendAlbumOption',
   'adminMenuDivider',
@@ -306,6 +308,19 @@ export function createAlbumContextMenu(deps = {}) {
 
     toggleOption('editAlbumOption', true);
     toggleOption('playAlbumOption', true);
+    toggleOption('myAudioOption', !!album.album_id);
+    const audio = document.getElementById('myAudioOption');
+    const label = document.getElementById('myAudioLabel');
+    if (label)
+      label.textContent = recordings(album.album_id).length
+        ? 'Manage audio files'
+        : 'Add audio files';
+    if (audio)
+      audio.onclick = async () => {
+        hideAllContextMenus();
+        const { openAudio } = await import('./my-audio/dialog.js');
+        openAudio(album);
+      };
     toggleOption('adminMenuDivider', isAdmin);
     toggleOption('reidentifyAlbumOption', isAdmin);
 

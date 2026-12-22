@@ -75,7 +75,8 @@
     "pg-connection-string": "^2.14.1",
     "pino": "^10.4.0",
     "sharp": "^0.35.5",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

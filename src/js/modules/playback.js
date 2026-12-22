@@ -1,3 +1,4 @@
+import { playAudio, recordings } from './my-audio/player.js';
 /**
  * Playback Module
  *
@@ -96,6 +97,14 @@ export function createPlayback(deps = {}) {
 
     // Build menu items
     let menuItems = [];
+    const localId =
+      options.albumId ??
+      findAlbumByIdentity?.(getContextAlbumSelection().albumId)?.album
+        ?.album_id;
+    if (recordings(localId).length)
+      menuItems.push(
+        '<button class="w-full text-left px-4 py-2 text-sm" data-play-action="my-audio"><i class="fas fa-headphones mr-2"></i>Play in SuShe</button>'
+      );
 
     // Add "Open in [Service]" option based on user's preference/connected service
     if (primaryService === 'qobuz') {
@@ -190,6 +199,7 @@ export function createPlayback(deps = {}) {
         submenu.classList.add('hidden');
         playOption?.classList.remove('bg-gray-700', 'text-white');
 
+        if (action === 'my-audio') playAudio(localId);
         if (action === 'open-app') {
           onOpenApp();
         } else if (action === 'spotify-device' && deviceId) {
@@ -223,6 +233,7 @@ export function createPlayback(deps = {}) {
       playOptionId: 'playRecommendationOption',
       contextMenuId: 'recommendationContextMenu',
       ...menuOptions,
+      albumId: album.album_id,
       onOpenApp: () =>
         playAlbumByMetadata(album.artist, album.album, {
           albumId: album.album_id,
@@ -267,6 +278,13 @@ export function createPlayback(deps = {}) {
    * @param {Object} params - Params for openInMusicApp (artist, album, track?)
    */
   function playOnService(type, params) {
+    if (
+      !getPrimaryService() &&
+      !getCurrentUser()?.spotifyAuth &&
+      !getCurrentUser()?.tidalAuth &&
+      playAudio(params.albumId, params.track)
+    )
+      return;
     chooseService(showServicePicker, showToast).then((service) => {
       hideConfirmation();
       if (!service) return;
