@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-22",
+    "category": "feature",
+    "description": "Added private audio playback for albums missing from streaming services.",
+    "hash": "5f69ce0589f24cb1b49d4c2922be2faa69c11bf9",
+    "commitMessage": "Add private audio playback for albums missing from streaming services (#490)\n\n- Review individual tracks or ZIP uploads, then convert recordings to AAC in the background.\n- Keep audio private to its owner and share missing tracklists only after confirmation.\n- Fall back to personal recordings when a preferred service cannot find an album or track.\n- Add storage quotas, cleanup and tests for playback and account isolation."
+  },
+  {
     "date": "2026-12-21",
     "category": "ui",
     "description": "Settings appearance updated to match the app's visual style.",
