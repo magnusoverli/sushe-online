@@ -190,13 +190,13 @@ test('review a ZIP, play converted audio, and delete it', async ({ page }) => {
       return fab.y + fab.height <= player.y;
     })
     .toBe(true);
-  await page.locator('#miniplayerClose').click();
-  await expect(audio).toHaveCount(0);
+  await expect(page.locator('#miniplayerNext')).toBeInViewport({ ratio: 1 });
   await card.locator('[data-album-menu-btn]').click();
   await page.locator('[data-action="my-audio"]').click();
   page.once('dialog', (d) => d.accept());
   await modal.locator('[data-remove]').click();
   await expect(modal.locator('[data-remove]')).toHaveCount(0);
+  await expect(audio).toHaveCount(0);
 });
 
 test('review keeps filenames optional and shows progress and failures by track', async ({

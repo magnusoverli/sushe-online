@@ -30,7 +30,6 @@ export function bindMiniplayer(elements, controls) {
     on(document, event, () => controls.adjusting?.(false));
     on(elements.progress, event, () => controls.seeking(false));
   }
-  if (controls.close) on(elements.closeBtn, 'click', controls.close);
   if (controls.device) {
     on(elements.deviceBtn, 'click', (e) => {
       e.stopPropagation();

@@ -147,7 +147,7 @@ export function playAudio(albumId, title, id) {
       ? findRecording(albumId, title)
       : tracks[0];
   if (!selected) return false;
-  player ??= createAudioTransport(stopAudio);
+  player ??= createAudioTransport();
   player.play(title ? [selected] : tracks, selected);
   return true;
 }
