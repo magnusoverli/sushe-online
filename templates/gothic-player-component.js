@@ -61,9 +61,6 @@ const gothicPlayerComponent = () => `
           </button>
           <input id="miniplayerVolume" type="range" min="0" max="100" value="50" aria-label="Volume">
         </div>
-        <button id="miniplayerClose" type="button" class="g-btn g-btn-hex-wide g-btn-outline" aria-label="Close player" title="Close player">
-          <i class="fas fa-headphones" aria-hidden="true"></i><span>My Audio</span><i class="fas fa-times" aria-hidden="true"></i>
-        </button>
         <div id="miniplayerCurrentDevice" class="g-player-device relative">
           <button id="miniplayerDeviceBtn" type="button" class="g-btn g-btn-hex-wide g-btn-outline" title="Change device" aria-haspopup="true" aria-expanded="false">
             ${gothicIcon('device', { size: 14 })}

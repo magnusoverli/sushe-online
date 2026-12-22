@@ -3,7 +3,7 @@ import { bindMiniplayer } from '../miniplayer-controls.js';
 import { showToast } from '../toast.js';
 import { audioCover } from './album.js';
 
-export function createAudioTransport(close) {
+export function createAudioTransport() {
   const view = createMiniplayerView();
   const { elements } = view;
   const footer = elements.container;
@@ -90,7 +90,6 @@ export function createAudioTransport(close) {
     },
     volume,
     mute: () => volume(audio.volume ? 0 : volumeBeforeMute * 100),
-    close,
   });
   audio.onpause = audio.onplay = report;
   audio.ontimeupdate = () => {

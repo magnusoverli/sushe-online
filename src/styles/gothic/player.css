@@ -555,12 +555,8 @@ html[data-ui='gothic'] .g-player-devices .device-item.bg-gray-700::after {
   transform: rotate(45deg);
 }
 
-html[data-ui='gothic'] .g-player:not(.my-audio-player) #miniplayerClose,
 html[data-ui='gothic'] .my-audio-player #miniplayerCurrentDevice {
   display: none;
-}
-html[data-ui='gothic'] .my-audio-player #miniplayerClose {
-  gap: 10px;
 }
 html[data-ui='gothic'] .my-audio-player .g-player-skip:disabled {
   opacity: 0.35;
@@ -585,7 +581,7 @@ html[data-ui='gothic'] .g-aoty .my-audio-player {
     padding: 12px 14px calc(8px + env(safe-area-inset-bottom));
   }
   html[data-ui='gothic'] .my-audio-player .g-player-active {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px;
   }
   html[data-ui='gothic'] .my-audio-player .g-player-now {
@@ -606,23 +602,10 @@ html[data-ui='gothic'] .g-aoty .my-audio-player {
     grid-column: 1/-1;
     grid-row: 2;
   }
-  html[data-ui='gothic'] .my-audio-player .g-player-side {
-    padding: 0;
-  }
   html[data-ui='gothic']
     .my-audio-player
-    :is(
-      .g-player-volume,
-      .g-player-kicker,
-      #miniplayerClose span,
-      #miniplayerClose .fa-headphones
-    ) {
+    :is(.g-player-side, .g-player-kicker) {
     display: none;
-  }
-  html[data-ui='gothic'] .my-audio-player #miniplayerClose {
-    width: 34px;
-    min-width: 0;
-    padding: 0;
   }
   html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
     bottom: calc(120px + env(safe-area-inset-bottom));

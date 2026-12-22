@@ -23,7 +23,6 @@ export function createMiniplayerView() {
     deviceBtn: document.getElementById('miniplayerDeviceBtn'),
     deviceDropdown: document.getElementById('miniplayerDeviceDropdown'),
     deviceList: document.getElementById('miniplayerDeviceList'),
-    closeBtn: document.getElementById('miniplayerClose'),
     currentDevice: document.getElementById('miniplayerCurrentDevice'),
     deviceName: document.getElementById('miniplayerDeviceName'),
   };

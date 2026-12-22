@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { useAudioUpload, audioZip, silence } = require('./my-audio-fixture');
 const openUpload = useAudioUpload();
 
-test('the shared footer controls local tracks and restores the previous source', async ({
+test('the shared footer controls local tracks without a close button', async ({
   page,
 }) => {
   const { row, modal } = await openUpload(page);
@@ -15,6 +15,10 @@ test('the shared footer controls local tracks and restores the previous source',
   const footer = page.locator('#spotifyMiniplayer');
   const audio = footer.locator('audio');
   await expect(footer).toHaveAttribute('data-playing', 'true');
+  await expect(footer.getByText('My Audio', { exact: true })).toHaveCount(0);
+  await expect(
+    footer.getByRole('button', { name: 'Close player', includeHidden: true })
+  ).toHaveCount(0);
   await expect(row).toHaveClass(/album-row--now-playing/);
   await page.locator('#miniplayerPlayPause').click();
   await expect(audio).toHaveJSProperty('paused', true);
@@ -35,9 +39,6 @@ test('the shared footer controls local tracks and restores the previous source',
     /album-row--now-playing/
   );
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.locator('#miniplayerClose').click();
-  await expect(row).not.toHaveClass(/album-row--now-playing/);
-  await expect(page.locator('#miniplayerNotConnected')).toBeVisible();
   await row.locator('[data-my-audio]').click();
   await expect(footer.locator('audio')).toHaveCount(1);
   await expect(row).toHaveClass(/album-row--now-playing/);
@@ -63,20 +64,30 @@ test('Spotify controls and polling hand off to local playback and back', async (
   await page.route('**/api/spotify/*', (route) => {
     const req = route.request();
     if (req.method() !== 'GET') mutations.push(req.url());
-    const data = req.url().endsWith('/playback')
-      ? {
-          is_playing: false,
-          device: { name: 'Kitchen', volume_percent: 30 },
-          progress_ms: 0,
-          item: {
-            id: 'remote',
-            name: 'Spotify track',
-            duration_ms: 180000,
-            artists: [{ name: 'Remote artist' }],
-            album: { name: 'Remote album' },
-          },
-        }
-      : { success: true };
+    const path = new URL(req.url()).pathname;
+    if (path === '/api/spotify/devices')
+      return route.fulfill({
+        json: {
+          devices: [{ id: 'kitchen', name: 'Kitchen', type: 'Speaker' }],
+        },
+      });
+    if (path === '/api/spotify/album')
+      return route.fulfill({ json: { id: 'remote-album' } });
+    const data =
+      path === '/api/spotify/playback'
+        ? {
+            is_playing: false,
+            device: { name: 'Kitchen', volume_percent: 30 },
+            progress_ms: 0,
+            item: {
+              id: 'remote',
+              name: 'Spotify track',
+              duration_ms: 180000,
+              artists: [{ name: 'Remote artist' }],
+              album: { name: 'Remote album' },
+            },
+          }
+        : { success: true };
     return route.fulfill({ json: data });
   });
   const { modal, row } = await openUpload(page);
@@ -93,11 +104,16 @@ test('Spotify controls and polling hand off to local playback and back', async (
   await expect(page.locator('#miniplayerDeviceBtn')).toBeHidden();
   await expect(row).toHaveClass(/album-row--now-playing/);
   expect(mutations).toEqual([]);
-  await page.locator('#miniplayerClose').click();
+  await row.click({ button: 'right' });
+  await page.locator('#playAlbumOption').hover();
+  await page.locator('#playAlbumSubmenu [data-device-id="kitchen"]').click();
+  await expect(page.locator('#spotifyMiniplayer audio')).toHaveCount(0);
+  await expect(row).not.toHaveClass(/album-row--now-playing/);
   await expect(title).toHaveText('Spotify track');
   await expect(page.locator('#miniplayerDeviceBtn')).toBeVisible();
   await expect(page.locator('#miniplayerVolume')).toHaveValue('30');
   await page.locator('#miniplayerPlayPause').click();
-  await expect.poll(() => mutations.length).toBe(1);
-  expect(mutations[0]).toMatch(/\/spotify\/resume$/);
+  await expect.poll(() => mutations.length).toBe(2);
+  expect(mutations[0]).toMatch(/\/spotify\/play$/);
+  expect(mutations[1]).toMatch(/\/spotify\/resume$/);
 });
