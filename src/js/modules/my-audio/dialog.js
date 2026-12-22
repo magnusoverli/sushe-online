@@ -1,3 +1,4 @@
+import { showToast } from '../toast.js';
 import { escapeHtml as esc } from '../../utils/html-utils.js';
 import {
   audioRequest,
@@ -7,6 +8,9 @@ import {
   stopAudio,
 } from './player.js';
 import { renderReview, reviewData } from './review.js';
+import { progressBar, uploadAudio } from './upload.js';
+
+let uploadingDialog;
 
 const mb = (bytes) =>
   (bytes / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 }) +
@@ -16,7 +20,11 @@ const size = (tracks) => mb(tracks.reduce((n, t) => n + t.bytes, 0));
 function libraryHtml(data) {
   const albums = new Map(data.tracks.map((t) => [t.album_id, t]));
   return `<p>${size(data.tracks)} of ${data.quota} MB used · ${data.tracks.length} tracks</p>
-    <progress value="${data.tracks.reduce((sum, t) => sum + t.bytes, 0)}" max="${data.quota * 1_000_000 || 1}"></progress>
+    ${progressBar(
+      'Audio storage used',
+      data.tracks.reduce((sum, t) => sum + t.bytes, 0),
+      data.quota * 1_000_000 || 1
+    )}
     ${
       Array.from(
         albums.values(),
@@ -63,24 +71,41 @@ function albumHtml(album, quota) {
 
 function progressHtml(job) {
   if (!job) return '';
-  if (job.status === 'reading') return '<p>Reading files…</p>';
+  if (job.status === 'reading')
+    return `<p role="status">Reading files…</p>${progressBar('Reading files')}`;
   if (job.status === 'processing')
-    return `<p>Converting audio · ${job.completed} / ${job.total}. You can close this window.</p>`;
+    return `<div class="ma-progress">
+      <div><span role="status">Converting audio</span><strong>${job.completed} / ${job.total} tracks</strong></div>
+      ${progressBar('Converting audio', job.completed, job.total)}
+      <small>You can close this window.</small>
+    </div>`;
   return job.errors?.map((error) => `<p>${esc(error)}</p>`).join('') || '';
 }
 
 export function openAudio(initialAlbum) {
+  if (uploadingDialog) {
+    uploadingDialog.showModal();
+    return;
+  }
   let album = initialAlbum;
   let review;
   const dialog = document.createElement('dialog');
   dialog.className = 'ma-dialog';
   dialog.setAttribute('aria-label', 'My Audio');
   dialog.innerHTML = `<header><h2>My Audio</h2><button aria-label="Close" data-close>×</button></header>
-    <div role="alert"></div><section>Loading…</section>`;
+    <div role="alert"></div>
+    <div class="ma-progress" hidden>
+      <p></p>
+      <div><span role="status"></span><strong></strong></div>
+      ${progressBar('Uploading audio')}
+      <footer><small></small><button type="button">Cancel upload</button></footer>
+    </div>
+    <section>Loading…</section>`;
   document.body.append(dialog);
   dialog.showModal();
   const body = dialog.querySelector('section');
   const alert = dialog.querySelector('[role=alert]');
+  const panel = dialog.querySelector('.ma-progress');
 
   function render(data) {
     review = data.job?.review;
@@ -114,26 +139,26 @@ export function openAudio(initialAlbum) {
     }
   }
 
-  function upload(files) {
-    if (!files.length) return;
-    if (
-      files.length > 150 ||
-      Array.from(files).reduce((n, f) => n + f.size, 0) > 2_000_000_000
-    ) {
-      alert.textContent = 'Choose up to 150 files and 2 GB.';
-      return;
+  async function upload(files) {
+    if (!files.length || uploadingDialog) return;
+    uploadingDialog = dialog;
+    alert.textContent = '';
+    panel.querySelector('p').textContent = album.artist + ' · ' + album.album;
+    body.hidden = true;
+    try {
+      const preview = await uploadAudio(album.album_id, files, panel);
+      if (dialog.open) render({ job: { review: preview } });
+      else showToast('Your tracks are ready to review in My Audio', 'success');
+    } catch (err) {
+      body.querySelector('input[type=file]').value = '';
+      if (err.name === 'AbortError') return;
+      if (dialog.open) alert.textContent = err.message;
+      else showToast(err.message, 'error');
+    } finally {
+      uploadingDialog = null;
+      body.hidden = false;
+      if (!dialog.open) dispose();
     }
-    const form = new FormData();
-    for (const file of files) form.append('files', file);
-    run(async () => {
-      alert.textContent = 'Uploading and reading audio…';
-      await audioRequest(
-        '/uploads?albumId=' + encodeURIComponent(album.album_id),
-        'POST',
-        form
-      );
-      alert.textContent = '';
-    });
   }
 
   dialog.onsubmit = (e) => {
@@ -179,13 +204,21 @@ export function openAudio(initialAlbum) {
     }
   };
   const update = (e) => {
-    if (!body.inert && !review && !body.querySelector('input:focus'))
+    if (
+      !body.hidden &&
+      !body.inert &&
+      !review &&
+      !body.querySelector('input:focus')
+    )
       render(e.detail);
   };
   document.addEventListener('my-audio-change', update);
-  dialog.onclose = () => {
+  function dispose() {
     document.removeEventListener('my-audio-change', update);
     dialog.remove();
+  }
+  dialog.onclose = () => {
+    if (uploadingDialog !== dialog) dispose();
   };
   run(() => {});
 }

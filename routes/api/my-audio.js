@@ -50,11 +50,16 @@ module.exports = (app, deps) => {
       'Select files up to 2 GB',
       413
     );
-    res.json(
-      await audio.stage(req.user._id, req.query.albumId, (dir) =>
-        receive(req, res, dir)
-      )
+    if (res.destroyed) return;
+    const controller = new AbortController();
+    res.once('close', () => controller.abort());
+    const preview = await audio.stage(
+      req.user._id,
+      req.query.albumId,
+      (dir) => receive(req, res, dir),
+      controller.signal
     );
+    if (!res.destroyed) res.json(preview);
   });
   router.post('/uploads/:id', async (req, res) => {
     await audio.confirm(req.user._id, req.params.id, req.body);

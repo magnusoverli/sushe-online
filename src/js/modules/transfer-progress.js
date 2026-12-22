@@ -3,9 +3,10 @@ const formatSize = (bytes) => `${(bytes / MEBIBYTE).toFixed(1)} MiB`;
 
 // Native <progress> supplies accessible determinate/indeterminate semantics.
 // Byte counts stay out of a live region to avoid announcing every network event.
-export function createTransferProgress({ bar, text, action }) {
+export function createTransferProgress({ bar, text, action, percentText }) {
   function waiting(message) {
     bar?.removeAttribute('value');
+    if (percentText) percentText.textContent = '';
     text.textContent = message;
   }
 
@@ -14,14 +15,21 @@ export function createTransferProgress({ bar, text, action }) {
     if (hasTotal) {
       const percent = Math.min(100, Math.floor((loaded / total) * 100));
       if (bar) bar.value = percent;
-      text.textContent = `${action}... ${percent}% (${formatSize(loaded)} / ${formatSize(total)})`;
+      const amount = `${formatSize(loaded)} / ${formatSize(total)}`;
+      if (percentText) percentText.textContent = `${percent}%`;
+      text.textContent = percentText
+        ? amount
+        : `${action}... ${percent}% (${amount})`;
     } else {
-      waiting(`${action}... ${formatSize(loaded)}`);
+      waiting(
+        percentText ? formatSize(loaded) : `${action}... ${formatSize(loaded)}`
+      );
     }
   }
 
   function complete(message) {
     if (bar) bar.value = 100;
+    if (percentText) percentText.textContent = '100%';
     text.textContent = message;
   }
 
