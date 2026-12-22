@@ -15,6 +15,34 @@ before(async () => {
 const album = { artist: 'Bjork', title: 'Debut', id: 'one' };
 const flush = () => new Promise(setImmediate);
 
+it('keeps cover and artist queues independent during cancellation', async () => {
+  const { createArtistImageLoader } =
+    await import('../src/js/modules/artist-image-loader.js');
+  const request = new AbortController();
+  const artists = createArtistImageLoader(
+    [{ search: async (name) => name + '-image' }],
+    { concurrency: 1 }
+  );
+  const covers = createAlbumCoverLoader({
+    concurrency: 1,
+    providers: [
+      ({ id }) => (id === 'one' ? new Promise(() => {}) : 'cover'),
+      async () => null,
+    ],
+  });
+  const active = covers.search(album, request.signal);
+  const next = covers.search({ ...album, id: 'next' });
+  const images = [];
+  artists.search(album.artist).then((url) => images.push(url));
+  try {
+    await flush();
+    assert.deepEqual(images, ['Bjork-image']);
+  } finally {
+    request.abort();
+  }
+  assert.deepEqual(await Promise.all([active, next]), [null, 'cover']);
+});
+
 it('coalesces same-signal active and queued album searches, including rebuilt rows', async () => {
   const request = new AbortController();
   const started = [],

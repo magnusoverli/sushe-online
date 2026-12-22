@@ -9,7 +9,7 @@ const BLANK_IMAGE =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /** Release types the search keeps, in filter order. */
-export const RELEASE_TYPES = ['Album', 'EP'];
+const RELEASE_TYPES = ['Album', 'EP'];
 const TYPE_FILTER_LABELS = { Album: 'Albums', EP: 'EPs' };
 
 /** Cover placeholder shown when no provider has artwork. */
@@ -23,7 +23,7 @@ export function coverSpinnerHTML() {
 }
 
 /** Placeholder for an artist portrait (circle). */
-export function artistPlaceholderHTML() {
+function artistPlaceholderHTML() {
   return '<span class="add-album-artist-empty"><i class="fas fa-user" aria-hidden="true"></i></span>';
 }
 

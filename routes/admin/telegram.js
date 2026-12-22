@@ -282,6 +282,4 @@ module.exports = (app, deps, adminEventService) => {
       res.json({ success: true, year: testYear });
     }, 'sending test recommendation notification')
   );
-
-  return { telegramNotifier };
 };

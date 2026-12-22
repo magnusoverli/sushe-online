@@ -18,7 +18,7 @@ import {
 } from './app-state.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { loadSortable } from './sortable-loader.js';
-import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
+import { attachMobileAction, MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
 import { createCommunityListNav } from './community-list-nav.js';
 import { createAotyNav } from './aoty-nav.js';
 import {
@@ -495,10 +495,9 @@ export function createListNav(deps = {}) {
    * Create a list button element with event handlers
    * @param {string} listId - List ID
    * @param {boolean} isMobile - Whether rendering for mobile
-   * @param {HTMLElement} _container - Parent container (unused in current implementation)
    * @returns {HTMLElement} List item element
    */
-  function createListButton(listId, isMobile, _container) {
+  function createListButton(listId, isMobile) {
     const meta = getListMetadata(listId);
     const listName = meta?.name || 'Unknown';
     const isMain = meta?.isMain || false;
@@ -527,7 +526,10 @@ export function createListNav(deps = {}) {
       attachDesktopContextMenu(button, listId);
     } else {
       // Mobile: attach click handler to three-dot menu button
-      attachMobileMenuButton(menuButton, listId);
+      attachMobileAction(menuButton, () => {
+        if (typeof showMobileListMenu === 'function')
+          showMobileListMenu(listId);
+      });
     }
 
     // Click handler for selecting the list
@@ -613,50 +615,15 @@ export function createListNav(deps = {}) {
     });
   }
 
-  /**
-   * Attach mobile menu button handlers
-   * @param {HTMLElement} menuButton - Menu button element
-   * @param {string} listId - List ID
-   */
-  function attachMobileMenuButton(menuButton, listId) {
-    if (!menuButton) return;
-
-    // Prevent touch events from bubbling to parent
-    menuButton.addEventListener(
-      'touchstart',
-      (e) => {
-        e.stopPropagation();
-      },
-      { passive: true }
-    );
-
-    menuButton.addEventListener(
-      'touchend',
-      (e) => {
-        e.stopPropagation();
-      },
-      { passive: true }
-    );
-
-    menuButton.addEventListener('click', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      if (typeof showMobileListMenu === 'function') {
-        showMobileListMenu(listId);
-      }
-    });
-  }
-
   // ============ GROUP SECTION RENDERING ============
 
   /**
    * Create a group section element
    * @param {Object} group - Group object { _id, name, year, isYearGroup, lists }
    * @param {boolean} isMobile - Whether rendering for mobile
-   * @param {HTMLElement} container - Parent container
    * @returns {HTMLElement} Section element
    */
-  function createGroupSection(group, isMobile, container) {
+  function createGroupSection(group, isMobile) {
     const { _id, name, year, isYearGroup, lists: groupLists } = group;
     const expandState = getGroupExpandState();
     const stateKey = _id || name; // Use ID if available, fall back to name
@@ -720,7 +687,11 @@ export function createListNav(deps = {}) {
       menuButton.setAttribute('aria-label', `${name} options`);
       menuButton.innerHTML =
         '<i class="fas fa-ellipsis-v text-xs" aria-hidden="true"></i>';
-      attachCategoryMenuButton(menuButton, _id, name, isYearGroup);
+      attachMobileAction(menuButton, () => {
+        if (typeof showMobileCategoryMenu === 'function') {
+          showMobileCategoryMenu(_id, name, isYearGroup);
+        }
+      });
       headerWrapper.appendChild(menuButton);
     }
 
@@ -737,7 +708,7 @@ export function createListNav(deps = {}) {
     }
 
     groupLists.forEach(({ _id: listId }) => {
-      const li = createListButton(listId, isMobile, container);
+      const li = createListButton(listId, isMobile);
       listsContainer.appendChild(li);
     });
 
@@ -834,52 +805,6 @@ export function createListNav(deps = {}) {
     positionContextMenu(contextMenu, x, y);
   }
 
-  /**
-   * Attach mobile menu button handlers for category
-   * @param {HTMLElement} menuButton - Menu button element
-   * @param {string} groupId - Group ID
-   * @param {string} groupName - Group name
-   * @param {boolean} isYearGroup - Whether this is a year group
-   */
-  function attachCategoryMenuButton(
-    menuButton,
-    groupId,
-    groupName,
-    isYearGroup
-  ) {
-    if (!menuButton) return;
-
-    // Don't attach menu for virtual "Uncategorized" group (orphaned lists)
-    if (groupId === 'orphaned') {
-      return;
-    }
-
-    // Prevent touch events from bubbling to parent (which would toggle expand)
-    menuButton.addEventListener(
-      'touchstart',
-      (e) => {
-        e.stopPropagation();
-      },
-      { passive: true }
-    );
-
-    menuButton.addEventListener(
-      'touchend',
-      (e) => {
-        e.stopPropagation();
-      },
-      { passive: true }
-    );
-
-    menuButton.addEventListener('click', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      if (typeof showMobileCategoryMenu === 'function') {
-        showMobileCategoryMenu(groupId, groupName, isYearGroup);
-      }
-    });
-  }
-
   // ============ MAIN RENDER FUNCTION ============
 
   function prepareSections(initialActiveListId = null) {
@@ -924,7 +849,7 @@ export function createListNav(deps = {}) {
     ]) {
       if (!groups.length) continue;
       const elements = groups.map((group) =>
-        createGroupSection(group, isMobile, container)
+        createGroupSection(group, isMobile)
       );
       container.appendChild(
         createSidebarSection(document, key, elements, {
@@ -1027,9 +952,8 @@ export function createListNav(deps = {}) {
     // Initialize sortable for lists within each group
     const groupSections = container.querySelectorAll('.group-section');
     groupSections.forEach((section) => {
-      const groupId = section.getAttribute('data-group-id');
-      if (groupId) {
-        initializeListsSortable(section, groupId, isMobile);
+      if (section.getAttribute('data-group-id')) {
+        initializeListsSortable(section, isMobile);
       }
     });
 
@@ -1153,10 +1077,9 @@ export function createListNav(deps = {}) {
   /**
    * Initialize sortable for reordering lists within a group
    * @param {HTMLElement} section - The group section element
-   * @param {string} groupId - The group ID
    * @param {boolean} isMobile - Whether this is mobile view
    */
-  function initializeListsSortable(section, groupId, isMobile = false) {
+  function initializeListsSortable(section, isMobile = false) {
     const listsContainer = section.querySelector('.group-lists');
     if (!listsContainer) return;
 

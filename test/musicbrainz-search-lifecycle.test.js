@@ -788,6 +788,7 @@ describe('MusicBrainz discography pagination', () => {
     assert.match(rows[0].innerHTML, /Renamed artist/);
     await rows[0].onclick();
     assert.equal(h.additions[0].album.id, 'First');
+    assert.equal(h.additions[0].artist.name, 'Renamed artist');
   });
 
   it('remaps cached groups against the current date and keeps raw pagination offsets', async () => {
@@ -799,16 +800,15 @@ describe('MusicBrainz discography pagination', () => {
       }
     };
     const future = { ...release('Future'), 'first-release-date': '2020-01-02' };
-    const pending = h.context.searchArtistAlbums('Old', 'A');
+    const pending = h.context.searchArtistAlbums('A');
     h.requests[0].resolve({ 'release-groups': [future], count: 101 });
     const first = await pending;
     assert.equal(first.albums.length, 0);
     assert.equal(first.nextOffset, 1);
     today = '2020-01-02';
-    const warm = await h.context.searchArtistAlbums('New', 'A');
+    const warm = await h.context.searchArtistAlbums('A');
     assert.equal(h.requests.length, 1);
     assert.equal(warm.albums.length, 1);
-    assert.equal(warm.albums[0].artistName, 'New');
     assert.equal(warm.albums[0].releaseGroupId, 'Future');
     assert.equal(warm.nextOffset, 1);
   });
@@ -971,12 +971,36 @@ describe('MusicBrainz manual-add context', () => {
     h.context.openAddAlbumModal();
     assert.ok(footer.classList.contains('hidden'));
     await h.context.addAlbumToCurrentList(album);
-    assert.deepEqual(calls, [[album, 2025]]);
+    assert.deepEqual(calls, [[album]]);
     h.context.isViewingRecommendations = () => false;
     h.context.getCurrentListId = () => 'list-1';
     h.context.getCurrentRecommendationsYear = () => null;
     h.context.openAddAlbumModal();
     assert.ok(!footer.classList.contains('hidden'));
+  });
+
+  it('submits the album and reasoning to the selected recommendations year', async (t) => {
+    const h = await harness();
+    const apiCall = t.mock.fn();
+    const selectRecommendations = t.mock.fn();
+    Object.assign(h.context, {
+      isViewingRecommendations: () => true,
+      getCurrentRecommendationsYear: () => 2025,
+      showReasoningModal: async () => 'Worth hearing',
+      apiCall,
+      selectRecommendations,
+    });
+    await h.context.addAlbumToCurrentList(album);
+    assert.equal(apiCall.mock.callCount(), 1);
+    const [url, request] = apiCall.mock.calls[0].arguments;
+    assert.equal(url, '/api/recommendations/2025');
+    assert.equal(request.method, 'POST');
+    assert.deepEqual(JSON.parse(request.body), {
+      album,
+      reasoning: 'Worth hearing',
+    });
+    assert.equal(selectRecommendations.mock.callCount(), 1);
+    assert.equal(selectRecommendations.mock.calls[0].arguments[0], 2025);
   });
 
   it('rejects missing, partial and impossible dates even on direct submit', async () => {

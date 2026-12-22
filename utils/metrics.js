@@ -189,7 +189,7 @@ let _pool = null;
  * Uses a collect callback to read pool stats on-demand when /metrics is scraped,
  * instead of pushing values on a 15-second setInterval.
  */
-const dbPoolSize = new client.Gauge({
+new client.Gauge({
   name: 'sushe_db_pool_size',
   help: 'Number of connections in the database pool',
   labelNames: ['state'], // 'total', 'idle', 'waiting'
@@ -210,7 +210,7 @@ const dbPoolSize = new client.Gauge({
 /**
  * Active user sessions gauge - pull-based via collect callback querying the DB
  */
-const userSessionsActive = new client.Gauge({
+new client.Gauge({
   name: 'sushe_user_sessions_active',
   help: 'Number of active user sessions',
   registers: [register],
@@ -787,41 +787,11 @@ module.exports = {
   // Metrics
   httpRequestDuration,
   httpRequestsTotal,
-  httpResponseSize,
-  websocketConnectionsActive,
-  externalApiDuration,
-  externalApiErrorsTotal,
-  dbQueryDuration,
-  dbPoolSize,
-  userSessionsActive,
-  authAttemptsTotal,
-  claudeTokensTotal,
-  claudeEstimatedCostTotal,
-  claudeRequestsTotal,
-  appInfo,
-  appUptime,
-  queueItemsTotal,
-  queueItemsProcessedTotal,
-  queueItemsFailedTotal,
-  cacheHitsTotal,
-  cacheMissesTotal,
-  responseCacheBytes,
-  responseCacheItems,
-  responseCacheEvictionsTotal,
-  coverCacheHitsTotal,
-  coverCacheMissesTotal,
-  coverCacheBytes,
-  coverCacheItems,
-  coverCacheEvictionsTotal,
-  startupPrewarmDuration,
-  rateLimitHitsTotal,
-  websocketEventsTotal,
 
   // Middleware
   metricsMiddleware,
 
   // Helper functions
-  normalizeRoute,
   observeExternalApiCall,
   recordExternalApiError,
   observeDbQuery,
@@ -849,7 +819,6 @@ module.exports = {
   incRateLimitHit,
   incWebsocketEvent,
   setPoolReference,
-  updateUptime,
   getMetrics,
   getContentType,
 };

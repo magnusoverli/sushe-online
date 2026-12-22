@@ -10,54 +10,22 @@ import { getCurrentUser } from './modules/app-state.js';
 
 initializeAudio();
 
-/**
- * Determine which sidebar widget to show based on user's music service preference
- * and which services they have connected.
- *
- * Logic:
- * - If user has set a default music service preference, show that service's widget
- * - If no preference ("ask each time"), show widget for whichever service is connected
- * - If both connected and no preference, prefer Spotify (has richer functionality)
- * - If neither connected, show Spotify widget (with "Connect" prompt)
- */
 function getSidebarWidgetType() {
   const user = getCurrentUser();
-  if (!user) return 'spotify'; // Fallback
-
-  const hasSpotify = !!user.spotifyAuth;
-  const hasTidal = !!user.tidalAuth;
-  const preference = user.musicService; // 'spotify', 'tidal', or null/"" for "ask each time"
-
-  // If user has explicitly set a preference, honor it
-  if (preference === 'tidal' && hasTidal) {
+  if (user?.tidalAuth && (user.musicService === 'tidal' || !user.spotifyAuth)) {
     return 'tidal';
   }
-  if (preference === 'spotify' && hasSpotify) {
-    return 'spotify';
-  }
-
-  // No preference set - show widget for connected service
-  // Prefer Spotify if both connected (richer functionality)
-  if (hasSpotify) {
-    return 'spotify';
-  }
-  if (hasTidal) {
-    return 'tidal';
-  }
-
-  // Neither connected - default to Spotify widget (will show connect prompt)
+  // Spotify is also the default when neither service is connected.
   return 'spotify';
 }
 
-/**
- * Initialize the appropriate sidebar widget based on user preference
- */
+const loadSpotifyPlayer = () => import('./modules/spotify-player.js');
 let widgetGeneration = 0;
 async function initSidebarWidget(isMobile) {
   const generation = ++widgetGeneration;
   if (document.body.classList.contains('with-my-audio')) return;
   const widgetType = getSidebarWidgetType();
-  const player = await import('./modules/spotify-player.js');
+  const player = await loadSpotifyPlayer();
   if (generation !== widgetGeneration) return;
   player.stopPlaybackTracking();
 
@@ -71,8 +39,9 @@ async function initSidebarWidget(isMobile) {
     }
     initTidalWidget();
   } else {
-    const { initMiniplayer, initPlaybackTracking } =
-      await import('./modules/spotify-player.js');
+    // Stopping playback can queue a preference change. Keep the async import
+    // boundary so the newer refresh can supersede this one before startup.
+    const { initMiniplayer, initPlaybackTracking } = await loadSpotifyPlayer();
     if (generation !== widgetGeneration) return;
     // Hide Tidal widget, show Spotify miniplayer
     const tidalWidget = document.getElementById('tidalWidget');

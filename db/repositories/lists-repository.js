@@ -109,5 +109,4 @@ function createListsRepository(deps = {}) {
 
 module.exports = {
   createListsRepository,
-  mapListRow,
 };

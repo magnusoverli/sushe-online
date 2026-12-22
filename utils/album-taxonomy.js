@@ -8,13 +8,28 @@ const MAX_MOVEMENTS = 32;
 const {
   MAX_LABELS,
   MAX_CREDITS,
-  MAX_CREDIT_ROLES,
   normalizeReleaseMetadata,
 } = require('./rym-release-metadata');
 const MAX_SOURCE_URL_LENGTH = 2048;
 const MAX_EXTRACTOR_VERSION_LENGTH = 64;
 const RYM_HOST = 'rateyourmusic.com';
 const RYM_ALBUM_PATH_PREFIX = '/release/album/';
+
+function readStoredTaxonomy(value) {
+  const taxonomy = typeof value === 'string' ? JSON.parse(value) : value;
+  if (
+    !taxonomy ||
+    typeof taxonomy !== 'object' ||
+    Array.isArray(taxonomy) ||
+    taxonomy.schema_version !== 1 ||
+    !taxonomy.manual_overrides ||
+    typeof taxonomy.manual_overrides !== 'object' ||
+    Array.isArray(taxonomy.manual_overrides)
+  ) {
+    throw new Error('Album taxonomy has an invalid stored shape');
+  }
+  return taxonomy;
+}
 
 function normalizeTaxonomyText(value) {
   return (
@@ -240,13 +255,13 @@ module.exports = {
   MAX_MOVEMENTS,
   MAX_LABELS,
   MAX_CREDITS,
-  MAX_CREDIT_ROLES,
   MAX_SOURCE_URL_LENGTH,
   MAX_EXTRACTOR_VERSION_LENGTH,
   normalizeTaxonomyText,
   normalizeTaxonomyTerm,
   normalizeRymSnapshot,
   deriveGenreProjection,
+  readStoredTaxonomy,
   projectTaxonomyForRead,
   taxonomySnapshot,
 };

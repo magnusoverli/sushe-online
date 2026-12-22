@@ -48,11 +48,7 @@ function createAdminBackupService(deps = {}) {
     }
     return header.toString() === 'PGDMP';
   }
-  function validateRestoreFile(
-    file,
-    _claimedSize,
-    config = getRuntimeConfig()
-  ) {
+  function validateRestoreFile(file, config = getRuntimeConfig()) {
     if (!file)
       throw createRestoreError(
         RESTORE_ERROR_CODES.NO_FILE_UPLOADED,
@@ -101,7 +97,7 @@ function createAdminBackupService(deps = {}) {
           timeoutMs: config.restoreTimeoutMs,
         }
       );
-      const { fileSize } = validateRestoreFile(filePath, null, config);
+      const { fileSize } = validateRestoreFile(filePath, config);
       let released = false;
       return {
         filePath,
@@ -125,7 +121,7 @@ function createAdminBackupService(deps = {}) {
     config = getRuntimeConfig(),
     signal,
   }) {
-    validateRestoreFile(tmpFile, null, config);
+    validateRestoreFile(tmpFile, config);
     return run(config.pgRestoreCmd, ['--list', tmpFile], {
       signal,
       timeoutMs: config.restoreTimeoutMs,
@@ -139,4 +135,4 @@ function createAdminBackupService(deps = {}) {
     runRestorePreflight,
   };
 }
-module.exports = { createAdminBackupService, MAX_FILE_BYTES };
+module.exports = { createAdminBackupService };

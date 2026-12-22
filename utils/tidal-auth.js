@@ -59,7 +59,5 @@ module.exports = {
   // Factory for testing
   createTidalAuth,
   // Default instance for app usage
-  tidalTokenNeedsRefresh: defaultInstance.tidalTokenNeedsRefresh,
-  refreshTidalToken: defaultInstance.refreshTidalToken,
   ensureValidTidalToken: defaultInstance.ensureValidTidalToken,
 };

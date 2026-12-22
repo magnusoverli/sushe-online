@@ -10,7 +10,7 @@
  */
 
 const { normalizeForExternalApi } = require('../utils/normalization');
-const { createItunesFetch } = require('../utils/itunes-fetch');
+const { createTrackLookups } = require('./track-lookups');
 const { firstTrackList } = require('../utils/track-fallbacks');
 const {
   SUSHE_USER_AGENT,
@@ -52,82 +52,25 @@ function sanitizeForSearch(str = '') {
  * @returns {Object} Track resolution service methods
  */
 function createTrackResolutionService(deps = {}) {
-  const itunesFetch =
-    deps.itunesFetch || createItunesFetch({ fetch: deps.fetch });
-  const fetch = require('../utils/bounded-fetch').createBoundedFetch({
-    fetch: deps.fetch,
-  });
   const mbFetch = deps.mbFetch;
   const logger = deps.logger || require('../utils/logger');
 
   const headers = { 'User-Agent': SUSHE_USER_AGENT };
 
-  /**
-   * Fetch track list from iTunes as fallback.
-   * @param {string} artistClean - Sanitized artist name
-   * @param {string} albumClean - Sanitized album name
-   * @returns {Promise<{ tracks: Array, releaseId: string } | null>}
-   */
-  async function fetchItunesTracks(artistClean, albumClean) {
-    try {
-      const term = `${artistClean} ${albumClean}`;
-      const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=5`;
-      const resp = await itunesFetch(searchUrl);
-      if (!resp.ok) return null;
-      const data = await resp.json();
-      if (!data.results || !data.results.length) return null;
-      const best = data.results[0];
-      if (!best.collectionId) return null;
-      const lookup = await itunesFetch(
-        `https://itunes.apple.com/lookup?id=${best.collectionId}&entity=song`
-      );
-      if (!lookup.ok) return null;
-      const lookupData = await lookup.json();
-      const tracks = (lookupData.results || [])
-        .filter((r) => r.wrapperType === 'track')
-        .map((r) => ({
-          name: r.trackName,
-          length: r.trackTimeMillis || null,
-        }));
-      return tracks.length
-        ? { tracks, releaseId: `itunes:${best.collectionId}` }
-        : null;
-    } catch (err) {
+  const { fetchItunesTracks, fetchDeezerTracks } = createTrackLookups(deps, {
+    selectItunesId: (results) => results[0].collectionId,
+    selectDeezerId: (results) => results?.[0]?.id,
+    formatResult: (tracks, source, id) => ({
+      tracks,
+      releaseId: `${source}:${id}`,
+    }),
+    onItunesError(err) {
       if (err.code !== 'PROVIDER_BUSY')
         logger.error('iTunes fallback error', { error: err.message });
-      return null;
-    }
-  }
-
-  /**
-   * Fetch track list from Deezer as fallback.
-   * @param {string} artistClean - Sanitized artist name
-   * @param {string} albumClean - Sanitized album name
-   * @returns {Promise<{ tracks: Array, releaseId: string } | null>}
-   */
-  async function fetchDeezerTracks(artistClean, albumClean) {
-    try {
-      const q = `${artistClean} ${albumClean}`;
-      const searchResp = await fetch(
-        `https://api.deezer.com/search/album?q=${encodeURIComponent(q)}&limit=5`
-      );
-      if (!searchResp.ok) return null;
-      const data = await searchResp.json();
-      const albumId = data.data && data.data[0] && data.data[0].id;
-      if (!albumId) return null;
-      const albumResp = await fetch(`https://api.deezer.com/album/${albumId}`);
-      if (!albumResp.ok) return null;
-      const albumData = await albumResp.json();
-      const tracks = (albumData.tracks?.data || []).map((t) => ({
-        name: t.title,
-        length: t.duration ? t.duration * 1000 : null,
-      }));
-      return tracks.length ? { tracks, releaseId: `deezer:${albumId}` } : null;
-    } catch (err) {
-      logger.error('Deezer fallback error', { error: err.message });
-      return null;
-    }
-  }
+    },
+    onDeezerError: (err) =>
+      logger.error('Deezer fallback error', { error: err.message }),
+  });
 
   /**
    * Run iTunes and Deezer fallbacks in parallel, returning first success.

@@ -8,9 +8,9 @@
  */
 
 import {
-  resultRowHtml,
+  resultRowsHtml,
   emptyMessageHtml,
-  truncatedHintHtml,
+  handleResultClick,
   messageHtml,
 } from './album-search-render.js';
 
@@ -88,11 +88,7 @@ export function createResultsPanel(deps = {}) {
     if (results.length === 0) {
       panel.innerHTML = emptyMessageHtml(query);
     } else {
-      const rows = results
-        .map((result, index) => resultRowHtml(result, index))
-        .join('');
-      const hint = data.truncated ? truncatedHintHtml(results.length) : '';
-      panel.innerHTML = rows + hint;
+      panel.innerHTML = resultRowsHtml(results, data.truncated);
     }
 
     open();
@@ -141,17 +137,6 @@ export function createResultsPanel(deps = {}) {
     if (results[index]) onSelect(results[index]);
   }
 
-  // Returns true if the click was on a result row (and selection was reported).
-  function handleClick(target) {
-    const row = target.closest?.('.album-search-result');
-    if (row && el?.contains(row)) {
-      const index = Number.parseInt(row.getAttribute('data-result-index'), 10);
-      if (Number.isInteger(index) && results[index]) onSelect(results[index]);
-      return true;
-    }
-    return false;
-  }
-
   function contains(node) {
     return !!el && el.contains(node);
   }
@@ -173,7 +158,7 @@ export function createResultsPanel(deps = {}) {
     isOpen,
     moveActive,
     selectActive,
-    handleClick,
+    handleClick: (target) => handleResultClick(target, el, results, onSelect),
     contains,
     count,
     hasRenderedQuery,

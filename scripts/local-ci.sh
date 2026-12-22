@@ -11,17 +11,14 @@ run_in_app_container() {
 echo "=== Local CI: build ==="
 npm run build
 
-echo "=== Local CI: lint ==="
-npm run lint
+echo "=== Local CI: strict lint ==="
+npm run lint:strict
 
 echo "=== Local CI: typecheck ==="
 npm run typecheck
 
 echo "=== Local CI: structure baseline ==="
 npm run lint:structure:baseline
-
-echo "=== Local CI: strict lint ==="
-npm run lint:strict
 
 echo "=== Local CI: PostgreSQL statement validation ==="
 run_in_app_container npm run validate:sql

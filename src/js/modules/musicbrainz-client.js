@@ -51,7 +51,7 @@ export class ProviderRequestError extends Error {
  * @param {string|undefined} code - `code` from the proxy's JSON error body
  * @returns {string}
  */
-export function failureKindForStatus(status, code) {
+function failureKindForStatus(status, code) {
   if (code === 'PROVIDER_BUSY' || status === 429 || status === 503)
     return FAILURE_KINDS.BUSY;
   if (code === 'PROVIDER_TIMEOUT' || status === 504)

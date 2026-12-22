@@ -1,5 +1,5 @@
-import compactEmoji from 'emojibase-data/en/compact.json';
-import githubShortcodes from 'emojibase-data/en/shortcodes/github.json';
+import * as catalog from './emoji-catalog.mjs';
+import { normalizeSearchText, slugifyShortName } from '../utils/emoji-names.js';
 
 const DEFAULT_LIMIT = 12;
 const SKIN_TONE_PATTERN = /skin_tone|tone[1-5]/i;
@@ -39,20 +39,6 @@ function toArray(value) {
   return value ? [value] : [];
 }
 
-function slugifyShortName(value) {
-  return normalizeSearchText(value)
-    .replace(/[^a-z0-9_+-]/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/^_|_$/g, '');
-}
-
-function normalizeSearchText(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/^:+|:+$/g, '')
-    .replace(/\s+/g, '_');
-}
-
 function collectTerms(entry) {
   return [
     ...entry.shortNames,
@@ -69,7 +55,7 @@ function collectTerms(entry) {
 function normalizeEntry(raw) {
   const emoji = raw.unicode || unifiedToEmoji(raw.hexcode);
   const shortNames = [
-    ...toArray(githubShortcodes[raw.hexcode]),
+    ...toArray(raw.shortcode),
     slugifyShortName(raw.label),
   ].filter(Boolean);
   const uniqueShortNames = Array.from(new Set(shortNames));
@@ -111,7 +97,7 @@ function expandEntry(raw) {
 
 function getEmojiIndex() {
   if (!emojiIndex) {
-    emojiIndex = compactEmoji.flatMap(expandEntry);
+    emojiIndex = catalog.rows.flatMap(expandEntry);
   }
   return emojiIndex;
 }
@@ -169,8 +155,3 @@ export function getEmojiSuggestions(query, limit = DEFAULT_LIMIT) {
     .slice(0, limit)
     .map((result) => result.entry);
 }
-
-export const emojiDataInternals = {
-  normalizeSearchText,
-  unifiedToEmoji,
-};

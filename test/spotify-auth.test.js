@@ -473,6 +473,23 @@ test('logger should be called with appropriate messages', async () => {
 // Spotify Web API - getTopArtists tests
 // =============================================================================
 
+test('top artist and track queries cap page size and retain range and offset', async () => {
+  const calls = [];
+  const auth = createSpotifyAuth({
+    logger: createMockLogger(),
+    fetch: async (url) => {
+      calls.push(url);
+      return globalThis.Response.json({ items: [] });
+    },
+  });
+  await auth.getTopArtists('test', 'long_term', 75, 125);
+  await auth.getTopTracks('test', 'short_term', 10, 7);
+  assert.deepStrictEqual(calls, [
+    'https://api.spotify.com/v1/me/top/artists?time_range=long_term&limit=50&offset=125',
+    'https://api.spotify.com/v1/me/top/tracks?time_range=short_term&limit=10&offset=7',
+  ]);
+});
+
 test('getTopArtists should fetch and transform artist data', async () => {
   const logger = createMockLogger();
   const mockFetch = async (url) => {

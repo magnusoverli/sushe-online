@@ -23,15 +23,17 @@
           );
     }
     async function popupState() {
-      let result = { fromCache: true };
       renewInBackground();
-      if (state.get().authToken) {
-        if (!state.get().listsLastFetched) result = await lists.refresh();
-        else if (lists.response().stale)
-          void lists.refresh().catch(console.warn);
-      }
+      const { authToken, listsLastFetched } = state.get();
+      const result =
+        authToken && !listsLastFetched
+          ? await lists.refresh()
+          : { fromCache: true };
+      const snapshot = lists.response({ fromCache: result.fromCache });
+      if (authToken && listsLastFetched && snapshot.stale)
+        void lists.refresh().catch(console.warn);
       return {
-        ...lists.response({ fromCache: result.fromCache }),
+        ...snapshot,
         warning: result.error,
         auth: getAuthStatusResponse(),
       };

@@ -304,10 +304,8 @@
   });
 
   globalThis.RymContentScript = {
-    deriveLegacyGenres,
     extractAlbumDataFromPage,
     fetchDetailObservation,
-    isChallengePage,
   };
 
   setTimeout(() => {

@@ -61,7 +61,6 @@ export function createListSelection(deps = {}) {
     setTimeoutFn,
     clearTimeoutFn,
     createImage: deps.createImage,
-    logger,
   });
   let activeSelection = null;
 

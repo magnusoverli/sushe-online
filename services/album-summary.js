@@ -9,15 +9,10 @@ const {
 } = require('../utils/metrics');
 const { storeSummaryResult } = require('./album-summary-store');
 const { createAlbumSummaryConfig } = require('./album-summary-config');
-const { fetchAlbumSummary } = require('./album-summary-fetch');
+const { fetchAlbumSummary, SUMMARY_SOURCES } = require('./album-summary-fetch');
 const {
   invalidateResponseCacheForAlbumUsers,
 } = require('./album-cache-invalidation');
-
-// Summary sources
-const SUMMARY_SOURCES = {
-  CLAUDE: 'claude',
-};
 
 /**
  * Strip HTML tags from a string
@@ -59,12 +54,7 @@ function generateNameVariations(name) {
     variations.push(withoutParens);
   }
 
-  // Normalize punctuation: remove special chars
-  const normalized = name
-    .replace(/['']/g, "'")
-    .replace(/[""]/g, '"')
-    .replace(/[–—]/g, '-')
-    .trim();
+  const normalized = name.replace(/[–—]/g, '-').trim();
   if (normalized !== name) {
     variations.push(normalized);
   }
@@ -399,7 +389,7 @@ function createAlbumSummaryService(deps = {}) {
   }
 
   /** Fetch summary for a new album (non-blocking) */
-  function fetchSummaryAsync(albumId, _artist, _album) {
+  function fetchSummaryAsync(albumId) {
     // Use setImmediate to ensure this runs after the current call stack
     // Wrap in Promise.resolve().then() to properly handle async errors
     setImmediate(() => {
@@ -411,8 +401,7 @@ function createAlbumSummaryService(deps = {}) {
           // external summary fetch runs.
           const claim = await db.raw(
             `UPDATE albums SET summary_fetched_at = NOW()
-             WHERE album_id = $1 AND summary_fetched_at IS NULL
-             RETURNING album_id`,
+             WHERE album_id = $1 AND summary_fetched_at IS NULL`,
             [albumId]
           );
           if (claim.rowCount === 0) {

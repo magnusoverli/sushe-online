@@ -12,11 +12,6 @@ function byteLength(value) {
   return Buffer.byteLength(value || '', 'utf8');
 }
 
-function serializeJson(data) {
-  const serialized = JSON.stringify(data);
-  return serialized === undefined ? 'null' : serialized;
-}
-
 class ResponseCache {
   constructor(options = {}) {
     this.cache = new Map();
@@ -26,6 +21,7 @@ class ResponseCache {
       options.maxBytes ??
       resolveRamAccelerationConfig(process.env).responseCacheMaxBytes;
     this.totalBytes = 0;
+    this.nextExpiry = Infinity;
     this.invalidationVersion = 0;
     this.cleanupInterval = options.cleanupInterval || 300000; // 5 minutes
 
@@ -53,10 +49,16 @@ class ResponseCache {
     const now = Date.now();
     let cleaned = 0;
 
-    for (const [key, entry] of this.cache.entries()) {
-      if (now > entry.expiresAt) {
-        this.deleteEntry(key, true);
-        cleaned++;
+    // Removing the earliest entry can trigger one early scan, never a late one.
+    if (now > this.nextExpiry) {
+      this.nextExpiry = Infinity;
+      for (const [key, { expiresAt }] of this.cache.entries()) {
+        if (now > expiresAt) {
+          this.deleteEntry(key, true);
+          cleaned++;
+        } else if (expiresAt < this.nextExpiry) {
+          this.nextExpiry = expiresAt;
+        }
       }
     }
 
@@ -110,8 +112,9 @@ class ResponseCache {
     ) {
       return false;
     }
-    const now = Date.now();
-    const body = serializeJson(data);
+    const now = options.createdAt ?? Date.now();
+    const serialized = options.serialized ? data : JSON.stringify(data);
+    const body = serialized === undefined ? 'null' : serialized;
     const bytes = byteLength(body);
 
     if (bytes > this.maxBytes) {
@@ -141,8 +144,8 @@ class ResponseCache {
 
     this.cache.set(key, entry);
     this.totalBytes += bytes;
+    if (entry.expiresAt < this.nextExpiry) this.nextExpiry = entry.expiresAt;
     this.cleanup();
-    this.updateMetrics();
     return true;
   }
 
@@ -164,6 +167,7 @@ class ResponseCache {
     this.invalidationVersion += 1;
     this.cache.clear();
     this.totalBytes = 0;
+    this.nextExpiry = Infinity;
     this.updateMetrics();
   }
 
@@ -236,22 +240,33 @@ function createCacheMiddleware(options = {}) {
 
     const originalJson = res.json;
     res.json = function (data) {
-      // Only cache successful responses
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        responseCache.set(cacheKey, data, ttl, {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        return originalJson.call(this, data);
+      }
+
+      // Express json() passes its serialized output to send() synchronously.
+      // Capture those exact bytes before send() applies ETags and freshness.
+      const createdAt = Date.now();
+      const send = this.send;
+      this.send = function (body) {
+        responseCache.set(cacheKey, body, ttl, {
+          createdAt,
+          serialized: true,
           contentType: res.get('Content-Type'),
           listRevision: res.get('X-List-Revision'),
           invalidationVersion,
         });
-
-        // Set cache headers
         res.set({
           'X-Cache': 'MISS',
           'X-Cache-Key': cacheKey,
         });
+        return send.call(this, body);
+      };
+      try {
+        return originalJson.call(this, data);
+      } finally {
+        this.send = send;
       }
-
-      return originalJson.call(this, data);
     };
 
     next();

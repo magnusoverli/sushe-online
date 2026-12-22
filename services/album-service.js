@@ -403,7 +403,7 @@ function createAlbumService(deps = {}) {
            summary_source = COALESCE($2, summary_source),
            updated_at = NOW()
        WHERE album_id = $3
-       RETURNING album_id, OLD.summary IS DISTINCT FROM NEW.summary AS changed_summary,
+       RETURNING OLD.summary IS DISTINCT FROM NEW.summary AS changed_summary,
                  OLD.summary_source IS DISTINCT FROM NEW.summary_source AS changed_source`,
       [summary || null, summarySource || null, albumId]
     );
@@ -434,11 +434,11 @@ function createAlbumService(deps = {}) {
     const trimmedCountry = normalizeCountryValue(country);
 
     const result = await db.raw(
-      'UPDATE albums SET country = $1, updated_at = $2 WHERE album_id = $3 RETURNING album_id',
+      'UPDATE albums SET country = $1, updated_at = $2 WHERE album_id = $3',
       [trimmedCountry, new Date(), albumId]
     );
 
-    if (result.rows.length === 0) {
+    if (result.rowCount !== 1) {
       throw new TransactionAbort(404, { error: 'Album not found' });
     }
 

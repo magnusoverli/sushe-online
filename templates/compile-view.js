@@ -22,4 +22,4 @@ function compileView(fileName) {
   return ejs.compile(source, { filename: fileName, cache: true });
 }
 
-module.exports = { compileView, VIEWS_DIR };
+module.exports = { compileView };

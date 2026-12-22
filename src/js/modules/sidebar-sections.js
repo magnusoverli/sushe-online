@@ -14,7 +14,7 @@ export const SIDEBAR_SECTION_LABELS = Object.freeze({
  * @param {{year?: number|string|null}} b
  * @returns {number} Newest year first
  */
-export function compareYearsNewestFirst(a, b) {
+function compareYearsNewestFirst(a, b) {
   return (Number(b.year) || 0) - (Number(a.year) || 0);
 }
 

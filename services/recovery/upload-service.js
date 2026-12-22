@@ -38,7 +38,7 @@ function createRestoreUploadService({
       const file = await consume(directory, config.restoreMaxFileBytes);
       if (!file) throw new Error('No backup uploaded');
       await fs.chmod(file.path, sharedUploads ? 0o660 : 0o600);
-      const { fileSize } = backup.validateRestoreFile(file.path, null, config);
+      const { fileSize } = backup.validateRestoreFile(file.path, config);
       queued = await control.uploaded(job.id, fileSize);
       if (!queued) throw new Error('Upload lease expired');
       return { job, token };

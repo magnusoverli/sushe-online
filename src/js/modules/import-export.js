@@ -24,6 +24,16 @@ const TAXONOMY_ARRAY_FIELDS = [
   'scenes',
   'movements',
 ];
+const CSV_TAXONOMY_FIELDS = [
+  'rym_primary_genres_json',
+  'rym_secondary_genres_json',
+  'rym_descriptors_json',
+  'rym_languages_json',
+  'rym_scenes_json',
+  'rym_movements_json',
+  'rym_taxonomy_provenance_json',
+  'manual_genre_overrides_json',
+];
 const MANUAL_GENRE_FIELDS = ['genre_1', 'genre_2'];
 
 function parseJSONValue(value) {
@@ -40,16 +50,9 @@ function getImportedTaxonomy(album) {
   const taxonomy = parseJSONValue(album?.taxonomy);
   if (taxonomy && !Array.isArray(taxonomy)) return taxonomy;
 
-  const hasCSVTaxonomy = [
-    'rym_primary_genres_json',
-    'rym_secondary_genres_json',
-    'rym_descriptors_json',
-    'rym_languages_json',
-    'rym_scenes_json',
-    'rym_movements_json',
-    'rym_taxonomy_provenance_json',
-    'manual_genre_overrides_json',
-  ].some((field) => Object.hasOwn(album || {}, field));
+  const hasCSVTaxonomy = CSV_TAXONOMY_FIELDS.some((field) =>
+    Object.hasOwn(album || {}, field)
+  );
   if (!hasCSVTaxonomy) return null;
 
   const provenance = parseJSONValue(album.rym_taxonomy_provenance_json);
@@ -87,6 +90,14 @@ function getImportedTaxonomy(album) {
   };
 }
 
+function serializeTerms(terms) {
+  return Array.isArray(terms) ? JSON.stringify(terms) : '[]';
+}
+
+function serializeOptionalTerms(rym, key) {
+  return Object.hasOwn(rym, key) ? serializeTerms(rym[key]) : '';
+}
+
 export function getTaxonomyCSVFields(album) {
   const taxonomy = getImportedTaxonomy(album) || {};
   const rym =
@@ -104,24 +115,12 @@ export function getTaxonomyCSVFields(album) {
       : {};
 
   return {
-    rym_primary_genres_json: JSON.stringify(
-      Array.isArray(rym.primary_genres) ? rym.primary_genres : []
-    ),
-    rym_secondary_genres_json: JSON.stringify(
-      Array.isArray(rym.secondary_genres) ? rym.secondary_genres : []
-    ),
-    rym_descriptors_json: JSON.stringify(
-      Array.isArray(rym.descriptors) ? rym.descriptors : []
-    ),
-    rym_languages_json: Object.hasOwn(rym, 'languages')
-      ? JSON.stringify(Array.isArray(rym.languages) ? rym.languages : [])
-      : '',
-    rym_scenes_json: Object.hasOwn(rym, 'scenes')
-      ? JSON.stringify(Array.isArray(rym.scenes) ? rym.scenes : [])
-      : '',
-    rym_movements_json: Object.hasOwn(rym, 'movements')
-      ? JSON.stringify(Array.isArray(rym.movements) ? rym.movements : [])
-      : '',
+    rym_primary_genres_json: serializeTerms(rym.primary_genres),
+    rym_secondary_genres_json: serializeTerms(rym.secondary_genres),
+    rym_descriptors_json: serializeTerms(rym.descriptors),
+    rym_languages_json: serializeOptionalTerms(rym, 'languages'),
+    rym_scenes_json: serializeOptionalTerms(rym, 'scenes'),
+    rym_movements_json: serializeOptionalTerms(rym, 'movements'),
     rym_taxonomy_provenance_json: JSON.stringify(provenance),
     manual_genre_overrides_json: JSON.stringify(manualOverrides),
     taxonomy_updated_at: album?.taxonomy_updated_at || '',
@@ -200,7 +199,7 @@ export function getManualGenreOverrides(album) {
   return Object.keys(overrides).length > 0 ? overrides : null;
 }
 
-export function prepareAlbumForImport(album) {
+function prepareAlbumForImport(album) {
   const prepared = { ...album };
   const sourceObservation = taxonomyToSourceObservation(album);
   if (sourceObservation && prepared.sourceObservation === undefined) {
@@ -210,40 +209,42 @@ export function prepareAlbumForImport(album) {
   return prepared;
 }
 
+export function sanitizeImportedAlbum(album) {
+  const cleaned = prepareAlbumForImport(album);
+  delete cleaned.points;
+  delete cleaned.rank;
+  delete cleaned._id;
+  return cleaned;
+}
+
 export function resolveImportedAlbum(album, savedAlbums) {
-  const hasIdentity = album?.artist && album?.album;
-  const byKey = hasIdentity
-    ? savedAlbums.find(
-        (savedAlbum) =>
-          savedAlbum?.artist &&
-          savedAlbum?.album &&
-          getAlbumKey(savedAlbum) === getAlbumKey(album)
-      )
-    : null;
-  return (
-    byKey ||
-    savedAlbums.find(
-      (savedAlbum) => album.album_id && savedAlbum.album_id === album.album_id
-    ) ||
-    null
-  );
+  if (savedAlbums.length === 0) return null;
+  if (album?.artist && album?.album) {
+    const key = getAlbumKey(album);
+    const byKey = savedAlbums.find(
+      (saved) => saved?.artist && saved?.album && getAlbumKey(saved) === key
+    );
+    if (byKey) return byKey;
+  }
+  if (!album.album_id) return null;
+  return savedAlbums.find((saved) => saved.album_id === album.album_id) || null;
 }
 
 export function buildTaxonomyAwareMerge(existingAlbums, importedAlbums) {
   const existingKeys = new Set(existingAlbums.map(getAlbumKey));
-  const newAlbums = importedAlbums.filter(
-    (album) => !existingKeys.has(getAlbumKey(album))
-  );
-  const duplicateTaxonomyAlbums = importedAlbums
-    .filter((album) => existingKeys.has(getAlbumKey(album)))
-    .map(prepareAlbumForImport)
-    .filter((album) => album.sourceObservation);
-
-  return {
-    newAlbums,
-    duplicateTaxonomyAlbums,
-    mergedList: [...existingAlbums, ...newAlbums.map(prepareAlbumForImport)],
-  };
+  const newAlbums = [];
+  const duplicateTaxonomyAlbums = [];
+  const mergedList = [...existingAlbums];
+  importedAlbums.forEach((album) => {
+    const prepared = prepareAlbumForImport(album);
+    if (existingKeys.has(getAlbumKey(album))) {
+      if (prepared.sourceObservation) duplicateTaxonomyAlbums.push(prepared);
+    } else {
+      newAlbums.push(album);
+      mergedList.push(prepared);
+    }
+  });
+  return { newAlbums, duplicateTaxonomyAlbums, mergedList };
 }
 
 export function buildManualGenreOverrideUpdates(importedAlbums, savedAlbums) {
@@ -433,14 +434,7 @@ export function buildListCSV(albums) {
     'rym_numeric_id',
     'rym_canonical_url',
     'availability_links_json',
-    'rym_primary_genres_json',
-    'rym_secondary_genres_json',
-    'rym_descriptors_json',
-    'rym_languages_json',
-    'rym_scenes_json',
-    'rym_movements_json',
-    'rym_taxonomy_provenance_json',
-    'manual_genre_overrides_json',
+    ...CSV_TAXONOMY_FIELDS,
     'taxonomy_updated_at',
   ];
   const rows = [headers.map(escapeCSVField).join(',')];
@@ -528,7 +522,6 @@ export async function downloadListAsCSV(listId) {
  *
  * @param {Object} deps - Dependencies
  * @param {Function} deps.getListData - Get album array for a list by ID
- * @param {Function} deps.getLists - Get all lists object (keyed by ID)
  * @param {Function} deps.findListByName - Find a list by name, returns list object with _id
  * @param {Function} deps.saveList - Save list to server (by ID)
  * @param {Function} deps.selectList - Select a list (by ID)
@@ -540,7 +533,6 @@ export async function downloadListAsCSV(listId) {
 export function createImportConflictHandler(deps = {}) {
   const {
     getListData,
-    getLists: _getLists, // Available but not currently used
     findListByName,
     isListLockedSync = () => false,
     saveList,
@@ -661,14 +653,7 @@ export function createImportConflictHandler(deps = {}) {
 
         const listId = existingList._id;
 
-        // Clean albums data (remove rank/points)
-        const cleanedAlbums = albums.map((album) => {
-          const cleaned = prepareAlbumForImport(album);
-          delete cleaned.points;
-          delete cleaned.rank;
-          delete cleaned._id;
-          return cleaned;
-        });
+        const cleanedAlbums = albums.map(sanitizeImportedAlbum);
 
         // Replace list items using PUT
         await apiCall(`/api/lists/${encodeURIComponent(listId)}`, {

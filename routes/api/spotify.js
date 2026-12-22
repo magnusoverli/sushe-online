@@ -30,7 +30,7 @@ module.exports = (app, deps) => {
 
   const asyncHandler = createAsyncHandler(logger);
   const spotifyService = createSpotifyService({
-    fetch,
+    fetch: rawFetch,
     logger,
     externalIdentityService,
   });

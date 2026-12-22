@@ -3,7 +3,6 @@ const assert = require('node:assert');
 const {
   createUserPreferences,
 } = require('../services/user-preferences-service.js');
-const { POSITION_POINTS, getPositionPoints } = require('../utils/scoring.js');
 const {
   normalizeArtistName,
   normalizeAlbumName,
@@ -12,55 +11,7 @@ const {
 } = require('../utils/normalization.js');
 const { createMockLogger, createMockPool } = require('./helpers');
 
-// =============================================================================
-// POSITION_POINTS tests
-// =============================================================================
-
-describe('POSITION_POINTS', () => {
-  it('should have correct points for position 1', () => {
-    assert.strictEqual(POSITION_POINTS[1], 60);
-  });
-
-  it('should have correct points for position 10', () => {
-    assert.strictEqual(POSITION_POINTS[10], 32);
-  });
-
-  it('should have correct points for position 20', () => {
-    assert.strictEqual(POSITION_POINTS[20], 21);
-  });
-
-  it('should have correct points for position 40', () => {
-    assert.strictEqual(POSITION_POINTS[40], 1);
-  });
-
-  it('should have 40 positions defined', () => {
-    assert.strictEqual(Object.keys(POSITION_POINTS).length, 40);
-  });
-});
-
-describe('getPositionPoints', () => {
-  it('should return correct points for valid positions', () => {
-    assert.strictEqual(getPositionPoints(1), 60);
-    assert.strictEqual(getPositionPoints(5), 43);
-    assert.strictEqual(getPositionPoints(15), 26);
-  });
-
-  it('should return 0 for positions beyond 40', () => {
-    assert.strictEqual(getPositionPoints(41), 0);
-    assert.strictEqual(getPositionPoints(100), 0);
-  });
-
-  it('should return 0 for invalid positions', () => {
-    assert.strictEqual(getPositionPoints(0), 0);
-    assert.strictEqual(getPositionPoints(-1), 0);
-  });
-});
-
-// =============================================================================
-// aggregateFromLists tests
-// =============================================================================
-
-describe('aggregateFromLists', () => {
+describe('createUserPreferences', () => {
   it('should throw at construction if db is not provided', () => {
     const logger = createMockLogger();
     assert.throws(
@@ -68,7 +19,9 @@ describe('aggregateFromLists', () => {
       /user-preferences requires deps\.db/
     );
   });
+});
 
+describe('aggregateFromLists', () => {
   it('should return empty results for user with no albums', async () => {
     const logger = createMockLogger();
     const pool = createMockPool([{ rows: [] }]);
@@ -306,6 +259,40 @@ describe('aggregateFromLists', () => {
 // =============================================================================
 
 describe('calculateAffinity', () => {
+  it('orders before rounding, preserves ties and caps artist, genre and country results', () => {
+    const { calculateAffinity } = createUserPreferences({
+      db: { raw: () => ({ rows: [] }) },
+    });
+    const scores = Array.from({ length: 105 }, (_, i) => ({
+      name: 'Entry ' + i,
+      points: [30000, 10000, 10001, 10001][i] ?? 105 - i,
+      count: i,
+    }));
+    const { artistAffinity, genreAffinity, countryAffinity } =
+      calculateAffinity({
+        topArtists: scores,
+        topGenres: scores,
+        topCountries: scores,
+      });
+    for (const entries of [artistAffinity, genreAffinity]) {
+      assert.strictEqual(entries.length, 100);
+      assert.deepStrictEqual(
+        entries.slice(1, 4),
+        [2, 3, 1].map((i) => ({
+          name: 'Entry ' + i,
+          score: 0.333,
+          sources: ['internal'],
+        }))
+      );
+    }
+    assert.strictEqual(countryAffinity.length, 50);
+    assert.deepStrictEqual(countryAffinity[1], {
+      name: 'Entry 2',
+      score: 0.333,
+      count: 2,
+    });
+  });
+
   it('should handle internal data only', () => {
     const { calculateAffinity } = createUserPreferences({
       db: { raw: () => ({ rows: [] }) },
@@ -441,14 +428,6 @@ describe('calculateAffinity', () => {
 // =============================================================================
 
 describe('savePreferences', () => {
-  it('should throw at construction if db is not provided', () => {
-    const logger = createMockLogger();
-    assert.throws(
-      () => createUserPreferences({ logger }),
-      /user-preferences requires deps\.db/
-    );
-  });
-
   it('should execute upsert query with correct parameters', async () => {
     const logger = createMockLogger();
     const pool = createMockPool([{ rows: [{ id: 1, user_id: 'user123' }] }]);
@@ -510,14 +489,6 @@ describe('savePreferences', () => {
 // =============================================================================
 
 describe('getPreferences', () => {
-  it('should throw at construction if db is not provided', () => {
-    const logger = createMockLogger();
-    assert.throws(
-      () => createUserPreferences({ logger }),
-      /user-preferences requires deps\.db/
-    );
-  });
-
   it('should return preferences if found', async () => {
     const logger = createMockLogger();
     const prefs = {

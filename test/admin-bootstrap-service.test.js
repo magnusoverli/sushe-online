@@ -71,6 +71,11 @@ describe('admin-bootstrap-service', () => {
     assert.strictEqual(y2024.exists, true);
     assert.strictEqual(y2024.locked, true);
     assert.strictEqual(y2024.totalAlbums, 100);
+    assert.deepStrictEqual(y2024.rawStats, {
+      totalAlbums: 100,
+      rankDistribution: { 1: 10 },
+    });
+    assert.strictEqual(y2024.requiredConfirmations, 2);
     assert.strictEqual(y2024.confirmationCount, 1);
     assert.strictEqual(y2024.confirmations[0].username, 'admin-user');
 

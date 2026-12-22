@@ -5,6 +5,26 @@ const {
 } = require('../services/availability/spotify-source');
 const { createMockLogger } = require('./helpers');
 
+const { dedupeCandidatesById } = require('../utils/spotify-candidates');
+
+describe('dedupeCandidatesById', () => {
+  it('drops missing IDs and preserves the first result and query order', () => {
+    const first = { id: 'album-2', name: 'Original' };
+    const next = { id: 'album-1' };
+    assert.deepStrictEqual(
+      dedupeCandidatesById([
+        null,
+        {},
+        { id: '' },
+        first,
+        next,
+        { id: first.id, name: 'Reissue' },
+      ]),
+      [first, next]
+    );
+  });
+});
+
 function jsonResponse(body, status = 200) {
   return {
     ok: status >= 200 && status < 300,

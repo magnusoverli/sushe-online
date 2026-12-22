@@ -99,10 +99,6 @@
     --fa: '\ea70'; /* clock */
   }
 
-  &.fa-code-branch {
-    --fa: '\eab2'; /* git-branch */
-  }
-
   &.fa-columns {
     --fa: '\f6d6'; /* columns-3 */
   }
@@ -113,10 +109,6 @@
 
   &.fa-compact-disc {
     --fa: '\ea90'; /* disc */
-  }
-
-  &.fa-compress-arrows-alt {
-    --fa: '\ea29'; /* arrows-minimize */
   }
 
   &.fa-copy {
@@ -171,20 +163,12 @@
     --fa: '\fb10'; /* file-type-pdf */
   }
 
-  &.fa-fire {
-    --fa: '\ec2c'; /* flame */
-  }
-
   &.fa-folder {
     --fa: '\eaad'; /* folder */
   }
 
   &.fa-folder-open {
     --fa: '\faf7'; /* folder-open */
-  }
-
-  &.fa-forward {
-    --fa: '\ed4b'; /* player-track-next */
   }
 
   &.fa-gamepad {
@@ -227,10 +211,6 @@
     --fa: '\eb6b'; /* list */
   }
 
-  &.fa-list-check {
-    --fa: '\eb6a'; /* list-check */
-  }
-
   &.fa-list-ul {
     --fa: '\eb6b'; /* list */
   }
@@ -249,10 +229,6 @@
 
   &.fa-music {
     --fa: '\eafc'; /* music */
-  }
-
-  &.fa-not-equal {
-    --fa: '\ee86'; /* equal-not */
   }
 
   &.fa-paintbrush {
@@ -327,10 +303,6 @@
     --fa: '\eb2e'; /* star */
   }
 
-  &.fa-star-half-alt {
-    --fa: '\ed19'; /* star-half */
-  }
-
   &.fa-sync-alt {
     --fa: '\eb13'; /* refresh */
   }
@@ -369,10 +341,6 @@
 
   &.fa-tv {
     --fa: '\ea8d'; /* device-tv */
-  }
-
-  &.fa-undo {
-    --fa: '\eb77'; /* arrow-back-up */
   }
 
   &.fa-unlock {

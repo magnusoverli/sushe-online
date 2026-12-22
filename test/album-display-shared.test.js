@@ -370,45 +370,49 @@ describe('album-display-shared module', () => {
       },
     ];
 
-    const first = utils.generateAlbumFingerprint(albums);
-    const second = utils.generateAlbumFingerprint(albums);
+    const [first] = utils.extractMutableFingerprints(albums);
+    const [second] = utils.extractMutableFingerprints(albums);
     assert.strictEqual(first, second);
 
     albums[0].album = 'New title';
-    const titleUpdated = utils.generateAlbumFingerprint(albums);
+    const [titleUpdated] = utils.extractMutableFingerprints(albums);
     assert.notStrictEqual(titleUpdated, first);
 
     albums[0].album = 'B';
     albums[0].availability = ['spotify', 'qobuz'];
-    const reorderedAvailability = utils.generateAlbumFingerprint(albums);
+    const [reorderedAvailability] = utils.extractMutableFingerprints(albums);
     assert.strictEqual(reorderedAvailability, first);
 
     albums[0].availability = ['spotify'];
-    const updated = utils.generateAlbumFingerprint(albums);
+    const [updated] = utils.extractMutableFingerprints(albums);
     assert.notStrictEqual(updated, first);
 
     albums[0].availability_links = [
       { service: 'spotify', url: 'https://open.spotify.com/album/example' },
     ];
-    const linksUpdated = utils.generateAlbumFingerprint(albums);
+    const [linksUpdated] = utils.extractMutableFingerprints(albums);
     assert.notStrictEqual(linksUpdated, updated);
 
     albums[0].taxonomy = {
       rym: { primary_genres: ['Post-Rock'] },
     };
-    const taxonomyUpdated = utils.generateAlbumFingerprint(albums);
+    const [taxonomyUpdated] = utils.extractMutableFingerprints(albums);
     assert.notStrictEqual(taxonomyUpdated, linksUpdated);
 
     albums[0].cover_thumb_url = '/cover?v=2';
-    const coverUpdated = utils.generateAlbumFingerprint(albums);
+    const [coverUpdated] = utils.extractMutableFingerprints(albums);
     assert.notStrictEqual(coverUpdated, taxonomyUpdated);
 
     albums[0].summary = 'Hydrated summary';
-    const hydrated = utils.generateAlbumFingerprint(albums);
+    const [hydrated] = utils.extractMutableFingerprints(albums);
     assert.notStrictEqual(hydrated, coverUpdated);
 
-    const mutable = utils.extractMutableFingerprints(albums);
-    assert.strictEqual(Array.isArray(mutable), true);
+    const secondAlbum = { _id: '2', artist: 'X', album: 'Y' };
+    const [other] = utils.extractMutableFingerprints([secondAlbum]);
+    assert.deepStrictEqual(
+      utils.extractMutableFingerprints([secondAlbum, albums[0]]),
+      [other, hydrated]
+    );
     assert.strictEqual(utils.extractMutableFingerprints(null), null);
   });
 });

@@ -52,5 +52,5 @@
     return { maybeRenew };
   }
 
-  globalThis.TokenRenewal = { createTokenRenewal, RENEW_WITHIN_MS };
+  globalThis.TokenRenewal = { createTokenRenewal };
 })();

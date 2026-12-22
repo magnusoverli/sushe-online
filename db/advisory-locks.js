@@ -95,6 +95,5 @@ async function acquireTransactionLocks(client, namespace, keys) {
 
 module.exports = {
   LOCK_NAMESPACES,
-  acquireTransactionLock,
   acquireTransactionLocks,
 };

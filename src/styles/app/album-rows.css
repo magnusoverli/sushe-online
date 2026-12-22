@@ -184,7 +184,3 @@
 .min-w-0 {
   min-width: 0;
 }
-
-.col-span-full {
-  grid-column: 1 / -1;
-}

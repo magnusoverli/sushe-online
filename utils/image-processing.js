@@ -140,14 +140,9 @@ async function processUploadedCoverImage(payload) {
 
 module.exports = {
   TARGET_SIZE,
-  THUMBNAIL_SIZE,
   JPEG_QUALITY,
-  THUMBNAIL_JPEG_QUALITY,
   ITUNES_IMAGE_SIZE,
-  MAX_UPLOAD_IMAGE_BYTES,
   MAX_INPUT_PIXELS,
-  processImage,
-  processThumbnailImage,
   processCoverImageVariants,
   upscaleItunesArtworkUrl,
   normalizeImageBuffer,

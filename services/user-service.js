@@ -210,21 +210,20 @@ function createUserService(deps = {}) {
   async function setAdminRole(userId, isAdmin) {
     const result = await db.raw(
       isAdmin
-        ? `UPDATE users SET role = 'admin', admin_granted_at = $1, updated_at = $1 WHERE _id = $2 RETURNING _id`
-        : `UPDATE users SET role = NULL, admin_granted_at = NULL, updated_at = $1 WHERE _id = $2 RETURNING _id`,
+        ? `UPDATE users SET role = 'admin', admin_granted_at = $1, updated_at = $1 WHERE _id = $2`
+        : `UPDATE users SET role = NULL, admin_granted_at = NULL, updated_at = $1 WHERE _id = $2`,
       [new Date(), userId]
     );
     invalidateUserCacheDep(userId);
-    return result.rows.length > 0;
+    return result.rowCount === 1;
   }
 
   async function deleteUser(userId) {
     const deleted = await db.withTransaction(async (client) => {
-      const result = await client.query(
-        'DELETE FROM users WHERE _id = $1 RETURNING _id',
-        [userId]
-      );
-      return result.rows.length > 0;
+      const result = await client.query('DELETE FROM users WHERE _id = $1', [
+        userId,
+      ]);
+      return result.rowCount === 1;
     });
 
     if (deleted) {

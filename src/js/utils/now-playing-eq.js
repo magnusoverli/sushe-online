@@ -5,8 +5,6 @@
  */
 import { normalizeForMatch } from './normalization.js';
 
-export const NOW_PLAYING_ATTR = 'nowPlaying';
-
 /**
  * @param {'playing'|'paused'|null} [state] - Render it visible in this state;
  *   without a state it stays hidden until its line is marked as playing.

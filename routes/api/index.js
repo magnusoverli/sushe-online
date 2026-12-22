@@ -16,7 +16,6 @@ const { mbFetch } = require('../../utils/mb-queue-singleton');
 
 // Import other utilities
 const { validateYear } = require('../../utils/validators');
-const { URLSearchParams } = require('url');
 const {
   htmlTemplate,
   forgotPasswordTemplate,
@@ -212,12 +211,13 @@ module.exports = (app, deps) => {
   });
 
   // Create album search service (cross-list substring search)
-  const searchService = createAlbumSearchService({ db, logger });
+  const searchService = createAlbumSearchService({ db });
   const communityListService = createCommunityListService({ db });
 
   // Shared dependencies for all route modules
   const sharedDeps = {
     // Core dependencies
+    // Services resolve app.locals.broadcast after WebSocket startup.
     app,
     db,
     logger,
@@ -246,27 +246,19 @@ module.exports = (app, deps) => {
     listeningRoomShareService,
     groupService,
     albumService,
-    sourceObservationService,
     recommendationService,
     searchService,
     artistImageService,
     communityListService,
     externalIdentityService,
-    coverCache,
     authService,
     userService,
-
-    // Helpers
-    helpers,
-    getPointsForPosition,
 
     // Utilities
     fetch,
     sharp,
     mbFetch,
     imageProxyQueue,
-    validateYear,
-    URLSearchParams,
 
     // Templates
     htmlTemplate,

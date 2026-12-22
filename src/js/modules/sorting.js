@@ -20,7 +20,6 @@ import { MOBILE_DRAG_OPTIONS } from './mobile-gestures.js';
  * @param {Object} deps - Dependencies
  * @param {Function} deps.getListData - Get album array for a list
  * @param {Function} deps.getCurrentList - Get current list name
- * @param {Function} deps.debouncedSaveList - Debounced save function (full data)
  * @param {Function} deps.debouncedSaveReorder - Queue a lightweight reorder save
  * @param {Function} deps.flushReorder - Dispatch pending intent when its view closes
  * @param {Function} deps.getListMetadata - Identify locally ranked lists
@@ -34,7 +33,6 @@ export function createSorting(deps = {}) {
   const {
     getListData,
     getCurrentList,
-    debouncedSaveList,
     debouncedSaveReorder,
     flushReorder,
     updatePositionNumbers,
@@ -210,14 +208,8 @@ export function createSorting(deps = {}) {
             // Immediate optimistic UI update
             updatePositionNumbers(sortableContainer, isMobile);
 
-            // Use lightweight reorder endpoint (only sends album IDs, not full data)
-            // This prevents "payload too large" errors for lists with many albums
-            // Debounced to prevent API spam during rapid successive drags
-            const saving = Promise.resolve(
-              debouncedSaveReorder
-                ? debouncedSaveReorder(listId, list)
-                : debouncedSaveList(listId, list)
-            );
+            // Rapid drags share a promise and must roll back as a single batch.
+            const saving = Promise.resolve(debouncedSaveReorder(listId, list));
             batch = reorderBatches.get(saving);
             if (!batch) {
               batch = { beforeOrder, beforeRows, handled: false };

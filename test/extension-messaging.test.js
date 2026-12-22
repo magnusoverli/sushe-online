@@ -306,6 +306,18 @@ test('the authorization page learns only about the login this extension opened i
   );
 });
 
+test('pending login checks fail closed at expiry and on session read failure', async () => {
+  const { flow, chrome, session } = harness();
+  await flow.begin();
+  session.pendingExtensionLogin.expiresAt = Date.now();
+  assert.equal((await flow.isPending(authSender)).pending, false);
+  await flow.begin();
+  chrome.storage.session.get = async () => {
+    throw new Error('Storage unavailable');
+  };
+  assert.equal((await flow.isPending(authSender)).pending, false);
+});
+
 test('a completed login closes its tab and returns to the tab it started from', async () => {
   const { flow, tabCalls, timers } = harness();
   await flow.begin();

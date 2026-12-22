@@ -13,7 +13,7 @@ import { stateEvents } from './state-events.js';
 import { summarySourceLabel } from './summary-source.js';
 import { escapeHtmlAttr as escapeHtml } from '../utils/html-utils.js';
 import { isListLocked, showYearLockUI, clearYearLockUI } from './year-lock.js';
-import { hideAllContextMenus as hideAllMenusBase } from './context-menu.js';
+import { hideListContextMenus } from './context-menu.js';
 import {
   isColumnVisible,
   getVisibleColumns,
@@ -92,7 +92,6 @@ function matchesRenderSnapshot(previous, next) {
  * @param {Function} deps.getListData - Get album array for a list
  * @param {Function} deps.getListMetadata - Get metadata for a list
  * @param {Function} deps.getCurrentList - Get current list name
- * @param {Function} deps.saveList - Save list to server
  * @param {Function} deps.showToast - Show toast notification
  * @param {Function} deps.makeCountryEditable - Make country cell editable
  * @param {Function} deps.makeGenreEditable - Make genre cell editable
@@ -125,7 +124,6 @@ export function createAlbumDisplay(deps = {}) {
     updateCoverInPlace,
     getCachedElements,
     resetRowElementsCache,
-    invalidateFingerprint,
     extractMutableFingerprints,
   } = createAlbumDisplayShared({
     computeGridTemplate,
@@ -142,7 +140,6 @@ export function createAlbumDisplay(deps = {}) {
     getCurrentList,
     isCommunityView = () => false,
     isMonthView = () => false,
-    saveList: _saveList,
     showToast,
     makeCountryEditable,
     makeGenreEditable,
@@ -304,19 +301,8 @@ export function createAlbumDisplay(deps = {}) {
     return element.scrollHeight > element.clientHeight;
   }
 
-  /**
-   * Hide all context menus and perform module-specific cleanup.
-   * Delegates to shared hideAllMenusBase() then conditionally adjusts FAB.
-   */
   function hideAllContextMenus() {
-    hideAllMenusBase();
-
-    // Only show FAB when a list is actually selected
-    const currentList = getCurrentList();
-    if (!currentList) {
-      const fab = document.getElementById('addAlbumFAB');
-      if (fab) fab.style.display = 'none';
-    }
+    hideListContextMenus(getCurrentList);
   }
 
   /**
@@ -1823,10 +1809,6 @@ export function createAlbumDisplay(deps = {}) {
     closeCoverPreview,
     updatePositionNumbers,
     clearLastRenderedCache,
-    invalidateFingerprint,
-    // Granular DOM updates
-    insertAlbumAtIndex,
-    removeAlbumAtIndex,
     // Expose for testing
     processAlbumData,
     createAlbumItem,

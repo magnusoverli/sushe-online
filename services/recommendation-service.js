@@ -199,12 +199,11 @@ function createRecommendationService(deps = {}) {
       const insertResult = await client.query(
         `INSERT INTO recommendations (_id, year, album_id, recommended_by, reasoning, created_at)
          VALUES ($1, $2, $3, $4, $5, NOW())
-         ON CONFLICT (year, album_id) DO NOTHING
-         RETURNING album_id`,
+         ON CONFLICT (year, album_id) DO NOTHING`,
         [_id, year, upsertedAlbumId, user._id, trimmedReasoning]
       );
 
-      if (insertResult.rows.length === 0) {
+      if (insertResult.rowCount !== 1) {
         const existing = await client.query(
           `SELECT u.username
            FROM recommendations r
@@ -281,11 +280,11 @@ function createRecommendationService(deps = {}) {
     }
 
     const result = await db.raw(
-      'DELETE FROM recommendations WHERE year = $1 AND album_id = $2 RETURNING _id',
+      'DELETE FROM recommendations WHERE year = $1 AND album_id = $2',
       [year, albumId]
     );
 
-    if (result.rows.length === 0) {
+    if (result.rowCount !== 1) {
       throw new TransactionAbort(404, { error: 'Recommendation not found' });
     }
 
@@ -311,12 +310,11 @@ function createRecommendationService(deps = {}) {
     const updateResult = await db.raw(
       `UPDATE recommendations
        SET reasoning = $1
-       WHERE year = $2 AND album_id = $3 AND recommended_by = $4
-       RETURNING album_id`,
+       WHERE year = $2 AND album_id = $3 AND recommended_by = $4`,
       [trimmedReasoning, year, albumId, userId]
     );
 
-    if (updateResult.rows.length === 0) {
+    if (updateResult.rowCount !== 1) {
       const existing = await db.raw(
         'SELECT recommended_by FROM recommendations WHERE year = $1 AND album_id = $2',
         [year, albumId]

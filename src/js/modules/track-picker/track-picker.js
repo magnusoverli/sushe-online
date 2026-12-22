@@ -10,7 +10,7 @@ import { findRecording, playAudio } from '../my-audio/player.js';
 import { stateEvents } from '../state-events.js';
 import { isMobileViewport } from '../../utils/viewport.js';
 import { resolvePickTitles } from '../../utils/track-pick-rules.js';
-import { trackTitle } from '../../utils/track-reference.js';
+import { trackTitle } from '../../../../utils/track-reference.mjs';
 import { renderTrackPicker, filterTrackRows } from './track-picker-view.js';
 import { createPopoverShell, createSheetShell } from './track-picker-shell.js';
 import { createTrackPickerKeys } from './track-picker-keys.js';
@@ -20,7 +20,7 @@ import {
   revealRow,
 } from './track-picker-focus.js';
 
-export const PLAYBACK_CHANGE_EVENT = 'spotify-playback-change';
+const PLAYBACK_CHANGE_EVENT = 'spotify-playback-change';
 
 function sortTracks(tracks = []) {
   return [...tracks].sort((a, b) => (a?.position || 0) - (b?.position || 0));

@@ -89,8 +89,6 @@ describe('album context menu with a multi-row selection', async () => {
       getCurrentRecommendationsYear: () => null,
       getContextAlbum: () => ({ index: null, albumId: null }),
       setContextAlbum: mock.fn(),
-      getTrackAbortController: () => null,
-      setTrackAbortController: () => {},
       findAlbumByIdentity: () => null,
       showConfirmation: mock.fn(),
       showToast: mock.fn(),

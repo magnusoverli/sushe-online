@@ -8,8 +8,6 @@ import { mountAggregateList } from '../aggregate-list/contributor-filter.js';
 import { isMobileViewport, onViewportChange } from '../utils/viewport.js';
 import { AOTY_TITLE } from './aoty-actions.js';
 
-export { AOTY_TITLE };
-
 /** Eyebrow details: how many lists were counted. */
 export function aotyEyebrowDetails(data = {}) {
   const lists = Number(data.participantCount) || 0;
@@ -24,7 +22,7 @@ export function aotyEyebrowDetails(data = {}) {
  * @param {{ albums?: Array, participantCount?: number }} data
  * @param {{ doc: Document, mobile?: boolean, showMenu?: Function }} options
  */
-export function renderAotyView(
+function renderAotyView(
   container,
   year,
   data,

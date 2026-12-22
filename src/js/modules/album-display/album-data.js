@@ -3,7 +3,7 @@ import {
   isYearMismatch,
   extractYearFromDate,
 } from '../../utils/date-utils.js';
-import { findTrackIndex } from '../../utils/track-reference.js';
+import { findTrackIndex } from '../../../../utils/track-reference.mjs';
 import { EMPTY_FIELD_CLASS } from './empty-field.js';
 
 function formatTrackPickDuration(duration) {

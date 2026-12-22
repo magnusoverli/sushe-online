@@ -303,7 +303,6 @@ describe('album-display module', () => {
         getListData: mock.fn(() => []),
         getListMetadata: mock.fn(() => ({})),
         getCurrentList: mock.fn(() => 'test-list'),
-        saveList: mock.fn(),
         showToast: mock.fn(),
         apiCall: mock.fn(),
         formatReleaseDate: mock.fn((d) => d),

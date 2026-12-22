@@ -5,7 +5,7 @@
  * which grows leftwards (src/js/modules/header-search-toggle.js).
  */
 const { mobileAlbumSearchBarTemplate } = require('./mobile-album-search-bar');
-const { gothicLogo } = require('./gothic-ornaments');
+const { gothicLogo } = require('../utils/gothic-ornaments.mjs');
 const { gothicIcon } = require('./gothic-icons');
 
 // Search, About and Settings take the list head's hexagon icon button

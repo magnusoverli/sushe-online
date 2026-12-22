@@ -185,7 +185,7 @@
       return { success: true };
     }
     return {
-      isPending: (sender) => isPending(sender),
+      isPending,
       begin: () => serialize(begin),
       resumeAfterAccess: () => serialize(resumeAfterAccess),
       cancelAccessWait: () =>

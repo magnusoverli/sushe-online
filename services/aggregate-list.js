@@ -2,7 +2,12 @@ const logger = require('../utils/logger');
 const { ensureDb } = require('../db/postgres');
 const { YEAR_LOCKED } = require('../db/year-locks');
 const { normalizeAlbumKey } = require('../utils/fuzzy-match');
-const { POSITION_POINTS, getPositionPoints } = require('../utils/scoring');
+const {
+  REQUIRED_CONFIRMATIONS,
+  createAggregateStatus,
+  createDefaultAggregateStatus,
+} = require('../utils/aggregate-status');
+const { getPositionPoints } = require('../utils/scoring');
 const { coverImageUrl } = require('./list/item-mapper');
 const {
   acquireYearLocks,
@@ -346,7 +351,7 @@ async function fetchListItemsForLists(db, listIds) {
  * Save or update aggregate list in database
  */
 async function saveAggregateList(db, year, data, stats) {
-  const result = await db.raw(
+  await db.raw(
     `
     INSERT INTO master_lists (year, data, stats, computed_at, created_at, updated_at)
     VALUES ($1, $2, $3, NOW(), NOW(), NOW())
@@ -355,58 +360,42 @@ async function saveAggregateList(db, year, data, stats) {
       stats = $3,
       computed_at = NOW(),
       updated_at = NOW()
-    RETURNING *
   `,
     [year, JSON.stringify(data), JSON.stringify(stats)]
   );
-  return result.rows[0];
 }
 
 /**
  * Get aggregate list status with confirmations
  */
-async function buildAggregateStatus(db, aggregateList, year) {
-  if (!aggregateList) {
-    return {
-      exists: false,
-      revealed: false,
-      locked: false,
-      confirmations: [],
-      confirmationCount: 0,
-      requiredConfirmations: 2,
-    };
-  }
-
-  const confirmResult = await db.raw(
-    `
-    SELECT c.confirmed_at, u.username
-    FROM master_list_confirmations c
-    JOIN users u ON c.admin_user_id = u._id
-    WHERE c.year = $1
-    ORDER BY c.confirmed_at
-  `,
-    [year]
+async function getAggregateStatus(db, year) {
+  const { rows } = await db.raw(
+    `SELECT revealed, revealed_at, computed_at, ${YEAR_LOCKED} AS locked, lock_at,
+            stats, (
+              SELECT json_agg(json_build_object(
+                'username', u.username, 'confirmedAt', c.confirmed_at
+              ) ORDER BY c.confirmed_at)
+              FROM master_list_confirmations c
+              JOIN users u ON c.admin_user_id = u._id
+              WHERE c.year = $1
+            ) AS confirmations
+     FROM master_lists WHERE year = $1`,
+    [year],
+    { name: 'aggregate-list-status-by-year', retryable: true }
   );
+  const [aggregateList] = rows;
+  if (!aggregateList) return createDefaultAggregateStatus();
 
-  const totalAlbums = aggregateList.stats?.totalAlbums || 0;
-  const rankDistribution = aggregateList.stats?.rankDistribution || {};
+  const confirmations = (aggregateList.confirmations || []).map((row) => ({
+    username: row.username,
+    confirmedAt: row.confirmedAt === null ? null : new Date(row.confirmedAt),
+  }));
 
-  return {
-    exists: true,
-    revealed: aggregateList.revealed,
-    revealedAt: aggregateList.revealed_at,
-    computedAt: aggregateList.computed_at,
-    locked: aggregateList.locked || false,
-    lockAt: aggregateList.lock_at ?? null,
-    totalAlbums,
-    rankDistribution,
-    confirmations: confirmResult.rows.map((r) => ({
-      username: r.username,
-      confirmedAt: r.confirmed_at,
-    })),
-    confirmationCount: confirmResult.rows.length,
-    requiredConfirmations: 2,
-  };
+  return createAggregateStatus(
+    aggregateList,
+    confirmations,
+    aggregateList.locked || false
+  );
 }
 
 /**
@@ -557,17 +546,16 @@ function createAggregateList(deps = {}) {
    */
   async function recompute(year) {
     log.info(`Recomputing aggregate list for year ${year}`);
-    const result = await db.withTransaction(async (client) => {
+    await db.withTransaction(async (client) => {
       // Serialize manual and scheduled recomputes with main-list/contributor
       // mutations so an older snapshot cannot overwrite a newer aggregate.
       await acquireYearLocks(client, [year]);
       const queryable = { raw: (sql, params) => client.query(sql, params) };
       const { data, stats } = await aggregateForYear(year, queryable);
-      return saveAggregateList(queryable, year, data, stats);
+      await saveAggregateList(queryable, year, data, stats);
     });
     notifyRecomputeComplete(deps.onRecomputeComplete, year, log);
     log.info(`Aggregate list for ${year} recomputed successfully`);
-    return result;
   }
 
   /** Debounced fire-and-forget recompute (see scheduleYearRecompute). */
@@ -578,10 +566,9 @@ function createAggregateList(deps = {}) {
    * Get aggregate list for a year (from cache)
    */
   async function get(year) {
-    // Explicit column list so schema additions don't leak into responses.
+    // Hidden lists need stats for the admin preview, never the album payload.
     const result = await db.raw(
-      `SELECT id, year, revealed, revealed_at, computed_at,
-              data, stats, ${YEAR_LOCKED} AS locked, lock_at, created_at, updated_at
+      `SELECT revealed, revealed_at, CASE WHEN revealed THEN data END AS data, stats
        FROM master_lists WHERE year = $1`,
       [year],
       { name: 'aggregate-list-get-by-year', retryable: true }
@@ -596,8 +583,7 @@ function createAggregateList(deps = {}) {
    */
   async function getMeta(year) {
     const result = await db.raw(
-      `SELECT id, year, revealed, revealed_at, computed_at,
-              stats, ${YEAR_LOCKED} AS locked, lock_at, created_at, updated_at
+      `SELECT revealed, stats
        FROM master_lists WHERE year = $1`,
       [year],
       { name: 'aggregate-list-get-meta-by-year', retryable: true }
@@ -605,12 +591,13 @@ function createAggregateList(deps = {}) {
     return result.rows[0] || null;
   }
 
-  /**
-   * Get reveal status and confirmations for a year
-   */
-  async function getStatus(year) {
-    const aggregateList = await getMeta(year);
-    return buildAggregateStatus(db, aggregateList, year);
+  const getStatus = (year) => getAggregateStatus(db, year);
+
+  async function getOrRecomputeMeta(year) {
+    const record = await getMeta(year);
+    if (record) return record;
+    await recompute(year);
+    return getMeta(year);
   }
 
   /**
@@ -618,12 +605,7 @@ function createAggregateList(deps = {}) {
    */
   async function addConfirmation(year, adminUserId) {
     log.info(`Admin ${adminUserId} confirming reveal for year ${year}`);
-
-    let aggregateList = await getMeta(year);
-    if (!aggregateList) {
-      await recompute(year);
-      aggregateList = await getMeta(year);
-    }
+    const aggregateList = await getOrRecomputeMeta(year);
 
     if (aggregateList.revealed) {
       return { alreadyRevealed: true, status: await getStatus(year) };
@@ -644,7 +626,8 @@ function createAggregateList(deps = {}) {
     );
     const confirmationCount = parseInt(countResult.rows[0].count, 10);
 
-    if (confirmationCount >= 2) {
+    const revealed = confirmationCount >= REQUIRED_CONFIRMATIONS;
+    if (revealed) {
       log.info(
         `Aggregate list for ${year} has reached 2 confirmations - revealing!`
       );
@@ -658,7 +641,7 @@ function createAggregateList(deps = {}) {
       );
     }
 
-    return { revealed: confirmationCount >= 2, status: await getStatus(year) };
+    return { revealed, status: await getStatus(year) };
   }
 
   /**
@@ -678,14 +661,6 @@ function createAggregateList(deps = {}) {
     );
 
     return { status: await getStatus(year) };
-  }
-
-  /**
-   * Get anonymous stats for admin preview
-   */
-  async function getStats(year) {
-    const aggregateList = await getMeta(year);
-    return aggregateList?.stats || null;
   }
 
   /**
@@ -761,9 +736,8 @@ function createAggregateList(deps = {}) {
 
       return client.query(
         `
-        DELETE FROM aggregate_list_contributors 
+        DELETE FROM aggregate_list_contributors
         WHERE year = $1 AND user_id = $2
-        RETURNING *
       `,
         [year, userId]
       );
@@ -792,19 +766,16 @@ function createAggregateList(deps = {}) {
     recompute,
     scheduleRecompute,
     get,
-    getMeta,
+    getOrRecomputeMeta,
     getStatus,
     addConfirmation,
     removeConfirmation,
-    getStats,
     getRevealedYears,
     getContributors,
     getEligibleUsers,
     addContributor,
     removeContributor,
     setContributors,
-    getPositionPoints,
-    POSITION_POINTS,
     // Year locking
     lockYear,
     unlockYear,
@@ -815,4 +786,4 @@ function createAggregateList(deps = {}) {
   };
 }
 
-module.exports = { createAggregateList, getPositionPoints, POSITION_POINTS };
+module.exports = { createAggregateList };

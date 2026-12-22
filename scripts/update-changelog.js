@@ -85,10 +85,7 @@ class ChangelogUpdater {
     this.updateChangelog(category, description, details);
   }
 
-  parseGitCommit() {
-    // Parse from git commit message format
-    const commitMsg = process.argv[2];
-
+  parseGitCommit(commitMsg) {
     if (!commitMsg) {
       return null;
     }
@@ -157,7 +154,6 @@ class ChangelogUpdater {
       let insertIndex = dateIndex + 1;
       while (
         insertIndex < lines.length &&
-        !lines[insertIndex].startsWith('###') &&
         !lines[insertIndex].startsWith('##')
       ) {
         if (lines[insertIndex] === '') {
@@ -249,7 +245,7 @@ class ChangelogUpdater {
       this.showHelp();
     } else if (args[0] === '--git') {
       // Parse from git commit
-      const parsed = this.parseGitCommit();
+      const parsed = this.parseGitCommit(args[1]);
       if (parsed) {
         this.updateChangelog(parsed.category, parsed.description);
       } else {

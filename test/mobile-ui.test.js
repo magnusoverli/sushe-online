@@ -1,17 +1,15 @@
-/**
- * Tests for Mobile UI Module
- *
- * Tests the mobile-ui.js module's core functionality using dependency injection.
- */
+const { before, describe, it } = require('node:test');
+const assert = require('node:assert/strict');
 
-const { describe, it } = require('node:test');
-const assert = require('node:assert');
+let createMobileUI;
+let createMobileAlbumActions;
+before(async () => {
+  ({ createMobileUI } = await import('../src/js/modules/mobile-ui.js'));
+  ({ createMobileAlbumActions } =
+    await import('../src/js/modules/mobile-ui/album-actions.js'));
+});
 
-// Since we're testing ES modules from Node.js CommonJS tests, we'll test
-// the module's logic patterns rather than importing it directly.
-// The build process validates the module compiles correctly.
-
-describe('Mobile UI Module - Unit Tests', () => {
+describe('Mobile UI', () => {
   describe('cover updates', () => {
     it('applies complete full and thumbnail metadata', async () => {
       const { applyCoverUpdate } = await import('../src/js/utils/album-api.js');
@@ -42,347 +40,220 @@ describe('Mobile UI Module - Unit Tests', () => {
     });
   });
 
-  describe('findAlbumByIdentity logic', () => {
-    it('should find album by identity string', () => {
-      const albums = [
-        { artist: 'Artist A', album: 'Album 1', release_date: '2020-01-01' },
-        { artist: 'Artist B', album: 'Album 2', release_date: '2021-06-15' },
-        { artist: 'Artist C', album: 'Album 3', release_date: '' },
-      ];
-
-      const albumId = 'artist b::album 2::2021-06-15';
-
-      // Simulate the findAlbumByIdentity logic
-      let result = null;
-      for (let i = 0; i < albums.length; i++) {
-        const album = albums[i];
-        const currentId =
-          `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
-        if (currentId === albumId) {
-          result = { album, index: i };
-          break;
-        }
-      }
-
-      assert.ok(result);
-      assert.strictEqual(result.index, 1);
-      assert.strictEqual(result.album.album, 'Album 2');
+  it('resolves an album by identity after reordering and stops finding it after removal', () => {
+    const first = { artist: 'Artist A', album: 'Album 1' };
+    const second = {
+      artist: "Test's Artist & Co.",
+      album: 'Test Album: Part 2',
+      release_date: '2021-06-15',
+    };
+    const albums = [first, second];
+    const ui = createMobileUI({
+      getCurrentList: () => 'owned',
+      getListData: (id) => (id === 'owned' ? albums : null),
     });
+    const identity = "test's artist & co.::test album: part 2::2021-06-15";
 
-    it('should return null when album not found', () => {
-      const albums = [
-        { artist: 'Artist A', album: 'Album 1', release_date: '2020-01-01' },
-      ];
-
-      const albumId = 'nonexistent::album::';
-
-      let result = null;
-      for (let i = 0; i < albums.length; i++) {
-        const album = albums[i];
-        const currentId =
-          `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
-        if (currentId === albumId) {
-          result = { album, index: i };
-          break;
-        }
-      }
-
-      assert.strictEqual(result, null);
+    assert.deepEqual(ui.findAlbumByIdentity(identity), {
+      album: second,
+      index: 1,
     });
-
-    it('should handle albums with empty release dates', () => {
-      const albums = [
-        { artist: 'Artist A', album: 'Album 1', release_date: '' },
-      ];
-
-      const albumId = 'artist a::album 1::';
-
-      let result = null;
-      for (let i = 0; i < albums.length; i++) {
-        const album = albums[i];
-        const currentId =
-          `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
-        if (currentId === albumId) {
-          result = { album, index: i };
-          break;
-        }
-      }
-
-      assert.ok(result);
-      assert.strictEqual(result.index, 0);
+    assert.deepEqual(ui.findAlbumByIdentity('artist a::album 1::'), {
+      album: first,
+      index: 0,
     });
+    albums.reverse();
+    assert.equal(ui.findAlbumByIdentity(identity).index, 0);
+    albums.shift();
+    assert.equal(ui.findAlbumByIdentity(identity), null);
   });
 
-  describe('isAlbumInList logic', () => {
-    it('should detect duplicate albums', () => {
-      const albumToCheck = { artist: 'Artist A', album: 'Album 1' };
-      const list = [
-        { artist: 'Artist A', album: 'Album 1', release_date: '2020-01-01' },
-        { artist: 'Artist B', album: 'Album 2', release_date: '2021-01-01' },
-      ];
-
-      const key = `${albumToCheck.artist}::${albumToCheck.album}`.toLowerCase();
-      const exists = list.some(
-        (a) => `${a.artist}::${a.album}`.toLowerCase() === key
-      );
-
-      assert.strictEqual(exists, true);
-    });
-
-    it('should not flag non-duplicate albums', () => {
-      const albumToCheck = { artist: 'Artist C', album: 'Album 3' };
-      const list = [
-        { artist: 'Artist A', album: 'Album 1', release_date: '2020-01-01' },
-        { artist: 'Artist B', album: 'Album 2', release_date: '2021-01-01' },
-      ];
-
-      const key = `${albumToCheck.artist}::${albumToCheck.album}`.toLowerCase();
-      const exists = list.some(
-        (a) => `${a.artist}::${a.album}`.toLowerCase() === key
-      );
-
-      assert.strictEqual(exists, false);
-    });
-
-    it('should be case-insensitive', () => {
-      const albumToCheck = { artist: 'ARTIST A', album: 'ALBUM 1' };
-      const list = [
-        { artist: 'artist a', album: 'album 1', release_date: '2020-01-01' },
-      ];
-
-      const key = `${albumToCheck.artist}::${albumToCheck.album}`.toLowerCase();
-      const exists = list.some(
-        (a) => `${a.artist}::${a.album}`.toLowerCase() === key
-      );
-
-      assert.strictEqual(exists, true);
-    });
+  it('marks only the picked track in the mobile sheet and accepts empty picks', async () => {
+    const { renderTrackPicker } =
+      await import('../src/js/modules/track-picker/track-picker-view.js');
+    const render = (primary) =>
+      renderTrackPicker({
+        variant: 'sheet',
+        status: 'ready',
+        artist: 'Artist',
+        album: 'Album',
+        rows: [
+          { title: 'First', number: '1' },
+          { title: 'Second', number: '2' },
+        ],
+        picks: { primary, secondary: '' },
+      });
+    const html = render('Second');
+    assert.match(html, /aria-pressed="false" aria-label="First as I"/);
+    assert.match(html, /aria-pressed="true" aria-label="Second as I"/);
+    for (const empty of ['', null]) {
+      assert.doesNotMatch(render(empty), /aria-pressed="true"/);
+    }
   });
 
-  describe('Mobile menu validation logic', () => {
-    it('should validate album index bounds', () => {
-      const albums = [{ album: 'Album 1' }, { album: 'Album 2' }];
-
-      // Valid index
-      let index = 1;
-      let isValid =
-        !isNaN(index) && index >= 0 && albums && index < albums.length;
-      assert.strictEqual(isValid, true);
-
-      // Invalid index (out of bounds)
-      index = 5;
-      isValid = !isNaN(index) && index >= 0 && albums && index < albums.length;
-      assert.strictEqual(isValid, false);
-
-      // Invalid index (negative)
-      index = -1;
-      isValid = !isNaN(index) && index >= 0 && albums && index < albums.length;
-      assert.strictEqual(isValid, false);
-
-      // Invalid index (NaN)
-      index = NaN;
-      isValid = !isNaN(index) && index >= 0 && albums && index < albums.length;
-      assert.strictEqual(isValid, false);
+  it('keeps the edit form open until both the artist and album are nonblank', async (t) => {
+    const { form, modal } = mountEditor(t);
+    const showToast = t.mock.fn();
+    const apiCall = t.mock.fn();
+    const album = {
+      _id: 'item',
+      album_id: 'album',
+      artist: 'Artist',
+      album: 'Title',
+    };
+    const ui = createMobileUI({
+      getCurrentList: () => 'owned',
+      getListData: () => [album],
+      getAvailableCountries: () => [],
+      getAvailableGenres: () => [],
+      displayAlbums() {},
+      showToast,
+      apiCall,
     });
-
-    it('should validate album existence at index', () => {
-      const albums = [{ album: 'Album 1' }, null, { album: 'Album 3' }];
-
-      // Album exists
-      let index = 0;
-      let album = albums[index];
-      assert.ok(album);
-
-      // Album is null
-      index = 1;
-      album = albums[index];
-      assert.strictEqual(album, null);
-
-      // Album exists at index 2
-      index = 2;
-      album = albums[index];
-      assert.ok(album);
-    });
-  });
-
-  describe('Album ID generation', () => {
-    it('should generate consistent album IDs', () => {
-      const album = {
-        artist: 'Test Artist',
-        album: 'Test Album',
-        release_date: '2023-01-15',
-      };
-
-      const albumId =
-        `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
-
-      assert.strictEqual(albumId, 'test artist::test album::2023-01-15');
-    });
-
-    it('should handle missing release date', () => {
-      const album = {
-        artist: 'Test Artist',
-        album: 'Test Album',
-      };
-
-      const albumId =
-        `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
-
-      assert.strictEqual(albumId, 'test artist::test album::');
-    });
-
-    it('should handle special characters', () => {
-      const album = {
-        artist: "Test's Artist & Co.",
-        album: 'Test Album: Part 2',
-        release_date: '2023-01-15',
-      };
-
-      const albumId =
-        `${album.artist}::${album.album}::${album.release_date || ''}`.toLowerCase();
-
-      assert.strictEqual(
-        albumId,
-        "test's artist & co.::test album: part 2::2023-01-15"
-      );
-    });
-  });
-
-  describe('Form validation logic', () => {
-    it('should require artist and album fields', () => {
-      // Valid
-      let artist = 'Artist Name';
-      let album = 'Album Title';
-      let isValid = artist.trim() && album.trim();
-      assert.ok(isValid);
-
-      // Missing artist
-      artist = '';
-      isValid = artist.trim() && album.trim();
-      assert.ok(!isValid);
-
-      // Missing album
-      artist = 'Artist Name';
-      album = '   ';
-      isValid = artist.trim() && album.trim();
-      assert.ok(!isValid);
-    });
-  });
-
-  describe('Track list HTML generation', () => {
-    it('should generate correct track list structure', () => {
-      const tracks = ['1. First Track', '2. Second Track', '3. Third Track'];
-      const trackPick = '2. Second Track';
-
-      // Simulate checking which track is selected
-      const selectedIndex = tracks.findIndex((t) => t === trackPick);
-
-      assert.strictEqual(selectedIndex, 1);
-    });
-
-    it('should mark selected track with checked attribute', () => {
-      const track = '1. First Track';
-      const trackPick = '1. First Track';
-
-      const isChecked = track === trackPick;
-
-      assert.strictEqual(isChecked, true);
-    });
-
-    it('should not mark unselected tracks', () => {
-      const track = '1. First Track';
-      const trackPick = '2. Second Track';
-
-      const isChecked = track === trackPick;
-
-      assert.strictEqual(isChecked, false);
-    });
-
-    it('should handle empty track_pick', () => {
-      const track = '1. First Track';
-      const trackPick = '';
-
-      const isChecked = track === (trackPick || '');
-
-      assert.strictEqual(isChecked, false);
-    });
-
-    it('should handle null track_pick', () => {
-      const track = '1. First Track';
-      const trackPick = null;
-
-      const isChecked = track === (trackPick || '');
-
-      assert.strictEqual(isChecked, false);
-    });
-  });
-
-  describe('Recommend option visibility logic', () => {
-    /**
-     * Helper that mirrors the showRecommend logic in showMobileAlbumMenu.
-     * The mobile action sheet shows the recommend button only when:
-     * 1. The current list has a year (is year-based)
-     * 2. The user is NOT currently viewing the recommendations view
-     */
-    function computeShowRecommend(listMeta, isViewingRecommendations) {
-      const isYearBased =
-        listMeta && listMeta.year !== null && listMeta.year !== undefined;
-      const viewingRecs = isViewingRecommendations
-        ? isViewingRecommendations()
-        : false;
-      return isYearBased && !viewingRecs;
+    ui.showMobileEditForm(0);
+    for (const [artist, title] of [
+      ['', 'Title'],
+      ['Artist', '   '],
+    ]) {
+      form.editArtist.value = artist;
+      form.editAlbum.value = title;
+      await form.mobileEditSaveBtn.onclick();
+      assert.deepEqual(showToast.mock.calls.at(-1).arguments, [
+        'Artist and Album are required',
+        'error',
+      ]);
+      assert.equal(apiCall.mock.callCount(), 0);
+      assert.equal(modal.remove.mock.callCount(), 0);
     }
 
-    it('should show recommend for year-based list when not viewing recommendations', () => {
-      const listMeta = { year: 2025, name: 'My 2025 List' };
-      const isViewingRecs = () => false;
-
-      assert.strictEqual(computeShowRecommend(listMeta, isViewingRecs), true);
-    });
-
-    it('should hide recommend when list has no year (null)', () => {
-      const listMeta = { year: null, name: 'Custom List' };
-      const isViewingRecs = () => false;
-
-      assert.strictEqual(computeShowRecommend(listMeta, isViewingRecs), false);
-    });
-
-    it('should hide recommend when list has no year (undefined)', () => {
-      const listMeta = { name: 'Custom List' };
-      const isViewingRecs = () => false;
-
-      assert.strictEqual(computeShowRecommend(listMeta, isViewingRecs), false);
-    });
-
-    it('should hide recommend when viewing recommendations', () => {
-      const listMeta = { year: 2025, name: 'My 2025 List' };
-      const isViewingRecs = () => true;
-
-      assert.strictEqual(computeShowRecommend(listMeta, isViewingRecs), false);
-    });
-
-    it('should hide recommend when listMeta is null', () => {
-      const isViewingRecs = () => false;
-
-      assert.ok(!computeShowRecommend(null, isViewingRecs));
-    });
-
-    it('should handle missing isViewingRecommendations dependency gracefully', () => {
-      const listMeta = { year: 2025, name: 'My 2025 List' };
-
-      // When isViewingRecommendations is not provided (null/undefined),
-      // should default to not viewing recommendations and show the option
-      assert.strictEqual(computeShowRecommend(listMeta, null), true);
-      assert.strictEqual(computeShowRecommend(listMeta, undefined), true);
-    });
-
-    it('should show recommend for year 0 (falsy but valid year)', () => {
-      // Year 0 is technically a valid number but falsy - the check uses
-      // !== null && !== undefined, so year 0 should pass
-      const listMeta = { year: 0, name: 'Year Zero' };
-      const isViewingRecs = () => false;
-
-      assert.strictEqual(computeShowRecommend(listMeta, isViewingRecs), true);
-    });
+    form.editAlbum.value = ' Title ';
+    await form.mobileEditSaveBtn.onclick();
+    assert.equal(modal.remove.mock.callCount(), 1);
+    assert.deepEqual(showToast.mock.calls.at(-1).arguments, [
+      'Album updated successfully',
+    ]);
+    assert.equal(
+      apiCall.mock.callCount(),
+      0,
+      'trimming leaves the title unchanged'
+    );
   });
+});
+
+function mountEditor(t) {
+  const fields = {};
+  for (const name of [
+    'editArtist',
+    'editAlbum',
+    'editReleaseDate',
+    'editCountry',
+    'editGenre1',
+    'editGenre2',
+    'editComments',
+    'editComments2',
+    'mobileEditSaveBtn',
+  ])
+    fields[name] = { value: '' };
+  const modal = Object.assign(new globalThis.EventTarget(), {
+    classList: { add() {}, remove() {} },
+    setAttribute() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    remove: t.mock.fn(),
+  });
+  const doc = Object.assign(new globalThis.EventTarget(), {
+    body: { style: {}, appendChild() {} },
+    createElement: () => ({ content: { firstElementChild: modal } }),
+    getElementById: (id) => fields[id] || null,
+    querySelectorAll: () => [],
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  global.document = doc;
+  global.window = { scrollTo() {} };
+  t.after(() => {
+    delete global.document;
+    delete global.window;
+  });
+  return { form: fields, modal };
+}
+
+function albumMenu(t, overrides = {}) {
+  const handlers = new Map();
+  const runAlbumAction = t.mock.fn();
+  const createActionSheet = t.mock.fn(({ contentHtml }) => ({
+    sheet: {
+      querySelector(selector) {
+        if (!contentHtml.includes(selector.slice(1, -1))) return null;
+        return {
+          classList: { toggle() {} },
+          removeAttribute() {},
+          addEventListener(type, handler) {
+            if (type === 'click') handlers.set(selector, handler);
+          },
+        };
+      },
+    },
+    close() {},
+  }));
+  const { showMobileAlbumMenu } = createMobileAlbumActions({
+    getCurrentList: () => 'owned',
+    getListData: () => [{ artist: 'Artist', album: 'Title' }],
+    getListMetadata: () => ({ year: 2025 }),
+    createActionSheet,
+    runAlbumAction,
+    ...overrides,
+  });
+  return { showMobileAlbumMenu, createActionSheet, handlers, runAlbumAction };
+}
+
+describe('Mobile album menu', () => {
+  it('rejects invalid and missing albums before opening the action sheet', (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { showMobileAlbumMenu, createActionSheet } = albumMenu(t, {
+      getListData: () => [null, { artist: 'Artist', album: 'Found' }],
+    });
+    for (const index of [-1, 2, NaN, 0]) showMobileAlbumMenu(index);
+    assert.equal(createActionSheet.mock.callCount(), 0);
+    showMobileAlbumMenu(1);
+    assert.equal(createActionSheet.mock.callCount(), 1);
+    assert.match(
+      createActionSheet.mock.calls[0].arguments[0].contentHtml,
+      /Found/
+    );
+  });
+
+  for (const [name, metadata, viewing, visible] of [
+    ['year list', { year: 2025 }, false, true],
+    ['collection', { year: null }, false, false],
+    ['missing year', {}, false, false],
+    ['missing metadata', null, false, false],
+    ['recommendations view', { year: 2025 }, true, false],
+    ['unspecified view', { year: 2025 }, undefined, true],
+    ['year zero', { year: 0 }, false, true],
+  ]) {
+    it(`${visible ? 'shows' : 'hides'} Recommend for ${name}`, (t) => {
+      const {
+        showMobileAlbumMenu,
+        createActionSheet,
+        handlers,
+        runAlbumAction,
+      } = albumMenu(t, {
+        getListMetadata: () => metadata,
+        isViewingRecommendations:
+          viewing === undefined ? undefined : () => viewing,
+      });
+      showMobileAlbumMenu(0);
+      const html = createActionSheet.mock.calls[0].arguments[0].contentHtml;
+      assert.equal(html.includes('data-action="recommend"'), visible);
+      if (visible) {
+        handlers.get('[data-action="recommend"]')(
+          new globalThis.Event('click')
+        );
+        assert.deepEqual(runAlbumAction.mock.calls[0].arguments, [
+          'recommend',
+          { index: 0, albumId: 'artist::title::' },
+        ]);
+      }
+    });
+  }
 });

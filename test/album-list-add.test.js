@@ -44,7 +44,6 @@ describe('album list adder', () => {
       computeListDiff,
       apiCall: saveApiCall,
       showToast,
-      markLocalSave: mock.fn(),
       updateListNav: mock.fn(),
       logger: { log() {} },
     });

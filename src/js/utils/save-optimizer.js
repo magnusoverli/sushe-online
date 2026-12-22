@@ -1,10 +1,3 @@
-/**
- * Save Optimizer - Diff-based incremental save logic
- *
- * Extracts the diff computation algorithm and debounced save factory
- * from app.js. These are pure logic functions with no DOM dependencies.
- */
-
 import { createListSnapshot } from '../modules/app-state.js';
 
 /**
@@ -102,37 +95,5 @@ export function computeListDiff(oldSnapshot, newData) {
     removed,
     updated,
     totalChanges,
-  };
-}
-
-/**
- * Create a debounced save function that batches rapid changes.
- *
- * @param {Object} deps - Dependencies
- * @param {Function} deps.saveList - The save function to debounce (listId, data) => Promise
- * @param {Function} deps.showToast - Toast notification function
- * @returns {Function} debouncedSaveList(listId, listData, delay?)
- */
-export function createDebouncedSave(deps = {}) {
-  const { saveList, showToast } = deps;
-  const saveTimeouts = new Map();
-
-  return function debouncedSaveList(listId, listData, delay = 300) {
-    clearTimeout(saveTimeouts.get(listId));
-
-    saveTimeouts.set(
-      listId,
-      setTimeout(async () => {
-        saveTimeouts.delete(listId);
-        try {
-          await saveList(listId, listData);
-        } catch (error) {
-          console.error('Error saving list:', error);
-          if (showToast) {
-            showToast('Error saving list order', 'error');
-          }
-        }
-      }, delay)
-    );
   };
 }

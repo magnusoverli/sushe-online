@@ -27,7 +27,7 @@ function createElement(rect = { top: 0, right: 0 }) {
 describe('playback submenu', async () => {
   const { createPlayback } = await import('../src/js/modules/playback.js');
 
-  it('shows recommendation play submenu with same options', async () => {
+  function setup(t, user) {
     const submenu = createElement();
     const playOption = createElement({ top: 120, right: 0 });
     const contextMenu = createElement({ top: 0, right: 420 });
@@ -35,58 +35,87 @@ describe('playback submenu', async () => {
 
     const elements = {
       playAlbumSubmenu: submenu,
+      playAlbumOption: playOption,
+      albumContextMenu: contextMenu,
       playRecommendationOption: playOption,
       recommendationContextMenu: contextMenu,
     };
+    setCurrentUser(user);
+    globalThis.document = { getElementById: (id) => elements[id] || null };
+    t.after(() => {
+      setCurrentUser(null);
+      delete globalThis.document;
+    });
+    const devices = [
+      { id: 'device-1', name: 'Kitchen Speaker', type: 'Speaker' },
+    ];
+    const fetch = t.mock.method(globalThis, 'fetch', async () =>
+      globalThis.Response.json({ devices })
+    );
+    const playback = createPlayback({ getDeviceIcon: () => 'fas fa-speaker' });
+    return { playback, submenu, fetch };
+  }
 
-    globalThis.window = {};
-    setCurrentUser({
+  it('shows the same device options in the recommendation submenu', async (t) => {
+    const { playback, submenu } = setup(t, {
       spotifyAuth: true,
-      tidalAuth: false,
       musicService: 'spotify',
     });
-
-    globalThis.document = {
-      getElementById: (id) => elements[id] || null,
-    };
-
-    globalThis.fetch = async () => ({
-      ok: true,
-      json: async () => ({
-        devices: [
-          {
-            id: 'device-1',
-            name: 'Kitchen Speaker',
-            type: 'Speaker',
-            is_active: false,
-          },
-        ],
-      }),
+    await playback.showPlayAlbumSubmenuForAlbum({
+      artist: 'Burial',
+      album: 'Untrue',
     });
-
-    const playback = createPlayback({
-      getListData: () => null,
-      getCurrentListId: () => '',
-      getContextAlbum: () => ({ index: null, albumId: null }),
-      findAlbumByIdentity: () => null,
-      playAlbumSafe: () => {},
-      showServicePicker: () => Promise.resolve('spotify'),
-      getDeviceIcon: () => 'fas fa-speaker',
-    });
-
-    await playback.showPlayAlbumSubmenuForAlbum(
-      { artist: 'Burial', album: 'Untrue' },
-      {
-        playOptionId: 'playRecommendationOption',
-        contextMenuId: 'recommendationContextMenu',
-      }
-    );
-
-    assert.ok(submenu.innerHTML.includes('Open in Spotify'));
-    assert.ok(submenu.innerHTML.includes('Spotify Connect'));
-    assert.ok(submenu.innerHTML.includes('Kitchen Speaker'));
+    assert.match(submenu.innerHTML, /Open in Spotify/);
+    assert.match(submenu.innerHTML, /Spotify Connect/);
+    assert.match(submenu.innerHTML, /Kitchen Speaker/);
     assert.strictEqual(submenu.style.left, '420px');
     assert.strictEqual(submenu.style.top, '120px');
+  });
+
+  for (const [spotifyAuth, tidalAuth, musicService, label] of [
+    [true, true, null, 'Open in Spotify'],
+    [true, true, 'tidal', 'Open in Tidal'],
+    [true, true, 'qobuz', 'Open in Qobuz'],
+    [false, true, 'spotify', 'Open in Tidal'],
+    [true, false, 'tidal', 'Open in Spotify'],
+    [false, false, 'qobuz', 'Open in Qobuz'],
+    [false, false, null, 'No music service connected'],
+  ]) {
+    it(`shows "${label}" with Spotify=${spotifyAuth}, Tidal=${tidalAuth}, preference=${musicService}`, async (t) => {
+      const { playback, submenu, fetch } = setup(t, {
+        spotifyAuth,
+        tidalAuth,
+        musicService,
+      });
+      await playback.showPlayAlbumSubmenu();
+      assert.ok(submenu.innerHTML.includes(label));
+      const showDevices = label === 'Open in Spotify';
+      assert.strictEqual(
+        submenu.innerHTML.includes('Spotify Connect'),
+        showDevices
+      );
+      assert.strictEqual(fetch.mock.callCount(), showDevices ? 1 : 0);
+    });
+  }
+
+  it('ignores a stale device response after switching to Tidal', async (t) => {
+    const { playback, submenu, fetch } = setup(t, { spotifyAuth: true });
+    const pending = Promise.withResolvers();
+    fetch.mock.mockImplementationOnce(() => pending.promise);
+    const loading = playback.showPlayAlbumSubmenu();
+    assert.match(submenu.innerHTML, /Loading devices/);
+    setCurrentUser({
+      spotifyAuth: true,
+      tidalAuth: true,
+      musicService: 'tidal',
+    });
+    await playback.showPlayAlbumSubmenu();
+    pending.resolve(
+      globalThis.Response.json({ devices: [{ name: 'Kitchen Speaker' }] })
+    );
+    await loading;
+    assert.match(submenu.innerHTML, /Open in Tidal/);
+    assert.doesNotMatch(submenu.innerHTML, /Spotify|Kitchen Speaker/);
   });
 });
 

@@ -4,7 +4,7 @@ import { PLACEHOLDER_GIF } from '../album-display-shared.js';
 
 const INITIAL_DESKTOP_COVER_COUNT = 16;
 const INITIAL_MOBILE_COVER_COUNT = 8;
-export const DISQUALIFIED_COVER_SRC = '/shame-go-t.gif';
+const DISQUALIFIED_COVER_SRC = '/shame-go-t.gif';
 
 const COVER_PLACEHOLDER_SVG = `<div class="album-cover-placeholder rounded-sm bg-gray-800 shadow-lg">
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-ornament">
@@ -14,7 +14,7 @@ const COVER_PLACEHOLDER_SVG = `<div class="album-cover-placeholder rounded-sm bg
   </svg>
 </div>`;
 
-export function getCoverLoadMode(index, isMobile) {
+function getCoverLoadMode(index, isMobile) {
   const initialCount = isMobile
     ? INITIAL_MOBILE_COVER_COUNT
     : INITIAL_DESKTOP_COVER_COUNT;
@@ -41,7 +41,7 @@ export function getDisplayCoverSources(data) {
   return { src, fullSrc: data.coverImageUrl || src };
 }
 
-export function renderCoverImage({ src, fullSrc, alt, className, loadMode }) {
+function renderCoverImage({ src, fullSrc, alt, className, loadMode }) {
   const escapedSrc = escapeHtml(src);
   const escapedFullSrc = escapeHtml(fullSrc || src);
   const escapedAlt = escapeHtml(alt || '');

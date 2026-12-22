@@ -206,6 +206,4 @@ function createUsersRepository(deps = {}) {
 
 module.exports = {
   createUsersRepository,
-  mapUserRow,
-  USER_SELECT_COLUMNS,
 };

@@ -68,8 +68,6 @@
       userLists: Array.isArray(data[K.USER_LISTS]) ? data[K.USER_LISTS] : [],
       listsLastFetched: data[K.LISTS_LAST_FETCHED] || 0,
       lastUsedList: data[K.LAST_USED_LIST] || null,
-      isValid: !!token && !expired,
-      isExpired: expired,
     };
   }
   globalThis.AuthState = {

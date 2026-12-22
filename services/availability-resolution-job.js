@@ -12,6 +12,7 @@
  */
 
 const { ensureDb } = require('../db/postgres');
+const { createJobProgress } = require('./job-progress');
 const logger = require('../utils/logger');
 const { wait } = require('../utils/request-queue');
 const { ODESLI_RATE_LIMIT_MS } = require('./availability/platforms');
@@ -34,10 +35,8 @@ function createAvailabilityResolutionJob(deps = {}) {
     buildAvailabilityResolution({ db, logger: log, mbFetch: deps.mbFetch })
       .resolution;
 
-  // Job state
-  let isRunning = false;
-  let shouldStop = false;
-  let currentProgress = null;
+  const job = createJobProgress({ resolved: 0, skipped: 0, failed: 0 });
+  const { isJobRunning, stopJob, getProgress } = job;
   let lastSummary = null;
 
   /**
@@ -65,25 +64,6 @@ function createAvailabilityResolutionJob(deps = {}) {
       resolved,
       unresolved: Math.max(0, totalAlbums - resolved),
     };
-  }
-
-  function isJobRunning() {
-    return isRunning;
-  }
-
-  function stopJob() {
-    if (isRunning) {
-      shouldStop = true;
-      return true;
-    }
-    return false;
-  }
-
-  function getProgress() {
-    if (!isRunning || !currentProgress) {
-      return null;
-    }
-    return { ...currentProgress };
   }
 
   function getLastSummary() {
@@ -114,45 +94,23 @@ function createAvailabilityResolutionJob(deps = {}) {
    * @returns {Promise<Object>} summary
    */
   async function resolveAll(options = {}) {
-    if (isRunning) {
+    if (isJobRunning()) {
       throw new Error('Availability resolution job is already running');
     }
 
     const all = options.all === true;
-    isRunning = true;
-    shouldStop = false;
     lastSummary = null;
-
-    const summary = {
-      total: 0,
-      resolved: 0,
-      skipped: 0,
-      failed: 0,
-      startedAt: new Date().toISOString(),
-      completedAt: null,
-      durationSeconds: 0,
-      stoppedEarly: false,
-    };
-
-    currentProgress = {
-      total: 0,
-      processed: 0,
-      resolved: 0,
-      skipped: 0,
-      failed: 0,
-      percentComplete: 0,
-      startedAt: summary.startedAt,
-    };
+    const run = job.start();
+    const { summary } = run;
 
     try {
       log.info('Starting availability resolution job', { all });
 
       const candidates = await selectCandidates(all);
       summary.total = candidates.length;
-      currentProgress.total = candidates.length;
 
       for (let i = 0; i < candidates.length; i++) {
-        if (shouldStop) {
+        if (run.shouldStop) {
           summary.stoppedEarly = true;
           break;
         }
@@ -166,27 +124,20 @@ function createAvailabilityResolutionJob(deps = {}) {
           });
           if (result.action === 'resolved') {
             summary.resolved++;
-            currentProgress.resolved++;
           } else if (result.transient === true) {
             summary.failed++;
-            currentProgress.failed++;
           } else {
             summary.skipped++;
-            currentProgress.skipped++;
           }
         } catch (err) {
           summary.failed++;
-          currentProgress.failed++;
           log.warn('Availability resolution failed for album', {
             albumId: row.album_id,
             error: err.message,
           });
         }
 
-        const processed = summary.resolved + summary.skipped + summary.failed;
-        currentProgress.processed = processed;
-        currentProgress.percentComplete =
-          summary.total > 0 ? Math.round((processed / summary.total) * 100) : 0;
+        run.processed++;
 
         // Pace by the Odesli rate limit, but not after the final album.
         if (i < candidates.length - 1) {
@@ -194,20 +145,12 @@ function createAvailabilityResolutionJob(deps = {}) {
         }
       }
 
-      summary.completedAt = new Date().toISOString();
-      summary.durationSeconds = Math.round(
-        (new Date(summary.completedAt).getTime() -
-          new Date(summary.startedAt).getTime()) /
-          1000
-      );
-
+      job.complete();
       log.info('Availability resolution job completed', summary);
       lastSummary = { ...summary };
       return summary;
     } finally {
-      isRunning = false;
-      shouldStop = false;
-      currentProgress = null;
+      job.reset();
     }
   }
 

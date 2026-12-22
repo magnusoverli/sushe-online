@@ -65,18 +65,18 @@ function packageRoot(pkg) {
   return path.dirname(require.resolve(`${pkg}/package.json`));
 }
 
-/**
- * Point a fontsource stylesheet's font URLs at the shared files/ folder.
- * @param {string} css
- * @returns {{ css: string, files: string[] }}
- */
-function rewriteFontCss(css) {
+function rewriteFontUrls(parts, pattern) {
   const files = [];
-  const rewritten = css.replace(FONT_URL_RE, (_match, file) => {
+  function replaceUrl(_match, file) {
     files.push(file);
     return `url(files/${file})`;
-  });
-  return { css: rewritten, files };
+  }
+  const css = parts.map((part) => part.replace(pattern, replaceUrl)).join('\n');
+  return { css, files };
+}
+
+function rewriteFontCss(css) {
+  return rewriteFontUrls([css], FONT_URL_RE);
 }
 
 /**
@@ -86,14 +86,7 @@ function rewriteFontCss(css) {
  * @returns {{ css: string, files: string[] }}
  */
 function rewriteIconFontCss(css) {
-  const files = [];
-  const faces = (css.match(FONT_FACE_RE) || []).map((face) =>
-    face.replace(ICON_URL_RE, (_match, file) => {
-      files.push(file);
-      return `url(files/${file})`;
-    })
-  );
-  return { css: faces.join('\n'), files };
+  return rewriteFontUrls(css.match(FONT_FACE_RE) || [], ICON_URL_RE);
 }
 
 function copyFontAwesome() {
@@ -118,6 +111,12 @@ function copyFontAwesome() {
   );
 }
 
+function copyFontFiles(files, source, destination) {
+  for (const file of files) {
+    fs.copyFileSync(path.join(source, file), path.join(destination, file));
+  }
+}
+
 function buildFonts() {
   const outputRoot = path.join(VENDOR_ROOT, 'fonts');
   const filesRoot = path.join(outputRoot, 'files');
@@ -132,12 +131,7 @@ function buildFonts() {
       const result = rewriteFontCss(
         fs.readFileSync(path.join(sourceRoot, sheet), 'utf8')
       );
-      for (const file of result.files) {
-        fs.copyFileSync(
-          path.join(sourceRoot, 'files', file),
-          path.join(filesRoot, file)
-        );
-      }
+      copyFontFiles(result.files, path.join(sourceRoot, 'files'), filesRoot);
       sheets.push(`/* ${pkg}/${sheet} */\n${result.css.trim()}`);
     }
   }
@@ -147,12 +141,7 @@ function buildFonts() {
     const icons = rewriteIconFontCss(
       fs.readFileSync(path.join(iconRoot, sheet), 'utf8')
     );
-    for (const file of icons.files) {
-      fs.copyFileSync(
-        path.join(iconRoot, ICON_FONT.fonts, file),
-        path.join(filesRoot, file)
-      );
-    }
+    copyFontFiles(icons.files, path.join(iconRoot, ICON_FONT.fonts), filesRoot);
     sheets.push(`/* ${ICON_FONT.pkg}/${sheet} */\n${icons.css}`);
   }
   fs.writeFileSync(

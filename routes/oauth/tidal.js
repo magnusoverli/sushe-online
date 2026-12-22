@@ -10,6 +10,7 @@
 const { URLSearchParams } = require('url');
 const logger = require('../../utils/logger');
 const { sanitizeReturnPath } = require('../../utils/redirect-path');
+const { rejectDisconnectGet } = require('./disconnect');
 const {
   beginOAuthState,
   consumeOAuthState,
@@ -158,12 +159,7 @@ module.exports = (app, deps) => {
   });
 
   // Disconnect Tidal account
-  app.get('/auth/tidal/disconnect', ensureAuth, (_req, res) =>
-    res
-      .set('Allow', 'POST')
-      .status(405)
-      .json({ error: 'Use POST to disconnect' })
-  );
+  app.get('/auth/tidal/disconnect', ensureAuth, rejectDisconnectGet);
   app.post('/auth/tidal/disconnect', ensureAuth, async (req, res) => {
     try {
       await userService.clearTidalAuth(req.user._id);

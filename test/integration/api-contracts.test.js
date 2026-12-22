@@ -1,14 +1,29 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID, randomBytes } = require('node:crypto');
+const { randomUUID } = require('node:crypto');
 const { Pool } = require('pg');
+const { PgDatastore } = require('../../db/postgres');
+const {
+  changePasswordHash,
+} = require('../../db/repositories/password-mutations');
 const bcrypt = require('bcryptjs');
 const request = require('supertest');
 const testServer = require('../helpers/test-server');
-const {
-  hashExtensionToken,
-  extensionTokenLookup,
-} = require('../../services/auth-utils-service');
+const { createAuthService } = require('../../services/auth-service');
+const { generateExtensionToken } = require('../../services/auth-utils-service');
+
+async function checkPasswordRotation(api, db, userId, auth) {
+  const {
+    rows: [user],
+  } = await db.raw('SELECT hash FROM users WHERE _id = $1', [userId]);
+  const next = await bcrypt.hash('rotated-contract-password', 4);
+  const readLists = () => api.get('/api/lists').set('Authorization', auth);
+  assert.equal(await changePasswordHash(db, userId, next, 'stale'), false);
+  await readLists().expect(200);
+  assert.equal(await changePasswordHash(db, userId, next, user.hash), true);
+  await readLists().expect(401);
+  assert.equal(await changePasswordHash(db, userId, next, user.hash), false);
+}
 
 async function checkGroupIds(api, auth, created) {
   const send = (request) => request.set('Authorization', auth);
@@ -122,29 +137,29 @@ test(
     assert.ok(process.env.DATABASE_URL);
     const pool = new Pool({ connectionString: process.env.DATABASE_URL });
     const ids = [randomUUID(), randomUUID()];
-    const tokens = [
-      randomBytes(32).toString('base64url'),
-      randomBytes(32).toString('base64url'),
-    ];
+    const db = new PgDatastore(pool);
+    const authService = createAuthService({ db });
+    const tokens = [];
     const api = request(testServer);
     try {
       for (let i = 0; i < ids.length; i++) {
-        await pool.query(
-          "INSERT INTO users (_id,email,username,hash,role,approval_status) VALUES ($1,$2,$1,$3,'user','approved')",
+        const {
+          rows: [user],
+        } = await pool.query(
+          "INSERT INTO users (_id,email,username,hash,role,approval_status) VALUES ($1,$2,$1,$3,'user','approved') RETURNING auth_version",
           [
             ids[i],
             `${ids[i]}@contract.test`,
             await bcrypt.hash('synthetic-contract-password', 4),
           ]
         );
-        await pool.query(
-          "INSERT INTO extension_tokens(user_id,token_hash,token_lookup,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '1 hour')",
-          [
-            ids[i],
-            hashExtensionToken(tokens[i]),
-            extensionTokenLookup(tokens[i]),
-          ]
+        const { token } = await authService.createExtensionToken(
+          ids[i],
+          'api-contract',
+          generateExtensionToken,
+          user.auth_version
         );
+        tokens.push(token);
       }
       const auth = `Bearer ${tokens[0]}`;
       await api
@@ -239,6 +254,7 @@ test(
         .set('Authorization', `Bearer ${tokens[1]}`)
         .expect(200);
       assert.ok(!JSON.stringify(bearerOverSession.body).includes(id));
+      await checkPasswordRotation(api, db, ids[0], auth);
     } finally {
       await pool.query('DELETE FROM extension_tokens WHERE user_id=ANY($1)', [
         ids,

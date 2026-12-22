@@ -1,5 +1,5 @@
 /* Ornaments: the spaced logo, its thorn and the thorned rule
-   (markup in templates/gothic-ornaments.js). */
+   (markup in utils/gothic-ornaments.mjs). */
 html[data-ui='gothic'] .g-logo {
   display: flex;
   flex-direction: column;

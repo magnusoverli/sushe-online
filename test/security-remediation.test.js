@@ -107,7 +107,8 @@ test('password and reset mutations revoke tokens and sessions in the same transa
               if (sql.includes('UPDATE users')) stagedHash = params[0];
               if (fail && sql.includes('UPDATE extension_tokens'))
                 throw new Error('storage failure');
-              return { rows: [{ _id: 'u' }], rowCount: 1 };
+              const returnsUser = reset && sql.includes('UPDATE users');
+              return { rows: returnsUser ? [{ _id: 'u' }] : [], rowCount: 1 };
             },
           });
           committedHash = stagedHash;
@@ -118,7 +119,7 @@ test('password and reset mutations revoke tokens and sessions in the same transa
         ? resetPasswordHash(db, 'reset-digest', Date.now(), 'new')
         : changePasswordHash(db, 'u', 'new', 'old');
       if (fail) await assert.rejects(operation, /storage failure/);
-      else await operation;
+      else assert.equal(await operation, reset ? 1 : true);
       assert.equal(committedHash, fail ? 'old' : 'new');
       assert.ok(statements[0].includes('auth_version = auth_version + 1'));
       if (!fail)
@@ -127,6 +128,14 @@ test('password and reset mutations revoke tokens and sessions in the same transa
         );
     }
   }
+});
+
+test('a stale password hash cannot revoke credentials', async (t) => {
+  const query = t.mock.fn(async () => ({ rows: [], rowCount: 0 }));
+  const db = { withTransaction: async (fn) => fn({ query }) };
+  assert.equal(await changePasswordHash(db, 'u', 'new', 'stale'), false);
+  assert.equal(query.mock.callCount(), 1);
+  assert.deepEqual(query.mock.calls[0].arguments[1], ['new', 'u', 'stale']);
 });
 
 test('OAuth state is required, expires, and is consumed once', () => {
@@ -158,6 +167,38 @@ test('real Spotify callback rejects absent state before exchanging a code', asyn
   await request(app).get('/auth/spotify/callback?code=attacker').expect(302);
   assert.equal(exchange.mock.callCount(), 0);
 });
+
+for (const service of ['spotify', 'tidal']) {
+  test(`${service} requires authentication and POST to disconnect`, async (t) => {
+    const app = express();
+    const clear = t.mock.fn(async () => 1);
+    require('../routes/oauth')(app, {
+      userService: { clearSpotifyAuth: clear, clearTidalAuth: clear },
+      ensureAuth(req, res, next) {
+        if (!req.get('Authorization')) return res.sendStatus(401);
+        req.user = { _id: 'listener' };
+        req.flash = () => {};
+        next();
+      },
+    });
+    const path = `/auth/${service}/disconnect`;
+    await request(app).get(path).expect(401);
+    await request(app)
+      .get(path)
+      .set('Authorization', 'test')
+      .expect('Allow', 'POST')
+      .expect(405, { error: 'Use POST to disconnect' });
+    assert.equal(clear.mock.callCount(), 0);
+    await request(app)
+      .post(path)
+      .set('Authorization', 'test')
+      .expect(200, { success: true });
+    assert.deepEqual(
+      clear.mock.calls.map((c) => c.arguments),
+      [['listener']]
+    );
+  });
+}
 
 test('a verified bearer selects its own identity even when a browser session is present', async () => {
   const auth = createEnsureAuthAPI({

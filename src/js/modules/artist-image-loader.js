@@ -1,3 +1,4 @@
+import { createImageQueue } from './image-load-queue.js';
 import {
   artistImageNameKey,
   externalMatchKey,
@@ -77,8 +78,7 @@ export function createArtistImageLoader(
   } = {}
 ) {
   const cache = new Map();
-  const queue = [];
-  let running = 0;
+  const enqueue = createImageQueue(concurrency);
   const keyFor = (name, id) =>
     id
       ? JSON.stringify([id.toLowerCase(), artistImageNameKey(name)])
@@ -89,9 +89,6 @@ export function createArtistImageLoader(
       return cached;
     cache.delete(key);
     return null;
-  };
-  const drain = () => {
-    while (running < concurrency && queue.length) queue.shift()();
   };
 
   async function lookup(name, id, signal, excluded) {
@@ -190,30 +187,9 @@ export function createArtistImageLoader(
       if (signal?.aborted || !key) return Promise.resolve(null);
       const cached = getCached(key, excluded);
       if (cached) return Promise.resolve(cached.url);
-      return new Promise((resolve, reject) => {
-        const cancel = () => {
-          const index = queue.indexOf(run);
-          if (index >= 0) queue.splice(index, 1);
-          resolve(null);
-        };
-        const run = () => {
-          signal?.removeEventListener('abort', cancel);
-          if (signal?.aborted) {
-            resolve(null);
-            return;
-          }
-          running++;
-          lookup(name, id, signal, excluded)
-            .then(resolve, reject)
-            .finally(() => {
-              running--;
-              drain();
-            });
-        };
-        signal?.addEventListener('abort', cancel, { once: true });
-        queue.push(run);
-        drain();
-      });
+      return enqueue(signal, (resolve, reject) =>
+        lookup(name, id, signal, excluded).then(resolve, reject)
+      );
     },
   };
 }

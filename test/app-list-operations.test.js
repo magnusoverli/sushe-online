@@ -110,7 +110,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => new Map(),
       createListSnapshot: () => [],
       saveSnapshotToStorage: () => {},
-      markLocalSave: () => {},
       computeListDiff: () => null,
       logger: { error: () => {} },
     });
@@ -144,7 +143,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => new Map(),
       createListSnapshot() {},
       saveSnapshotToStorage() {},
-      markLocalSave() {},
       computeListDiff() {},
       logger: { error() {} },
     });
@@ -231,7 +229,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => snapshots,
       createListSnapshot: () => [],
       saveSnapshotToStorage: () => {},
-      markLocalSave: () => {},
       computeListDiff: () => null,
       storage,
       ...withLastSelected({ lastSelectedList: null }),
@@ -301,7 +298,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => new Map(),
       createListSnapshot() {},
       saveSnapshotToStorage() {},
-      markLocalSave() {},
       computeListDiff() {},
       storage,
       ...withLastSelected({
@@ -398,7 +394,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => new Map(),
       createListSnapshot: () => [],
       saveSnapshotToStorage: () => {},
-      markLocalSave: () => {},
       computeListDiff: () => null,
       storage,
       ...withLastSelected(win),
@@ -420,9 +415,9 @@ describe('app-list-operations module', () => {
     assert.strictEqual(win.lastSelectedList, null);
   });
 
-  it('saves lists incrementally and updates snapshots', async () => {
+  it('saves incrementally and clears pending state without a grace timer', async (t) => {
+    const timer = t.mock.method(globalThis, 'setTimeout');
     const snapshots = new Map([['list-1', [{ album_id: 'old' }]]]);
-    const markLocalSave = mock.fn();
     const setListData = mock.fn();
     const updateListMetadata = mock.fn();
     const saveSnapshotToStorage = mock.fn();
@@ -446,7 +441,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => snapshots,
       createListSnapshot: () => ['new-snapshot'],
       saveSnapshotToStorage,
-      markLocalSave,
       computeListDiff: () => ({
         added: [{ album_id: 'a1' }],
         removed: [],
@@ -458,9 +452,16 @@ describe('app-list-operations module', () => {
     });
 
     const data = [{ album_id: 'a1' }];
-    await operations.saveList('list-1', data, 2024);
+    const saved = operations.saveList('list-1', data, 2024);
+    assert.strictEqual(operations.getListSaveState('list-1').pending, 1);
+    await saved;
 
-    assert.strictEqual(markLocalSave.mock.calls.length, 1);
+    assert.deepStrictEqual(operations.getListSaveState('list-1'), {
+      pending: 0,
+      version: 1,
+      dirty: false,
+    });
+    assert.strictEqual(timer.mock.callCount(), 0);
     assert.strictEqual(setListData.mock.calls.length, 1);
     assert.strictEqual(saveSnapshotToStorage.mock.calls.length, 1);
     assert.strictEqual(updateListMetadata.mock.calls.length, 1);
@@ -493,7 +494,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => snapshots,
       createListSnapshot: (data) => data,
       saveSnapshotToStorage: () => {},
-      markLocalSave: () => {},
       computeListDiff: () => ({
         added: [{ album_id: 'new' }],
         removed: [],
@@ -556,7 +556,6 @@ describe('app-list-operations module', () => {
       getLastSavedSnapshots: () => new Map(),
       createListSnapshot: () => [],
       saveSnapshotToStorage: () => {},
-      markLocalSave: () => {},
       computeListDiff: () => null,
       ...withLastSelected({}),
       logger,
@@ -621,7 +620,6 @@ describe('saveList with real state and diff computation', () => {
       computeListDiff,
       apiCall,
       showToast,
-      markLocalSave: mock.fn(),
       updateListNav: mock.fn(),
       logger: { log() {}, error() {} },
     });

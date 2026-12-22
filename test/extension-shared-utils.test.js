@@ -121,15 +121,26 @@ test('API errors support both envelopes and retain status/code without stringify
   }
 });
 
-test('HTTP status controls authentication cleanup even when the error message suggests otherwise', () => {
-  const classify = globalThis.SharedUtils.classifyFetchError;
-  assert.equal(
-    classify({ status: 403, message: 'Unauthorized to change this list' }),
-    'client'
-  );
-  assert.equal(classify({ status: 401, message: 'Expired token' }), 'auth');
-  assert.equal(
-    classify({ status: 503, message: 'Service unavailable' }),
-    'server'
-  );
+test('album searches only clear authentication for HTTP 401, regardless of the error text', async (t) => {
+  for (const [status, message] of [
+    [403, 'Unauthorized to change this list'],
+    [401, 'Expired token'],
+    [503, 'Service unavailable'],
+  ]) {
+    const handleUnauthorized = t.mock.fn();
+    const service = globalThis.AlbumApiService.createAlbumApiService({
+      getAuthHeaders: () => ({}),
+      handleUnauthorized,
+      fetchWithTimeout: async () =>
+        new globalThis.Response(JSON.stringify({ error: message }), { status }),
+    });
+    await assert.rejects(
+      service.searchMusicBrainz('https://sushe.test', {
+        artist: 'Artist',
+        album: 'Album',
+      }),
+      status === 401 ? /Authentication failed/ : { status, message }
+    );
+    assert.equal(handleUnauthorized.mock.callCount(), status === 401 ? 1 : 0);
+  }
 });

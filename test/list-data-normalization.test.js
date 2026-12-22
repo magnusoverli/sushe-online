@@ -2,14 +2,12 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 
 describe('list-data-normalization module', () => {
-  let normalizeAlbumRecord;
   let normalizeAlbumRecords;
   let createDefaultListEntry;
   let normalizeListsMap;
 
   beforeEach(async () => {
     const module = await import('../src/js/modules/list-data-normalization.js');
-    normalizeAlbumRecord = module.normalizeAlbumRecord;
     normalizeAlbumRecords = module.normalizeAlbumRecords;
     createDefaultListEntry = module.createDefaultListEntry;
     normalizeListsMap = module.normalizeListsMap;
@@ -24,10 +22,10 @@ describe('list-data-normalization module', () => {
       track_picks: { secondary: 'Song 2' },
     };
 
-    const result = normalizeAlbumRecord(legacyAlbum);
-
-    assert.strictEqual(result.changed, false);
-    assert.strictEqual(result.album, legacyAlbum);
+    const albums = [Object.freeze(legacyAlbum)];
+    const entry = createDefaultListEntry('legacy', albums);
+    assert.strictEqual(entry._data, albums);
+    assert.strictEqual(entry._data[0], legacyAlbum);
   });
 
   it('returns original album array reference when no normalization is needed', () => {
@@ -36,6 +34,15 @@ describe('list-data-normalization module', () => {
     const normalized = normalizeAlbumRecords(albums);
 
     assert.strictEqual(normalized, albums);
+  });
+
+  it('uses a fresh empty array for each missing or malformed album collection', () => {
+    for (const albums of [undefined, null, 'albums', { length: 2 }]) {
+      const entry = createDefaultListEntry('list-1', albums);
+      assert.strictEqual(entry.count, 0);
+      assert.deepStrictEqual(entry._data, []);
+      assert.notStrictEqual(entry._data, normalizeAlbumRecords(albums));
+    }
   });
 
   it('creates default list entry with canonical data', () => {
@@ -58,11 +65,17 @@ describe('list-data-normalization module', () => {
         _id: 'list-2',
         _data: [{ album_id: 'a2', comments: 'hello' }],
       },
+      missing: null,
+      invalid: 'not an entry',
+      unloaded: { _id: 'unloaded', _data: null },
     };
 
     const normalized = normalizeListsMap(input);
 
-    assert.strictEqual(normalized['list-1'], undefined);
+    assert.notStrictEqual(normalized, input);
+    assert.deepStrictEqual(Object.keys(normalized), ['list-2', 'unloaded']);
+    assert.strictEqual(normalized.unloaded, input.unloaded);
+    assert.strictEqual(normalized['list-2'], input['list-2']);
     assert.strictEqual(normalized['list-2']._data[0].album_id, 'a2');
     assert.strictEqual(normalized['list-2']._data[0].comments, 'hello');
   });

@@ -113,6 +113,39 @@ describe('album search result surfaces', () => {
     assert.strictEqual(panel.hasRenderedQuery('kid'), false);
   });
 
+  for (const surface of ['desktop', 'mobile']) {
+    it(`${surface} selects only a current result inside its own panel`, () => {
+      const selected = [];
+      const panelEl = createElement();
+      const row = { getAttribute: () => '1' };
+      panelEl.contains = (node) => node === row;
+      const create =
+        surface === 'desktop' ? createResultsPanel : createMobileResults;
+      const panel = create({
+        doc: createDoc(panelEl),
+        win: createManualWin(),
+        onSelect: (album) => selected.push(album),
+      });
+      const results = [{ albumId: '1' }, { albumId: '2', album: '<Title>' }];
+      panel.render({ results, truncated: true }, 'title');
+      assert.match(panelEl.innerHTML, /Showing the first 2/);
+      assert.match(panelEl.innerHTML, /&lt;Title&gt;/);
+      assert.strictEqual(
+        panel.handleClick({ closest: () => ({ ...row }) }),
+        false
+      );
+      const target = { closest: () => row };
+      assert.strictEqual(panel.handleClick(target), true);
+      assert.strictEqual(selected[0], results[1]);
+      row.getAttribute = () => 'invalid';
+      assert.strictEqual(panel.handleClick(target), true);
+      row.getAttribute = () => '1';
+      panel.invalidate();
+      assert.strictEqual(panel.handleClick(target), true);
+      assert.strictEqual(selected.length, 1);
+    });
+  }
+
   it('uses distinct option ids for desktop and mobile result surfaces', () => {
     const result = {
       albumId: 'album-1',

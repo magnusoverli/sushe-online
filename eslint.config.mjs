@@ -46,7 +46,6 @@ export default [
       'no-console': 'warn',
       'prefer-const': 'error',
       'no-var': 'error',
-      'no-unreachable': 'error',
       'no-unused-expressions': 'error',
       // Complexity rules (relaxed for real-world app)
       complexity: ['warn', { max: 25 }],
@@ -126,23 +125,22 @@ export default [
     },
     rules: {
       'no-console': 'off', // Tests often need to mock/test console output
+      'security/detect-non-literal-fs-filename': 'off',
+      'max-lines-per-function': 'off', // Test describe blocks are naturally large
+      complexity: 'off', // Test setup can be complex
     },
   },
   {
     files: ['scripts/**/*.js'],
     rules: {
       'no-console': 'off',
-      'security/detect-non-literal-fs-filename': 'off',
-      'security/detect-non-literal-require': 'off',
-      'security/detect-object-injection': 'off',
     },
   },
   {
-    files: ['db/**/*.js'],
+    files: ['scripts/**/*.js', 'db/**/*.js'],
     rules: {
       'security/detect-non-literal-fs-filename': 'off',
       'security/detect-non-literal-require': 'off',
-      'security/detect-object-injection': 'off',
     },
   },
   {
@@ -163,29 +161,10 @@ export default [
     },
   },
   {
-    files: ['test/**/*.js'],
+    files: ['utils/**/*.js', 'services/**/*.js'],
     rules: {
       'security/detect-non-literal-fs-filename': 'off',
-      'max-lines-per-function': 'off', // Test describe blocks are naturally large
-      complexity: 'off', // Test setup can be complex
-    },
-  },
-  {
-    files: ['utils/**/*.js'],
-    rules: {
-      'security/detect-non-literal-fs-filename': 'off',
-      // preference-sync has one large factory function that's hard to split
-      'max-lines-per-function': [
-        'warn',
-        { max: 210, skipBlankLines: true, skipComments: true },
-      ],
-    },
-  },
-  {
-    files: ['services/**/*.js'],
-    rules: {
-      'security/detect-non-literal-fs-filename': 'off',
-      // Service factory functions can be slightly longer than the default 200-line limit
+      // Allow larger service factories and preference-sync.
       'max-lines-per-function': [
         'warn',
         { max: 210, skipBlankLines: true, skipComments: true },
@@ -210,8 +189,6 @@ export default [
     },
     rules: {
       'no-console': 'off', // Console logging is normal in extensions for debugging
-      complexity: ['warn', { max: 25 }],
-      'max-depth': ['warn', { max: 6 }],
       // Service factories include their small nested operations; IIFEs are module boundaries.
       'max-lines-per-function': [
         'warn',

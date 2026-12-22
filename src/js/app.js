@@ -42,10 +42,7 @@ import {
 } from './utils/recommendation-actions.js';
 import { createContextSubmenuController } from './utils/context-submenu-controller.js';
 import { createLazyModule } from './utils/lazy-module.js';
-import {
-  computeListDiff,
-  createDebouncedSave,
-} from './utils/save-optimizer.js';
+import { computeListDiff } from './utils/save-optimizer.js';
 import { createRecommendations } from './modules/recommendations.js';
 import { createTrackSelection } from './modules/track-selection.js';
 import { createListCrud } from './modules/list-crud.js';
@@ -116,15 +113,12 @@ import {
   setContextGroup as setContextGroupState,
   getPendingImport as getPendingImportState,
   setPendingImport as setPendingImportState,
-  getTrackAbortController as getTrackAbortControllerState,
-  setTrackAbortController as setTrackAbortControllerState,
   getMusicServicesModule,
   setMusicServicesModule,
   getImportExportModule,
   setImportExportModule,
   getRealtimeSyncModule as getRealtimeSyncModuleInstance,
   setRealtimeSyncModule as setRealtimeSyncModuleInstance,
-  markLocalSave,
   getLastSavedSnapshots,
   createListSnapshot,
   saveSnapshotToStorage,
@@ -226,7 +220,7 @@ const releaseMonths = createReleaseMonthView({
   },
 });
 
-export function selectCommunityList(listId, summary) {
+function selectCommunityList(listId, summary) {
   releaseMonths.clearSelection();
   aotyView.clearSelection();
   clearYearLockUI();
@@ -286,7 +280,6 @@ const appListOperations = createAppListOperations({
   getLastSavedSnapshots,
   createListSnapshot,
   saveSnapshotToStorage,
-  markLocalSave,
   computeListDiff,
   logger: console,
 });
@@ -330,7 +323,6 @@ const getRecommendationsModule = createLazyModule(() =>
     editRecommendationReasoning,
     removeRecommendation,
     getListData,
-    setListData,
     getLists,
     getCurrentListId,
     setCurrentListId,
@@ -380,9 +372,6 @@ function getTrackName(track) {
 }
 function getTrackLength(track) {
   return getTrackSelectionModule().getTrackLength(track);
-}
-export function fetchTracksForAlbum(album, signal) {
-  return getTrackSelectionModule().fetchTracksForAlbum(album, signal);
 }
 function openTrackPicker(options) {
   return getTrackSelectionModule().openTrackPicker(options);
@@ -486,10 +475,6 @@ const getAlbumContextMenuModule = createLazyModule(() =>
     setContextAlbum: (index, albumId) => {
       setContextAlbumState(index, albumId);
     },
-    getTrackAbortController: () => getTrackAbortControllerState(),
-    setTrackAbortController: (val) => {
-      setTrackAbortControllerState(val);
-    },
     findAlbumByIdentity,
     showMobileEditForm,
     showMobileEditFormSafe,
@@ -535,7 +520,6 @@ const getAlbumDisplayModule = createLazyModule(() =>
     getCurrentList: () => getCurrentListId(),
     isCommunityView: () => !!getActiveCommunityListId(),
     isMonthView: () => !!releaseMonths.getActive(),
-    saveList,
     showToast,
     makeCountryEditable,
     makeGenreEditable,
@@ -561,7 +545,7 @@ const getAlbumDisplayModule = createLazyModule(() =>
 );
 
 // Wrapper functions that delegate to the module
-export function displayAlbums(albums, options = {}) {
+function displayAlbums(albums, options = {}) {
   return getAlbumDisplayModule().displayAlbums(albums, options);
 }
 
@@ -589,7 +573,6 @@ const getContextMenusModule = createLazyModule(() =>
     updatePlaylist,
     openRenameModal,
     updateListNav,
-    updateListMetadata,
     clearSnapshotFromStorage,
     getContextList: () => getContextListState(),
     setContextList: (listId) => {
@@ -621,7 +604,6 @@ const getMobileUIModule = createLazyModule(() =>
     getCurrentList: () => getCurrentListId(),
     getLists,
     setListData,
-    saveList,
     selectList,
     showToast,
     showConfirmation,
@@ -824,7 +806,6 @@ const getSortingModule = createLazyModule(() =>
   createSorting({
     getListData,
     getCurrentList: () => getCurrentListId(),
-    debouncedSaveList,
     debouncedSaveReorder: appListOperations.debouncedSaveReorder,
     flushReorder: appListOperations.flushReorder,
     updatePositionNumbers,
@@ -852,7 +833,6 @@ const getImportConflictModule = createLazyModule(() =>
   createImportConflictHandler({
     isListLockedSync,
     getListData,
-    getLists,
     findListByName,
     saveList,
     importList,
@@ -924,9 +904,6 @@ async function updatePlaylist(listId, listData = null) {
   return appServiceIntegrations.updatePlaylist(listId, listData);
 }
 
-// API helper functions
-export { apiCall };
-
 // Load lists from server
 async function loadLists() {
   return appListOperations.loadLists();
@@ -945,7 +922,7 @@ async function importList(name, albums, metadata = null) {
 // @param {string} listId - List ID
 // @param {Array} data - Album array
 // @param {number|null} year - Optional year for the list (required for new lists)
-export async function saveList(listId, data, year = undefined, options = {}) {
+async function saveList(listId, data, year = undefined, options = {}) {
   return appListOperations.saveList(listId, data, year, options);
 }
 
@@ -976,7 +953,7 @@ const getListSelectionModule = createLazyModule(() =>
   })
 );
 
-export async function selectList(listId, options = {}) {
+async function selectList(listId, options = {}) {
   releaseMonths.clearSelection();
   aotyView.clearSelection();
   if (getCurrentListId()) getAlbumDisplayModule().deactivate();
@@ -993,7 +970,7 @@ const appAlbumNavigation = createAppAlbumNavigation({
 
 // ============ RECOMMENDATIONS MODULE BRIDGE ============
 
-export function selectRecommendations(year) {
+function selectRecommendations(year) {
   releaseMonths.clearSelection();
   aotyView.clearSelection();
   // Invalidate pending batches and lock checks before the container changes hands.
@@ -1019,9 +996,6 @@ onYearLocksLoaded((years, previous, schedules, nextLockInMs) => {
   if (previous && years.join() !== previous.join())
     void applyLockedYearStatus();
 });
-
-// Debounced save function (factory from utils/save-optimizer.js)
-const debouncedSaveList = createDebouncedSave({ saveList, showToast });
 
 registerAppWindowGlobals({
   selectList,
@@ -1049,7 +1023,6 @@ onViewportChange(() => updateListNav());
 registerListActions({
   saveList,
   getListSaveState: appListOperations.getListSaveState,
-  selectList,
   displayAlbums,
   selectRecommendations,
 });

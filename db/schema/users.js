@@ -1,5 +1,3 @@
-const { USERS_FIELD_MAP } = require('./table-maps');
-
 const USER_SELECT_COLUMNS = `
   _id,
   email,
@@ -72,7 +70,6 @@ function mapUserRow(row) {
 }
 
 module.exports = {
-  USERS_FIELD_MAP,
   USER_SELECT_COLUMNS,
   mapUserRow,
 };

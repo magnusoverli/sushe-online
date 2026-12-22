@@ -14,6 +14,7 @@ const {
   MAX_SOURCE_URL_LENGTH,
   MAX_TERM_LENGTH,
   deriveGenreProjection,
+  readStoredTaxonomy,
   normalizeRymSnapshot,
   projectTaxonomyForRead,
 } = require('../utils/album-taxonomy');
@@ -31,6 +32,23 @@ function validSnapshot(overrides = {}) {
 }
 
 describe('album-taxonomy utility', () => {
+  it('validates stored objects and JSON before either edit or merge', () => {
+    const valid = { schema_version: 1, manual_overrides: {}, rym: null };
+    assert.strictEqual(readStoredTaxonomy(valid), valid);
+    assert.deepStrictEqual(readStoredTaxonomy(JSON.stringify(valid)), valid);
+    for (const value of [
+      null,
+      [],
+      {},
+      { ...valid, schema_version: 2 },
+      { ...valid, manual_overrides: [] },
+      { ...valid, manual_overrides: null },
+    ]) {
+      assert.throws(() => readStoredTaxonomy(value), /invalid stored shape/);
+    }
+    assert.throws(() => readStoredTaxonomy('{'), SyntaxError);
+  });
+
   it('normalizes a complete snapshot into the stored snake_case shape', () => {
     const snapshot = normalizeRymSnapshot(
       validSnapshot({

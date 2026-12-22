@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { useTestAccount } = require('./test-account');
+const { useTestAccount, reloadWithSidebar } = require('./test-account');
 const {
   gothicPlayerComponent,
 } = require('../../templates/gothic-player-component');
@@ -101,7 +101,7 @@ test.describe('Gothic Precision', () => {
       data: { isMain: true },
     });
     expect(main.ok()).toBe(true);
-    await page.reload();
+    await reloadWithSidebar(page);
     const nav = page.locator('#listNav');
     const button = nav.locator(`[data-list-id="${listId}"]`);
     await button.click();

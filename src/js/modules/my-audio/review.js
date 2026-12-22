@@ -1,7 +1,7 @@
 import { formatTime } from '../../utils/time-utils.js';
 import { albumHeader } from './album.js';
 import { trackOrder } from './track-order.js';
-import { trackTitle } from '../../utils/track-reference.js';
+import { trackTitle } from '../../../../utils/track-reference.mjs';
 import { escapeHtmlAttr as esc } from '../../utils/html-utils.js';
 
 const normalize = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');

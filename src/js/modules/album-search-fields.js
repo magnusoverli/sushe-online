@@ -8,7 +8,7 @@
  * the desktop and mobile UIs stay in sync.
  */
 
-export const FIELDS_STORAGE_KEY = 'albumSearch.fields';
+const FIELDS_STORAGE_KEY = 'albumSearch.fields';
 
 export const OPTIONAL_FIELDS = [
   {

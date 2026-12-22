@@ -195,13 +195,6 @@ async function getModelCapabilities(anthropic, modelId, log) {
   }
 }
 
-/** Drop the cached model list (used by tests and after a config change). */
-function resetModelCache() {
-  cache = null;
-  cachedAt = 0;
-  unavailableUntil = 0;
-}
-
 module.exports = {
   buildWebSearchTool,
   listModels,
@@ -209,5 +202,4 @@ module.exports = {
   getModelCapabilities,
   webSearchToolVersion,
   parseModelId,
-  resetModelCache,
 };

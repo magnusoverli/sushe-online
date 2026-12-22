@@ -11,6 +11,14 @@ const SPOTIFY_API_BASE = 'https://api.spotify.com/v1';
 // DATA FETCHING METHODS
 // ============================================
 
+function topQueryParams(timeRange, limit, offset) {
+  return new URLSearchParams({
+    time_range: timeRange,
+    limit: String(Math.min(limit, 50)),
+    offset: String(offset),
+  });
+}
+
 /**
  * Create data fetching methods for Spotify Web API
  */
@@ -22,12 +30,7 @@ function createDataFetchers(spotifyApiRequest) {
     offset = 0,
     userContext = {}
   ) {
-    const params = new URLSearchParams({
-      time_range: timeRange,
-      limit: String(Math.min(limit, 50)),
-      offset: String(offset),
-    });
-
+    const params = topQueryParams(timeRange, limit, offset);
     const data = await spotifyApiRequest(
       `/me/top/artists?${params}`,
       accessToken,
@@ -57,12 +60,7 @@ function createDataFetchers(spotifyApiRequest) {
     offset = 0,
     userContext = {}
   ) {
-    const params = new URLSearchParams({
-      time_range: timeRange,
-      limit: String(Math.min(limit, 50)),
-      offset: String(offset),
-    });
-
+    const params = topQueryParams(timeRange, limit, offset);
     const data = await spotifyApiRequest(
       `/me/top/tracks?${params}`,
       accessToken,
@@ -309,7 +307,7 @@ function createSpotifyAuth(deps = {}) {
         });
       },
     },
-    { logger: log, fetch: fetchFn, env }
+    { logger: log, fetch: deps.fetch, env }
   );
 
   // Preserve original function names for API compatibility
@@ -431,13 +429,4 @@ module.exports = {
   createSpotifyAuth,
   // Default instance for app usage
   ensureValidSpotifyToken: defaultInstance.ensureValidSpotifyToken,
-  // Spotify Web API functions
-  spotifyApiRequest: defaultInstance.spotifyApiRequest,
-  getTopArtists: defaultInstance.getTopArtists,
-  getTopTracks: defaultInstance.getTopTracks,
-  getSavedAlbums: defaultInstance.getSavedAlbums,
-  getRecentlyPlayed: defaultInstance.getRecentlyPlayed,
-  fetchAllPages: defaultInstance.fetchAllPages,
-  getAllTopArtists: defaultInstance.getAllTopArtists,
-  getAllTopTracks: defaultInstance.getAllTopTracks,
 };

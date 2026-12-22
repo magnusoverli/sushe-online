@@ -8,10 +8,7 @@
  */
 
 import { placeSubmenu } from '../utils/submenu-position.js';
-import {
-  positionContextMenu,
-  hideAllContextMenus as hideAllMenusBase,
-} from './context-menu.js';
+import { positionContextMenu, hideListContextMenus } from './context-menu.js';
 import { getDeviceIcon } from '../utils/device-icons.js';
 import { escapeHtml } from '../utils/html-utils.js';
 import { createListMenuActions } from './list-menu-shared.js';
@@ -87,19 +84,8 @@ export function createContextMenus(deps = {}) {
     logger: console,
   });
 
-  /**
-   * Hide all context menus and perform module-specific cleanup.
-   * Delegates to shared hideAllMenusBase().
-   */
   function hideAllContextMenus() {
-    hideAllMenusBase();
-
-    // Only show FAB when a list is actually selected
-    const currentList = getCurrentList();
-    if (!currentList) {
-      const fab = document.getElementById('addAlbumFAB');
-      if (fab) fab.style.display = 'none';
-    }
+    hideListContextMenus(getCurrentList);
   }
 
   // getDeviceIcon is imported from utils/device-icons.js (shared module)

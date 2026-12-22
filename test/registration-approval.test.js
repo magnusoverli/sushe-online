@@ -94,20 +94,11 @@ const createMockPool = (mockData = {}) => {
       return { rows: event ? [event] : [] };
     }
 
-    if (sql.includes("SET approval_status = 'approved'")) {
+    const approval = sql.match(/SET approval_status = '(approved|rejected)'/);
+    if (approval) {
       const user = users.find((entry) => entry._id === params[0]);
-      if (user) {
-        user.approvalStatus = 'approved';
-      }
-      return { rows: user ? [{ _id: user._id }] : [] };
-    }
-
-    if (sql.includes("SET approval_status = 'rejected'")) {
-      const user = users.find((entry) => entry._id === params[0]);
-      if (user) {
-        user.approvalStatus = 'rejected';
-      }
-      return { rows: user ? [{ _id: user._id }] : [] };
+      if (user) user.approvalStatus = approval[1];
+      return { rows: [], rowCount: user ? 1 : 0 };
     }
 
     // UPDATE telegram info
@@ -390,30 +381,33 @@ test('approve action should fail if userId is missing from event data', async ()
 // Action handler when user not found
 // =============================================================================
 
-test('approve action should fail if user not found in database', async () => {
-  const mockEvents = [
-    {
-      id: 'event-deleted',
-      status: 'pending',
-      event_type: 'account_approval',
-      data: { userId: 'non-existent-user', username: 'deleteduser' },
-    },
-  ];
-  const pool = createMockPool({ events: mockEvents, users: [] });
-  const logger = createMockLogger();
-  const service = createAdminEventService({ db: pool, logger });
-  service.registerAccountApprovalHandlers();
+for (const action of ['approve', 'reject']) {
+  test(`${action} action should keep the event pending when the user no longer exists`, async () => {
+    const mockEvents = [
+      {
+        id: 'event-deleted',
+        status: 'pending',
+        event_type: 'account_approval',
+        data: { userId: 'non-existent-user', username: 'deleteduser' },
+      },
+    ];
+    const pool = createMockPool({ events: mockEvents, users: [] });
+    const logger = createMockLogger();
+    const service = createAdminEventService({ db: pool, logger });
+    service.registerAccountApprovalHandlers();
 
-  const result = await service.executeAction(
-    'event-deleted',
-    'approve',
-    { _id: 'admin-1', username: 'admin' },
-    'web'
-  );
+    const result = await service.executeAction(
+      'event-deleted',
+      action,
+      { _id: 'admin-1', username: 'admin' },
+      'web'
+    );
 
-  assert.strictEqual(result.success, false);
-  assert.strictEqual(result.message, 'User not found');
-});
+    assert.strictEqual(result.success, false);
+    assert.strictEqual(result.message, 'User not found');
+    assert.strictEqual(mockEvents[0].status, 'pending');
+  });
+}
 
 // =============================================================================
 // Telegram notification on event creation

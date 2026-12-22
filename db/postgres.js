@@ -1,7 +1,7 @@
 // @ts-check
 const { Pool } = require('pg');
 const logger = require('../utils/logger');
-const metrics = require('../utils/metrics');
+const { observeDbQuery } = require('../utils/metrics');
 const { withRetry } = require('./retry-wrapper');
 const { withTransaction: baseWithTransaction } = require('./transaction');
 const { classify } = require('./errors');
@@ -10,23 +10,15 @@ const {
   UnsupportedPostgresError,
 } = require('./server-version');
 
-const observeDbQuery = metrics.observeDbQuery;
+const { callMetric } = require('./query-metrics');
 
-/**
- * Best-effort invocation of a metrics helper by export name. Metrics are
- * optional instrumentation: when the named export is absent (or is not a
- * function) the call is silently skipped.
- *
- * @param {string} name - Export name on utils/metrics, e.g. 'recordDbError'.
- * @param {...unknown} args - Arguments forwarded verbatim to that helper.
- * @returns {void}
- */
-function callMetric(name, ...args) {
-  if (!(name in metrics)) return;
-  const fn = /** @type {Record<string, unknown>} */ (metrics)[name];
-  if (typeof fn === 'function') {
-    /** @type {(...callArgs: unknown[]) => void} */ (fn)(...args);
-  }
+/** @param {string} text */
+function queryId(text) {
+  return require('node:crypto')
+    .createHash('sha256')
+    .update(text)
+    .digest('hex')
+    .slice(0, 16);
 }
 
 // Whitelist of allowed SQL isolation levels. The literal is interpolated into
@@ -170,79 +162,30 @@ class PgDatastore {
   }
 
   /**
-   * Run an ad-hoc statement on the pool with logging, timing and metrics.
-   *
    * @param {string} text - SQL text with $1, $2 placeholders.
    * @param {unknown[]} [params] - Bound parameter values.
+   * @param {string} [name] - Prepared-statement name, if applicable.
    * @returns {Promise<import('pg').QueryResult>}
    */
-  async _query(text, params) {
+  async _query(text, params, name) {
     if (isPoolDraining(this.pool)) {
       throw new ShuttingDownError();
     }
     if (this.logQueries) {
-      logger.debug('SQL', {
-        queryId: require('node:crypto')
-          .createHash('sha256')
-          .update(text)
-          .digest('hex')
-          .slice(0, 16),
+      const details = {
+        queryId: queryId(text),
         parameterTypes: this._sanitizeParams(params),
-      });
+      };
+      if (name) logger.debug('Prepared SQL', { name, ...details });
+      else logger.debug('SQL', details);
     }
     // Extract operation type from query for metrics
     const operation = this._extractOperation(text);
     const startTime = Date.now();
     try {
-      const result = await this.pool.query(text, params);
-      const durationMs = Date.now() - startTime;
-      observeDbQuery(operation, durationMs);
-      this._logSlowQuery({ operation, durationMs, queryText: text });
-      return result;
-    } catch (error) {
-      const durationMs = Date.now() - startTime;
-      observeDbQuery(operation, durationMs);
-      this._logSlowQuery({ operation, durationMs, queryText: text, error });
-      const classification = classify(error);
-      callMetric(
-        'recordDbError',
-        operation,
-        classification.kind,
-        classification.code
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Run a named (server-side prepared) statement on the pool with logging,
-   * timing and metrics.
-   *
-   * @param {string} name - Prepared-statement name; must map to constant SQL.
-   * @param {string} text - SQL text with $1, $2 placeholders.
-   * @param {unknown[]} [params] - Bound parameter values.
-   * @returns {Promise<import('pg').QueryResult>}
-   */
-  async _preparedQuery(name, text, params) {
-    if (isPoolDraining(this.pool)) {
-      throw new ShuttingDownError();
-    }
-    if (this.logQueries) {
-      logger.debug('Prepared SQL', {
-        name,
-        queryId: require('node:crypto')
-          .createHash('sha256')
-          .update(text)
-          .digest('hex')
-          .slice(0, 16),
-        parameterTypes: this._sanitizeParams(params),
-      });
-    }
-    // Extract operation type from query for metrics
-    const operation = this._extractOperation(text);
-    const startTime = Date.now();
-    try {
-      const result = await this.pool.query({ name, text }, params);
+      const result = name
+        ? await this.pool.query({ name, text }, params)
+        : await this.pool.query(text, params);
       const durationMs = Date.now() - startTime;
       observeDbQuery(operation, durationMs);
       this._logSlowQuery({ operation, durationMs, queryText: text, name });
@@ -314,11 +257,7 @@ class PgDatastore {
       duration_ms: durationMs,
       threshold_ms: SLOW_QUERY_THRESHOLD_MS,
       errorCode: error ? classify(error).code : undefined,
-      queryId: require('node:crypto')
-        .createHash('sha256')
-        .update(queryText)
-        .digest('hex')
-        .slice(0, 16),
+      queryId: queryId(queryText),
     });
   }
 
@@ -350,9 +289,7 @@ class PgDatastore {
    */
   async raw(sql, params, opts = {}) {
     const { name, retryable = false } = opts;
-    const run = name
-      ? () => this._preparedQuery(name, sql, params)
-      : () => this._query(sql, params);
+    const run = () => this._query(sql, params, name);
 
     if (!retryable) {
       return run();
@@ -477,7 +414,6 @@ module.exports = {
   waitForPostgres,
   warmConnections,
   markPoolDraining,
-  isPoolDraining,
   ShuttingDownError,
   ensureDb,
 };

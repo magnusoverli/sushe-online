@@ -133,6 +133,4 @@ function createAlbumSummaryConfig(deps = {}) {
 module.exports = {
   createAlbumSummaryConfig,
   EFFORT_LEVELS,
-  DEFAULTS,
-  envDefaults,
 };

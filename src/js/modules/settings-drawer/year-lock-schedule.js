@@ -1,12 +1,12 @@
 import { timestamp } from './renderers/settings-elements.js';
 import { escapeHtml } from '../../utils/html-utils.js';
 
-export function localMinute(date) {
+function localMinute(date) {
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
-export function parseLockTime(value, now = Date.now()) {
+function parseLockTime(value, now = Date.now()) {
   const date = new Date(value);
   // Reject dates normalized by the browser, including skipped DST hours.
   if (

@@ -1,128 +1,45 @@
-/**
- * Tests for music-service-chooser.js utility module
- */
-
-const { describe, it, beforeEach, mock } = require('node:test');
-const assert = require('node:assert');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
 const { setCurrentUser } = require('../src/js/modules/app-state.js');
+const { chooseService } = require('../src/js/utils/music-service-chooser.js');
 
-let chooseService;
-
-describe('music-service-chooser', async () => {
-  const mod = await import('../src/js/utils/music-service-chooser.js');
-  chooseService = mod.chooseService;
-
-  const mockShowToast = mock.fn();
-  const mockShowServicePicker = mock.fn(() => Promise.resolve('spotify'));
-
-  beforeEach(() => {
-    mockShowToast.mock.resetCalls();
-    mockShowServicePicker.mock.resetCalls();
-    // Reset the current user
-    globalThis.window = globalThis.window || {};
-    setCurrentUser(null);
+for (const [spotifyAuth, tidalAuth, musicService, expected] of [
+  [true, true, 'spotify', 'spotify'],
+  [true, true, 'tidal', 'tidal'],
+  [true, true, 'qobuz', 'qobuz'],
+  [true, false, 'spotify', 'spotify'],
+  [false, true, 'tidal', 'tidal'],
+  [false, false, 'qobuz', 'qobuz'],
+  [true, false, null, 'spotify'],
+  [false, true, null, 'tidal'],
+  [false, true, 'spotify', 'tidal'],
+  [true, false, 'tidal', 'spotify'],
+]) {
+  test(`chooses ${expected} directly with Spotify=${spotifyAuth}, Tidal=${tidalAuth}, preference=${musicService}`, async () => {
+    setCurrentUser({ spotifyAuth, tidalAuth, musicService });
+    assert.equal(await chooseService(assert.fail), expected);
   });
+}
 
-  it('should return spotify when preferred is spotify and connected', async () => {
-    setCurrentUser({
-      spotifyAuth: true,
-      tidalAuth: false,
-      musicService: 'spotify',
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'spotify');
-    assert.strictEqual(mockShowServicePicker.mock.calls.length, 0);
+for (const [spotify, tidal, musicService, selection] of [
+  [true, true, null, 'spotify'],
+  [true, true, '', null],
+  [false, false, null, 'qobuz'],
+  [false, false, 'spotify', null],
+  [false, false, 'tidal', 'qobuz'],
+]) {
+  test(`offers available services with Spotify=${spotify}, Tidal=${tidal}, preference=${musicService}`, async (t) => {
+    setCurrentUser({ spotifyAuth: spotify, tidalAuth: tidal, musicService });
+    const picker = t.mock.fn(async () => selection);
+    assert.equal(await chooseService(picker), selection);
+    assert.equal(picker.mock.callCount(), 1);
+    assert.deepEqual(picker.mock.calls[0].arguments, [
+      { spotify, tidal, qobuz: true },
+    ]);
   });
+}
 
-  it('should return tidal when preferred is tidal and connected', async () => {
-    setCurrentUser({
-      spotifyAuth: false,
-      tidalAuth: true,
-      musicService: 'tidal',
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'tidal');
-  });
-
-  it('should show picker when both services connected and no preference', async () => {
-    setCurrentUser({
-      spotifyAuth: true,
-      tidalAuth: true,
-      musicService: null,
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(mockShowServicePicker.mock.calls.length, 1);
-    assert.strictEqual(result, 'spotify'); // mocked return value
-  });
-
-  it('should return spotify when only spotify connected', async () => {
-    setCurrentUser({
-      spotifyAuth: true,
-      tidalAuth: false,
-      musicService: null,
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'spotify');
-  });
-
-  it('should return tidal when only tidal connected', async () => {
-    setCurrentUser({
-      spotifyAuth: false,
-      tidalAuth: true,
-      musicService: null,
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'tidal');
-  });
-
-  it('should show picker when only qobuz is available', async () => {
-    setCurrentUser({
-      spotifyAuth: false,
-      tidalAuth: false,
-      musicService: null,
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'spotify');
-    assert.strictEqual(mockShowServicePicker.mock.calls.length, 1);
-    assert.strictEqual(mockShowToast.mock.calls.length, 0);
-  });
-
-  it('should return qobuz when preferred is qobuz', async () => {
-    setCurrentUser({
-      spotifyAuth: false,
-      tidalAuth: false,
-      musicService: 'qobuz',
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'qobuz');
-    assert.strictEqual(mockShowServicePicker.mock.calls.length, 0);
-  });
-
-  it('should return null when no currentUser', async () => {
-    setCurrentUser(null);
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, null);
-  });
-
-  it('should fall back to tidal when preferred is spotify but only tidal connected', async () => {
-    setCurrentUser({
-      spotifyAuth: false,
-      tidalAuth: true,
-      musicService: 'spotify',
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'tidal');
-    assert.strictEqual(mockShowServicePicker.mock.calls.length, 0);
-  });
-
-  it('should fall back to spotify when preferred is tidal but only spotify connected', async () => {
-    setCurrentUser({
-      spotifyAuth: true,
-      tidalAuth: false,
-      musicService: 'tidal',
-    });
-    const result = await chooseService(mockShowServicePicker, mockShowToast);
-    assert.strictEqual(result, 'spotify');
-    assert.strictEqual(mockShowServicePicker.mock.calls.length, 0);
-  });
+test('skips the picker when no user is signed in', async () => {
+  setCurrentUser(null);
+  assert.equal(await chooseService(assert.fail), null);
 });

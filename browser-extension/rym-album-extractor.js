@@ -2,7 +2,6 @@
 
 (function () {
   const SCHEMA_VERSION = 1;
-  const SOURCE = 'rateyourmusic';
   const EXTRACTOR_VERSION = 'rym-extension/1.10.2';
   const primaryGenreSelectors = [
     '.release_pri_genres .genre',
@@ -391,14 +390,9 @@
   }
 
   function collectPlatformLinks(documentLike) {
-    const scopes = [];
-    const seenScopes = new Set();
+    const scopes = new Set();
     for (const selector of mediaScopeSelectors) {
-      for (const scope of queryAll(documentLike, selector)) {
-        if (seenScopes.has(scope)) continue;
-        seenScopes.add(scope);
-        scopes.push(scope);
-      }
+      for (const scope of queryAll(documentLike, selector)) scopes.add(scope);
     }
 
     const links = [];
@@ -414,7 +408,7 @@
       }
     }
 
-    return { links, scopeFound: scopes.length > 0 };
+    return links;
   }
 
   function hasSection(documentLike, selector) {
@@ -516,7 +510,7 @@
     const releaseType = extractRowText(releaseTypeRow);
     const catalogNumbers = extractRowTerms(catalogNumbersRow, ['td']);
     const credits = extractCredits(documentLike);
-    const platformResult = collectPlatformLinks(documentLike);
+    const platformLinks = collectPlatformLinks(documentLike);
     const primarySection = hasSection(documentLike, '.release_pri_genres');
     const secondarySection = hasSection(documentLike, '.release_sec_genres');
     const descriptorSection = hasSection(documentLike, '.release_descriptors');
@@ -528,7 +522,7 @@
     return {
       schemaVersion: SCHEMA_VERSION,
       identity,
-      platformLinks: platformResult.links,
+      platformLinks,
       taxonomy: {
         complete,
         primaryGenres,
@@ -552,7 +546,6 @@
   globalThis.RymAlbumExtractor = {
     EXTRACTOR_VERSION,
     SCHEMA_VERSION,
-    SOURCE,
     extract,
     extractIdentity,
     getPlatformService,

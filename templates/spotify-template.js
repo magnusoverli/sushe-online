@@ -13,7 +13,9 @@ const {
   gothicDrawerHead: defaultGothicDrawerHead,
   gothicDrawerActions: defaultGothicDrawerActions,
 } = require('./gothic-sidebar-parts');
-const { gothicAddSeal: defaultGothicAddSeal } = require('./gothic-ornaments');
+const {
+  gothicAddSeal: defaultGothicAddSeal,
+} = require('../utils/gothic-ornaments.mjs');
 
 function createSpotifyTemplate(deps) {
   const {

@@ -19,10 +19,10 @@ async function changePasswordHash(db, userId, hash, expectedHash) {
     const result = await client.query(
       `UPDATE users SET hash = $1, auth_version = auth_version + 1,
       reset_token = NULL, reset_expires = NULL, updated_at = NOW()
-      WHERE _id = $2 AND hash = $3 RETURNING _id`,
+      WHERE _id = $2 AND hash = $3`,
       [hash, userId, expectedHash]
     );
-    if (!result.rows.length) return false;
+    if (result.rowCount !== 1) return false;
     await revokeCredentials(client, userId);
     return true;
   });

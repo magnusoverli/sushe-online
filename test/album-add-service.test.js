@@ -126,6 +126,28 @@ describe('album-add-service', () => {
     assert.equal(deps.showNotification.mock.calls.length, 0);
   });
 
+  it('reports a cover extraction error before attempting to infer the selected album', async () => {
+    const deps = createDeps();
+    deps.chrome.tabs.sendMessage = mock.fn(async () => ({
+      error: 'Could not load the selected cover',
+    }));
+    await globalThis.AlbumAddService.createAlbumAddService(deps).addAlbumToList(
+      {
+        pageUrl: 'https://rateyourmusic.com/charts/top/album/all-time/',
+        srcUrl: 'https://images.test/cover.jpg',
+      },
+      { id: 7 },
+      'list',
+      'List'
+    );
+    assert.equal(deps.albumApi.searchMusicBrainz.mock.callCount(), 0);
+    assert.equal(deps.albumApi.saveAlbum.mock.callCount(), 0);
+    assert.equal(
+      deps.showNotification.mock.calls[0].arguments[1],
+      'Could not load the selected cover'
+    );
+  });
+
   it('adds an album from its own cover image linked to the RYM buy page', async () => {
     const deps = createDeps();
     await globalThis.AlbumAddService.createAlbumAddService(deps).addAlbumToList(
@@ -164,15 +186,30 @@ describe('album-add-service', () => {
     assert.equal(deps.albumApi.saveAlbum.mock.calls.length, 0);
   });
 
-  for (const extraction of [
-    { error: 'Selected release is unsupported' },
-    {
-      ...identity,
-      albumUrl: albumUrl.replace('test-album', 'different-album'),
-      canonicalPath: undefined,
-    },
+  for (const [reason, extraction, expected] of [
+    [
+      'unsupported release',
+      { error: 'Selected release is unsupported' },
+      /unsupported/,
+    ],
+    [
+      'matching identity with an error',
+      { ...identity, error: 'Extraction rejected' },
+      /Extraction rejected/,
+    ],
+    ['missing artist', { ...identity, artist: '' }, /Could not identify/],
+    ['missing title', { ...identity, album: '' }, /Could not identify/],
+    [
+      'conflicting identity',
+      {
+        ...identity,
+        albumUrl: albumUrl.replace('test-album', 'different-album'),
+        canonicalPath: undefined,
+      },
+      /does not match/,
+    ],
   ]) {
-    it(`does not override an extraction rejection or conflicting identity: ${extraction.error || extraction.albumUrl}`, async () => {
+    it(`rejects an extraction with ${reason}`, async () => {
       const deps = createDeps();
       deps.chrome.tabs.sendMessage = mock.fn(async () => extraction);
       await globalThis.AlbumAddService.createAlbumAddService(
@@ -181,6 +218,7 @@ describe('album-add-service', () => {
       assert.equal(deps.albumApi.saveAlbum.mock.calls.length, 0);
       assert.equal(deps.showNotificationWithImage.mock.calls.length, 0);
       assert.equal(deps.showNotification.mock.calls.length, 1);
+      assert.match(deps.showNotification.mock.calls[0].arguments[1], expected);
     });
   }
 

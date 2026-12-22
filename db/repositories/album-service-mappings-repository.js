@@ -318,8 +318,6 @@ module.exports = {
   RYM_HINT_RANK,
   AVAILABILITY_MAPPING_RANK,
   VERIFIED_MAPPING_RANK,
-  candidateRank,
   storedMappingRank,
-  conflictsAtSameRank,
   createAlbumServiceMappingsRepository,
 };

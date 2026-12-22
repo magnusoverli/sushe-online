@@ -544,10 +544,8 @@
       existingBadge &&
       target.container.getAttribute(albumAttribute) === target.key
     ) {
-      if (existingBadge) {
-        updateBadgeListNames(existingBadge, matches, target.variant, options);
-        updateBadgeLink(existingBadge, matches, options);
-      }
+      updateBadgeListNames(existingBadge, matches, target.variant, options);
+      updateBadgeLink(existingBadge, matches, options);
       return;
     }
 
@@ -702,6 +700,10 @@
     }, 300);
   }
 
+  function scheduleIfVisible() {
+    if (document.visibilityState !== 'hidden') scheduleScan();
+  }
+
   scheduleScan();
 
   chrome.runtime.onMessage.addListener((message) => {
@@ -731,13 +733,10 @@
     childList: true,
     subtree: true,
   });
-  const interval = setInterval(() => {
-    if (document.visibilityState !== 'hidden') scheduleScan();
-  }, freshValidationIntervalMs);
+
+  const interval = setInterval(scheduleIfVisible, freshValidationIntervalMs);
   interval.unref?.();
-  document.addEventListener?.('visibilitychange', () => {
-    if (document.visibilityState !== 'hidden') scheduleScan();
-  });
+  document.addEventListener?.('visibilitychange', scheduleIfVisible);
   globalThis.addEventListener?.('pagehide', (event) => {
     if (!event.persisted) {
       clearInterval(interval);

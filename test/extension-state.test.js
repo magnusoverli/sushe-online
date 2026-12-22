@@ -47,6 +47,8 @@ function harness() {
     'auth-state',
     'extension-state',
     'list-cache-service',
+    'message-policy',
+    'background-messages',
   ]) {
     vm.runInContext(
       fs.readFileSync(
@@ -75,6 +77,46 @@ test('startup storage snapshots cannot restore a token after logout', async () =
   assert.equal(state.get().authToken, null);
   assert.equal(storage.authToken, undefined);
 });
+
+for (const [failure, expectedEvents] of [
+  ['none', ['cache', 'credentials']],
+  ['cache', []],
+  ['credentials', ['cache']],
+]) {
+  test(`logout invalidates the account before storage changes (failure: ${failure})`, async () => {
+    const { state, storage, chrome } = harness();
+    await state.ensureLoaded();
+    const scope = state.capture();
+    state.get().userLists = [{ _id: 'old-list' }];
+    await state.persist(scope, { userLists: state.get().userLists });
+
+    // The popup observes list changes as well as the credential changes
+    // observed by the options page and worker.
+    const events = [];
+    const remove = chrome.storage.local.remove;
+    chrome.storage.local.remove = async (keys) => {
+      assert.equal(scope.isCurrent(), false);
+      assert.equal(state.get().authToken, null);
+      assert.equal(state.get().userLists.length, 0);
+      const kind = keys.includes('authToken') ? 'credentials' : 'cache';
+      if (kind === failure) throw new Error(`Cannot remove ${kind}`);
+      await remove(keys);
+      events.push(kind);
+    };
+    if (failure === 'none') await state.logout();
+    else
+      await assert.rejects(state.logout(), {
+        message: `Cannot remove ${failure}`,
+      });
+    assert.deepEqual(events, expectedEvents);
+    assert.equal(storage.authToken, failure === 'none' ? undefined : 'old');
+    assert.equal(
+      storage.userLists?.[0]._id,
+      failure === 'cache' ? 'old-list' : undefined
+    );
+    assert.equal(storage.apiUrl, 'https://old.test');
+  });
+}
 
 test('account changes invalidate scopes and both persistent and memory caches', async () => {
   const { state, storage } = harness();
@@ -169,6 +211,129 @@ test('account-scoped requests cannot send new credentials to an old server', asy
     state.capture().request('https://old.test/api/lists'),
     /server/
   );
+});
+
+async function popupHarness(t, fetchLists) {
+  const { state, context, chrome } = harness();
+  await state.ensureLoaded();
+  const now = Date.now();
+  context.Date = { now: () => now };
+  const capture = state.capture;
+  const request = t.mock.fn(fetchLists);
+  state.capture = () => ({ ...capture(), request });
+  const groupLists = t.mock.method(context.SharedUtils, 'groupLists');
+  const lists = context.ListCacheService.createListCacheService({
+    state,
+    render: async () => {},
+    logger: { warn() {} },
+  });
+  let receive;
+  chrome.runtime = {
+    id: 'extension-id',
+    getURL: (file) => `chrome-extension://extension-id/${file}`,
+    onMessage: {
+      addListener: (listener) => {
+        receive = listener;
+      },
+    },
+  };
+  context.BackgroundMessages.install({
+    chrome,
+    state,
+    lists,
+    getAuthStatusResponse: () => ({ isAuthenticated: !!state.get().authToken }),
+  });
+  const { ACTIONS, LIST_CACHE_DURATION_MS } = context.ExtensionConstants;
+  const sender = {
+    id: chrome.runtime.id,
+    url: chrome.runtime.getURL('popup.html'),
+  };
+  const popup = () =>
+    new Promise((resolve) => {
+      assert.equal(
+        receive({ action: ACTIONS.GET_POPUP_STATE }, sender, resolve),
+        true
+      );
+    });
+  return {
+    state,
+    lists,
+    popup,
+    groupLists,
+    request,
+    cutoff: now - LIST_CACHE_DURATION_MS,
+  };
+}
+
+test('popup groups once and refreshes in the background at the exact cache expiry', async (t) => {
+  const pending = deferred();
+  const { state, lists, popup, groupLists, request, cutoff } =
+    await popupHarness(t, () => pending.promise);
+  const data = state.get();
+  data.userLists = [
+    { _id: 'b', name: 'Bravo', year: 2025 },
+    { _id: 'a', name: 'Alpha', year: 2025 },
+    { _id: 'c', name: 'Other' },
+  ];
+  data.listsLastFetched = cutoff + 1;
+  assert.equal((await lists.refresh()).fromCache, true);
+  assert.equal(groupLists.mock.callCount(), 0);
+  const fresh = await popup();
+  assert.equal(fresh.stale, false);
+  assert.equal(fresh.auth.isAuthenticated, true);
+  assert.equal(request.mock.callCount(), 0);
+  assert.equal(groupLists.mock.callCount(), 1);
+
+  data.listsLastFetched = cutoff;
+  const stale = await popup();
+  assert.equal(stale.stale, true);
+  assert.equal(stale.fromCache, true);
+  assert.equal(stale.lastFetched, cutoff);
+  assert.deepEqual(
+    Array.from(stale.lists[2025], (list) => list.name),
+    ['Alpha', 'Bravo']
+  );
+  assert.equal(stale.lists.Uncategorized[0]._id, 'c');
+  assert.equal(stale.flatLists[0]._id, 'b');
+  assert.equal(groupLists.mock.callCount(), 2);
+  assert.equal(request.mock.callCount(), 1);
+  const joined = lists.refresh();
+  pending.resolve({
+    ok: true,
+    json: async () => ({ changed: { name: 'New' } }),
+  });
+  await joined;
+  assert.equal(request.mock.callCount(), 1);
+  const updated = await popup();
+  assert.equal(updated.stale, false);
+  assert.equal(updated.flatLists[0]._id, 'changed');
+});
+
+test('cold popup waits for the first fetch and reports its failure without a second request', async (t) => {
+  const { popup, request } = await popupHarness(t, async () => {
+    throw new Error('offline');
+  });
+  const result = await popup();
+  assert.equal(result.success, true);
+  assert.equal(result.warning, 'offline');
+  assert.equal(result.stale, true);
+  assert.equal(result.fromCache, false);
+  assert.equal(result.auth.isAuthenticated, true);
+  assert.equal(request.mock.callCount(), 1);
+});
+
+test('an unauthorized list fetch returns signed-out popup state and stops further requests', async (t) => {
+  const { popup, request } = await popupHarness(t, async () => ({
+    status: 401,
+  }));
+  const result = await popup();
+  assert.equal(result.warning, 'Not logged in');
+  assert.equal(result.auth.isAuthenticated, false);
+  assert.equal(result.count, 0);
+  const next = await popup();
+  assert.equal(next.auth.isAuthenticated, false);
+  assert.equal(next.warning, undefined);
+  assert.equal(request.mock.callCount(), 1);
 });
 
 test('empty lists stay fresh and failed manual refresh retains cached lists', async () => {

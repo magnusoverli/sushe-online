@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import path from 'path';
+import { browserData } from './scripts/browser-data.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  plugins: [browserData(rootDir)],
   publicDir: false,
   base: '/js/',
   build: {
@@ -36,8 +38,8 @@ export default defineConfig({
     outDir: path.resolve(rootDir, 'public/js'),
     emptyOutDir: true,
     manifest: true,
-    // The emoji-data chunk is a lazily imported data blob (~619 kB raw,
-    // ~103 kB gzipped) that grows with each Emoji release, so it does not
+    // The emoji-data chunk is a lazily imported data blob (~479 kB raw,
+    // ~77 kB gzipped) that grows with each Emoji release, so it does not
     // affect initial page load. Headroom above it keeps the warning
     // meaningful for chunks that do.
     chunkSizeWarningLimit: 700,

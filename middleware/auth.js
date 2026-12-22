@@ -90,6 +90,26 @@ function ensureAuth(req, res, next) {
   res.redirect('/login');
 }
 
+// Only our own auth middleware can establish that an exact CSRF guard runs
+// for every session. Standalone routers can supply unguarded auth functions.
+const sessionCsrf = new WeakMap();
+
+function createSessionAuth(csrfProtection) {
+  const authenticate = (req, res, next) =>
+    ensureAuth(req, res, () => csrfProtection(req, res, next));
+  sessionCsrf.set(authenticate, csrfProtection);
+  return authenticate;
+}
+
+function csrfAfterAuth(authenticate, csrfProtection) {
+  if (!csrfProtection || sessionCsrf.get(authenticate) !== csrfProtection) {
+    return csrfProtection;
+  }
+  // API auth skips CSRF on the bearer path. Leave that decision to the guard.
+  return (req, res, next) =>
+    req.authMethod === 'session' ? next() : csrfProtection(req, res, next);
+}
+
 /**
  * Factory to create API authentication middleware
  * Supports both session and bearer token authentication
@@ -120,7 +140,7 @@ function createEnsureAuthAPI(deps) {
     throw new Error('createEnsureAuthAPI requires deps.db');
   }
 
-  return async function ensureAuthAPI(req, res, next) {
+  async function ensureAuthAPI(req, res, next) {
     // Explicit credentials select the API identity. Never fall back to a
     // browser session if the supplied bearer is malformed, expired or revoked.
     const authHeader = req.get('Authorization');
@@ -159,7 +179,10 @@ function createEnsureAuthAPI(deps) {
     }
 
     res.status(401).json({ error: 'Unauthorized' });
-  };
+  }
+
+  if (csrfProtection) sessionCsrf.set(ensureAuthAPI, csrfProtection);
+  return ensureAuthAPI;
 }
 
 /**
@@ -219,6 +242,8 @@ module.exports = {
   sanitizeUser,
   recordActivity,
   ensureAuth,
+  createSessionAuth,
+  csrfAfterAuth,
   createEnsureAuthAPI,
   ensureAdmin,
   createRateLimitAdminRequest,

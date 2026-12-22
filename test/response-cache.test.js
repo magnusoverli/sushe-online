@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');
+const { invalidateSharedViews } = require('../services/view-invalidation');
 const request = require('supertest');
 
 // Mock logger to avoid file operations
@@ -103,6 +104,19 @@ test.describe('ResponseCache Class', () => {
   });
 
   test.describe('Cache Size Management', () => {
+    test('a write publishes only the final post-eviction size', (t) => {
+      const cache = createTestCache({ maxSize: 1 });
+      cache.set('old', 'old');
+      const sizes = [];
+      t.mock.method(cache, 'updateMetrics', () =>
+        sizes.push([cache.totalBytes, cache.cache.size])
+      );
+      cache.set('new', '♫');
+      assert.deepStrictEqual(sizes, [
+        [Buffer.byteLength(JSON.stringify('♫')), 1],
+      ]);
+    });
+
     test('should enforce max size limit during cleanup', () => {
       const cache = createTestCache({ maxSize: 3 });
 
@@ -144,6 +158,60 @@ test.describe('ResponseCache Class', () => {
   });
 
   test.describe('Cleanup Operations', () => {
+    test('live writes wait until the earliest TTL has passed before scanning', (t) => {
+      t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+      const cache = createTestCache();
+      cache.set('long', true, 100);
+      const entry = cache.get('long');
+      const deadline = entry.expiresAt;
+      const readDeadline = t.mock.fn(() => deadline);
+      Object.defineProperty(entry, 'expiresAt', { get: readDeadline });
+
+      cache.set('short', true, 5);
+      t.mock.timers.tick(5);
+      cache.set('medium', true, 20);
+      assert.strictEqual(cache.getStats().size, 3);
+      assert.strictEqual(readDeadline.mock.callCount(), 0);
+
+      t.mock.timers.tick(1);
+      cache.set('new', true);
+      assert.strictEqual(cache.getStats().size, 3);
+      assert.strictEqual(cache.get('short'), null);
+      assert.ok(readDeadline.mock.callCount() > 0);
+      readDeadline.mock.resetCalls();
+      cache.set('another', true);
+      assert.strictEqual(readDeadline.mock.callCount(), 0);
+
+      t.mock.timers.tick(20);
+      cache.cleanup();
+      assert.strictEqual(cache.getStats().size, 3);
+      assert.strictEqual(cache.get('medium'), null);
+    });
+
+    test('expiration precedes byte trimming and preserves recency across replacements', (t) => {
+      t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+      const cache = createTestCache({ maxBytes: 9 });
+      cache.set('a', 'a', 1);
+      cache.set('b', 'b', 50);
+      cache.set('a', 'a', 50);
+      cache.set('short', 'x', 2);
+      t.mock.timers.tick(2);
+      cache.cleanup();
+      assert.strictEqual(cache.getStats().totalBytes, 9);
+      assert.ok(cache.get('b'));
+
+      t.mock.timers.tick(1);
+      cache.set('c', 'c');
+      assert.strictEqual(cache.getStats().totalBytes, 9);
+      assert.ok(cache.get('a'));
+      cache.set('d', '♫');
+      assert.strictEqual(cache.getStats().totalBytes, 8);
+      assert.strictEqual(cache.get('b'), null);
+      assert.strictEqual(cache.get('c'), null);
+      assert.strictEqual(cache.get('a').data, 'a');
+      assert.strictEqual(cache.get('d').data, '♫');
+    });
+
     test('should remove expired entries during cleanup', async () => {
       const cache = createTestCache({ defaultTTL: 50 });
 
@@ -174,6 +242,30 @@ test.describe('ResponseCache Class', () => {
   });
 
   test.describe('Cache Invalidation', () => {
+    test('a merge clears both shared views in one pass and blocks stale refills even on a miss', () => {
+      const cache = createTestCache();
+      const shared = [
+        'GET:/api/community/2026:user1',
+        'GET:/api/recommendations/2026:user2',
+        'GET:/api/search?q=GET:/api/recommendations/:user3',
+      ];
+      const personal = 'GET:/api/lists/1:user1';
+      for (const key of [...shared, personal]) cache.set(key, { key });
+
+      const version = cache.invalidationVersion;
+      invalidateSharedViews(cache);
+      assert.strictEqual(cache.invalidationVersion, version + 1);
+      for (const key of shared) assert.strictEqual(cache.get(key), null);
+      assert.deepStrictEqual(cache.get(personal).data, { key: personal });
+
+      const invalidationVersion = cache.invalidationVersion;
+      invalidateSharedViews(cache);
+      assert.strictEqual(
+        cache.set(shared[0], {}, undefined, { invalidationVersion }),
+        false
+      );
+    });
+
     test('should invalidate entries matching a pattern', () => {
       const cache = createTestCache();
 
@@ -675,6 +767,74 @@ test.describe('Cache Middleware', () => {
   });
 
   test.describe('Middleware behavior', () => {
+    test('a miss serializes once and both responses match Express JSON and validators', async (t) => {
+      t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+      const app = express();
+      app.set('json escape', true);
+      app.set('json spaces', 2);
+      app.set('json replacer', (key, value) =>
+        key === 'omit' ? undefined : value
+      );
+      const value = { title: '♫ <A&B>', omit: true };
+      const toJSON = t.mock.fn(() => {
+        t.mock.timers.tick(50);
+        return value;
+      });
+      const send = (res, data) =>
+        res
+          .set('X-List-Revision', '17')
+          .type('application/vnd.test+json')
+          .json(data);
+      app.get('/control', (_req, res) => send(res, value));
+      app.get('/api/proxy/test', cacheConfigs.public, (_req, res) =>
+        send(res, { toJSON })
+      );
+      const control = await request(app).get('/control').expect(200);
+      for (const state of ['MISS', 'HIT']) {
+        const result = await request(app)
+          .get('/api/proxy/test')
+          .expect(200)
+          .expect('X-Cache', state);
+        assert.strictEqual(toJSON.mock.callCount(), 1);
+        assert.strictEqual(result.text, control.text);
+        assert.strictEqual(
+          responseCache.get(result.headers['x-cache-key']).createdAt,
+          1000
+        );
+        for (const name of [
+          'content-type',
+          'content-length',
+          'etag',
+          'x-list-revision',
+        ])
+          assert.strictEqual(result.headers[name], control.headers[name]);
+      }
+      await request(app)
+        .get('/api/proxy/test')
+        .set('If-None-Match', control.headers.etag)
+        .expect(304)
+        .expect('X-Cache', 'HIT')
+        .expect('X-List-Revision', '17');
+    });
+
+    test('serialization errors leave the error response uncached and allow a retry', async () => {
+      const app = express();
+      let attempts = 0;
+      app.get('/api/proxy/test', cacheConfigs.public, (_req, res) =>
+        res.json(++attempts === 1 ? { value: 1n } : { value: 1 })
+      );
+      app.use((_err, _req, res, _next) => res.status(500).send('failed'));
+      const error = await request(app)
+        .get('/api/proxy/test')
+        .expect(500, 'failed');
+      assert.strictEqual(error.headers['x-cache'], undefined);
+      await request(app)
+        .get('/api/proxy/test')
+        .expect('X-Cache', 'MISS')
+        .expect(200, { value: 1 });
+      assert.strictEqual(attempts, 2);
+    });
+
     test('should skip caching for non-GET requests', async () => {
       const app = express();
       app.use(express.json());

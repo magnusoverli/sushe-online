@@ -114,7 +114,6 @@ async function runDbPrewarm({ db, config, logger = defaultLogger }) {
 }
 
 module.exports = {
-  HOT_TABLES,
   getExistingTables,
   getIndexesForTables,
   runDbPrewarm,

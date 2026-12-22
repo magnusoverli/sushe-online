@@ -49,12 +49,7 @@ function createAggregateListHandlers(deps = {}) {
 
   async function getStats(req, res) {
     const year = req.validatedYear;
-
-    let record = await aggregateList.get(year);
-    if (!record) {
-      await aggregateList.recompute(year);
-      record = await aggregateList.get(year);
-    }
+    const record = await aggregateList.getOrRecomputeMeta(year);
 
     if (!record) {
       return res

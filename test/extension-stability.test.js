@@ -167,16 +167,19 @@ test('streamed response size is bounded by bytes and the reader is cancelled', a
   assert.equal(cancelled, true);
 });
 
-test('notification artwork failures fall back to the packaged icon without unhandled errors', async (t) => {
-  const icons = [];
+function mockNotifications(t, failures) {
+  const calls = [];
   const chrome = {
     runtime: {},
     notifications: {
       create(options, callback) {
-        icons.push(options.iconUrl);
+        calls.push(options);
         chrome.runtime.lastError =
-          icons.length === 1 ? { message: 'Image unavailable' } : undefined;
+          calls.length <= failures
+            ? { message: 'Image unavailable' }
+            : undefined;
         callback();
+        delete chrome.runtime.lastError;
       },
     },
   };
@@ -186,6 +189,11 @@ test('notification artwork failures fall back to the packaged icon without unhan
     if (previous) globalThis.chrome = previous;
     else delete globalThis.chrome;
   });
+  return calls;
+}
+
+test('notification artwork failures fall back to the packaged icon without unhandled errors', async (t) => {
+  const calls = mockNotifications(t, 1);
   assert.equal(
     await globalThis.SharedUtils.showNotificationWithImage(
       'Added',
@@ -194,5 +202,35 @@ test('notification artwork failures fall back to the packaged icon without unhan
     ),
     true
   );
-  assert.deepEqual(icons, ['https://bad-image.test', 'icons/icon128.png']);
+  const options = {
+    type: 'basic',
+    title: 'Added',
+    message: 'Album',
+    requireInteraction: false,
+    silent: true,
+  };
+  assert.deepEqual(calls, [
+    { ...options, iconUrl: 'https://bad-image.test' },
+    { ...options, iconUrl: 'icons/icon128.png' },
+  ]);
+});
+
+test('a basic notification uses the packaged icon and reports failure without retrying it', async (t) => {
+  const calls = mockNotifications(t, 1);
+  const warn = t.mock.method(console, 'warn', () => {});
+  assert.equal(
+    await globalThis.SharedUtils.showNotification('Error', 'Offline'),
+    false
+  );
+  assert.deepEqual(calls, [
+    {
+      type: 'basic',
+      iconUrl: 'icons/icon128.png',
+      title: 'Error',
+      message: 'Offline',
+      requireInteraction: false,
+      silent: true,
+    },
+  ]);
+  assert.equal(warn.mock.callCount(), 1);
 });

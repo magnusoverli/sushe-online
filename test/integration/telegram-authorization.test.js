@@ -185,6 +185,22 @@ test('direct web invocation cannot rely on a stale admin-shaped object', async (
   assert.equal((await readState()).approval, 'pending');
 });
 
+test('a missing approval target leaves the event pending for both actions', async () => {
+  await pools[0].query("DELETE FROM users WHERE _id = 'pending-user'");
+  for (const action of ['approve', 'reject']) {
+    assert.deepEqual(await execute(services[0], action), {
+      success: false,
+      message: 'User not found',
+    });
+  }
+  const { rows } = await pools[0].query(
+    'SELECT status FROM admin_events WHERE id = $1',
+    [EVENT_ID]
+  );
+  assert.equal(rows[0].status, 'pending');
+  assert.equal(notifications.length, 0);
+});
+
 test('two independent services concurrently approving/rejecting resolve exactly once', async () => {
   const results = await Promise.all([
     execute(services[0], 'approve'),

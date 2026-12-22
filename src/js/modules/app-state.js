@@ -67,30 +67,6 @@ let pendingImportData = null;
 /** Pending import filename (for conflict resolution) */
 let pendingImportFilename = null;
 
-// ============ TRACK LOADING STATE ============
-
-/** Abort controller for cancelling in-flight track fetches */
-let trackAbortController = null;
-
-// ============ MOVE SUBMENU STATE ============
-
-/** Currently highlighted year in move-to-list submenu */
-let currentHighlightedYear = null;
-
-/** Timeout for hiding move-to-list submenu */
-let moveListsHideTimeout = null;
-
-// ============ RECOMMENDATION STATE ============
-
-/** Current recommendation context for context menu: { rec, year } */
-let currentRecommendationContext = null;
-
-/** Currently highlighted year in add-to-list recommendation submenu */
-let currentRecommendationAddHighlightedYear = null;
-
-/** Timeout for hiding recommendation add-to-list submenu */
-let recommendationAddListsHideTimeout = null;
-
 // ============ LAZY MODULE INSTANCES ============
 
 /** Music services module instance (lazy loaded) */
@@ -101,17 +77,6 @@ let importExportModule = null;
 
 /** Realtime sync module instance */
 let realtimeSyncModule = null;
-
-// ============ SAVE STATE ============
-
-/** Debounce timeout for save operations */
-let saveTimeout = null;
-
-// ============ CONST MUTABLE CONTAINERS ============
-
-/** Track recent local saves for realtime sync dedup */
-const recentLocalSaves = new Map();
-const LOCAL_SAVE_GRACE_PERIOD = 5000;
 
 /** Store snapshots of last saved state for diff-based saves */
 const lastSavedSnapshots = new Map();
@@ -177,19 +142,19 @@ export function setListData(
   if (!listId) return;
 
   const previous = getListData(listId) || [];
-  const normalizedAlbums = normalizeAlbumRecords(albums || []);
   const profile =
     options.profile ||
     (!updateSnapshot && getListDataProfile(listId)) ||
     'full';
 
   if (!lists[listId]) {
-    lists[listId] = createDefaultListEntry(listId, normalizedAlbums);
+    lists[listId] = createDefaultListEntry(listId, albums);
   } else {
-    lists[listId]._data = normalizedAlbums;
-    lists[listId].count = normalizedAlbums.length;
+    lists[listId]._data = normalizeAlbumRecords(albums);
+    lists[listId].count = lists[listId]._data.length;
   }
   lists[listId]._dataProfile = profile;
+  const normalizedAlbums = lists[listId]._data;
   rememberListItems(listId, normalizedAlbums);
 
   // Update snapshot for diff-based saves (when data is fetched from server)
@@ -531,68 +496,6 @@ export function setPendingImport(data, filename) {
   pendingImportFilename = filename;
 }
 
-// ============ TRACK ABORT CONTROLLER ============
-
-/**
- * Get the track abort controller
- * @returns {AbortController|null}
- */
-export function getTrackAbortController() {
-  return trackAbortController;
-}
-
-/**
- * Set the track abort controller
- * @param {AbortController|null} controller
- */
-export function setTrackAbortController(controller) {
-  trackAbortController = controller;
-}
-
-// ============ MOVE SUBMENU STATE ============
-
-export function getCurrentHighlightedYear() {
-  return currentHighlightedYear;
-}
-
-export function setCurrentHighlightedYear(year) {
-  currentHighlightedYear = year;
-}
-
-export function getMoveListsHideTimeout() {
-  return moveListsHideTimeout;
-}
-
-export function setMoveListsHideTimeout(timeout) {
-  moveListsHideTimeout = timeout;
-}
-
-// ============ RECOMMENDATION CONTEXT STATE ============
-
-export function getCurrentRecommendationContext() {
-  return currentRecommendationContext;
-}
-
-export function setCurrentRecommendationContext(ctx) {
-  currentRecommendationContext = ctx;
-}
-
-export function getRecommendationAddHighlightedYear() {
-  return currentRecommendationAddHighlightedYear;
-}
-
-export function setRecommendationAddHighlightedYear(year) {
-  currentRecommendationAddHighlightedYear = year;
-}
-
-export function getRecommendationAddListsHideTimeout() {
-  return recommendationAddListsHideTimeout;
-}
-
-export function setRecommendationAddListsHideTimeout(timeout) {
-  recommendationAddListsHideTimeout = timeout;
-}
-
 // ============ LAZY MODULE ACCESSORS ============
 
 export function getMusicServicesModule() {
@@ -617,47 +520,6 @@ export function getRealtimeSyncModule() {
 
 export function setRealtimeSyncModule(mod) {
   realtimeSyncModule = mod;
-}
-
-// ============ SAVE STATE ============
-
-export function getSaveTimeout() {
-  return saveTimeout;
-}
-
-export function setSaveTimeout(timeout) {
-  saveTimeout = timeout;
-}
-
-// ============ LOCAL SAVE TRACKING ============
-
-/**
- * Mark a list as recently saved locally
- * @param {string} listName - Name of the list that was saved
- */
-export function markLocalSave(listName) {
-  recentLocalSaves.set(listName, Date.now());
-  // Clean up old entries
-  setTimeout(() => {
-    recentLocalSaves.delete(listName);
-  }, LOCAL_SAVE_GRACE_PERIOD + 1000);
-}
-
-/**
- * Check if a list was recently saved locally (within grace period)
- * @param {string} listName - Name of the list to check
- * @returns {boolean} True if this was a local save
- */
-export function wasRecentLocalSave(listName) {
-  const saveTime = recentLocalSaves.get(listName);
-  if (!saveTime) return false;
-  const elapsed = Date.now() - saveTime;
-  if (elapsed < LOCAL_SAVE_GRACE_PERIOD) {
-    // Clear it so we only skip once
-    recentLocalSaves.delete(listName);
-    return true;
-  }
-  return false;
 }
 
 // ============ SNAPSHOT STATE ============

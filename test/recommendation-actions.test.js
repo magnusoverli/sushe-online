@@ -7,6 +7,37 @@ const assert = require('node:assert');
 
 let editRecommendationReasoning, removeRecommendation;
 
+function mountReasoningModal(t) {
+  const elements = new Map();
+  const element = (id) => {
+    if (!elements.has(id)) {
+      elements.set(
+        id,
+        Object.assign(new globalThis.EventTarget(), {
+          classList: { add() {}, remove() {} },
+          setAttribute() {},
+          replaceChildren() {},
+          focus() {},
+        })
+      );
+    }
+    return elements.get(id);
+  };
+  const originalDocument = global.document;
+  global.document = Object.assign(new globalThis.EventTarget(), {
+    getElementById: element,
+    createElement: () => ({}),
+    body: { style: {} },
+  });
+  t.after(() => {
+    if (originalDocument === undefined) delete global.document;
+    else global.document = originalDocument;
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  element('reasoningText').maxLength = 300;
+  return element;
+}
+
 describe('recommendation-actions', async () => {
   const mod = await import('../src/js/utils/recommendation-actions.js');
   editRecommendationReasoning = mod.editRecommendationReasoning;
@@ -127,24 +158,51 @@ describe('recommendation-actions', async () => {
       assert.strictEqual(apiBody.reasoning, '');
     });
 
-    it('should pass existing reasoning to modal as default', async () => {
-      const mockApiCall = mock.fn(() => Promise.resolve());
-      const mockShowReasoningModal = mock.fn(() => Promise.resolve(null));
-      const mockShowToast = mock.fn();
-      const mockSelectRecs = mock.fn();
+    it('opens a blank recommendation and prefills the same dialog for edits', async (t) => {
+      const { showReasoningModal } =
+        await import('../src/js/modules/modals.js');
+      const { createRecommendations } =
+        await import('../src/js/modules/recommendations.js');
+      const element = mountReasoningModal(t);
+      const apiCall = mock.fn(async () => ({}));
+      const selectRecommendations = mock.fn();
+      const recommendations = createRecommendations({
+        apiCall,
+        showReasoningModal,
+        showToast: mock.fn(),
+      });
+      const textarea = element('reasoningText');
+      const submit = element('reasoningSubmitBtn');
+      const adding = recommendations.recommendAlbum(sampleRec, year);
+      assert.strictEqual(textarea.value, '');
+      assert.strictEqual(submit.textContent, 'Recommend');
+      element('reasoningCancelBtn').dispatchEvent(
+        new globalThis.Event('click')
+      );
+      await adding;
+      assert.strictEqual(apiCall.mock.callCount(), 0);
 
-      await editRecommendationReasoning(
+      const editing = editRecommendationReasoning(
         sampleRec,
         year,
-        mockApiCall,
-        mockShowReasoningModal,
-        mockShowToast,
-        mockSelectRecs
+        apiCall,
+        showReasoningModal,
+        mock.fn(),
+        selectRecommendations
       );
 
-      const modalArgs = mockShowReasoningModal.mock.calls[0].arguments;
-      assert.strictEqual(modalArgs[2], 'A classic album'); // rec.reasoning
-      assert.strictEqual(modalArgs[3], true); // isEditMode
+      assert.strictEqual(textarea.value, sampleRec.reasoning);
+      assert.strictEqual(submit.textContent, 'Save');
+      textarea.value = '  Revised  ';
+      submit.dispatchEvent(new globalThis.Event('click'));
+      await editing;
+      assert.deepStrictEqual(apiCall.mock.calls[0].arguments, [
+        `/api/recommendations/${year}/${encodeURIComponent(sampleRec.album_id)}/reasoning`,
+        { method: 'PATCH', body: JSON.stringify({ reasoning: 'Revised' }) },
+      ]);
+      assert.deepStrictEqual(selectRecommendations.mock.calls[0].arguments, [
+        year,
+      ]);
     });
   });
 

@@ -15,6 +15,7 @@ const {
   normalizeForExternalApi,
   normalizeArtistName,
 } = require('../utils/normalization');
+const { dedupeCandidatesById } = require('../utils/spotify-candidates');
 const {
   generateQueryForms,
   nameSimilarity,
@@ -97,19 +98,6 @@ function scoreSpotifyAlbumCandidate(candidate, artist, album, releaseDate) {
     bestArtistName,
     combinedScore: albumScore * 0.7 + bestArtistScore * 0.3 + yearBonus,
   };
-}
-
-function dedupeAlbumCandidates(candidates) {
-  const seen = new Set();
-  const deduped = [];
-
-  for (const candidate of candidates) {
-    if (!candidate?.id || seen.has(candidate.id)) continue;
-    seen.add(candidate.id);
-    deduped.push(candidate);
-  }
-
-  return deduped;
 }
 
 async function getCachedSpotifyAlbumMapping(
@@ -316,7 +304,7 @@ async function resolveSpotifyAlbum(serviceDeps, searchParams, accessToken) {
   );
 
   const firstError = searchResults.find((result) => result.error)?.error;
-  const candidates = dedupeAlbumCandidates(
+  const candidates = dedupeCandidatesById(
     searchResults.flatMap((result) => result.items || [])
   );
 

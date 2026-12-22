@@ -6,8 +6,6 @@ import { renderTaxonomyTrigger } from './taxonomy-details.js';
 import { EMPTY_FIELD_CLASS } from './empty-field.js';
 export {
   getDisplayCoverSources,
-  getCoverLoadMode,
-  renderCoverImage,
   renderDesktopCoverCell,
   renderMobileCoverSection,
 } from './cover-parts.js';

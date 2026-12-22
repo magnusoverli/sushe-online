@@ -16,6 +16,7 @@ module.exports = (app, deps) => {
     sensitiveSettingsRateLimit,
   } = require('../middleware/rate-limit');
   const { createAsyncHandler } = require('../middleware/async-handler');
+  const { csrfAfterAuth } = require('../middleware/auth');
   const {
     generateExtensionToken,
     validateExtensionToken,
@@ -51,6 +52,8 @@ module.exports = (app, deps) => {
   } = deps;
 
   const asyncHandler = createAsyncHandler(logger);
+  const sessionCsrf = csrfAfterAuth(ensureAuth, csrfProtection);
+  const apiCsrf = csrfAfterAuth(ensureAuthAPI, csrfProtection);
   const { respondWithError, respondWithSuccess } = createResponseHelpers();
   const settingsHandlers = createSettingsHandlers({
     asyncHandler,
@@ -222,11 +225,11 @@ module.exports = (app, deps) => {
     req.logout(() => res.redirect('/login'));
   });
 
-  app.get('/', ensureAuth, csrfProtection, (req, res) => {
+  app.get('/', ensureAuth, sessionCsrf, (req, res) => {
     res.send(spotifyTemplate(sanitizeUser(req.user), req.csrfToken()));
   });
 
-  app.get('/api/auth/csrf', ensureAuthAPI, csrfProtection, (req, res) => {
+  app.get('/api/auth/csrf', ensureAuthAPI, apiCsrf, (req, res) => {
     if (typeof req.csrfToken !== 'function')
       return res.status(400).json({ error: 'A browser session is required' });
     res.json({ csrfToken: req.csrfToken() });
@@ -287,14 +290,14 @@ module.exports = (app, deps) => {
     '/settings/change-password',
     ensureAuth,
     sensitiveSettingsRateLimit,
-    csrfProtection,
+    sessionCsrf,
     securityHandlers.changePassword
   );
 
   app.post(
     '/settings/request-admin',
     ensureAuth,
-    csrfProtection,
+    sessionCsrf,
     rateLimitAdminRequest,
     securityHandlers.requestAdmin
   );
