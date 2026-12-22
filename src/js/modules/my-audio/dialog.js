@@ -71,6 +71,13 @@ function albumHtml(album, quota) {
 
 function progressHtml(job) {
   if (!job) return '';
+  if (job.status === 'preparing')
+    return '<p role="status">Preparing upload…</p>';
+  if (job.status === 'uploading')
+    return `<div class="ma-progress"><div role="status">Upload in progress</div>
+      ${progressBar('Uploading audio', job.completed, job.total)}
+      <footer><small>${mb(job.completed)} / ${mb(job.total)}</small>
+      <button data-discard-upload="${esc(job.id)}">Discard upload</button></footer></div>`;
   if (job.status === 'reading')
     return `<p role="status">Reading files…</p>${progressBar('Reading files')}`;
   if (job.status === 'processing')
@@ -115,7 +122,12 @@ export function openAudio(initialAlbum) {
         (album ? albumHtml(album, data.quota) : libraryHtml(data));
     const input = body.querySelector('input[type=file]');
     if (input) {
-      input.disabled = ['reading', 'processing'].includes(data.job?.status);
+      input.disabled = [
+        'preparing',
+        'uploading',
+        'reading',
+        'processing',
+      ].includes(data.job?.status);
       input.onchange = () => upload(input.files);
       const drop = input.parentElement;
       drop.ondragover = (e) => e.preventDefault();
@@ -181,6 +193,13 @@ export function openAudio(initialAlbum) {
     if (!button) return;
     const d = button.dataset;
     if ('close' in d) dialog.close();
+    if (
+      d.discardUpload &&
+      window.confirm(
+        'Discard the unfinished upload, including any transfer in another tab?'
+      )
+    )
+      run(() => audioRequest('/uploads/' + d.discardUpload, 'DELETE'));
     if ('cancel' in d)
       run(() => audioRequest('/uploads/' + review.id, 'DELETE'));
     if ('library' in d)

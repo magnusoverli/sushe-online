@@ -24,6 +24,10 @@ const inputOptions = [
   '1',
 ];
 
+function isUploadName(name) {
+  return audio.test(name) || /\.zip$/i.test(name);
+}
+
 function check(condition, message, status = 400) {
   if (!condition)
     throw Object.assign(new Error(message), { audioStatus: status });
@@ -166,4 +170,11 @@ async function convert(source, dest) {
   return { duration, bytes: (await stat(dest)).size };
 }
 
-module.exports = { inspect, convert, check, MAX_BYTES, MAX_TRACKS };
+module.exports = {
+  inspect,
+  convert,
+  check,
+  isUploadName,
+  MAX_BYTES,
+  MAX_TRACKS,
+};
