@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-22",
+    "category": "perf",
+    "description": "Faster duplicate scanning and album loading in the browser extension.",
+    "hash": "4d7ea0f70314b8b6a847a0eb86b63db03b60bad1",
+    "commitMessage": "Remove dead code and speed up duplicate scans, JSON caching and lazy loads (#494)\n\n- Share repeated server, browser and extension logic and remove unused\n  modules, styles and the obsolete session store dependency.\n- Reuse normalized album data and cluster matches in discovery order\n  without maintaining a second graph.\n- Skip unnecessary cache sweeps and store the JSON Express already sends.\n- Trim changelog and emoji data at build time while keeping the original\n  sources intact.\n- Cover the cleanup, playback handoff and performance changes with\n  regression tests."
+  },
+  {
+    "date": "2026-12-22",
     "category": "feature",
     "description": "Added per-track audio conversion progress display in the footer player.",
     "hash": "44b4dc2353202b5f781403ee0b8ddb9dbbbda1c8",
