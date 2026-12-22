@@ -53,5 +53,5 @@ export function renderAvailabilityStatsGrid(stats) {
 }
 
 export function jobProgress(id, label) {
-  return `<progress class="backup-transfer-progress" id="${id}ProgressBar" value="0" max="100" aria-label="${label}"></progress>`;
+  return `<progress class="transfer-progress" id="${id}ProgressBar" value="0" max="100" aria-label="${label}"></progress>`;
 }

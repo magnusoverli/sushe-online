@@ -1,10 +1,18 @@
 import { escapeHtml } from '../../utils/html-utils.js';
 import { showToast } from '../toast.js';
 import { csrfHeaders } from '../csrf-headers.js';
+import { requestWithUploadProgress } from '../upload-request.js';
 
-export async function audioRequest(route = '', method = 'GET', data) {
+export async function audioRequest(
+  route = '',
+  method = 'GET',
+  data,
+  options = {}
+) {
   const multipart = data instanceof FormData;
-  const response = await fetch('/api/my-audio' + route, {
+  const request = options.onUploadProgress ? requestWithUploadProgress : fetch;
+  const response = await request('/api/my-audio' + route, {
+    ...options,
     method,
     headers: {
       ...csrfHeaders(),
@@ -15,7 +23,15 @@ export async function audioRequest(route = '', method = 'GET', data) {
   if ([204, 202].includes(response.status)) return;
   if (response.status === 413)
     throw new Error('This upload exceeds the server size limit.');
-  const result = await response.json();
+  if ([408, 504].includes(response.status))
+    throw new Error('The server timed out. Check My Audio before retrying.');
+  if (response.redirected || response.status === 401)
+    throw new Error('Your session expired. Sign in again to continue.');
+  const result = await response.json().catch(() => {
+    throw new Error(
+      'The server did not respond as expected. Check My Audio before retrying.'
+    );
+  });
   if (!response.ok) throw new Error(result.error || 'Audio request failed');
   return result;
 }

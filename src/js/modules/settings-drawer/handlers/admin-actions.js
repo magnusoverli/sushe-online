@@ -347,7 +347,7 @@ export function createSettingsAdminActions(deps = {}) {
               <i id="downloadBackupSpinner" class="fas fa-spinner fa-spin" aria-hidden="true"></i>
               <span id="downloadBackupProgressText">Generating backup...</span>
             </div>
-            <progress id="downloadBackupProgressBar" class="backup-transfer-progress" max="100" aria-label="Backup download" aria-describedby="downloadBackupProgressText"></progress>
+            <progress id="downloadBackupProgressBar" class="transfer-progress" max="100" aria-label="Backup download" aria-describedby="downloadBackupProgressText"></progress>
           </div>
           <div id="downloadBackupError" class="text-danger text-sm mt-3 hidden"></div>`,
       footerHtml:
@@ -466,7 +466,7 @@ export function createSettingsAdminActions(deps = {}) {
                 <i class="fas fa-spinner fa-spin"></i>
                 <span id="restoreProgressText">Uploading backup...</span>
               </div>
-              <progress id="restoreProgressBar" class="backup-transfer-progress" max="100" aria-label="Backup upload" aria-describedby="restoreProgressText"></progress>
+              <progress id="restoreProgressBar" class="transfer-progress" max="100" aria-label="Backup upload" aria-describedby="restoreProgressText"></progress>
             </div>
           </form>`,
       footerHtml: `
@@ -575,6 +575,8 @@ export function createSettingsAdminActions(deps = {}) {
     } catch (error) {
       console.error('Error restoring database:', error);
       errorEl.textContent = mapRestoreErrorMessage(error);
+      if (error instanceof TypeError || error?.name === 'TimeoutError')
+        errorEl.textContent += ' Check restore status before retrying.';
       errorEl.classList.remove('hidden');
       progressEl.classList.add('hidden');
       confirmBtn.disabled = false;

@@ -29,17 +29,10 @@ export function requestWithUploadProgress(
         complete: false,
       });
     xhr.upload.onload = () => onUploadProgress({ complete: true });
-    xhr.onerror = () =>
-      fail(
-        new TypeError(
-          'Upload connection interrupted. Check restore status before retrying.'
-        )
-      );
+    xhr.onerror = () => fail(new TypeError('Upload connection interrupted.'));
     xhr.onabort = () => fail(signal?.reason || abortError());
     xhr.ontimeout = () =>
-      fail(
-        new Error('Upload timed out. Check restore status before retrying.')
-      );
+      fail(new DOMException('Upload timed out.', 'TimeoutError'));
     xhr.onload = () => {
       cleanup();
       resolve({

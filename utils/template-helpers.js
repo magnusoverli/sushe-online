@@ -42,15 +42,12 @@ function menuItem({
   const actionAttr = action ? ` data-action="${action}"` : '';
   const iconColorClass = iconColor ? ` ${iconColor}` : '';
 
-  if (hasSubmenu) {
-    return `<button id="${id}" class="${hiddenClass}w-full flex items-center justify-between px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 ${hoverColor} transition-colors whitespace-nowrap relative">
-      <span><i class="fas ${icon} ctx-menu-icon${iconColorClass}"></i>${label}</span>
-      <i class="fas fa-chevron-right text-xs text-gray-500 ml-4"></i>
-    </button>`;
-  }
+  const chevron = hasSubmenu
+    ? '<span class="ml-auto pl-4"><i class="fas fa-chevron-right text-xs text-gray-500"></i></span>'
+    : '';
 
   return `<button id="${id}"${actionAttr} class="${hiddenClass}ctx-menu-item ${hoverColor}">
-      <i class="fas ${icon} ctx-menu-icon${iconColorClass}"></i>${label}
+      <i class="fas ${icon} ctx-menu-icon${iconColorClass}"></i>${label}${chevron}
     </button>`;
 }
 

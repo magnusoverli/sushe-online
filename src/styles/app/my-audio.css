@@ -11,7 +11,7 @@
   padding: 20px;
   width: min(560px, 94vw);
   max-height: 85dvh;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   overflow: auto;
 }
 .ma-dialog::backdrop {
@@ -48,7 +48,7 @@
 .my-audio-player button {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   padding: 8px;
   min-width: 0;
   color: inherit;
@@ -92,7 +92,7 @@
   display: block;
   border: 1px dashed var(--text-muted);
   padding: 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-card);
 }
 .ma-dialog [role='alert'] {
   color: var(--palette-orange-400);
@@ -175,7 +175,7 @@ html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
   padding: 6px 10px;
   background: var(--border);
   color: var(--text);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   margin-right: 8px;
   cursor: pointer;
 }
@@ -200,4 +200,57 @@ html[data-ui='gothic'] .with-my-audio #addAlbumFAB {
 }
 .ma-dialog h3 {
   font-size: 19px;
+}
+
+.ma-dialog .ma-progress {
+  margin: 18px 0 10px;
+}
+.ma-dialog .ma-progress p {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text-strong);
+  margin-bottom: 20px;
+}
+.ma-progress > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ma-progress strong,
+.ma-progress small {
+  font-family: var(--font-data);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ma-progress strong {
+  color: var(--accent-color, var(--accent-default));
+}
+.ma-dialog .ma-progress progress {
+  display: block;
+  margin: 10px 0;
+}
+.ma-dialog .ma-progress progress:indeterminate {
+  appearance: none;
+  background: linear-gradient(var(--g-accent), var(--g-accent)) center / 25%
+    100% no-repeat var(--control-track);
+}
+.ma-dialog .ma-progress progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ma-dialog .ma-progress progress:indeterminate {
+    animation: ma-reading 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes ma-reading {
+  from {
+    background-position: left;
+  }
+  to {
+    background-position: right;
+  }
+}
+.ma-dialog .ma-progress button {
+  font-size: 13px;
+  flex-shrink: 0;
 }

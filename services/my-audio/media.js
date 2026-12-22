@@ -29,7 +29,7 @@ function check(condition, message, status = 400) {
     throw Object.assign(new Error(message), { audioStatus: status });
 }
 
-async function unpack(file, dir, out) {
+async function unpack(file, dir, out, signal) {
   const zip = await openPromise(file.path);
   try {
     check(zip.entryCount <= 500, 'Too many ZIP entries');
@@ -47,7 +47,8 @@ async function unpack(file, dir, out) {
       out.add(name, dest, entry.uncompressedSize);
       await pipeline(
         await zip.openReadStreamPromise(entry),
-        createWriteStream(dest, { flags: 'wx' })
+        createWriteStream(dest, { flags: 'wx' }),
+        { signal }
       );
     }
   } finally {
@@ -55,7 +56,7 @@ async function unpack(file, dir, out) {
   }
 }
 
-async function expand(files, dir) {
+async function expand(files, dir, signal) {
   const items = [];
   let total = 0;
   const out = {
@@ -69,7 +70,7 @@ async function expand(files, dir) {
     },
   };
   for (const file of files) {
-    if (/\.zip$/i.test(file.originalname)) await unpack(file, dir, out);
+    if (/\.zip$/i.test(file.originalname)) await unpack(file, dir, out, signal);
     else {
       check(audio.test(file.originalname), 'Unsupported audio format');
       out.add(file.originalname, file.path, file.size);
@@ -79,7 +80,7 @@ async function expand(files, dir) {
   return items;
 }
 
-async function probe(source) {
+async function probe(source, signal) {
   const { stdout } = await run(
     'ffprobe',
     [
@@ -92,7 +93,7 @@ async function probe(source) {
       'json',
       source,
     ],
-    { timeout: 15000 }
+    { timeout: 15000, signal }
   );
   const { streams, format } = JSON.parse(stdout);
   const stream = streams[0];
@@ -110,10 +111,10 @@ async function probe(source) {
   };
 }
 
-async function inspect(files, dir) {
-  const items = await expand(files, dir);
+async function inspect(files, dir, signal) {
+  const items = await expand(files, dir, signal);
   for (const item of items) {
-    const { tags, duration } = await probe(item.source);
+    const { tags, duration } = await probe(item.source, signal);
     const stem = path.parse(item.name).name;
     const prefix = stem.match(/^\s*(\d{1,3})[ ._-]+/);
     Object.assign(item, {

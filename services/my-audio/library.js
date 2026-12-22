@@ -9,6 +9,24 @@ const REVIEW_MS = 30 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_ACTIVE = 4;
 const { validateReview, preview } = require('./review');
+
+function reserveUpload(jobs, userId, albumId) {
+  const previous = jobs.get(userId);
+  check(
+    !previous || previous.status === 'done',
+    'Finish your current upload first',
+    409
+  );
+  check(
+    [...jobs.values()].filter((j) => j.status !== 'done').length < MAX_ACTIVE,
+    'Audio processing busy. Try again later',
+    429
+  );
+  const job = { userId, albumId, id: randomUUID(), status: 'reading' };
+  jobs.set(userId, job);
+  return job;
+}
+
 function createAudioLibrary(deps) {
   const {
     logger,
@@ -24,8 +42,12 @@ function createAudioLibrary(deps) {
     logger.warn('Audio storage operation failed', { code: err.code });
   const cleanup = () => repo.cleanup(unlink).catch(warn);
 
-  async function discard(job) {
+  function releaseSlot(job) {
     if (jobs.get(job.userId) === job) jobs.delete(job.userId);
+  }
+
+  async function discard(job) {
+    releaseSlot(job);
     clearTimeout(job.timer);
     if (job.dir)
       await fs.rm(job.dir, { force: true, recursive: true }).catch(warn);
@@ -36,7 +58,7 @@ function createAudioLibrary(deps) {
     job.timer.unref();
   }
 
-  async function stage(userId, albumId, receive) {
+  async function stage(userId, albumId, receive, signal) {
     check(
       typeof albumId === 'string' && albumId.length <= 500,
       'Invalid album'
@@ -44,24 +66,19 @@ function createAudioLibrary(deps) {
     const album = await repo.album(albumId);
     check(album, 'Album not found', 404);
     check((await repo.settings()).quota_mb, 'Audio uploads are disabled', 403);
-    const previous = jobs.get(userId);
-    check(
-      !previous || previous.status === 'done',
-      'Finish your current upload first',
-      409
-    );
-    check(
-      [...jobs.values()].filter((j) => j.status !== 'done').length < MAX_ACTIVE,
-      'Audio processing busy. Try again later',
-      429
-    );
-    const job = { userId, albumId, id: randomUUID(), status: 'reading' };
-    jobs.set(userId, job);
+    const job = reserveUpload(jobs, userId, albumId);
+    // Release the slot immediately. Cleanup of this job's private directory
+    // can finish after the user has already started a retry.
+    const release = () => releaseSlot(job);
+    signal?.addEventListener('abort', release, { once: true });
     try {
       await fs.mkdir(root, { recursive: true, mode: 0o700 });
       job.dir = await fs.mkdtemp(path.join(root, 'upload-'));
+      signal?.throwIfAborted();
       const files = await receive(job.dir);
-      job.items = await inspect(files, job.dir);
+      signal?.throwIfAborted();
+      job.items = await inspect(files, job.dir, signal);
+      signal?.throwIfAborted();
       job.album = album.album;
       job.artist = album.artist;
       job.tracks = Array.isArray(album.tracks) ? album.tracks : [];
@@ -70,6 +87,7 @@ function createAudioLibrary(deps) {
       return preview(job);
     } catch (err) {
       await discard(job);
+      if (signal?.aborted) return;
       if (err.audioStatus) throw err;
       warn(err);
       check(
@@ -77,6 +95,8 @@ function createAudioLibrary(deps) {
         'Could not read the upload. Check the files and ZIP format',
         400
       );
+    } finally {
+      signal?.removeEventListener('abort', release);
     }
   }
 

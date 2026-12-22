@@ -152,7 +152,7 @@
 
   /* Context menu item (~27 occurrences) */
   .ctx-menu-item {
-    @apply w-full block text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap;
+    @apply w-full flex items-center text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors whitespace-nowrap;
   }
 
   /* Context menu icon - used inside ctx-menu-item */

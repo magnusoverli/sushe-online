@@ -117,6 +117,31 @@ test.describe('List interactions', () => {
     });
   });
 
+  test('album actions and submenu triggers share typography and row spacing', async ({
+    page,
+  }) => {
+    await page.locator('.album-row').click({ button: 'right' });
+    const menu = page.locator('#albumContextMenu');
+    await expect(menu.locator('#myAudioOption')).toBeVisible();
+    await expect(
+      menu.locator('#playAlbumOption .fa-chevron-right')
+    ).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const styles = await menu.locator('button:visible').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const style = window.getComputedStyle(button);
+        return {
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          color: style.color,
+          padding: style.padding,
+          height: style.height,
+        };
+      })
+    );
+    for (const style of styles) expect(style).toEqual(styles[0]);
+  });
+
   test('list and album menus fit a short viewport and dismiss on Escape', async ({
     page,
   }) => {
