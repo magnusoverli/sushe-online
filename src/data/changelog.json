@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-22",
+    "category": "ui",
+    "description": "Removed the close button from the My Audio player footer.",
+    "hash": "12c54c398f2f3abf1e8ccc9adcb3a7757708c74d",
+    "commitMessage": "Remove the My Audio close button from the shared footer (#495)\n\n- Keep local playback controls in the footer and free up space for track titles on mobile.\n- Remove the unused close handler and verify the handoff to Spotify Connect through the album menu."
+  },
+  {
+    "date": "2026-12-22",
     "category": "perf",
     "description": "Faster duplicate scanning and album loading in the browser extension.",
     "hash": "4d7ea0f70314b8b6a847a0eb86b63db03b60bad1",
