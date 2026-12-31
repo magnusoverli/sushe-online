@@ -6,7 +6,7 @@ const { publishAlbumMetadataUpdate } = require('../album-metadata-publisher');
 const { check, convert: encode } = require('./media');
 
 const REVIEW_MS = 30 * 60 * 1000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const { UUID, audioRoot, recordingPath } = require('./storage');
 const { validateReview, preview } = require('./review');
 const { createAudioUploads } = require('./uploads');
 
@@ -16,11 +16,10 @@ function createAudioLibrary(deps) {
     convert = encode,
     db,
     repo = createAudioRepository(db),
-    root = process.env.AUDIO_DIR ||
-      path.join(process.env.DATA_DIR || 'data', 'audio'),
+    root = audioRoot(),
   } = deps;
   const jobs = new Map();
-  const file = (id) => path.resolve(root, id + '.m4a');
+  const file = (id) => recordingPath(root, id);
   const unlink = (id) => fs.rm(file(id), { force: true });
   const warn = (err) =>
     logger.warn('Audio storage operation failed', { code: err.code });

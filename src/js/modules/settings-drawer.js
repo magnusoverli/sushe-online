@@ -324,6 +324,7 @@ export function createSettingsDrawer(deps = {}) {
   deps.onYearLocksLoaded?.(syncScheduledLocks);
 
   const { attachAdminHandlers } = createSettingsAdminHandlers({
+    createSettingsModalBase,
     showConfirmation,
     apiCall,
     showToast,

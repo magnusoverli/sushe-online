@@ -167,7 +167,7 @@ export function createDatabaseRestore({
               hint: `.dump · Up to ${MAX_BACKUP_MIB} MiB`,
             })}
             <div id="restoreError" role="alert" class="settings-error mt-2 hidden"></div>
-            <p class="settings-description">Only use a trusted backup. Changes since the backup remain in the original database.</p>
+            <p class="settings-description">Only use a trusted backup. Audio files stay in place. Check audio integrity after signing back in.</p>
             <p id="restoreTarget" class="settings-description" role="status"></p>
             <div id="restoreProgress" class="hidden mt-4">
               <div class="flex items-center gap-2 text-sm text-gray-400">

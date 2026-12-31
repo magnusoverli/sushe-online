@@ -1,6 +1,7 @@
 import { createMiniplayerView } from '../miniplayer-view.js';
 import { bindMiniplayer } from '../miniplayer-controls.js';
 import { showToast } from '../toast.js';
+import { createOutputMenu } from './output-menu.js';
 import { audioCover } from './album.js';
 
 export function createAudioTransport() {
@@ -48,7 +49,7 @@ export function createAudioTransport() {
     });
   }
 
-  function start(position) {
+  async function start(position) {
     const track = queue[position];
     if (!track) return;
     index = position;
@@ -63,6 +64,10 @@ export function createAudioTransport() {
       },
       true
     );
+    // Chromium can report the new sink but play through the default if loading
+    // the first track races with restoring a saved output.
+    if (outputMenu?.ready) await outputMenu.ready;
+    if (track !== queue[index]) return;
     audio.src = '/api/my-audio/tracks/' + track.id;
     view.updateProgress(0, track.duration_ms);
     resume();
@@ -76,7 +81,11 @@ export function createAudioTransport() {
     view.updateVolumeIcon(percent);
   }
 
+  window.dispatchEvent(new CustomEvent('local-playback-start'));
+  const outputMenu = createOutputMenu(elements, audio);
   const unbind = bindMiniplayer(elements, {
+    device: outputMenu?.toggle,
+    dismiss: outputMenu?.dismiss,
     active: () => !!queue.length,
     toggle: () => (audio.paused ? resume() : audio.pause()),
     previous: () => start(index - 1),
@@ -99,7 +108,6 @@ export function createAudioTransport() {
     if (index < queue.length - 1) start(index + 1);
     else report();
   };
-  window.dispatchEvent(new CustomEvent('local-playback-start'));
   document.getElementById('tidalWidget')?.classList.add('hidden');
   footer.append(audio);
   footer.classList.add('my-audio-player');
@@ -112,6 +120,7 @@ export function createAudioTransport() {
 
   function destroy() {
     unbind();
+    outputMenu?.destroy();
     queue = [];
     audio.onpause = audio.onplay = audio.onended = audio.ontimeupdate = null;
     audio.pause();

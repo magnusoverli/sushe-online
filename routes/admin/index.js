@@ -23,6 +23,7 @@
 const registerUserRoutes = require('./users');
 const registerStatsRoutes = require('./stats');
 const registerBackupRoutes = require('./backup');
+const registerAudioBackupRoutes = require('./audio-backup');
 const registerEventRoutes = require('./events');
 const registerTelegramRoutes = require('./telegram');
 const registerAlbumSummaryRoutes = require('./album-summaries');
@@ -40,6 +41,7 @@ module.exports = (app, deps) => {
   registerUserRoutes(app, deps);
   registerStatsRoutes(app, deps);
   registerBackupRoutes(app, deps);
+  registerAudioBackupRoutes(app, deps);
   registerAlbumSummaryRoutes(app, deps);
   registerDuplicateRoutes(app, deps);
   registerAuditRoutes(app, deps);

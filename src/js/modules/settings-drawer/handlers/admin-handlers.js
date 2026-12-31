@@ -4,6 +4,7 @@
  * Keeps admin event listener attachment separate from drawer orchestration.
  */
 
+import { attachAudioBackup } from './audio-backup.js';
 import { createSummaryConfigActions } from './album-summary-config.js';
 
 export function createSettingsAdminHandlers(deps = {}) {
@@ -111,6 +112,11 @@ export function createSettingsAdminHandlers(deps = {}) {
   }
 
   function attachAdminHandlers() {
+    attachAudioBackup({
+      doc,
+      apiCall,
+      createSettingsModalBase: deps.createSettingsModalBase,
+    });
     const historicalListImportBtn = doc.getElementById(
       'historicalListImportBtn'
     );

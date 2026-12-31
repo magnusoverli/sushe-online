@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { promisify } = require('node:util');
 const { execFile } = require('node:child_process');
-const { mkdtemp, readdir, rm } = require('node:fs/promises');
+const { mkdtemp, readdir, readFile, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { setTimeout: wait } = require('node:timers/promises');
@@ -13,6 +13,7 @@ const request = require('supertest');
 const { PgDatastore } = require('../../db/postgres');
 const { createAudioRepository } = require('../../db/repositories/my-audio');
 const { convert } = require('../../services/my-audio/media');
+const { createAudioBackup } = require('../../services/my-audio/backup');
 const register = require('../../routes/api/my-audio');
 
 test('private uploads isolate users while confirmed metadata fills only empty tracklists', async (t) => {
@@ -114,6 +115,9 @@ test('private uploads isolate users while confirmed metadata fills only empty tr
     .expect('Content-Type', /audio\/mp4/)
     .expect('Cache-Control', /no-store/)
     .expect(200);
+  await roundTripRecording(repo, root, first.id);
+  await api.get(trackUrl).expect(200);
+  await api.get(trackUrl).set('fixture', other).expect(404);
   const second = (await stage()).body;
   await api
     .post(base + '/uploads/' + second.id)
@@ -162,3 +166,40 @@ test('private uploads isolate users while confirmed metadata fills only empty tr
     assert.fail('Conversion did not finish');
   }
 });
+
+async function roundTripRecording(repo, root, id) {
+  const options = {
+    root,
+    logger: { info() {}, warn() {} },
+    repo: {
+      ...repo,
+      inventory: async () =>
+        (await repo.inventory()).filter((track) => track.id === id),
+    },
+  };
+  const backup = createAudioBackup(options);
+  const job = await backup.prepare('admin', 'download');
+  const pieces = [];
+  await backup.download('admin', job.id, async (_, stream) => {
+    for await (const block of stream) pieces.push(block);
+  });
+  const file = join(root, id + '.m4a');
+  const before = await readFile(file);
+  await rm(file);
+  const restarted = createAudioBackup(options);
+  const restore = await restarted.prepare(
+    'admin',
+    'restore',
+    pieces[0],
+    job.total
+  );
+  const result = await restarted.append(
+    'admin',
+    restore.id,
+    restore.next.offset,
+    pieces[1]
+  );
+  await restarted.cancel('admin', restore.id);
+  assert.equal(result.restored, 1);
+  assert.deepEqual(await readFile(file), before);
+}

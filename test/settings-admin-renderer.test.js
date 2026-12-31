@@ -47,6 +47,10 @@ describe('settings admin renderer', () => {
     assert.match(html, /Not configured/);
     assert.match(html, /id="configureTelegramBtn"/);
     assert.match(html, /Database management/);
+    assert.match(html, /Audio files are separate/);
+    assert.match(html, /id="downloadAudioBackupBtn"/);
+    assert.match(html, /id="restoreAudioBackupBtn"/);
+    assert.match(html, /id="checkAudioIntegrityBtn"/);
     assert.match(html, /Catalog cleanup/);
     assert.match(html, /Historical list import/);
     assert.match(html, /id="historicalListImportBtn"/);
