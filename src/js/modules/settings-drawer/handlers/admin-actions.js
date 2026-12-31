@@ -200,6 +200,7 @@ export function createSettingsAdminActions(deps = {}) {
       size: 'sm',
       title: 'Download backup',
       bodyHtml: `
+          <p class="settings-description">This dump includes the audio recovery key. Download private recordings separately.</p>
           <div id="downloadBackupProgress" class="mt-2">
             <div class="flex items-center gap-2 text-sm text-gray-400">
               <i id="downloadBackupSpinner" class="fas fa-spinner fa-spin" aria-hidden="true"></i>

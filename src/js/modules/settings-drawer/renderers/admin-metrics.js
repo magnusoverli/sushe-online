@@ -1,7 +1,7 @@
 import { group } from './settings-elements.js';
 import { escapeHtml } from '../../../utils/html-utils.js';
 
-function metrics(values) {
+export function metrics(values) {
   return `<dl class="settings-metrics">${values
     .map(
       ([label, value]) =>

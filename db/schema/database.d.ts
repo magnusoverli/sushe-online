@@ -121,6 +121,7 @@ export interface AudioRemovalsRow {
 export interface AudioSettingsRow {
   singleton: boolean;
   quota_mb: number;
+  backup_key: Buffer;
 }
 
 export interface AudioTracksRow {

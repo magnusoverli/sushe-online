@@ -78,7 +78,7 @@ export function createSettingsAdminRenderer() {
             'backup',
             'database',
             'Backup and restore',
-            'Database download and recovery',
+            'Database and private audio',
             renderBackup()
           )
       )
@@ -121,17 +121,37 @@ function renderTelegram(telegram, { recommendationsEnabled }) {
 }
 
 function renderBackup() {
-  return group(
+  const database = group(
     'Database management',
     row(
       'Download a backup',
-      'Save a copy of the entire database.',
+      'Includes lists, accounts, recording details and the audio recovery key. Audio files are separate.',
       '<a id="downloadBackupBtn" href="/admin/backup" class="settings-button" download>Download backup</a>'
     ) +
       row(
         'Restore the database',
-        'A restore replaces the live database and signs everyone out.',
+        'Restoring replaces the live database and signs everyone out. Audio files stay in place.',
         '<button id="restoreDatabaseBtn" class="settings-button settings-button-danger">Restore backup</button>'
       )
   );
+  const audio = group(
+    'Private audio',
+    row(
+      'Back up recordings',
+      'Download encrypted recordings. Store the database dump separately. Anyone with both files can recover the audio.',
+      action('downloadAudioBackupBtn', 'Download audio')
+    ) +
+      row(
+        'Restore recordings',
+        'Restore missing files at any time after the database. Existing files and ownership stay intact.',
+        action('restoreAudioBackupBtn', 'Restore audio')
+      ) +
+      row(
+        'Audio integrity',
+        'Compare saved recordings with files on disk. No files are deleted.',
+        action('checkAudioIntegrityBtn', 'Check again')
+      ) +
+      '<div id="audioIntegrity" role="status" class="settings-description"></div>'
+  );
+  return database + audio;
 }

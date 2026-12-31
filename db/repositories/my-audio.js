@@ -111,6 +111,12 @@ function createAudioRepository(db) {
   }
 
   return {
+    inventory: async () =>
+      (await db.raw('SELECT id, user_id, bytes FROM audio_tracks ORDER BY id'))
+        .rows,
+    backupKey: async () =>
+      (await db.raw('SELECT backup_key FROM audio_settings')).rows[0]
+        .backup_key,
     library,
     settings,
     stats,
