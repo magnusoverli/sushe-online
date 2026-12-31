@@ -44,7 +44,8 @@ export async function timedRequest(
   }
 }
 
-function pause(ms, signal) {
+export function abortableDelay(ms, signal) {
+  signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const abort = () => {
       clearTimeout(timer);
@@ -73,7 +74,7 @@ export async function sendChunk(request, url, chunk, signal, tracker, offset) {
         TRANSIENT.has(err.status);
       if (!retryable || attempt === MAX_RETRIES) throw err;
       tracker.retry(attempt + 1, MAX_RETRIES);
-      await pause(BACKOFF_MS * 2 ** attempt, signal);
+      await abortableDelay(BACKOFF_MS * 2 ** attempt, signal);
     }
   }
 }

@@ -113,18 +113,22 @@ function createAudioBackup({
     return job;
   }
 
-  function claim(actor, id, mode) {
-    const job = lookup(actor, id, mode);
+  function claim(job) {
     check(!job.busy, 'Transfer is busy.', 409);
     clearTimeout(job.timer);
     job.busy = true;
-    return job;
   }
 
   async function append(actor, id, offset, data) {
-    const job = claim(actor, id, 'restore');
+    const job = lookup(actor, id, 'restore');
+    // A proxy can time out while the first attempt is still syncing to disk.
+    // As with completed retries, the job and offset identify the block.
+    if (job.pending && job.pending.offset === offset && !job.cancelled)
+      return job.pending.write;
+    claim(job);
     try {
-      const result = await job.restore.append(offset, data);
+      job.pending = { offset, write: job.restore.append(offset, data) };
+      const result = await job.pending.write;
       job.busy = false;
       if (job.cancelled) await release(job);
       else expire(job);
@@ -137,11 +141,14 @@ function createAudioBackup({
     } catch (err) {
       await release(job);
       throw err;
+    } finally {
+      job.pending = undefined;
     }
   }
 
   async function download(actor, id, send) {
-    const job = claim(actor, id, 'download');
+    const job = lookup(actor, id, 'download');
+    claim(job);
     let complete = false;
     async function* blocks() {
       for await (const block of job.blocks) {

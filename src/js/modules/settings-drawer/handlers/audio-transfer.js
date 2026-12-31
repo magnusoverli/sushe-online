@@ -1,6 +1,8 @@
-import { sendChunk } from '../../chunk-transfer.js';
+import { abortableDelay, sendChunk } from '../../chunk-transfer.js';
 
 export const audioBackupUrl = '/admin/audio-backup';
+const POLL_MS = 750;
+const CLEANUP_MS = 10_000;
 const PREFIX = 12;
 const MAX_HEADER = 8 * 1024 * 1024;
 const BINARY = { 'Content-Type': 'application/octet-stream' };
@@ -30,6 +32,31 @@ async function start(apiCall, mode, file, signal) {
   });
 }
 
+async function releaseTransfer(apiCall, url) {
+  // The transfer signal may already be aborted. Idle jobs also expire server-side.
+  try {
+    await apiCall(url, {
+      method: 'DELETE',
+      signal: AbortSignal.timeout(CLEANUP_MS),
+    });
+  } catch {
+    // Keep the original failure if cleanup also fails.
+  }
+}
+
+function startDownload(doc, job, url) {
+  // Let the browser stream straight to disk, even for multi-gigabyte libraries.
+  const link = doc.createElement('a');
+  link.download = job.name;
+  link.href = url + '/download';
+  doc.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+  }
+}
+
 export async function downloadAudio(
   { apiCall, doc, signal, progress },
   previous
@@ -37,23 +64,27 @@ export async function downloadAudio(
   progress.waiting('Preparing audio backup…');
   const job = await start(apiCall, 'download', previous, signal);
   const url = audioBackupUrl + '/' + job.id;
-  // Let the browser stream straight to disk, even for multi-gigabyte libraries.
-  const link = doc.createElement('a');
-  link.download = job.name;
-  link.href = url + '/download';
-  doc.body.appendChild(link);
-  link.click();
-  link.remove();
-  progress.waiting('Starting download… Check your browser for a save prompt.');
-  while (!signal.aborted) {
-    await new Promise((resolve) => setTimeout(resolve, 750));
-    const status = await apiCall(url + '/progress', { signal });
-    progress.update({ loaded: status.sent, total: job.total });
-    if (!status.finished) continue;
-    if (!status.complete)
-      throw new Error('Download interrupted. Start a new backup.');
-    progress.complete('Backup sent to your browser. Check your downloads.');
-    return;
+  let claimed = false;
+  try {
+    signal.throwIfAborted();
+    startDownload(doc, job, url);
+    progress.waiting(
+      'Starting download… Check your browser for a save prompt.'
+    );
+    for (;;) {
+      await abortableDelay(POLL_MS, signal);
+      const status = await apiCall(url + '/progress', { signal });
+      claimed = status.sent > 0 || status.finished;
+      progress.update({ loaded: status.sent, total: job.total });
+      if (!status.finished) continue;
+      if (!status.complete)
+        throw new Error('Download interrupted. Start a new backup.');
+      progress.complete('Backup sent to your browser. Check your downloads.');
+      return;
+    }
+  } finally {
+    // Once the browser claims a download, its stream owns the transfer slot.
+    if (!claimed) await releaseTransfer(apiCall, url);
   }
 }
 
@@ -83,10 +114,7 @@ async function restoreFile({ apiCall, signal, progress }, file) {
     }
     return job.restored;
   } finally {
-    await apiCall(url, {
-      method: 'DELETE',
-      signal: AbortSignal.timeout(10000),
-    }).catch(() => {});
+    await releaseTransfer(apiCall, url);
   }
 }
 
