@@ -160,6 +160,10 @@ test('review a ZIP, play converted audio, and delete it', async ({ page }) => {
     'Your track is ready to play.'
   );
   await expect(modal.locator('input[type=file]')).toHaveCount(0);
+  // Browsers without output routing must still play through the default.
+  await page.evaluate(() => {
+    window.HTMLMediaElement.prototype.setSinkId = undefined;
+  });
   await modal.locator('[data-play]').click();
   const audio = page.locator('.my-audio-player audio');
   await expect(audio).toHaveAttribute('src', /my-audio\/tracks/);
