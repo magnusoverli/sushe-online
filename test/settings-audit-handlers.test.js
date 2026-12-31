@@ -74,7 +74,7 @@ describe('settings audit handlers', () => {
       'success',
     ]);
     assert.strictEqual(scanBtn.disabled, false);
-    assert.strictEqual(scanBtn.textContent, 'Scan & Review');
+    assert.strictEqual(scanBtn.textContent, 'Scan & review');
   });
 
   it('opens duplicate review modal when matches exist', async () => {
@@ -152,7 +152,7 @@ describe('settings audit handlers', () => {
       'error',
     ]);
     assert.strictEqual(scanBtn.disabled, false);
-    assert.strictEqual(scanBtn.textContent, 'Scan & Review');
+    assert.strictEqual(scanBtn.textContent, 'Scan & review');
   });
 
   it('runs manual album audit and opens modal when review data exists', async () => {
@@ -186,6 +186,6 @@ describe('settings audit handlers', () => {
     assert.match(statusDiv.innerHTML, /Last audit: 4 manual albums checked/);
     assert.strictEqual(toasts.length, 0);
     assert.strictEqual(auditBtn.disabled, false);
-    assert.strictEqual(auditBtn.textContent, 'Audit Manual Albums');
+    assert.strictEqual(auditBtn.textContent, 'Audit manual albums');
   });
 });

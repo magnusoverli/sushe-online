@@ -19,7 +19,8 @@ html[data-ui='gothic'] .g-eyebrow {
 }
 
 /* Buttons: square, hairline-framed, sentence case. */
-html[data-ui='gothic'] .g-btn {
+html[data-ui='gothic'] .g-btn,
+html[data-ui='gothic'] .settings-button:where(:not(.hidden, [hidden])) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -42,7 +43,8 @@ html[data-ui='gothic'] .g-btn {
     background-color 0.15s ease;
 }
 
-html[data-ui='gothic'] .g-btn:hover {
+html[data-ui='gothic'] .g-btn:hover,
+html[data-ui='gothic'] .settings-button:hover:where(:not(:disabled)) {
   border-color: var(--g-ink);
   color: var(--g-ink-strong);
 }
@@ -81,7 +83,7 @@ html[data-ui='gothic'] .g-btn-block {
    stretches it sideways with pointed ends for a labelled button. A
    dialog's primary and danger actions take the wide shape too
    (gothic/dialog.css sets their colours). */
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide),
+html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide, .settings-button),
 html[data-ui='gothic']
   :is(.dialog-foot, .add-album-footer-buttons)
   :is(.btn-primary, .btn-danger, .btn-secondary) {
@@ -93,6 +95,24 @@ html[data-ui='gothic']
   border: 0;
   border-radius: 0;
   background: transparent;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    clip-path: var(--g-hex-shape);
+    pointer-events: none;
+    transition: background-color 0.15s ease;
+  }
+  &::before {
+    inset: 0;
+    background: var(--g-hex-edge);
+  }
+  &::after {
+    inset: 1.2px;
+    background: var(--g-hex-fill);
+  }
 }
 
 html[data-ui='gothic'] .g-btn-hex {
@@ -101,7 +121,7 @@ html[data-ui='gothic'] .g-btn-hex {
   padding: 0;
 }
 
-html[data-ui='gothic'] .g-btn-hex-wide,
+html[data-ui='gothic'] :is(.g-btn-hex-wide, .settings-button),
 html[data-ui='gothic']
   :is(.dialog-foot, .add-album-footer-buttons)
   :is(.btn-primary, .btn-danger, .btn-secondary) {
@@ -117,50 +137,69 @@ html[data-ui='gothic']
   padding: 0 24px;
 }
 
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::before,
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after,
-html[data-ui='gothic']
-  :is(.dialog-foot, .add-album-footer-buttons)
-  :is(.btn-primary, .btn-danger, .btn-secondary)::before,
-html[data-ui='gothic']
-  :is(.dialog-foot, .add-album-footer-buttons)
-  :is(.btn-primary, .btn-danger, .btn-secondary)::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  clip-path: var(--g-hex-shape);
-  pointer-events: none;
-  transition: background-color 0.15s ease;
-}
-
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::before,
-html[data-ui='gothic']
-  :is(.dialog-foot, .add-album-footer-buttons)
-  :is(.btn-primary, .btn-danger, .btn-secondary)::before {
-  inset: 0;
-  background: var(--g-hex-edge);
-}
-
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide)::after,
-html[data-ui='gothic']
-  :is(.dialog-foot, .add-album-footer-buttons)
-  :is(.btn-primary, .btn-danger, .btn-secondary)::after {
-  inset: 1.2px;
-  background: var(--g-hex-fill);
+/* The settings action can be a link, a button or a file-picker label. */
+html[data-ui='gothic'] .settings-button {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 40px;
+  gap: 8px;
+  padding: 6px 20px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 18px;
+  --g-hex-edge: var(--g-control-edge-strong);
 }
 
 html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide).g-btn-outline {
   --g-hex-edge: var(--g-control-edge-strong);
 }
 
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide):hover {
+html[data-ui='gothic']
+  .settings-button:is(.g-btn-outline, [aria-pressed='true']) {
+  --g-hex-edge: var(--g-accent);
+  --g-hex-fill: var(--g-accent-quiet-bg);
+}
+
+html[data-ui='gothic'] .settings-button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+html[data-ui='gothic'] .settings-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+html[data-ui='gothic']
+  :is(.g-btn-hex, .g-btn-hex-wide, .settings-button):hover:where(
+    :not(:disabled)
+  ) {
   --g-hex-edge: var(--g-ink);
   background: transparent;
 }
 
-html[data-ui='gothic'] :is(.g-btn-hex, .g-btn-hex-wide):focus-visible {
+html[data-ui='gothic'] .settings-button.settings-button-danger {
+  color: var(--palette-red-400);
+  --g-hex-edge: var(--danger);
+  --g-hex-fill: color-mix(in srgb, var(--danger) 12%, var(--g-ground));
+}
+
+html[data-ui='gothic'] .settings-button-danger:hover:where(:not(:disabled)) {
+  --g-hex-edge: var(--palette-red-400);
+  --g-hex-fill: color-mix(in srgb, var(--danger) 22%, var(--g-ground));
+}
+
+html[data-ui='gothic']
+  :is(.g-btn-hex, .g-btn-hex-wide, .settings-button):focus-visible {
   outline: none;
   --g-hex-edge: var(--g-ink-bright);
+}
+
+@media (max-width: 1023px) {
+  html[data-ui='gothic'] .settings-button {
+    min-height: 44px;
+  }
 }
 
 /* Bare icon button (the drawer's close control). */

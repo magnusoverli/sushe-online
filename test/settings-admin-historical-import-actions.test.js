@@ -41,7 +41,9 @@ function createElement(overrides = {}) {
 
 function createModalHarness() {
   const elements = {
-    '#historicalImportFiles': createElement(),
+    '#historicalImportFiles': createElement({
+      parentElement: { querySelector: () => ({}) },
+    }),
     '#historicalImportRows': createElement(),
     '#historicalImportStatus': createElement(),
     '#cancelHistoricalImportBtn': createElement(),
@@ -75,10 +77,12 @@ function createModalHarness() {
 }
 
 function createFile(name, payload, { raw = false } = {}) {
+  const contents = raw ? payload : JSON.stringify(payload);
   return {
     name,
+    size: Buffer.byteLength(contents),
     async text() {
-      return raw ? payload : JSON.stringify(payload);
+      return contents;
     },
   };
 }

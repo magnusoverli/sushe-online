@@ -147,7 +147,7 @@ export function createSettingsAlbumSummaryActions(deps = {}) {
       showToast(error.data?.error || 'Failed to start fetch', 'error');
     } finally {
       fetchBtn.disabled = false;
-      fetchBtn.textContent = 'Fetch Missing';
+      fetchBtn.textContent = 'Fetch missing';
     }
   }
 

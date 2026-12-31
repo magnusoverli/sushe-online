@@ -90,7 +90,7 @@ describe('settings aggregate actions', () => {
 
     await actions.handleConfirmAggregateReveal(2025);
 
-    assert.match(confirmations[0][0], /Confirm Reveal/);
+    assert.match(confirmations[0][0], /Confirm reveal/);
     assert.deepStrictEqual(apiCalls[0], [
       '/api/aggregate-list/2025/confirm',
       { method: 'POST' },
@@ -232,7 +232,7 @@ describe('settings aggregate actions', () => {
       '/api/aggregate-list/2024/lock',
       { method: 'POST' },
     ]);
-    assert.match(lockButton.textContent, /Unlock Year/);
+    assert.match(lockButton.textContent, /Unlock year/);
     assert.strictEqual(lockButton.dataset.locked, true);
     assert.ok(yearHeader.lockIcon);
     assert.strictEqual(yearHeader.lockIcon.className.includes('fa-lock'), true);
@@ -302,7 +302,7 @@ describe('settings aggregate actions', () => {
       '/api/recommendations/2023/unlock',
       { method: 'POST' },
     ]);
-    assert.match(lockButton.textContent, /Lock Recommendations/);
+    assert.match(lockButton.textContent, /Lock recommendations/);
     assert.strictEqual(lockButton.dataset.locked, false);
     assert.deepStrictEqual(toasts[0], [
       'Recommendations for 2023 have been unlocked successfully',
@@ -487,13 +487,13 @@ describe('settings aggregate actions', () => {
 
     await actions.handleAuditAggregateList(2021);
 
-    assert.deepStrictEqual(toasts[0], ['Running audit...', 'info']);
+    assert.deepStrictEqual(toasts, []);
     assert.deepStrictEqual(apiCalls.slice(0, 2), [
       '/api/admin/aggregate-audit/2021',
       '/api/admin/aggregate-audit/2021/diagnose',
     ]);
     assert.strictEqual(modalOptions.id, 'audit-modal-2021');
-    assert.match(modalOptions.bodyHtml, /Overlap Statistics/);
+    assert.match(modalOptions.bodyHtml, /Overlap statistics/);
 
     await actions.handleAuditAggregateList(2020);
     assert.deepStrictEqual(toasts[toasts.length - 1], [

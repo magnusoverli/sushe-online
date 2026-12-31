@@ -100,14 +100,17 @@ describe('settings admin renderer', () => {
     assert.match(html, /2024/);
     assert.match(html, /1\/2 Confirmations/);
     assert.match(html, /aggregate-revoke-confirm/);
-    assert.match(html, /Manage Contributors/);
+    assert.match(html, /Manage contributors/);
     assert.doesNotMatch(html, /community-list-visibility|Reveal user lists/);
     assert.match(html, /User management/);
     assert.strictEqual(html.match(/class="settings-task"/g).length, 6);
     assert.ok(html.indexOf('Pending events') < html.indexOf('User management'));
-    assert.match(html, /<summary>.*Catalog jobs/);
+    assert.match(html, />Catalog jobs<\/span>/);
+    assert.strictEqual(html.match(/g-settings-section-glyph/g).length, 6);
+    for (const group of ['Community', 'Catalog', 'System'])
+      assert.ok(html.includes(`>${group}</h3>`));
     assert.match(html, /\(You\)/);
-    assert.match(html, /Grant Admin/);
+    assert.match(html, /Grant admin/);
     assert.match(html, /Connected to Test Group/);
     assert.match(html, /id="toggleTelegramRecsBtn"/);
     assert.match(html, /Disable/);

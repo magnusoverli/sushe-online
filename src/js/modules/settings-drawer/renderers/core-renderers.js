@@ -2,7 +2,14 @@ import { gothicIcon } from '../../../../../templates/gothic-icons.js';
 import { escapeHtml } from '../../../utils/html-utils.js';
 import { DEFAULT_ACCENT } from '../../../utils/color-utils.js';
 import { accentName, renderAccentSwatches } from '../accent-swatches.js';
-import { action, group, metric, row, timestamp } from './settings-elements.js';
+import {
+  action,
+  disclosureLabel,
+  group,
+  metric,
+  row,
+  timestamp,
+} from './settings-elements.js';
 
 function editRow(name, value, draft) {
   const email = name === 'Email';
@@ -30,7 +37,7 @@ function editRow(name, value, draft) {
 
 function adminRequest() {
   return `<details class="settings-disclosure">
-    <summary>Use an admin code</summary>
+    ${disclosureLabel('Use an admin code')}
     ${row(
       'Admin code',
       '',
@@ -57,8 +64,8 @@ function connection(service, connected) {
     status,
     `${reauthorize}
     <details class="settings-options">
-      <summary aria-label="${service} options" title="${service} options">${gothicIcon('more')}</summary>
-      <button type="button" class="settings-button settings-button-danger" id="disconnect${service}Btn">Disconnect ${service}</button>
+      <summary class="g-btn g-btn-quiet g-btn-hex" aria-label="${service} options" title="${service} options">${gothicIcon('more')}</summary>
+      <div><button type="button" class="settings-button settings-button-danger" id="disconnect${service}Btn">Disconnect ${service}</button></div>
     </details>`
   );
 }
@@ -137,7 +144,7 @@ function renderIntegrationsCategory(data) {
       row(
         data.spotifyAuth ? 'Spotify and your lists' : 'Your lists',
         '',
-        `<button class="settings-quiet" data-open-profile>View profile ${gothicIcon('right')}</button>`
+        `<button class="settings-button" data-open-profile>View profile ${gothicIcon('right')}</button>`
       )
     )
   );

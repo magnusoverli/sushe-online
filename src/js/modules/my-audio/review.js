@@ -79,7 +79,7 @@ export function renderReview(review) {
     <datalist id="ma-titles">${review.tracks.map((t) => `<option value="${esc(trackTitle(t))}"></option>`).join('')}</datalist>
     <div class="ma-options">
       <span>${review.tracks.length ? `${matches} of ${rows.length} matched` : 'Check track numbers and titles'}</span>
-      <button type="button" aria-pressed="false" data-files>File names</button>
+      <button type="button" class="settings-button" aria-pressed="false" data-files>File names</button>
     </div>
     <div class="ma-row ma-labels"><span>No.</span><span>Track title</span><span>Time</span></div>
     ${rows.map((item) => rowMarkup(item, order.number(item))).join('')}

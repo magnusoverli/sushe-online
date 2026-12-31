@@ -57,13 +57,13 @@ export function createSettingsTelegramActions(deps = {}) {
       bodyHtml: `
           <!-- Step 1: Bot Token -->
           <div id="telegramStep1" class="telegram-step active" data-step="1">
-            <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
+            <h4 class="settings-group-title mb-3">
               <span class="telegram-step-indicator">1</span>
               Create a Telegram Bot
             </h4>
-            <ol class="text-sm text-gray-400 mb-4 space-y-1 list-decimal list-inside">
-              <li>Open Telegram and message <a href="https://t.me/BotFather" target="_blank" class="text-blue-400 hover:underline">@BotFather</a></li>
-              <li>Send <code class="bg-gray-800 px-1.5 py-0.5 rounded-sm text-xs">/newbot</code> and follow the prompts</li>
+            <ol class="settings-description mb-4 space-y-1 list-decimal list-inside">
+              <li>Open Telegram and message <a href="https://t.me/BotFather" target="_blank">@BotFather</a></li>
+              <li>Send <code class="settings-datum">/newbot</code> and follow the prompts</li>
               <li>Copy the bot token and paste it below</li>
             </ol>
             <label class="settings-label" for="telegramBotToken">Bot token</label>
@@ -75,7 +75,7 @@ export function createSettingsTelegramActions(deps = {}) {
                 class="settings-input flex-1"
               >
               <button id="validateTelegramTokenBtn" class="settings-button">
-                <i class="fas fa-check mr-2"></i>Validate
+                <i class="fas fa-check"></i>Validate
               </button>
             </div>
             <div id="telegramTokenFeedback" role="status" class="telegram-feedback mt-2 hidden"></div>
@@ -83,16 +83,16 @@ export function createSettingsTelegramActions(deps = {}) {
 
           <!-- Step 2: Group Selection -->
           <div id="telegramStep2" inert class="telegram-step disabled" data-step="2">
-            <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
+            <h4 class="settings-group-title mb-3">
               <span class="telegram-step-indicator">2</span>
               Connect to Admin Group
             </h4>
-            <p class="text-sm text-gray-400 mb-4">
+            <p class="settings-description mb-4">
               Add your bot to an admin-only group, then send any message in the group and click Detect.
             </p>
             <div class="flex gap-2 mb-3">
               <button id="detectTelegramGroupsBtn" class="settings-button">
-                <i class="fas fa-search mr-2"></i>Detect Groups
+                <i class="fas fa-search"></i>Detect groups
               </button>
             </div>
             <select aria-label="Admin group" id="telegramGroupSelect" class="settings-select w-full hidden">
@@ -103,11 +103,11 @@ export function createSettingsTelegramActions(deps = {}) {
 
           <!-- Step 3: Topic Selection (for forum groups) -->
           <div id="telegramStep3" inert class="telegram-step disabled hidden" data-step="3">
-            <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
+            <h4 class="settings-group-title mb-3">
               <span class="telegram-step-indicator">3</span>
               Select Topic (Optional)
             </h4>
-            <p class="text-sm text-gray-400 mb-4">
+            <p class="settings-description mb-4">
               This group has Topics enabled. Select a topic for notifications or use General.
             </p>
             <select aria-label="Topic" id="telegramTopicSelect" class="settings-select w-full">
@@ -117,17 +117,17 @@ export function createSettingsTelegramActions(deps = {}) {
 
           <!-- Step 4: Test & Save -->
           <div id="telegramStep4" inert class="telegram-step disabled" data-step="4">
-            <h4 class="text-sm font-semibold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
+            <h4 class="settings-group-title mb-3">
               <span class="telegram-step-indicator">3</span>
               Test & Activate
             </h4>
             <div id="telegramSaveFeedback" role="status" class="telegram-feedback mb-3 hidden"></div>
             <div class="flex flex-wrap gap-2">
               <button id="sendTelegramTestBtn" class="settings-button">
-                <i class="fas fa-paper-plane mr-2"></i>Send Test
+                <i class="fas fa-paper-plane"></i>Send test
               </button>
-              <button id="saveTelegramConfigBtn" class="settings-button">
-                <i class="fas fa-save mr-2"></i>Save & Enable
+              <button id="saveTelegramConfigBtn" class="settings-button g-btn-outline">
+                <i class="fas fa-save"></i>Save & enable
               </button>
             </div>
           </div>`,
@@ -233,7 +233,7 @@ export function createSettingsTelegramActions(deps = {}) {
 
     validateBtn.disabled = true;
     validateBtn.innerHTML =
-      '<i class="fas fa-spinner fa-spin mr-2"></i>Validating...';
+      '<i class="fas fa-spinner fa-spin"></i>Validating...';
     feedbackEl.className = 'telegram-feedback loading mt-2';
     feedbackEl.innerHTML =
       '<i class="fas fa-spinner fa-spin"></i>Validating token...';
@@ -267,7 +267,7 @@ export function createSettingsTelegramActions(deps = {}) {
       feedbackEl.classList.remove('hidden');
     } finally {
       validateBtn.disabled = false;
-      validateBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Validate';
+      validateBtn.innerHTML = '<i class="fas fa-check"></i>Validate';
     }
   }
 
@@ -284,8 +284,7 @@ export function createSettingsTelegramActions(deps = {}) {
     if (!detectBtn || !groupSelect || !feedbackEl) return;
 
     detectBtn.disabled = true;
-    detectBtn.innerHTML =
-      '<i class="fas fa-spinner fa-spin mr-2"></i>Detecting...';
+    detectBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>Detecting...';
     feedbackEl.className = 'telegram-feedback loading mt-2';
     feedbackEl.innerHTML =
       '<i class="fas fa-spinner fa-spin"></i>Detecting groups...';
@@ -329,7 +328,7 @@ export function createSettingsTelegramActions(deps = {}) {
       feedbackEl.classList.remove('hidden');
     } finally {
       detectBtn.disabled = false;
-      detectBtn.innerHTML = '<i class="fas fa-search mr-2"></i>Detect Groups';
+      detectBtn.innerHTML = '<i class="fas fa-search"></i>Detect groups';
     }
   }
 
@@ -461,7 +460,7 @@ export function createSettingsTelegramActions(deps = {}) {
       .join(' · ');
     if (!(await confirmTest(destination))) return;
     testBtn.disabled = true;
-    testBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending...';
+    testBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>Sending...';
     feedbackEl.className = 'telegram-feedback loading mb-3';
     feedbackEl.innerHTML =
       '<i class="fas fa-spinner fa-spin"></i>Sending test message...';
@@ -495,7 +494,7 @@ export function createSettingsTelegramActions(deps = {}) {
       feedbackEl.classList.remove('hidden');
     } finally {
       testBtn.disabled = false;
-      testBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send Test';
+      testBtn.innerHTML = '<i class="fas fa-paper-plane"></i>Send test';
     }
   }
 
@@ -515,7 +514,7 @@ export function createSettingsTelegramActions(deps = {}) {
     if (!saveBtn || !feedbackEl) return;
 
     saveBtn.disabled = true;
-    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>Saving...';
     feedbackEl.className = 'telegram-feedback loading mb-3';
     feedbackEl.innerHTML =
       '<i class="fas fa-spinner fa-spin"></i>Saving configuration...';
@@ -559,7 +558,7 @@ export function createSettingsTelegramActions(deps = {}) {
       feedbackEl.innerHTML = `<i class="fas fa-exclamation-circle"></i>${escapeHtmlAttr(errorMsg)}`;
       feedbackEl.classList.remove('hidden');
       saveBtn.disabled = false;
-      saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>Save & Enable';
+      saveBtn.innerHTML = '<i class="fas fa-save"></i>Save & enable';
     }
   }
 

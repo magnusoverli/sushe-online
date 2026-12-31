@@ -249,8 +249,8 @@ function showIntegrityIssues() {
     let actionButtons = '';
     if (issue.fixAction === 'delete_references') {
       actionButtons = `
-        <button 
-          class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition-colors"
+        <button
+          class="settings-button settings-button-danger"
           data-delete-orphaned-references="${escapeHtml(issue.manualId)}"
           data-issue-index="${index}"
         >

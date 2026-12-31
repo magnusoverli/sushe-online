@@ -76,10 +76,10 @@ export function createSettingsAccountActions(deps = {}) {
     }
 
     const confirmed = await showConfirmation(
-      'Change Email',
+      'Change email',
       `Change your email address to ${newEmail}?`,
       'Use this address the next time you sign in.',
-      'Change Email',
+      'Change email',
       null,
       { destructive: false, eyebrow: 'Account' }
     );

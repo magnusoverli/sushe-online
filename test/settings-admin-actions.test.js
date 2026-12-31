@@ -9,6 +9,10 @@ function createElement(overrides = {}) {
     innerHTML: '',
     disabled: false,
     files: null,
+    parentElement: { querySelector: () => ({}) },
+    setAttribute(name, value) {
+      this[name] = value;
+    },
     removeAttribute(name) {
       delete this[name];
     },
@@ -24,6 +28,10 @@ function createElement(overrides = {}) {
       },
       add(...classes) {
         this.added.push(...classes);
+      },
+      toggle(name, show) {
+        if (show) this.add(name);
+        else this.remove(name);
       },
     },
     addEventListener(event, handler) {
@@ -73,7 +81,7 @@ describe('settings admin actions', () => {
       data: { username: 'alice', email: 'alice@example.com' },
     });
 
-    assert.match(confirmations[0][0], /Approve User Registration/);
+    assert.match(confirmations[0][0], /Approve user registration/);
     assert.match(confirmations[0][1], /alice/);
     assert.doesNotMatch(confirmations[0][1], /<[a-z]/);
     assert.strictEqual(confirmations[0][5].destructive, false);
@@ -111,6 +119,46 @@ describe('settings admin actions', () => {
     });
 
     assert.strictEqual(apiCalls.length, 0);
+  });
+
+  it('rejects empty and oversized dumps before enabling restore', async () => {
+    const input = createElement();
+    const confirm = createElement();
+    const error = createElement({ id: 'restoreError' });
+    const target = createElement();
+    const controls = {
+      '#backupFileInput': input,
+      '#confirmRestoreBtn': confirm,
+      '#restoreError': error,
+      '#restoreTarget': target,
+      '#restoreDatabaseForm': createElement(),
+    };
+    const actions = createSettingsAdminActions({
+      doc: { body: { appendChild() {} } },
+      win: { location: { host: 'example.test' } },
+      setTimeoutFn: (fn) => fn(),
+      createSettingsModalBase: () => ({
+        modal: { querySelector: (selector) => controls[selector] },
+        open() {},
+      }),
+    });
+    actions.handleRestoreDatabase();
+    const select = (size) => {
+      input.files = [{ name: 'backup.dump', size }];
+      input.listeners.change();
+    };
+    const max = 256 * 1024 * 1024;
+    select(0);
+    assert.strictEqual(confirm.disabled, true);
+    assert.match(error.textContent, /empty/);
+    select(max);
+    assert.strictEqual(confirm.disabled, false);
+    assert.match(target.textContent, /example\.test/);
+    assert.strictEqual(error.textContent, '');
+    select(max + 1);
+    assert.strictEqual(confirm.disabled, true);
+    assert.match(error.textContent, /256 MiB/);
+    assert.strictEqual(target.textContent, '');
   });
 
   it('opens restore modal and executes restore submit flow', async () => {
@@ -282,7 +330,7 @@ describe('settings admin actions', () => {
       'Backup validation failed before restore. Please verify the dump was created correctly.'
     );
     assert.strictEqual(confirmBtn.disabled, false);
-    assert.strictEqual(confirmBtn.textContent, 'Restore Database');
+    assert.strictEqual(confirmBtn.textContent, 'Restore database');
   });
 
   it('polls restore status when restoreId is returned', async () => {

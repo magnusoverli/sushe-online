@@ -101,7 +101,7 @@ describe('settings album summary actions', () => {
 
     await actions.loadAlbumSummaryStats();
 
-    assert.match(statsEl.innerHTML, /Total Albums/);
+    assert.match(statsEl.innerHTML, /Total albums/);
     assert.strictEqual(fetchBtn.classList.has('hidden'), true);
     assert.strictEqual(stopBtn.classList.has('hidden'), false);
     assert.strictEqual(progressEl.classList.has('hidden'), false);
@@ -112,7 +112,7 @@ describe('settings album summary actions', () => {
   });
 
   it('starts summary fetch and resets button state', async () => {
-    const fetchBtn = createElement({ textContent: 'Fetch Missing' });
+    const fetchBtn = createElement({ textContent: 'Fetch missing' });
     const stopBtn = createElement();
     const progressEl = createElement();
     const toasts = [];
@@ -149,7 +149,7 @@ describe('settings album summary actions', () => {
       'success',
     ]);
     assert.strictEqual(fetchBtn.disabled, false);
-    assert.strictEqual(fetchBtn.textContent, 'Fetch Missing');
+    assert.strictEqual(fetchBtn.textContent, 'Fetch missing');
   });
 
   it('stops summary fetch and reloads stats', async () => {

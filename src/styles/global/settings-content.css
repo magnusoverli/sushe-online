@@ -97,13 +97,6 @@
   color: var(--g-ink-strong);
   color-scheme: dark;
 }
-.settings-drawer
-  :is(.settings-input, .settings-select, .settings-button):not(
-    .settings-button-danger
-  ),
-.settings-modal .settings-input {
-  border-color: var(--control-edge);
-}
 .settings-quiet,
 .settings-button,
 .settings-select,
@@ -137,17 +130,23 @@
   outline: none;
 }
 .settings-disclosure > summary {
-  padding-block: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-block: 10px;
   font-size: 14px;
 }
 .settings-options {
   position: relative;
 }
 .settings-options summary,
+.settings-disclosure > summary,
 .settings-task > summary {
   list-style: none;
 }
 .settings-options summary::-webkit-details-marker,
+.settings-disclosure > summary::-webkit-details-marker,
 .settings-task > summary::-webkit-details-marker {
   display: none;
 }
@@ -157,15 +156,15 @@
   height: 44px;
   width: 44px;
 }
-.settings-options > button {
+.settings-options > div {
   position: absolute;
   z-index: 1;
   right: 0;
   top: 100%;
   width: max-content;
-}
-html[data-ui='gothic'] .settings-options > button.settings-button {
   background: var(--g-panel);
+  padding: 8px;
+  box-shadow: var(--shadow-lift);
 }
 #adminCodeInput {
   width: 10ch;
@@ -317,15 +316,8 @@ html[data-ui='gothic'] .settings-options > button.settings-button {
   .settings-select {
     font-size: 16px;
   }
-  .settings-drawer
-    :is(
-      .settings-button,
-      .settings-input,
-      .settings-select,
-      .g-btn,
-      .settings-quiet
-    ),
-  .settings-modal :is(button, .settings-input, .settings-select) {
+  .settings-drawer :is(.settings-input, .settings-select, .settings-quiet),
+  .settings-modal :is(.settings-input, .settings-select) {
     min-height: 44px;
   }
   .settings-row-label {

@@ -156,7 +156,7 @@ html[data-ui='gothic'] .modal-close:hover {
 /* Form fields: small spaced labels, graphite-on-obsidian fields that
    sharpen to a silver edge on focus. */
 html[data-ui='gothic'] .form-label,
-html[data-ui='gothic'] .dialog .settings-label {
+html[data-ui='gothic'] .dialog :is(label, legend).settings-label {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: var(--g-tracking-label);
@@ -166,9 +166,7 @@ html[data-ui='gothic'] .dialog .settings-label {
 
 html[data-ui='gothic'] .form-input,
 html[data-ui='gothic'] .form-input-modal,
-html[data-ui='gothic'] .form-input-lg,
-html[data-ui='gothic'] .settings-input,
-html[data-ui='gothic'] .settings-select {
+html[data-ui='gothic'] .form-input-lg {
   border-color: var(--hairline-strong);
   background-color: var(--g-ground);
   color: var(--g-ink-strong);
@@ -187,8 +185,7 @@ html[data-ui='gothic'] .settings-select:focus {
 /* Buttons: the shared classes take the g-btn shape. */
 html[data-ui='gothic'] .btn-primary,
 html[data-ui='gothic'] .btn-danger,
-html[data-ui='gothic'] .btn-modal-cancel,
-html[data-ui='gothic'] .settings-button {
+html[data-ui='gothic'] .btn-modal-cancel {
   /* Height from padding and line-height, not min-height, so <a> buttons
      (no flex centring) keep their label centred too: 9 + 18 + 9 + 2. */
   padding: 9px 16px;
@@ -207,21 +204,14 @@ html[data-ui='gothic'] .btn-danger {
   border-color: var(--danger);
 }
 
-html[data-ui='gothic'] .btn-modal-cancel,
-html[data-ui='gothic'] .settings-button {
+html[data-ui='gothic'] .btn-modal-cancel {
   background: transparent;
   color: var(--g-ink);
 }
 
-html[data-ui='gothic'] .btn-modal-cancel:hover,
-html[data-ui='gothic'] .settings-button:hover {
+html[data-ui='gothic'] .btn-modal-cancel:hover {
   border-color: var(--g-ink);
   background: transparent;
   color: var(--g-ink-strong);
   box-shadow: none;
-}
-
-html[data-ui='gothic'] .settings-button-danger {
-  border-color: var(--danger);
-  color: var(--palette-red-400);
 }

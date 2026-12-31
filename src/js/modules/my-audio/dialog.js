@@ -35,7 +35,7 @@ export function openAudio(initialAlbum) {
       <p></p>
       <div><span role="status"></span><strong></strong></div>
       ${progressBar('Uploading audio')}
-      <footer><small></small><button type="button" class="btn-secondary">Cancel upload</button></footer>
+      <footer><small></small><button type="button" class="settings-button">Cancel upload</button></footer>
     </div>
     <section>Loading…</section>`,
     footer:

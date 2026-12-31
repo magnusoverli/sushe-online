@@ -195,6 +195,35 @@
   outline-offset: -2px;
 }
 
+.g-settings-section,
+.settings-task > summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  padding: 15px 0;
+  width: 100%;
+  min-height: 72px;
+}
+.g-settings-section-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.g-settings-section-name {
+  font-weight: 500;
+  color: var(--g-ink-strong);
+}
+.g-settings-section-summary {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.g-settings-section-glyph {
+  width: 26px;
+  color: var(--g-ink);
+}
+
 @media (max-width: 1023px) {
   .settings-drawer-panel {
     width: 100%;
@@ -242,38 +271,11 @@
     display: grid;
     margin-left: -10px;
   }
-  .g-settings-section {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    text-align: left;
-    padding: 15px 0;
-    width: 100%;
-    min-height: 72px;
-  }
   .g-settings-section + .g-settings-section {
     border-top: 1px solid var(--hairline);
   }
   .g-settings-sections .settings-group-title:not(:first-child) {
     margin-top: 26px;
-  }
-  .g-settings-section-text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 4px;
-  }
-  .g-settings-section-name {
-    font-weight: 500;
-    color: var(--g-ink-strong);
-  }
-  .g-settings-section-summary {
-    font-size: 14px;
-    line-height: 1.45;
-  }
-  .g-settings-section-glyph {
-    width: 26px;
-    color: var(--g-ink);
   }
   .g-settings-home-foot {
     margin-top: auto;

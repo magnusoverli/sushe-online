@@ -1,3 +1,4 @@
+import { bindFilePicker, renderFilePicker } from '../file-picker.js';
 import {
   defaultReadFileText,
   renderHistoricalImportRows,
@@ -40,16 +41,21 @@ export function createSettingsAdminHistoricalImportActions(deps = {}) {
       bodyHtml: `
         <div class="space-y-4">
           <div>
-            <label for="historicalImportFiles" class="settings-label">List JSON files</label>
-            <input id="historicalImportFiles" type="file" accept=".json,application/json" multiple class="block w-full text-sm text-gray-300 mt-2 file:mr-3 file:rounded-sm file:border-0 file:bg-gray-700 file:px-3 file:py-2 file:text-sm file:text-white hover:file:bg-gray-600" />
-            <p class="settings-description mt-2">Each file must use the version 1 historical list format. Select a target user for every file before previewing.</p>
+            ${renderFilePicker({
+              id: 'historicalImportFiles',
+              label: 'List JSON files',
+              accept: '.json,application/json',
+              hint: '.json · Version 1',
+              multiple: true,
+            })}
+            <p class="settings-description">Select a target user for each list before previewing.</p>
           </div>
           <div id="historicalImportStatus" class="hidden text-sm text-gray-300" role="status"></div>
           <div id="historicalImportRows" class="space-y-3"></div>
         </div>`,
       footerHtml: `
         <button id="cancelHistoricalImportBtn" class="btn-modal-cancel">Cancel</button>
-        <button id="previewHistoricalImportBtn" class="settings-button" disabled>Preview</button>
+        <button id="previewHistoricalImportBtn" class="btn-secondary" disabled>Preview</button>
         <button id="commitHistoricalImportBtn" class="btn-primary" disabled>Commit import</button>`,
       onClose: () => {
         disposed = true;
@@ -147,7 +153,7 @@ export function createSettingsAdminHistoricalImportActions(deps = {}) {
       return record;
     }
 
-    fileInput?.addEventListener('change', async () => {
+    bindFilePicker(fileInput, async (selectedFiles) => {
       const generation = ++fileGeneration;
       invalidatePreview();
       requestInProgress = true;
@@ -155,7 +161,6 @@ export function createSettingsAdminHistoricalImportActions(deps = {}) {
       setStatus('Reading files...');
       updateButtons();
 
-      const selectedFiles = Array.from(fileInput.files || []);
       const pendingRecords = selectedFiles.map((file) =>
         parseFile(file, `historical-import-${nextClientId++}`)
       );

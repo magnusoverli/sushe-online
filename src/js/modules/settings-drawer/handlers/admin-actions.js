@@ -1,9 +1,4 @@
-/**
- * Settings drawer admin action flows.
- *
- * Owns admin event actions and restore-database modal workflow.
- */
-
+import { createDatabaseRestore } from './admin-restore.js';
 import { createTransferProgress } from '../../transfer-progress.js';
 
 export function createSettingsAdminActions(deps = {}) {
@@ -139,134 +134,6 @@ export function createSettingsAdminActions(deps = {}) {
     throw new Error('Failed to create backup');
   }
 
-  function mapRestoreErrorMessage(error) {
-    switch (error?.code) {
-      case 'RESTORE_NO_FILE_UPLOADED':
-        return 'No backup file was uploaded. Please choose a .dump file and try again.';
-      case 'RESTORE_INVALID_DUMP':
-        return 'Invalid backup file. Please select a PostgreSQL custom dump (.dump).';
-      case 'RESTORE_FILE_TOO_LARGE':
-        return 'Backup file is too large for restore. Try a smaller dump or increase restore limits.';
-      case 'RESTORE_PRECHECK_FAILED':
-        return 'Backup validation failed before restore. Please verify the dump was created correctly.';
-      case 'RESTORE_TOOL_NOT_FOUND':
-        return 'Restore tools are not available on the server. Contact an administrator.';
-      case 'RESTORE_TIMEOUT':
-        return 'Database restore timed out. Please try again with a smaller backup.';
-      case 'RESTORE_PROCESS_FAILED':
-        return 'Restore failed while applying the backup. Check server logs for details.';
-      case 'RESTORE_ROLLED_BACK':
-        return 'Restore failed. The original database is back online.';
-      case 'RESTORE_UPLOAD_FAILED':
-        return 'Upload failed before restore started. Please try again.';
-      case 'RESTORE_IN_PROGRESS':
-        return 'Another restore is already running. Wait for it to finish and try again.';
-      case 'RESTORE_OPERATION_NOT_FOUND':
-        return 'Could not find restore status. The server may have restarted already.';
-      default:
-        return error?.message || 'Failed to restore database';
-    }
-  }
-
-  function mapRestoreStatusMessage(status) {
-    switch (status) {
-      case 'received':
-        return 'Backup uploaded. Preparing restore...';
-      case 'validating':
-        return 'Validating backup...';
-      case 'preflight':
-        return 'Validating backup...';
-      case 'dropping':
-        return 'Preparing restore...';
-      case 'restoring':
-      case 'staging':
-        return 'Restoring data...';
-      case 'verifying':
-        return 'Checking the restored database...';
-      case 'quiescing':
-        return 'Pausing the app for the database switch...';
-      case 'switching':
-        return 'Switching to the restored database...';
-      case 'verifying-live':
-        return 'Checking the restarted app...';
-      case 'recovery-required':
-        return 'Retrying recovery of the original database...';
-      case 'finalizing':
-        return 'Restore completed successfully.';
-      case 'logout_pending':
-        return 'You will be logged out shortly...';
-      case 'restarting':
-        return 'Server is restarting...';
-      case 'completed':
-        return 'Done - refreshing...';
-      case 'failed':
-        return 'Restore failed.';
-      default:
-        return 'Restore in progress...';
-    }
-  }
-
-  async function waitForRestoreStatus(restoreId, progressText) {
-    const maxAttempts = 5400;
-
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        const status = await apiCall(
-          `/admin/restore/${encodeURIComponent(restoreId)}/status`
-        );
-
-        if (!status) {
-          throw new Error('Restore status is unavailable');
-        }
-
-        if (status?.status) {
-          progressText.textContent = mapRestoreStatusMessage(status.status);
-        }
-
-        if (status?.status === 'failed') {
-          const restoreError = new Error(
-            status.errorMessage || 'Restore failed on server'
-          );
-          restoreError.code = status.errorCode || 'RESTORE_PROCESS_FAILED';
-          throw restoreError;
-        }
-
-        if (status?.status === 'completed') {
-          return;
-        }
-      } catch (error) {
-        if (!error?.code && (!error?.status || error.status >= 500)) {
-          progressText.textContent = 'Waiting for recovery status...';
-        } else {
-          throw error;
-        }
-      }
-
-      await new Promise((resolve) => setTimeoutFn(resolve, 500));
-    }
-    throw new Error(
-      'Recovery is still running. Check restore status before starting another restore.'
-    );
-  }
-
-  function scheduleRestoreLogoutFallback(progressText) {
-    if (!win || !win.location) {
-      return;
-    }
-
-    const restoreLogoutFallbackDelayMs = 6500;
-    setTimeoutFn(() => {
-      const href =
-        typeof win.location.href === 'string' ? win.location.href : '';
-      if (href.includes('/login') || href.includes('/logout')) {
-        return;
-      }
-
-      progressText.textContent = 'Logging out...';
-      win.location.href = '/logout';
-    }, restoreLogoutFallbackDelayMs);
-  }
-
   async function handleAdminEventAction(eventId, action, eventData) {
     try {
       const registration = eventData?.event_type === 'account_approval';
@@ -276,14 +143,14 @@ export function createSettingsAdminActions(deps = {}) {
         .filter(Boolean)
         .join(' · ');
       const confirmed = await showConfirmation(
-        registration ? `${verb} User Registration` : 'Confirm action',
+        registration ? `${verb} user registration` : 'Confirm action',
         registration
           ? `${verb} registration for ${member || 'this user'}?`
           : 'Proceed with this action?',
         registration && !approve
           ? 'This member will be unable to sign in.'
           : null,
-        registration ? `${verb} User` : 'Confirm',
+        registration ? `${verb} user` : 'Confirm',
         null,
         { destructive: !approve, eyebrow: 'Admin · People and access' }
       );
@@ -313,15 +180,6 @@ export function createSettingsAdminActions(deps = {}) {
         error.data?.error || error.message || 'Failed to execute action';
       showToast(errorMsg, 'error');
     }
-  }
-
-  async function handleRestoreDatabase() {
-    const { modal, open } = await createRestoreModal();
-    doc.body.appendChild(modal);
-
-    // Open on the next tick so the entrance transition fires after the element
-    // is in the DOM.
-    setTimeoutFn(() => open(), 10);
   }
 
   async function handleDownloadBackup(event) {
@@ -443,151 +301,15 @@ export function createSettingsAdminActions(deps = {}) {
     }
   }
 
-  async function createRestoreModal() {
-    const { modal, close, open } = createSettingsModalBase({
-      id: 'restoreDatabaseModal',
-      eyebrow: 'Admin · Database',
-      title: 'Restore database',
-      bodyHtml: `
-          <div class="bg-red-900/20 border border-red-800/50 rounded-lg p-4 mb-4">
-            <p class="settings-error">Replace the database</p>
-            <p class="text-gray-300 text-sm">The app will return to the backup's data and sign everyone out. The current database is retained for rollback. Restart and health checks run automatically.</p>
-          </div>
-          <form id="restoreDatabaseForm">
-            <div class="settings-form-group">
-              <label class="settings-label" for="backupFileInput">Backup File (.dump)</label>
-              <input type="file" id="backupFileInput" class="settings-input" accept=".dump" required />
-              <p class="settings-description">Select a trusted PostgreSQL backup (up to 256 MiB). Changes since this backup remain only in the retained original database.</p>
-            </div>
-            <p id="restoreTarget" class="settings-description" role="status"></p>
-            <div id="restoreError" role="alert" class="settings-error text-sm mt-2 hidden"></div>
-            <div id="restoreProgress" class="hidden mt-4">
-              <div class="flex items-center gap-2 text-sm text-gray-400">
-                <i class="fas fa-spinner fa-spin"></i>
-                <span id="restoreProgressText">Uploading backup...</span>
-              </div>
-              <progress id="restoreProgressBar" class="transfer-progress" max="100" aria-label="Backup upload" aria-describedby="restoreProgressText"></progress>
-            </div>
-          </form>`,
-      footerHtml: `
-          <button id="cancelRestoreBtn" class="btn-modal-cancel">Cancel</button>
-          <button id="confirmRestoreBtn" class="btn-danger" disabled>Restore database</button>`,
-      maxWidth: '500px',
-      startHidden: true,
-    });
-
-    const cancelBtn = modal.querySelector('#cancelRestoreBtn');
-    const confirmBtn = modal.querySelector('#confirmRestoreBtn');
-    const form = modal.querySelector('#restoreDatabaseForm');
-    const fileInput = modal.querySelector('#backupFileInput');
-    const errorEl = modal.querySelector('#restoreError');
-
-    cancelBtn?.addEventListener('click', close);
-
-    fileInput.addEventListener('change', () => {
-      const hasFile = fileInput.files && fileInput.files.length > 0;
-      const target = modal.querySelector('#restoreTarget');
-      if (target)
-        target.textContent = hasFile
-          ? `Restore ${fileInput.files[0].name} on ${win.location.host}. Closing this dialog will not cancel a running restore.`
-          : '';
-      confirmBtn.disabled = !hasFile;
-      errorEl.classList.add('hidden');
-    });
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await handleConfirmRestore(modal);
-    });
-
-    confirmBtn.addEventListener('click', async () => {
-      await handleConfirmRestore(modal);
-    });
-
-    return { modal, open };
-  }
-
-  async function handleConfirmRestore(modal) {
-    const fileInput = modal.querySelector('#backupFileInput');
-    const errorEl = modal.querySelector('#restoreError');
-    const progressEl = modal.querySelector('#restoreProgress');
-    const progressText = modal.querySelector('#restoreProgressText');
-    const confirmBtn = modal.querySelector('#confirmRestoreBtn');
-
-    if (confirmBtn.disabled) return;
-
-    if (!fileInput.files || fileInput.files.length === 0) {
-      errorEl.textContent = 'Please select a backup file';
-      errorEl.classList.remove('hidden');
-      return;
-    }
-
-    const file = fileInput.files[0];
-    const maxBackupBytes = 256 * 1024 * 1024;
-    if (file.size > maxBackupBytes) {
-      errorEl.textContent = 'Choose a backup up to 256 MiB.';
-      errorEl.classList.remove('hidden');
-      return;
-    }
-    if (!file.name.endsWith('.dump')) {
-      errorEl.textContent = 'Please select a valid .dump file';
-      errorEl.classList.remove('hidden');
-      return;
-    }
-
-    errorEl.classList.add('hidden');
-    progressEl.classList.remove('hidden');
-    confirmBtn.disabled = true;
-    confirmBtn.textContent = 'Restoring...';
-    fileInput.disabled = true;
-    const progressBar = modal.querySelector('#restoreProgressBar');
-    progressBar?.classList.remove('hidden');
-    const progress = createTransferProgress({
-      bar: progressBar,
-      text: progressText,
-      action: 'Uploading backup',
-    });
-
-    try {
-      const formData = new FormData();
-      formData.append('backup', file);
-
-      progress.waiting('Uploading backup...');
-
-      const result = await apiCall('/admin/restore', {
-        method: 'POST',
-        body: formData,
-        onUploadProgress: (event) => {
-          if (event.complete) {
-            progress.complete('Upload sent—waiting for server confirmation...');
-          } else {
-            progress.update(event);
-          }
-        },
-      });
-
-      progressBar?.classList.add('hidden');
-      if (result?.restoreId) {
-        await waitForRestoreStatus(result.restoreId, progressText);
-      }
-
-      scheduleRestoreLogoutFallback(progressText);
-    } catch (error) {
-      console.error('Error restoring database:', error);
-      errorEl.textContent = mapRestoreErrorMessage(error);
-      if (error instanceof TypeError || error?.name === 'TimeoutError')
-        errorEl.textContent += ' Check restore status before retrying.';
-      errorEl.classList.remove('hidden');
-      progressEl.classList.add('hidden');
-      confirmBtn.disabled = false;
-      confirmBtn.textContent = 'Restore Database';
-      fileInput.disabled = false;
-    }
-  }
-
   return {
     handleAdminEventAction,
     handleDownloadBackup,
-    handleRestoreDatabase,
+    handleRestoreDatabase: createDatabaseRestore({
+      apiCall,
+      createSettingsModalBase,
+      doc,
+      setTimeoutFn,
+      win,
+    }),
   };
 }

@@ -1,11 +1,6 @@
+import { createAggregateAudit } from './aggregate-audit.js';
 import { isFinalVote } from '../renderers/admin-years.js';
 import { renderYearStats } from '../renderers/admin-metrics.js';
-/**
- * Settings drawer aggregate list action flows.
- *
- * Owns reveal confirmation, lock toggles, recompute, and audit workflows.
- */
-
 import { openLockSchedule, syncLockSchedule } from '../year-lock-schedule.js';
 
 export function createSettingsAggregateActions(deps = {}) {
@@ -18,7 +13,6 @@ export function createSettingsAggregateActions(deps = {}) {
     showToast,
     categoryData,
     loadCategoryData,
-    createSettingsModalBase,
     refreshLockedYearStatus,
     refreshCommunityLists,
     refreshAotyYears,
@@ -28,12 +22,12 @@ export function createSettingsAggregateActions(deps = {}) {
     const status = findYear(year)?.status;
     const finalVote = isFinalVote(status);
     const confirmed = await showConfirmation(
-      'Confirm Reveal',
+      'Confirm reveal',
       `Confirm reveal of Aggregate List ${year}?`,
       finalVote
         ? 'This confirmation will publish the list to everyone.'
         : 'Another confirmation will be needed to publish the list.',
-      'Confirm Reveal'
+      'Confirm reveal'
     );
 
     if (!confirmed) return;
@@ -70,7 +64,7 @@ export function createSettingsAggregateActions(deps = {}) {
 
   async function handleRevokeAggregateConfirm(year) {
     const confirmed = await showConfirmation(
-      'Revoke Confirmation',
+      'Revoke confirmation',
       'Are you sure you want to revoke your confirmation?',
       'This will remove your confirmation for revealing the aggregate list.',
       'Revoke'
@@ -127,12 +121,12 @@ export function createSettingsAggregateActions(deps = {}) {
   async function handleToggleYearLock(year, isCurrentlyLocked) {
     const action = isCurrentlyLocked ? 'unlock' : 'lock';
     const confirmed = await showConfirmation(
-      `${action === 'lock' ? 'Lock' : 'Unlock'} Year ${year}`,
+      `${action === 'lock' ? 'Lock' : 'Unlock'} year ${year}`,
       `Are you sure you want to ${action} year ${year}?`,
       action === 'lock'
         ? 'Main lists become read-only for everyone, including admins. This replaces any scheduled lock. Other lists stay editable.'
         : 'Everyone can edit their main lists again. Any lock schedule will be cleared.',
-      action === 'lock' ? 'Lock Year' : 'Unlock Year'
+      action === 'lock' ? 'Lock year' : 'Unlock year'
     );
 
     if (!confirmed) return;
@@ -160,12 +154,12 @@ export function createSettingsAggregateActions(deps = {}) {
   async function handleToggleRecommendationLock(year, isCurrentlyLocked) {
     const action = isCurrentlyLocked ? 'unlock' : 'lock';
     const confirmed = await showConfirmation(
-      `${action === 'lock' ? 'Lock' : 'Unlock'} Recommendations for ${year}`,
+      `${action === 'lock' ? 'Lock' : 'Unlock'} recommendations for ${year}`,
       `Are you sure you want to ${action} recommendations for ${year}?`,
       action === 'lock'
         ? 'This will prevent users from adding new recommendations for this year.'
         : 'This will allow users to add recommendations for this year again.',
-      action === 'lock' ? 'Lock Recommendations' : 'Unlock Recommendations'
+      action === 'lock' ? 'Lock recommendations' : 'Unlock recommendations'
     );
 
     if (!confirmed) return;
@@ -189,7 +183,7 @@ export function createSettingsAggregateActions(deps = {}) {
           locked,
           'recommendation-toggle-lock',
           'recommendation-manage-access',
-          'Recommendations'
+          'recommendations'
         );
       }
     } catch (error) {
@@ -220,7 +214,7 @@ export function createSettingsAggregateActions(deps = {}) {
       newLockStatus,
       'aggregate-toggle-lock',
       'aggregate-manage-contributors',
-      'Year'
+      'year'
     );
     const yearHeader = doc.querySelector(
       `.aggregate-year-toggle[data-year="${year}"]`
@@ -240,7 +234,7 @@ export function createSettingsAggregateActions(deps = {}) {
 
   async function handleRecomputeAggregateList(year) {
     const confirmed = await showConfirmation(
-      'Recompute Aggregate List',
+      'Recompute aggregate list',
       `Recompute aggregate list for ${year}?`,
       'This will recalculate the aggregate list based on current contributor data.',
       'Recompute',
@@ -291,236 +285,6 @@ export function createSettingsAggregateActions(deps = {}) {
     }
   }
 
-  async function handleAuditAggregateList(year) {
-    try {
-      showToast('Running audit...', 'info');
-
-      const [auditResponse, diagnosticResponse] = await Promise.all([
-        apiCall(`/api/admin/aggregate-audit/${year}`),
-        apiCall(`/api/admin/aggregate-audit/${year}/diagnose`),
-      ]);
-
-      if (!auditResponse) {
-        showToast('Failed to run audit', 'error');
-        return;
-      }
-
-      await showAuditResultsModal(year, auditResponse, diagnosticResponse);
-    } catch (error) {
-      console.error('Error auditing aggregate list:', error);
-      const errorMsg =
-        error.data?.error || error.message || 'Failed to run audit';
-      showToast(errorMsg, 'error');
-    }
-  }
-
-  async function showAuditResultsModal(year, auditData, diagnosticData = null) {
-    const { summary, duplicates } = auditData;
-    const hasDuplicates = duplicates && duplicates.length > 0;
-
-    const overlapStats = diagnosticData?.overlapStats || null;
-    const missedByBasic = diagnosticData?.missedByBasic || [];
-
-    const overlapHtml = overlapStats
-      ? `
-          <!-- Overlap Statistics Section -->
-          <div class="bg-gray-800/50 rounded-lg p-4 mb-4">
-            <h4 class="text-white font-semibold mb-3">
-              <i class="fas fa-layer-group mr-2 text-purple-400"></i>Overlap Statistics
-            </h4>
-            <div class="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <span class="text-gray-400">Albums on 1 list only:</span>
-                <span class="text-white ml-2">${overlapStats.distribution.appearsOn1List}</span>
-              </div>
-              <div>
-                <span class="text-gray-400">Albums on 2+ lists:</span>
-                <span class="text-green-400 ml-2">${overlapStats.distribution.appearsOn2PlusLists}</span>
-              </div>
-              <div>
-                <span class="text-gray-400">Albums on 3+ lists:</span>
-                <span class="text-green-400 ml-2">${overlapStats.distribution.appearsOn3PlusLists}</span>
-              </div>
-              <div>
-                <span class="text-gray-400">Albums on 5+ lists:</span>
-                <span class="text-green-400 ml-2">${overlapStats.distribution.appearsOn5PlusLists}</span>
-              </div>
-            </div>
-          </div>
-        `
-      : '';
-
-    const missedHtml =
-      missedByBasic.length > 0
-        ? `
-          <!-- Normalization Improvements Section -->
-          <div class="bg-green-900/20 border border-green-800 rounded-lg p-4 mb-4">
-            <h4 class="text-green-400 font-semibold mb-2">
-              <i class="fas fa-magic mr-2"></i>Smart Normalization Active
-            </h4>
-            <p class="text-gray-400 text-sm">
-              ${missedByBasic.length} album(s) with variant names (e.g., deluxe editions, remastered versions) 
-              were correctly merged that would have been counted separately with basic matching.
-            </p>
-          </div>
-        `
-        : '';
-
-    const { modal, close } = createSettingsModalBase({
-      id: `audit-modal-${year}`,
-      eyebrow: `Data audit · ${year}`,
-      size: 'lg',
-      title: 'Audit results',
-      bodyHtml: `
-          <!-- Summary Section -->
-          <div class="bg-gray-800/50 rounded-lg p-4 mb-4">
-            <h4 class="text-white font-semibold mb-3">
-              <i class="fas fa-chart-bar mr-2 text-blue-400"></i>Summary
-            </h4>
-            <div class="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <span class="text-gray-400">Total List Entries:</span>
-                <span class="text-white ml-2">${summary.totalAlbumsScanned}</span>
-              </div>
-              <div>
-                <span class="text-gray-400">Unique Albums:</span>
-                <span class="text-white ml-2">${summary.uniqueAlbums}</span>
-              </div>
-              <div>
-                <span class="text-gray-400">Albums with Multiple IDs:</span>
-                <span class="${summary.albumsWithMultipleIds > 0 ? 'text-yellow-400' : 'text-green-400'} ml-2">${summary.albumsWithMultipleIds}</span>
-              </div>
-              <div>
-                <span class="text-gray-400">Changes Needed:</span>
-                <span class="${summary.totalChangesNeeded > 0 ? 'text-yellow-400' : 'text-green-400'} ml-2">${summary.totalChangesNeeded}</span>
-              </div>
-            </div>
-          </div>
-
-          ${overlapHtml}
-          ${missedHtml}
-
-          ${
-            hasDuplicates
-              ? `
-          <!-- Duplicates Section (no album details) -->
-          <div class="bg-yellow-900/20 border border-yellow-800 rounded-lg p-4 mb-4">
-            <h4 class="text-yellow-400 font-semibold mb-2">
-              <i class="fas fa-exclamation-triangle mr-2"></i>Albums with Different IDs
-            </h4>
-            <p class="text-gray-400 text-sm">
-              ${duplicates.length} album(s) were added from different sources (MusicBrainz, Spotify, manual entry) 
-              but represent the same album. The aggregation system groups them correctly, but you can optionally 
-              normalize the IDs for cleaner data.
-            </p>
-          </div>
-          `
-              : `
-          <!-- All Good Section -->
-          <div class="text-center py-8">
-            <i class="fas fa-check-circle text-green-500 text-4xl mb-3"></i>
-            <p class="text-white font-medium">All Clear!</p>
-            <p class="text-gray-400 text-sm mt-1">No data integrity issues found for ${year}.</p>
-          </div>
-          `
-          }`,
-      footerHtml: `
-          <button id="closeAuditBtn-${year}" class="btn-modal-cancel">Close</button>
-          ${
-            hasDuplicates && summary.totalChangesNeeded > 0
-              ? `
-          <button id="previewFixBtn-${year}" class="btn-modal-cancel">Preview fix</button>
-          <button id="applyFixBtn-${year}" class="btn-danger">Apply fix</button>
-          `
-              : ''
-          }`,
-      maxWidth: '700px',
-      maxHeight: '80vh',
-      bodyStyle: 'max-height: 60vh; overflow-y: auto;',
-      appendToBody: true,
-    });
-
-    const closeAuditBtn = modal.querySelector(`#closeAuditBtn-${year}`);
-    const previewFixBtn = modal.querySelector(`#previewFixBtn-${year}`);
-    const applyFixBtn = modal.querySelector(`#applyFixBtn-${year}`);
-
-    closeAuditBtn?.addEventListener('click', close);
-
-    if (previewFixBtn) {
-      previewFixBtn.addEventListener('click', async () => {
-        try {
-          previewFixBtn.disabled = true;
-          previewFixBtn.innerHTML =
-            '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
-
-          const preview = await apiCall(
-            `/api/admin/aggregate-audit/${year}/preview`
-          );
-
-          if (preview.changesRequired) {
-            showToast(
-              `${preview.totalChanges} entries across ${preview.changes.length} albums would be normalized`,
-              'info'
-            );
-          } else {
-            showToast('No changes needed', 'success');
-          }
-        } catch (error) {
-          console.error('Error previewing fix:', error);
-          showToast('Failed to preview fix', 'error');
-        } finally {
-          previewFixBtn.disabled = false;
-          previewFixBtn.innerHTML =
-            '<i class="fas fa-eye mr-2"></i>Preview Fix';
-        }
-      });
-    }
-
-    if (applyFixBtn) {
-      applyFixBtn.addEventListener('click', async () => {
-        const confirmed = await showConfirmation(
-          'Apply Data Fix',
-          `Apply data integrity fix for ${year}?`,
-          'This will normalize album IDs to their canonical values. This action cannot be undone.',
-          'Apply Fix'
-        );
-
-        if (!confirmed) return;
-
-        try {
-          applyFixBtn.disabled = true;
-          applyFixBtn.innerHTML =
-            '<i class="fas fa-spinner fa-spin mr-2"></i>Applying...';
-
-          const result = await apiCall(
-            `/api/admin/aggregate-audit/${year}/fix`,
-            {
-              method: 'POST',
-              body: JSON.stringify({ confirm: true }),
-            }
-          );
-
-          if (result.success) {
-            showToast(
-              `Applied ${result.changesApplied} changes successfully`,
-              'success'
-            );
-            close();
-
-            categoryData.admin = null;
-            await loadCategoryData('admin');
-          }
-        } catch (error) {
-          console.error('Error applying fix:', error);
-          showToast('Failed to apply fix', 'error');
-        } finally {
-          applyFixBtn.disabled = false;
-          applyFixBtn.textContent = 'Apply fix';
-        }
-      });
-    }
-  }
-
   return {
     handleConfirmAggregateReveal,
     handleRevokeAggregateConfirm,
@@ -529,6 +293,6 @@ export function createSettingsAggregateActions(deps = {}) {
     syncScheduledLocks,
     handleToggleRecommendationLock,
     handleRecomputeAggregateList,
-    handleAuditAggregateList,
+    handleAuditAggregateList: createAggregateAudit(deps),
   };
 }

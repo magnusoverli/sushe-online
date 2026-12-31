@@ -248,8 +248,16 @@ export function createSettingsAdminHandlers(deps = {}) {
 
     doc.querySelectorAll('.aggregate-audit').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const year = parseInt(btn.dataset.year, 10);
-        await handleAuditAggregateList(year);
+        if (btn.getAttribute('aria-busy') === 'true') return;
+        const label = btn.textContent;
+        btn.setAttribute('aria-busy', 'true');
+        btn.textContent = 'Auditing…';
+        try {
+          await handleAuditAggregateList(Number(btn.dataset.year));
+        } finally {
+          btn.textContent = label;
+          btn.removeAttribute('aria-busy');
+        }
       });
     });
 
@@ -305,10 +313,10 @@ export function createSettingsAdminHandlers(deps = {}) {
     if (regenerateAllSummariesBtn) {
       regenerateAllSummariesBtn.addEventListener('click', async () => {
         const confirmed = await showConfirmation(
-          'Regenerate All Album Summaries',
+          'Regenerate all album summaries',
           'Are you sure you want to regenerate ALL album summaries?',
           'This will regenerate summaries for all albums (including those with existing summaries) and will incur API costs. This action should only be used when necessary.',
-          'Regenerate All'
+          'Regenerate all'
         );
 
         if (!confirmed) return;
@@ -340,7 +348,7 @@ export function createSettingsAdminHandlers(deps = {}) {
         } finally {
           fetchBtn.disabled = false;
           regenerateAllSummariesBtn.disabled = false;
-          regenerateAllSummariesBtn.textContent = 'Regenerate All';
+          regenerateAllSummariesBtn.textContent = 'Regenerate all';
         }
       });
     }
@@ -501,10 +509,10 @@ export function createSettingsAdminHandlers(deps = {}) {
           }
 
           const confirmed = await showConfirmation(
-            'Delete Safe Orphan Albums',
+            'Delete safe orphan albums',
             `Delete ${orphanAlbums} orphan album${orphanAlbums === 1 ? '' : 's'}?`,
             'This removes albums not referenced by lists, recommendations, service mappings, or alias source links.',
-            'Delete Orphans'
+            'Delete orphans'
           );
 
           if (!confirmed) {

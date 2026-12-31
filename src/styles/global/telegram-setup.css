@@ -1,9 +1,8 @@
 .telegram-step {
-  border-top: 1px solid var(--hairline);
-  padding-block: 16px;
+  flex: none;
 }
-.telegram-step:first-child {
-  border-top: none;
+.telegram-step a {
+  color: var(--g-accent);
 }
 .telegram-step.disabled {
   color: var(--g-ink-muted);

@@ -106,7 +106,7 @@ export function createSettingsAuditHandlers(deps = {}) {
       showToast('Error scanning for duplicates', 'error');
     } finally {
       scanBtn.disabled = false;
-      scanBtn.textContent = 'Scan & Review';
+      scanBtn.textContent = 'Scan & review';
     }
   }
 
@@ -170,7 +170,7 @@ export function createSettingsAuditHandlers(deps = {}) {
       showToast('Error auditing manual albums', 'error');
     } finally {
       auditBtn.disabled = false;
-      auditBtn.textContent = 'Audit Manual Albums';
+      auditBtn.textContent = 'Audit manual albums';
     }
   }
 

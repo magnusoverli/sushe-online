@@ -43,10 +43,10 @@ export function renderSummaryConfig() {
         <label class="settings-label" for="summaryMaxTokensInput">Max Tokens</label>
         <p class="settings-description">Response budget. On thinking models this is shared with the reasoning, so leave room for both.</p>
       </div>
-      <div class="settings-row-control flex gap-2">
+      <div class="settings-row-control">
         <input id="summaryMaxTokensInput" type="number" min="256" step="256"
                class="settings-input w-28" value="4096">
-        <button id="saveSummaryConfigBtn" class="settings-button">Save</button>
+        <button id="saveSummaryConfigBtn" class="settings-button g-btn-outline">Save</button>
       </div>
     </div>
   `;

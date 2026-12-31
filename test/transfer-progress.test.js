@@ -1,6 +1,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('file selections show byte counts for small files and binary units for larger files', async () => {
+  const { formatFileSize } =
+    await import('../src/js/modules/transfer-progress.js');
+  assert.equal(formatFileSize(0), '0 B');
+  assert.equal(formatFileSize(712), '712 B');
+  assert.equal(formatFileSize(1024), '1.0 KiB');
+  assert.equal(formatFileSize(1536 * 1024), '1.5 MiB');
+});
+
 test('transfer display shows measured percentages and becomes indeterminate without a valid total', async () => {
   const { createTransferProgress } =
     await import('../src/js/modules/transfer-progress.js');

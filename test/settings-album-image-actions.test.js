@@ -102,7 +102,7 @@ describe('settings album image actions', () => {
 
     await actions.loadAlbumImageStats();
 
-    assert.match(statsEl.innerHTML, /Total Albums/);
+    assert.match(statsEl.innerHTML, /Total albums/);
     assert.strictEqual(refetchBtn.classList.has('hidden'), true);
     assert.strictEqual(stopBtn.classList.has('hidden'), false);
     assert.strictEqual(progressContainer.classList.has('hidden'), false);
@@ -114,7 +114,7 @@ describe('settings album image actions', () => {
   });
 
   it('does not start refetch when confirmation is cancelled', async () => {
-    const refetchBtn = createElement({ textContent: 'Refetch Images' });
+    const refetchBtn = createElement({ textContent: 'Refetch images' });
     const resultEl = createElement();
     const resultTextEl = createElement();
     const apiCalls = [];
@@ -138,12 +138,12 @@ describe('settings album image actions', () => {
     await actions.handleRefetchAlbumImages();
 
     assert.strictEqual(apiCalls.length, 0);
-    assert.strictEqual(refetchBtn.textContent, 'Refetch Images');
+    assert.strictEqual(refetchBtn.textContent, 'Refetch images');
   });
 
   it('runs refetch flow, shows result summary, and reloads stats', async () => {
     const statsEl = createElement();
-    const refetchBtn = createElement({ textContent: 'Refetch Images' });
+    const refetchBtn = createElement({ textContent: 'Refetch images' });
     const stopBtn = createElement();
     const progressContainer = createElement();
     const progressBar = createElement({ style: {} });
@@ -220,7 +220,7 @@ describe('settings album image actions', () => {
       'success',
     ]);
     assert.strictEqual(refetchBtn.disabled, false);
-    assert.strictEqual(refetchBtn.textContent, 'Refetch Images');
+    assert.strictEqual(refetchBtn.textContent, 'Refetch images');
     assert.deepStrictEqual(cleared, [99]);
   });
 

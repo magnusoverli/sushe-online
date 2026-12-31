@@ -37,7 +37,7 @@ function libraryHtml(data) {
     <p>${mb(data.stats.bytes)} used across all accounts · ${data.stats.tracks} tracks</p>
     <label>Quota per user in MB (0 disables uploads)
     <input name="quota" type="number" min="0" max="1000000" value="${data.quota}" required></label>
-    <button>Save quota</button></form>`
+    <button class="settings-button">Save quota</button></form>`
         : ''
     }`;
 }
@@ -50,7 +50,7 @@ function albumHtml(album, quota) {
       quota
         ? `<label class="ma-drop"><i class="fas fa-upload" aria-hidden="true"></i>
     <span>Drop audio files or a ZIP here</span>
-    <small>Choose files</small>
+    <span class="settings-button g-btn-outline">Choose files</span>
     <input type="file" multiple accept="audio/*,.flac,.alac,.aiff,.opus,.m4a,.zip"></label>
     <p class="dialog-text-quiet">Up to 150 tracks and 2 GB. Only you can play these recordings. SuShe converts them to AAC, so keep your originals.</p>`
         : '<p>Uploads are disabled.</p>'
@@ -60,7 +60,7 @@ function albumHtml(album, quota) {
         (
           t
         ) => `<div class="ma-item"><button data-track="${t.id}"><i class="fas fa-play"></i> ${order.number(t)}  ${esc(t.title)}</button>
-    <button data-remove="${t.id}" aria-label="Delete ${esc(t.title)}"><i class="fas fa-trash"></i></button></div>`
+    <button class="g-btn g-btn-quiet g-btn-hex" data-remove="${t.id}" aria-label="Delete ${esc(t.title)}"><i class="fas fa-trash"></i></button></div>`
       )
       .join('')}`;
 }
@@ -73,7 +73,7 @@ function progressHtml(job) {
     return `<div class="ma-progress"><div role="status">Upload in progress</div>
       ${progressBar('Uploading audio', job.completed, job.total)}
       <footer><small>${mb(job.completed)} / ${mb(job.total)}</small>
-      <button data-discard-upload="${esc(job.id)}">Discard upload</button></footer></div>`;
+      <button class="settings-button settings-button-danger" data-discard-upload="${esc(job.id)}">Discard upload</button></footer></div>`;
   if (job.status === 'reading')
     return `<p role="status">Reading files…</p>${progressBar('Reading files')}`;
   return job.errors?.map((error) => `<p>${esc(error)}</p>`).join('') || '';

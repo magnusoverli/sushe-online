@@ -9,6 +9,14 @@ const ICON_PATHS = {
   pen: '<path d="M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
   out: '<path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/>',
+  years:
+    '<path d="M3 5h18v16H3zM3 10h18M8 2v6M16 2v6M12 13l2.5 2.5L12 18l-2.5-2.5z"/>',
+  people:
+    '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0M15 5a3.5 3.5 0 0 1 0 7M17 14a6 6 0 0 1 5 6"/>',
+  disc: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2"/><path d="M5.5 12A6.5 6.5 0 0 1 12 5.5M18.5 12a6.5 6.5 0 0 1-6.5 6.5"/>',
+  send: '<path d="M2 11L21 3l-4 18-7-6zM10 15L21 3M10 15v6l3-3.5"/>',
+  database:
+    '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>',
   admin:
     '<path d="M12 2.5l8 3v5.5c0 4-3 7.8-8 10.5C7 18.8 4 15 4 11V5.5zM9 11l3-3 3 3-3 3z"/>',
   listening: '<path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8M21 10v4"/>',

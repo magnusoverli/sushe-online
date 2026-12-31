@@ -63,7 +63,7 @@ describe('settings admin user actions', () => {
 
     await actions.handleGrantAdmin('u1');
 
-    assert.match(confirmations[0][0], /Grant Admin Access/);
+    assert.match(confirmations[0][0], /Grant admin access/);
     assert.match(confirmations[0][1], /Ada · ada@example.com/);
     assert.deepStrictEqual(apiCalls[0], [
       '/admin/make-admin',

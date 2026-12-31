@@ -1,4 +1,4 @@
-import { escapeHtml } from '../../../utils/html-utils.js';
+import { accessList } from '../renderers/access-list.js';
 /**
  * Settings drawer recommender manager flows.
  *
@@ -60,39 +60,16 @@ export function createSettingsRecommenderManagerActions(deps = {}) {
           .map((user) => String(user.user_id))
       );
       const restricted = original.size > 0;
-      let html = `
+      body.innerHTML = `
         <fieldset class="settings-access">
           <legend class="settings-label">Who can recommend albums?</legend>
           <label><input type="radio" name="access" value="everyone" ${restricted ? '' : 'checked'}> Everyone</label>
           <label><input type="radio" name="access" value="selected" ${restricted ? 'checked' : ''}> Selected members</label>
         </fieldset>
         <div id="recommender-members" ${restricted ? '' : 'hidden'}>
-          <div class="settings-row-control">
-            <button id="selectAllRecsBtn-${year}" class="settings-button">Select all</button>
-            <button id="deselectAllRecsBtn-${year}" class="settings-button">Clear all</button>
-          </div>
           <p class="settings-description" role="status" id="recommender-count-${year}"></p>
-        <div class="space-y-2 max-h-96 overflow-y-auto" id="recommender-list-${year}">
-      `;
-
-      users.forEach((user) => {
-        const isChecked = user.has_access ? 'checked' : '';
-        html += `
-          <label class="flex items-center gap-3 p-2 bg-gray-900/50 rounded-sm cursor-pointer hover:bg-gray-800/50 transition border border-gray-700/50">
-            <input type="checkbox"
-                   class="recommender-checkbox w-5 h-5 rounded-sm border-gray-600 bg-gray-800 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-900"
-                   data-user-id="${escapeHtml(user.user_id)}"
-                   ${isChecked}>
-            <div class="flex-1 min-w-0">
-              <span class="text-white font-medium">${escapeHtml(user.username || 'Unknown')}</span>
-            </div>
-            <span class="text-xs text-faint wrap-anywhere max-w-[150px]">${escapeHtml(user.email || '')}</span>
-          </label>
-        `;
-      });
-
-      html += '</div></div>';
-      body.innerHTML = html;
+          ${accessList(users, { year })}
+        </div>`;
 
       const selected = modal.querySelector('input[value="selected"]');
       const members = modal.querySelector('#recommender-members');

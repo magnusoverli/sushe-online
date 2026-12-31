@@ -1,5 +1,19 @@
+import { gothicIcon } from '../../../../../templates/gothic-icons.js';
 import { escapeHtml } from '../../../utils/html-utils.js';
 import { getCurrentUser } from '../../app-state.js';
+
+export function sectionLabel(icon, label, detail) {
+  return `<span class="g-settings-section-glyph">${gothicIcon(icon, { size: 23 })}</span>
+    <span class="g-settings-section-text">
+      <span class="g-settings-section-name">${escapeHtml(label)}</span>
+      <span class="g-settings-section-summary">${escapeHtml(detail)}</span>
+    </span>
+    ${gothicIcon('right', { className: 'g-settings-section-chevron' })}`;
+}
+
+export function disclosureLabel(text, name = '') {
+  return `<summary${name ? ` aria-label="${escapeHtml(name)}"` : ''}>${gothicIcon('right')}${escapeHtml(text)}</summary>`;
+}
 
 export function group(title, content) {
   return `<section class="settings-group">
@@ -19,7 +33,7 @@ export function row(title, detail, controls = '', inputId = '') {
 }
 
 export function action(id, text, primary = false, name = '') {
-  return `<button type="button" class="${primary ? 'g-btn g-btn-outline g-btn-hex-wide' : 'settings-button'}" id="${id}" ${name ? `aria-label="${name}"` : ''}>${text}</button>`;
+  return `<button type="button" class="settings-button${primary ? ' g-btn-outline' : ''}" id="${id}" ${name ? `aria-label="${name}"` : ''}>${text}</button>`;
 }
 
 export function retry(message) {

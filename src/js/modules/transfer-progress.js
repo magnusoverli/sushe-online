@@ -1,5 +1,12 @@
-const MEBIBYTE = 1024 * 1024;
+const KIBIBYTE = 1024;
+export const MEBIBYTE = KIBIBYTE * KIBIBYTE;
 const formatSize = (bytes) => `${(bytes / MEBIBYTE).toFixed(1)} MiB`;
+
+export function formatFileSize(bytes) {
+  if (bytes >= MEBIBYTE) return formatSize(bytes);
+  if (bytes >= KIBIBYTE) return `${(bytes / KIBIBYTE).toFixed(1)} KiB`;
+  return `${bytes} B`;
+}
 
 // Native <progress> supplies accessible determinate/indeterminate semantics.
 // Byte counts stay out of a live region to avoid announcing every network event.

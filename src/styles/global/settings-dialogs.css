@@ -1,0 +1,95 @@
+/* Album review opens in an elevated dialog outside the drawer. */
+.review-comparison,
+.duplicate-variant-choice {
+  overflow-wrap: anywhere;
+}
+.review-cover {
+  flex: none;
+  width: 3rem;
+  aspect-ratio: 1;
+}
+.review-comparison .review-cover {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.duplicate-variant-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--hairline);
+}
+.duplicate-variant-row:has([aria-pressed='true']) {
+  border-color: var(--g-accent);
+  background: color-mix(in srgb, var(--g-accent) 6%, transparent);
+}
+.duplicate-variant-choice {
+  min-width: 0;
+  cursor: pointer;
+}
+.duplicate-variant-choice:is(:hover, :focus-visible) {
+  outline: 1px solid var(--hairline-strong);
+  outline-offset: 5px;
+}
+.duplicate-variant-choice:focus-visible {
+  outline-color: var(--g-accent);
+}
+.merge-target-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--g-accent);
+}
+@media (max-width: 639.98px) {
+  .review-comparison .review-cover {
+    float: left;
+    width: 4rem;
+    margin: 0 12px 4px 0;
+  }
+  .duplicate-variant-row {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .duplicate-variant-choice {
+    grid-column: 1 / -1;
+  }
+  .duplicate-variant-row :is(.merge-target-control, .settings-button) {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has(#settingsDrawer.open) .dialog {
+    .dialog-eyebrow {
+      white-space: normal;
+    }
+    .dialog-actions > button {
+      min-height: 48px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  body:has(#settingsDrawer.open) .dialog:not(.ma-dialog) .dialog-actions {
+    gap: 4px;
+    min-width: 0;
+
+    & > button {
+      padding-inline: 14px;
+      height: auto;
+      min-width: 0;
+      white-space: normal;
+    }
+    .btn-modal-cancel {
+      flex-grow: 0.6;
+      padding-inline: 4px;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  body:has(#settingsDrawer.open) .dialog--sm {
+    --dialog-title-size: 1.375rem;
+    --dialog-pad: 1rem;
+  }
+}

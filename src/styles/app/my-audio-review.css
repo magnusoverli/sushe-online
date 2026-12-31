@@ -38,16 +38,12 @@
   font-size: 13px;
   margin: 14px 0;
 }
-.ma-options button {
-  color: var(--g-ink);
-  padding: 5px 9px;
-  background: var(--g-ground);
-  border: 1px solid var(--hairline-strong);
-  white-space: nowrap;
+.ma-options {
+  flex-wrap: wrap;
 }
-.ma-options button:is(:hover, [aria-pressed='true']) {
-  color: var(--g-accent);
-  border-color: currentColor;
+html[data-ui='gothic'] .ma-options [aria-pressed='true'] {
+  --g-hex-edge: var(--g-accent);
+  --g-hex-fill: var(--g-accent-quiet-bg);
 }
 .ma-row {
   display: grid;

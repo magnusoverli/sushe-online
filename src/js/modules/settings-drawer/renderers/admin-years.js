@@ -30,13 +30,13 @@ function lockActions(year, status, recStatus) {
   const recommendationsLocked = Boolean(recStatus?.locked);
   return `<p class="settings-description">Locking the year makes main lists read-only and pauses contributor changes. Unlock recommendations to manage recommenders.</p>
     <div class="flex flex-wrap gap-2">
-      ${yearButton(year, 'aggregate-toggle-lock', locked ? 'Unlock Year' : 'Lock Year', `data-locked="${locked}"`)}
+      ${yearButton(year, 'aggregate-toggle-lock', locked ? 'Unlock year' : 'Lock year', `data-locked="${locked}"`)}
       ${renderLockSchedule(year, status)}
-      ${yearButton(year, 'aggregate-manage-contributors', 'Manage Contributors', locked ? 'disabled' : '')}
+      ${yearButton(year, 'aggregate-manage-contributors', 'Manage contributors', locked ? 'disabled' : '')}
     </div>
     <div class="flex flex-wrap gap-2">
-      ${yearButton(year, 'recommendation-toggle-lock', recommendationsLocked ? 'Unlock Recommendations' : 'Lock Recommendations', `data-locked="${recommendationsLocked}"`)}
-      ${yearButton(year, 'recommendation-manage-access', 'Manage Recommenders', recommendationsLocked ? 'disabled' : '')}
+      ${yearButton(year, 'recommendation-toggle-lock', recommendationsLocked ? 'Unlock recommendations' : 'Lock recommendations', `data-locked="${recommendationsLocked}"`)}
+      ${yearButton(year, 'recommendation-manage-access', 'Manage recommenders', recommendationsLocked ? 'disabled' : '')}
     </div>`;
 }
 
@@ -52,7 +52,7 @@ function revealActions(year, status) {
   const finalVote = !confirmed && isFinalVote(status);
   return `${names ? `<p class="settings-description">Confirmed by ${names}</p>` : ''}
     ${finalVote ? '<p class="settings-description">Your confirmation will publish this list.</p>' : ''}
-    ${confirmed ? yearButton(year, 'aggregate-revoke-confirm', 'Revoke confirmation') : yearButton(year, 'aggregate-confirm-reveal', 'Confirm reveal')}`;
+    ${confirmed ? yearButton(year, 'aggregate-revoke-confirm', 'Revoke confirmation') : yearButton(year, 'aggregate-confirm-reveal g-btn-outline', 'Confirm reveal')}`;
 }
 
 function renderYear({ year: rawYear, status = {}, recStatus, stats }) {

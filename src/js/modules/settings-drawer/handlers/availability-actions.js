@@ -218,12 +218,12 @@ export function createSettingsAvailabilityActions(deps = {}) {
     let started = false;
 
     const confirmed = await showConfirmation(
-      all ? 'Re-resolve All Availability' : 'Resolve Streaming Availability',
+      all ? 'Re-resolve all availability' : 'Resolve streaming availability',
       all
         ? 'This re-resolves availability for every album, including already-resolved ones (non-destructive). It can take a long time.'
         : 'This resolves streaming-platform availability for albums not yet resolved.',
       'Resolution is paced by external rate limits and can be stopped at any time.',
-      all ? 'Re-resolve All' : 'Start Resolving'
+      all ? 'Re-resolve all' : 'Start resolving'
     );
 
     if (!confirmed) return;

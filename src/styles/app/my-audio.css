@@ -85,12 +85,9 @@
   font-size: 18px;
   color: var(--g-ornament);
 }
-.ma-dialog .ma-drop small {
-  margin: 0;
-  color: var(--g-accent);
-}
 .ma-dialog .ma-drop input {
   position: absolute;
+  z-index: 1;
   inset: 0;
   height: 100%;
   opacity: 0;

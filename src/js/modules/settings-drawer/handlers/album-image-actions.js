@@ -178,10 +178,10 @@ export function createSettingsAlbumImageActions(deps = {}) {
     const resultTextEl = doc.getElementById('imageRefetchResultText');
 
     const confirmed = await showConfirmation(
-      'Refetch Album Images',
+      'Refetch album images',
       'This will re-download cover art from external sources for albums missing images or with low-quality images.',
       'Albums with 512x512+ images or >= 100KB are skipped. The operation can be stopped at any time.',
-      'Start Refetch'
+      'Start refetch'
     );
 
     if (!confirmed) return;
@@ -236,7 +236,7 @@ export function createSettingsAlbumImageActions(deps = {}) {
       showToast(error.data?.error || 'Failed to refetch images', 'error');
     } finally {
       refetchBtn.disabled = false;
-      refetchBtn.textContent = 'Refetch Images';
+      refetchBtn.textContent = 'Refetch images';
       updateImageRefetchUI(false);
     }
   }

@@ -1,4 +1,4 @@
-import { escapeHtml } from '../../../utils/html-utils.js';
+import { accessList } from '../renderers/access-list.js';
 /**
  * Settings drawer contributor manager flows.
  *
@@ -66,39 +66,11 @@ export function createSettingsContributorManagerActions(deps = {}) {
         currentState.set(user.user_id, user.is_contributor);
       });
 
-      let html = `
-        <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
-          <span class="text-sm text-gray-400">
-            <i class="fas fa-users mr-1"></i>
-            <span id="contributor-count-${year}">${initialContributorCount}</span> of ${eligibleUsers.length} users selected as contributors
-          </span>
-          <div class="flex gap-2">
-            <button id="selectAllBtn-${year}" class="settings-button" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">Select All</button>
-            <button id="deselectAllBtn-${year}" class="settings-button" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">Deselect All</button>
-          </div>
-        </div>
-        <div class="space-y-2 max-h-96 overflow-y-auto" id="user-list-${year}">
-      `;
-
-      eligibleUsers.forEach((user) => {
-        const isChecked = user.is_contributor ? 'checked' : '';
-        html += `
-          <label class="flex items-center gap-3 p-2 bg-gray-900/50 rounded-sm cursor-pointer hover:bg-gray-800/50 transition border border-gray-700/50">
-            <input type="checkbox"
-                   class="contributor-checkbox w-5 h-5 rounded-sm border-gray-600 bg-gray-800 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
-                   data-user-id="${escapeHtml(user.user_id)}"
-                   ${isChecked}>
-            <div class="flex-1 min-w-0">
-              <span class="text-white font-medium">${escapeHtml(user.username || 'Unknown')}</span>
-              <span class="text-faint text-sm ml-2">(${user.album_count || 0} albums)</span>
-            </div>
-            <span class="text-xs text-faint wrap-anywhere max-w-[150px]">${escapeHtml(user.list_name || '')}</span>
-          </label>
-        `;
-      });
-
-      html += '</div>';
-      body.innerHTML = html;
+      body.innerHTML = `
+        <p class="settings-description" role="status">
+          <span id="contributor-count-${year}">${initialContributorCount}</span> of ${eligibleUsers.length} selected
+        </p>
+        ${accessList(eligibleUsers, { year, contributors: true })}`;
 
       const updateCount = () => {
         const checkedCount = Array.from(currentState.values()).filter(
@@ -126,29 +98,20 @@ export function createSettingsContributorManagerActions(deps = {}) {
         });
       });
 
-      const selectAllBtn = body.querySelector(`#selectAllBtn-${year}`);
-      if (selectAllBtn) {
-        selectAllBtn.addEventListener('click', () => {
-          body.querySelectorAll('.contributor-checkbox').forEach((checkbox) => {
-            const userId = checkbox.dataset.userId;
-            checkbox.checked = true;
-            currentState.set(userId, true);
-          });
-          updateCount();
+      function selectAll(checked) {
+        body.querySelectorAll('.contributor-checkbox').forEach((checkbox) => {
+          checkbox.checked = checked;
+          currentState.set(checkbox.dataset.userId, checked);
         });
+        updateCount();
       }
 
-      const deselectAllBtn = body.querySelector(`#deselectAllBtn-${year}`);
-      if (deselectAllBtn) {
-        deselectAllBtn.addEventListener('click', () => {
-          body.querySelectorAll('.contributor-checkbox').forEach((checkbox) => {
-            const userId = checkbox.dataset.userId;
-            checkbox.checked = false;
-            currentState.set(userId, false);
-          });
-          updateCount();
-        });
-      }
+      body
+        .querySelector(`#selectAllBtn-${year}`)
+        ?.addEventListener('click', () => selectAll(true));
+      body
+        .querySelector(`#deselectAllBtn-${year}`)
+        ?.addEventListener('click', () => selectAll(false));
 
       updateCount();
 

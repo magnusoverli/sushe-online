@@ -246,7 +246,7 @@ describe('settings admin handlers', () => {
     assert.strictEqual(getPollRef(), 42);
     assert.strictEqual(regenBtn.disabled, false);
     assert.strictEqual(fetchBtn.disabled, false);
-    assert.strictEqual(regenBtn.textContent, 'Regenerate All');
+    assert.strictEqual(regenBtn.textContent, 'Regenerate all');
   });
 
   it('hydrates summary/image stats from existing admin payload', () => {

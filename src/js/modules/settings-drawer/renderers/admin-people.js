@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../utils/html-utils.js';
 import { getCurrentUser } from '../../app-state.js';
-import { group, row, timestamp } from './settings-elements.js';
+import { disclosureLabel, group, row, timestamp } from './settings-elements.js';
 
 function member(user) {
   const current = user._id === getCurrentUser()?._id;
@@ -11,12 +11,12 @@ function member(user) {
   const detail = `${Number(user.listCount || 0)} lists · ${escapeHtml(user.email || 'No email')}`;
   const controls = `<button class="settings-button admin-view-lists" data-user-id="${id}" aria-label="View lists for ${name}">View lists</button>
     <details class="settings-disclosure">
-      <summary aria-label="Manage ${name}">Manage</summary>
+      ${disclosureLabel('Manage', `Manage ${user.username || user.email}`)}
       <div class="settings-row-control">
       ${
         role
-          ? `<button class="settings-button settings-button-danger admin-revoke-admin" data-user-id="${id}">Revoke Admin</button>`
-          : `<button class="settings-button admin-grant-admin" data-user-id="${id}">Grant Admin</button>`
+          ? `<button class="settings-button settings-button-danger admin-revoke-admin" data-user-id="${id}">Revoke admin</button>`
+          : `<button class="settings-button admin-grant-admin" data-user-id="${id}">Grant admin</button>`
       }
       <button class="settings-button settings-button-danger admin-delete-user" data-user-id="${id}">Delete</button>
       </div>

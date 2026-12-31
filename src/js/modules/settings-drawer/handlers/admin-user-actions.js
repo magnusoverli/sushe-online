@@ -1,5 +1,5 @@
 import { escapeHtml } from '../../../utils/html-utils.js';
-import { timestamp } from '../renderers/settings-elements.js';
+import { row, timestamp } from '../renderers/settings-elements.js';
 /**
  * Settings drawer admin user-management actions.
  *
@@ -30,10 +30,10 @@ export function createSettingsAdminUserActions(deps = {}) {
 
   async function handleGrantAdmin(userId) {
     const confirmed = await showConfirmation(
-      'Grant Admin Access',
+      'Grant admin access',
       `Grant admin access to ${memberDetails(userId).name}?`,
       'This user will have full administrative privileges.',
-      'Grant Admin',
+      'Grant admin',
       null,
       { destructive: false, eyebrow: 'Admin · People and access' }
     );
@@ -61,10 +61,10 @@ export function createSettingsAdminUserActions(deps = {}) {
 
   async function handleRevokeAdmin(userId) {
     const confirmed = await showConfirmation(
-      'Revoke Admin Access',
+      'Revoke admin access',
       `Revoke admin access from ${memberDetails(userId).name}?`,
       'This user will lose all administrative privileges.',
-      'Revoke Admin'
+      'Revoke admin'
     );
 
     if (!confirmed) return;
@@ -117,20 +117,13 @@ export function createSettingsAdminUserActions(deps = {}) {
             <p class="text-gray-400 text-center py-8">This user has no lists.</p>
           `
               : `
-            <div class="space-y-2 max-h-96 overflow-y-auto">
+            <div class="settings-group-content">
               ${lists
-                .map(
-                  (list) => `
-                <div class="flex items-center justify-between py-2 px-3 bg-gray-800/50 rounded-sm border border-gray-700/50">
-                  <div>
-                    <div class="text-white font-medium">${escapeHtml(list.name || 'Unnamed List')}</div>
-                    <div class="text-xs text-gray-400 mt-1">
-                      ${list.albumCount || 0} albums
-                      ${list.createdAt ? ` • Created ${timestamp(list.createdAt)}` : ''}
-                    </div>
-                  </div>
-                </div>
-              `
+                .map((list) =>
+                  row(
+                    escapeHtml(list.name || 'Unnamed List'),
+                    `${Number(list.albumCount || 0)} albums${list.createdAt ? ` · Created ${timestamp(list.createdAt)}` : ''}`
+                  )
                 )
                 .join('')}
             </div>
@@ -149,10 +142,10 @@ export function createSettingsAdminUserActions(deps = {}) {
 
   async function handleDeleteUser(userId) {
     const confirmed = await showConfirmation(
-      'Delete User',
+      'Delete user',
       `Permanently delete ${memberDetails(userId).name}${memberDetails(userId).lists}?`,
       'This will permanently delete the user and all their data. This action cannot be undone.',
-      'Delete User'
+      'Delete user'
     );
 
     if (!confirmed) return;

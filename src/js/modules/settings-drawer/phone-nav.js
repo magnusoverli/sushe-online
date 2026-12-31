@@ -7,6 +7,7 @@ import {
 import { escapeHtml } from '../../utils/html-utils.js';
 import { accentName } from './accent-swatches.js';
 import { DEFAULT_ACCENT } from '../../utils/color-utils.js';
+import { sectionLabel } from './renderers/settings-elements.js';
 
 export { accentName };
 
@@ -47,12 +48,7 @@ export function renderSectionListHtml(sections, summaries) {
       return `
       ${section?.group ? `<h3 class="settings-group-title">${section.group}</h3>` : ''}
       <button type="button" class="g-settings-section" data-settings-section="${escapeHtml(id)}">
-        <span class="g-settings-section-glyph" aria-hidden="true">${gothicIcon(section?.icon || 'settings', { size: 23 })}</span>
-        <span class="g-settings-section-text">
-          <span class="g-settings-section-name">${escapeHtml(label)}</span>
-          <span class="g-settings-section-summary">${escapeHtml(summaries[id] || '')}</span>
-        </span>
-        <span class="g-settings-section-chevron" aria-hidden="true">${gothicIcon('right')}</span>
+        ${sectionLabel(section?.icon || 'settings', label, summaries[id] || '')}
       </button>`;
     })
     .join('');
