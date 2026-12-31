@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-31",
+    "category": "ui",
+    "description": "Applied consistent Gothic Precision styling to Settings and Admin dialogs.",
+    "hash": "fc6efae01964bf6e2cbb7d30fc9f4b8a595b24f8",
+    "commitMessage": "Carry Gothic Precision through Settings and Admin dialogs\n\n- Use the shared hexagonal actions and section styling across desktop and mobile settings.\n- Replace the native backup field with a keyboard-accessible drop target, file details and inline validation.\n- Align import, access management and audit dialogs and keep controls usable on narrow screens.\n- Cover the picker, button shapes and responsive layouts with regression tests."
+  },
+  {
     "date": "2026-12-22",
     "category": "ui",
     "description": "Context menu highlights now follow your pointer immediately.",
