@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-12-31",
+    "category": "feature",
+    "description": "Added audio output selection and encrypted backups for private recordings.",
+    "hash": "aaa14186baa44d16bf17854cf8472215c6ff9061",
+    "commitMessage": "Add audio output selection and encrypted backups for private recordings (#496)\n\n* Let listeners choose a browser audio output for uploaded albums\n\n- Use the footer device menu and remember the choice per user on this browser\n- Ask before briefly accessing the microphone when speaker discovery needs it\n- Cover output changes, permission handling and Spotify handoff\n\n* Back up and restore private recordings independently of database dumps\n\n- Store the installation recovery key in PostgreSQL and stream encrypted full or incremental backups\n- Restore missing recordings in chunks while preserving ownership and existing files\n- Use the admin backup controls and shared file picker for transfers and integrity checks\n\n* Release abandoned audio backups and handle overlapping restore retries\n\n- Clean up an unclaimed download when the dialog closes or progress polling fails\n- Let an authorized retry wait for the same block write while rejecting other conflicts\n- Cover cancellation, polling failures, active streams and concurrent retries"
+  },
+  {
+    "date": "2026-12-31",
     "category": "ui",
     "description": "Applied consistent Gothic Precision styling to Settings and Admin dialogs.",
     "hash": "fc6efae01964bf6e2cbb7d30fc9f4b8a595b24f8",
